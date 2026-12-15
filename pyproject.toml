@@ -13,7 +13,12 @@ dependencies = [
     "openpyxl>=3.1",           # government sources publish XLSX far more than CSV
 
     # Transformation. DuckDB is the engine; dbt provides lineage, tests, docs.
-    "duckdb>=1.1.0",
+    # Upper-bounded for the same reason as dbt below. Unbounded, the monthly
+    # refresh on 2026-12-04 installed 2.0.1, which turned the deprecated
+    # `x -> ...` lambda into a Binder Error, and the refresh failed with nothing
+    # in this repo having changed. The models now use `lambda x: ...` (1.3+),
+    # which 2.0.1 accepts -- but a major version is for raising on purpose.
+    "duckdb>=1.3,<2",
     # Upper-bounded deliberately: 1.10+ changes test-property handling and was
     # not what this project was developed and tested against.
     "dbt-core>=1.9,<1.10",

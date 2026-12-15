@@ -514,7 +514,7 @@ keyed as (
             when len(dimensions) = 0 then 'none'
             else list_aggregate(
                 list_sort(
-                    list_transform(dimensions, d -> d.dimension_id || '=' || d.member_id)
+                    list_transform(dimensions, lambda d: d.dimension_id || '=' || d.member_id)
                 ),
                 'string_agg', '|'
             )
