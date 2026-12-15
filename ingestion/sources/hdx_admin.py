@@ -24,6 +24,17 @@ lookup table. The type digit gives authoritative classification, which avoids
 matching on Nepali name suffixes -- those nest as substrings and misclassify
 silently.
 
+**Where the P-code lives changed on 2026-12-08.** OCHA republished COD-AB in
+its global schema, where `adm3_pcode` is now an ISO3-dotted code
+(`NPL.001.001.001`) and the P-code this whole platform keys on (`NP0101301`)
+moved to `adm3_srcid`. Checked against the previous release before switching:
+all 859 srcids are present, unique, correctly nested, and carry identical
+English names; 753 have a non-5 type digit. So identity is unchanged and only
+the column moved. The new code is kept as `cod_pcode` for a future
+`place_identifiers` entry, not used as a key. The same release dropped
+`center_lat`/`center_lon`; points now come from the `adminpoints` layer via
+`hdx_boundaries`.
+
 Type 5 is protected areas (national parks, reserves). They are NOT local units:
 they sit outside palika jurisdiction under federal administration, and several
 span multiple districts. Excluding them is what makes the count 753 rather
@@ -34,6 +45,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 from collections.abc import Iterator
 from typing import Any
 
@@ -63,6 +75,25 @@ EXPECTED_LOCAL_UNITS = 753
 EXPECTED_DISTRICTS = 77
 EXPECTED_PROVINCES = 7
 
+# The P-code shape at each admin level: NP + 2 digits per level, plus the type
+# digit and a 2-digit sequence at level 3.
+PCODE_PATTERN = {1: r"NP\d{2}", 2: r"NP\d{4}", 3: r"NP\d{7}"}
+
+
+def legacy_pcode(value: Any, level: int) -> str:
+    """Validate a P-code from the `admN_srcid` column, or fail loudly.
+
+    A column move is exactly the kind of upstream change that loads without
+    error and joins nothing, so the shape is asserted per row.
+    """
+    code = str(value or "").strip()
+    if not re.fullmatch(PCODE_PATTERN[level], code):
+        raise ValueError(
+            f"adm{level}_srcid {value!r} is not a P-code. COD-AB has changed shape "
+            "again; check where the NPxx codes now live before trusting this load."
+        )
+    return code
+
 
 def _resource_url(fmt: str = "XLSX") -> str:
     """Resolve the current download URL from HDX's API.
@@ -78,6 +109,16 @@ def _resource_url(fmt: str = "XLSX") -> str:
         if resource.get("format") == fmt:
             return resource["url"]
     raise RuntimeError(f"No {fmt} resource found in the HDX package")
+
+
+def _index(header: list[str], *names: str) -> dict[str, int]:
+    missing = [n for n in names if n not in header]
+    if missing:
+        raise ValueError(
+            f"COD-AB sheet is missing column(s) {missing}; has {header}. "
+            "The upstream schema has changed."
+        )
+    return {n: header.index(n) for n in names}
 
 
 def _rows(sheet) -> tuple[list[str], list[tuple]]:
@@ -98,18 +139,19 @@ def admin_units() -> Iterator[dict[str, Any]]:
     url = _resource_url("XLSX")
     logger.info("Fetching HDX admin boundaries from %s", url)
 
-    response = http.get(url, what="HDX admin boundaries XLSX", timeout=180)
-    workbook = openpyxl.load_workbook(io.BytesIO(response.content), read_only=True)
+    content = http.get_archive(url, what="HDX admin boundaries XLSX", timeout=180)
+    workbook = openpyxl.load_workbook(io.BytesIO(content), read_only=True)
 
     # --- Provinces -------------------------------------------------------
     header, data = _rows(workbook["npl_admin1"])
-    ix = {name: header.index(name) for name in ("adm1_pcode", "adm1_name", "area_sqkm")}
+    ix = _index(header, "adm1_srcid", "adm1_pcode", "adm1_name", "area_sqkm")
     province_count = 0
     for row in data:
         province_count += 1
         yield {
             "admin_level": 1,
-            "pcode": row[ix["adm1_pcode"]],
+            "pcode": legacy_pcode(row[ix["adm1_srcid"]], 1),
+            "cod_pcode": row[ix["adm1_pcode"]],
             "name_en": row[ix["adm1_name"]],
             "parent_pcode": "NP",
             "unit_type": "province",
@@ -118,38 +160,26 @@ def admin_units() -> Iterator[dict[str, Any]]:
 
     # --- Districts -------------------------------------------------------
     header, data = _rows(workbook["npl_admin2"])
-    ix = {
-        name: header.index(name)
-        for name in ("adm2_pcode", "adm2_name", "adm1_pcode", "area_sqkm")
-    }
+    ix = _index(header, "adm2_srcid", "adm2_pcode", "adm2_name", "adm1_srcid", "area_sqkm")
     district_count = 0
     for row in data:
         district_count += 1
         yield {
             "admin_level": 2,
-            "pcode": row[ix["adm2_pcode"]],
+            "pcode": legacy_pcode(row[ix["adm2_srcid"]], 2),
+            "cod_pcode": row[ix["adm2_pcode"]],
             "name_en": row[ix["adm2_name"]],
-            "parent_pcode": row[ix["adm1_pcode"]],
+            "parent_pcode": legacy_pcode(row[ix["adm1_srcid"]], 1),
             "unit_type": "district",
             "area_sqkm": row[ix["area_sqkm"]],
         }
 
     # --- Local units and protected areas ---------------------------------
     header, data = _rows(workbook["npl_admin3"])
-    ix = {
-        name: header.index(name)
-        for name in (
-            "adm3_pcode",
-            "adm3_name",
-            "adm2_pcode",
-            "area_sqkm",
-            "center_lat",
-            "center_lon",
-        )
-    }
+    ix = _index(header, "adm3_srcid", "adm3_pcode", "adm3_name", "adm2_srcid", "area_sqkm")
     local_unit_count = 0
     for row in data:
-        pcode = row[ix["adm3_pcode"]]
+        pcode = legacy_pcode(row[ix["adm3_srcid"]], 3)
         unit_type = UNIT_TYPES.get(pcode[6], "unknown")
         if unit_type == "unknown":
             logger.warning("Unrecognised type digit in P-code %s", pcode)
@@ -159,12 +189,11 @@ def admin_units() -> Iterator[dict[str, Any]]:
         yield {
             "admin_level": 3,
             "pcode": pcode,
+            "cod_pcode": row[ix["adm3_pcode"]],
             "name_en": row[ix["adm3_name"]],
-            "parent_pcode": row[ix["adm2_pcode"]],
+            "parent_pcode": legacy_pcode(row[ix["adm2_srcid"]], 2),
             "unit_type": unit_type,
             "area_sqkm": row[ix["area_sqkm"]],
-            "center_lat": row[ix["center_lat"]],
-            "center_lon": row[ix["center_lon"]],
         }
 
     # Fail loudly on an incomplete or restructured upstream file. A partial

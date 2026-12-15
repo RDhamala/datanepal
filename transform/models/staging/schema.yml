@@ -1,6 +1,19 @@
 version: 2
 
 models:
+  - name: stg_hdx__admin_points
+    description: >
+      OCHA's representative point per admin unit, from the COD-AB adminpoints
+      layer. Joined onto places in int_places.
+    columns:
+      - name: pcode
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('stg_hdx__admin_units')
+              field: pcode
+
   - name: stg_hdx__admin_units
     description: >
       Admin levels 1-3 from the OCHA COD, with P-code ancestry derived from the

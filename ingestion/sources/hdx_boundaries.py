@@ -11,7 +11,8 @@ local units and protected areas -- a vertex density meant for GIS analysis
 rather than a 900px-wide web map.
 
 Level 3 is here rather than from a third-party republisher for one reason: it
-carries `adm3_pcode`, so it joins the spine by construction. Open Knowledge
+carries the P-code (`adm3_srcid` since the 2026-12-08 republish), so it
+joins the spine by construction. Open Knowledge
 Nepal publishes the same boundaries under CC BY 4.0 with no P-codes, and their
 names are an independent romanisation that disagrees with ours on 222 of 753
 units (Kedarseu/Kedarsyun, Purchaudi/Puchaundi, Sitganga/Shitaganga). Closing
@@ -36,6 +37,7 @@ a projection in here would tie the data to one map size forever.
 
 from __future__ import annotations
 
+import functools
 import io
 import json
 import logging
@@ -48,6 +50,7 @@ from typing import Any
 import dlt
 
 from ingestion import http
+from ingestion.sources.hdx_admin import legacy_pcode
 
 logger = logging.getLogger(__name__)
 
@@ -167,19 +170,23 @@ def _geojson_url() -> str:
     raise RuntimeError("No GeoJSON resource in the COD-AB package")
 
 
+@functools.cache
+def _archive_bytes() -> bytes:
+    """Download the GeoJSON archive once per run; both resources read it."""
+    url = _geojson_url()
+    logger.info("Fetching COD boundary geometry (large; ~58 MB)")
+    return http.get_archive(url, what="COD boundary geometry (~58 MB)", timeout=600)
+
+
 @dlt.resource(name="boundaries", write_disposition="replace", primary_key="pcode")
 def boundaries() -> Iterator[dict[str, Any]]:
     """Yield simplified boundary geometry for provinces and districts."""
     sys.setrecursionlimit(20000)
-    url = _geojson_url()
-    logger.info("Fetching COD boundary geometry (large; ~58 MB)")
-
-    response = http.get(url, what="COD boundary geometry (~58 MB)", timeout=600)
 
     counts: dict[int, int] = {}
     vertices: dict[int, int] = {}
 
-    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+    with zipfile.ZipFile(io.BytesIO(_archive_bytes())) as archive:
         for level, eps in TOLERANCE.items():
             name = next(
                 (
@@ -199,9 +206,9 @@ def boundaries() -> Iterator[dict[str, Any]]:
 
             for feature in data["features"]:
                 props = feature["properties"]
-                pcode = props.get(f"adm{level}_pcode")
-                if not pcode:
-                    continue
+                # Since the 2026-12-08 republish the NPxx P-code is the srcid;
+                # adm{level}_pcode is OCHA's new ISO3-dotted code. See hdx_admin.
+                pcode = legacy_pcode(props.get(f"adm{level}_srcid"), level)
                 geom = _simplify_geometry(feature["geometry"], eps)
                 if geom is None:
                     logger.warning("All rings dropped for %s; skipping", pcode)
@@ -233,6 +240,49 @@ def boundaries() -> Iterator[dict[str, Any]]:
         raise ValueError("Boundary coverage unexpected: " + "; ".join(problems))
 
 
+@dlt.resource(name="admin_points", write_disposition="replace", primary_key="pcode")
+def admin_points() -> Iterator[dict[str, Any]]:
+    """Yield OCHA's representative point for every admin unit, levels 1-3.
+
+    The 2026-12-08 release dropped `center_lat`/`center_lon` from the tabular
+    sheets and ships this layer instead. These are the publisher's points, not
+    centroids computed here: against the previous release's centres they sit a
+    median 1.8 km away and at most 22 km, which is what a point guaranteed to
+    fall inside an irregular polygon looks like next to a true centroid.
+    """
+    with zipfile.ZipFile(io.BytesIO(_archive_bytes())) as archive:
+        name = next((n for n in archive.namelist() if n.endswith("npl_adminpoints.geojson")), None)
+        if name is None:
+            raise RuntimeError("npl_adminpoints.geojson not found in the archive")
+        features = json.loads(archive.read(name))["features"]
+
+    counts: dict[int, int] = {}
+    for feature in features:
+        props = feature["properties"]
+        level = props.get("level")
+        if level not in EXPECTED:
+            continue  # level 0 is the country, declared in int_places
+        geometry = feature.get("geometry") or {}
+        if geometry.get("type") != "Point":
+            raise ValueError(f"adminpoints feature {props.get('srcid')!r} is not a Point")
+        lon, lat = geometry["coordinates"][:2]
+        counts[level] = counts.get(level, 0) + 1
+        yield {
+            "pcode": legacy_pcode(props.get("srcid"), level),
+            "admin_level": level,
+            "lat": lat,
+            "lon": lon,
+        }
+
+    problems = [
+        f"level {lvl}: {counts.get(lvl, 0)} points (expected {n})"
+        for lvl, n in EXPECTED.items()
+        if counts.get(lvl, 0) != n
+    ]
+    if problems:
+        raise ValueError("Admin point coverage unexpected: " + "; ".join(problems))
+
+
 @dlt.source(name="hdx_boundaries")
 def hdx_boundaries_source():
-    return [boundaries()]
+    return [boundaries(), admin_points()]

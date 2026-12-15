@@ -27,8 +27,6 @@ select
     case when admin_level >= 2 then substr(pcode, 1, 6) end as district_pcode,
 
     cast(area_sqkm   as double)                      as area_sqkm,
-    cast(center_lat  as double)                      as center_lat,
-    cast(center_lon  as double)                      as center_lon,
 
     -- Protected areas (national parks, reserves) are federally administered
     -- and sit outside palika jurisdiction. Excluding them is the difference
