@@ -11,7 +11,9 @@ to schedule, so every case constructs the exception it wants to test.
 
 from __future__ import annotations
 
+import io
 import json
+import zipfile
 
 import httpx
 import pytest
@@ -44,6 +46,7 @@ def _no_sleeping(monkeypatch: pytest.MonkeyPatch) -> None:
         httpx.ConnectError("refused"),
         httpx.RemoteProtocolError("peer closed mid-response"),
         json.JSONDecodeError("Unterminated string", "{", 0),
+        zipfile.BadZipFile("File is not a zip file"),
         _status_error(429),
         _status_error(500),
         _status_error(503),
@@ -170,3 +173,37 @@ def test_success_costs_nothing() -> None:
 
     assert http.fetch(send, what="test") == "ok"
     assert calls["n"] == 1
+
+
+# --------------------------------------------------------------- archives
+
+def _zip_bytes() -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        archive.writestr("npl_admin1.geojson", "{}")
+    return buf.getvalue()
+
+
+def test_an_archive_that_does_not_open_is_retried(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The 2026-11-03 failure: 200 OK, but the XLSX body was not a zip."""
+    good = _zip_bytes()
+    bodies = iter([b"<html>republishing</html>", good])
+
+    def fake_get(url: str, **_kwargs: object) -> httpx.Response:
+        return httpx.Response(200, content=next(bodies), request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(http.httpx, "get", fake_get)
+    assert http.get_archive("https://x", what="test") == good
+
+
+def test_an_archive_that_never_opens_still_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_get(url: str, **_kwargs: object) -> httpx.Response:
+        return httpx.Response(200, content=b"not a zip", request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(http.httpx, "get", fake_get)
+    with pytest.raises(zipfile.BadZipFile):
+        http.get_archive("https://x", what="test")

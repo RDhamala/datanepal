@@ -29,15 +29,24 @@ A truncated body is deliberately included as transient. `response.json()` raises
 `JSONDecodeError` for it, which is a subclass of `ValueError` -- so this catches
 `JSONDecodeError` specifically and never bare `ValueError`, because connectors
 raise `ValueError` for their own shape checks and those must not be swallowed.
+
+A truncated archive is the same fault in a different container. On 2026-11-03
+the COD-AB XLSX came back 200 OK with a body openpyxl could not open ("File is
+not a zip file") while OCHA was republishing the package; the next month the
+same URL worked. `get_archive` checks the body inside the retry, so that case
+retries like a cut-off JSON body does, and fails with the same explanation if
+it never recovers.
 """
 
 from __future__ import annotations
 
+import io
 import json
 import logging
 import os
 import random
 import time
+import zipfile
 from collections.abc import Callable
 from typing import Any
 
@@ -94,6 +103,9 @@ def _is_transient(exc: BaseException) -> bool:
         # A body that stopped mid-structure. Malformed-but-complete JSON would
         # be a source change, but we cannot tell the two apart from here, and a
         # genuinely broken source will still fail after the last attempt.
+        return True
+    if isinstance(exc, zipfile.BadZipFile):
+        # An archive that does not open: the zip analogue of a truncated body.
         return True
     # TimeoutException and TransportError cover read/connect/write timeouts,
     # connection resets, and protocol errors mid-response.
@@ -174,6 +186,31 @@ def get_json(url: str, *, what: str, **kwargs: Any) -> Any:
         response = httpx.get(url, headers=headers, **kwargs)
         response.raise_for_status()
         return response.json()
+
+    return fetch(send, what=what)
+
+
+def get_archive(url: str, *, what: str, **kwargs: Any) -> bytes:
+    """As `get`, but checks the body is a readable zip inside the retry.
+
+    For ZIP downloads and for XLSX, which is a zip underneath. Returns the raw
+    bytes so the caller opens them with whatever reader it needs.
+    """
+    headers = {"User-Agent": USER_AGENT, **(kwargs.pop("headers", None) or {})}
+    kwargs.setdefault("follow_redirects", True)
+    kwargs.setdefault("verify", verify())
+
+    def send() -> bytes:
+        response = httpx.get(url, headers=headers, **kwargs)
+        response.raise_for_status()
+        content = response.content
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            # testzip reads every member, so a body cut off mid-member fails
+            # here rather than halfway through the caller's parse.
+            bad = archive.testzip()
+        if bad is not None:
+            raise zipfile.BadZipFile(f"corrupt member {bad!r}")
+        return content
 
     return fetch(send, what=what)
 
