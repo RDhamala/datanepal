@@ -27,7 +27,13 @@
 */
 
 with units as (
-    select * from {{ ref('stg_hdx__admin_units') }}
+    -- Points joined here rather than in staging, which does no joins. Since the
+    -- 2026-12-08 COD-AB release they are a separate layer; see
+    -- stg_hdx__admin_points.
+    select u.*, pt.center_lat, pt.center_lon
+    from {{ ref('stg_hdx__admin_units') }} u
+    left join {{ ref('stg_hdx__admin_points') }} pt
+        on u.pcode = pt.pcode
 ),
 
 overrides as (
