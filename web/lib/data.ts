@@ -693,6 +693,28 @@ export async function districtsOf(provinceId: string): Promise<Place[]> {
   return childrenOf(provinceId, "district");
 }
 
+/**
+ * The administrative hierarchy: country, province, district, local unit.
+ *
+ * `places()` holds more than that. House constituencies and protected areas
+ * carry a district as their parent too, so "everything whose parent is this
+ * district" is not the district's local governments. Rupandehi has 16; the
+ * unfiltered list had 22, adding its five constituencies and the protected
+ * area at Lumbini, and every district and local page shipped it -- headed
+ * "one of 22 local governments" and linking to 183 pages that do not exist.
+ * Filter a child or peer list through this before treating it as a level.
+ */
+export const SPINE_TYPES: ReadonlySet<string> = new Set([
+  "country",
+  "province",
+  "district",
+  "metropolitan",
+  "sub_metropolitan",
+  "municipality",
+  "rural_municipality",
+]);
+export const onSpine = (p: Place): boolean => SPINE_TYPES.has(p.place_type);
+
 /** Local units under a district: the four municipality types, not protected areas. */
 export async function localUnitsOf(districtId: string): Promise<Place[]> {
   const LOCAL = new Set([
@@ -1668,6 +1690,10 @@ export async function metricMapFor(
   );
   const dottedIds = new Set(layout.dotted.map((d) => d.item.place.place_id));
 
+  /* Label positions to a tenth of a unit, finer than any screen draws:
+     written at full float precision they were 18 digits apiece, in the HTML
+     and again in the payload. */
+  const tenth = (v: number) => Math.round(v * 10) / 10;
   const features: MetricMapFeature[] = shapes.map((s) => {
     const placed = placedBy.get(s.place.place_id);
     const box = boxes.get(s.place.place_id)!;
@@ -1682,12 +1708,14 @@ export async function metricMapFor(
       label: placed
         ? {
             lines: placed.lines,
-            x: placed.at.x,
-            y: placed.at.y,
+            x: tenth(placed.at.x),
+            y: tenth(placed.at.y),
             fontSize: placed.fontSize,
           }
         : null,
-      dot: dottedIds.has(s.place.place_id) ? { x: box.x, y: box.y } : null,
+      dot: dottedIds.has(s.place.place_id)
+        ? { x: tenth(box.x), y: tenth(box.y) }
+        : null,
     };
   });
 

@@ -100,19 +100,20 @@ export function PlaceHeader({
               className="h-auto w-20 sm:w-36 md:w-52"
               role="img"
               aria-label={locator.label}
+              /* Stroke set once and inherited: written per path it was a
+                 hundred bytes a shape, twice over (HTML and payload). */
+              style={{
+                fill: "var(--color-surface-sunken)",
+                stroke: "var(--color-line-strong)",
+                strokeWidth: 0.75,
+                strokeLinejoin: "round",
+              }}
             >
               {locator.shapes.map((s) => (
                 <path
                   key={s.id}
                   d={s.d}
-                  style={{
-                    fill: s.current
-                      ? "var(--color-ink)"
-                      : "var(--color-surface-sunken)",
-                    stroke: "var(--color-line-strong)",
-                    strokeWidth: 0.75,
-                    strokeLinejoin: "round",
-                  }}
+                  style={s.current ? { fill: "var(--color-ink)" } : undefined}
                 />
               ))}
             </svg>

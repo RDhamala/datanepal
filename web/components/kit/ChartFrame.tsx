@@ -173,7 +173,15 @@ export function ChartFrame({
           hidden={tab !== "table"}
           className="mt-5 max-h-[28rem] overflow-auto"
         >
-          {table}
+          {/*
+            Rendered when the tab is chosen, not before. A hidden panel was
+            still a full table in the HTML -- nine of them on a place page,
+            about 25 KB -- that nobody could see or reach until they chose the
+            tab, which needs JavaScript anyway. KitTable is a client
+            component, so its rows are already in the page's payload; this
+            only stops them being printed twice.
+          */}
+          {tab === "table" && table}
         </div>
       )}
 

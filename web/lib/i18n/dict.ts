@@ -352,6 +352,10 @@ type Phrase<A extends unknown[]> = {
 };
 const phrase = <A extends unknown[]>(p: Phrase<A>) => p;
 
+/** "धादिङ" → "धादिङ जिल्ला"; a name that already ends in the word is left alone. */
+const suffixed = (name: string, word: string) =>
+  name.endsWith(word) ? name : `${name} ${word}`;
+
 export const PHRASES = {
   /** "109th of 753 local governments" */
   rank: phrase<[ordinal: string, of: string, noun: string]>({
@@ -729,17 +733,30 @@ export const PHRASES = {
       { en: ["2023", "projection"], ne: ["२०२३", "प्रक्षेपण"] },
     ],
   }),
-  /** "A municipality in Dhading District, Bagmati Province, one of 13 local governments there." */
+  /**
+   * "A municipality in Dhading District, Bagmati Province, one of 13 local
+   * governments there."
+   *
+   * The Nepali names arrive whole, "धादिङ जिल्ला" and "बागमती प्रदेश", as in
+   * districtLede. This template used to add the word again, and every local
+   * page read "बागमती प्रदेश प्रदेश, धादिङ जिल्ला जिल्लाको". Two districts'
+   * source names carry no जिल्ला -- the Nawalparasi pair, named by their
+   * Bardaghat Susta halves -- so the word is added only where it is missing.
+   */
   localLede: phrase<[type: string, district: string, province: string, count: string]>({
     en: (t, d, p, n) =>
       `A ${t.toLowerCase()} in ${d} District, ${p} Province, one of ${n} local governments there.`,
     ne: (t, d, p, n) =>
-      `${p} प्रदेश, ${d} जिल्लाको ${t}, जिल्लाका ${n} स्थानीय तहमध्ये एक।`,
+      `${suffixed(p, "प्रदेश")}, ${suffixed(d, "जिल्ला")}को ${t}, जिल्लाका ${n} स्थानीय तहमध्ये एक।`,
     reviewed: false,
     samples: [
       {
         en: ["Municipality", "Dhading", "Bagmati", "13"],
         ne: ["नगरपालिका", "धादिङ जिल्ला", "बागमती प्रदेश", "१३"],
+      },
+      {
+        en: ["Rural municipality", "Nawalparasi East", "Gandaki", "8"],
+        ne: ["गाउँपालिका", "नवलपरासी (बर्दघाट सुस्ता पूर्व)", "गण्डकी प्रदेश", "८"],
       },
     ],
   }),

@@ -1,3 +1,5 @@
+"use client";
+
 import type { Part } from "@/lib/census";
 
 /*
@@ -7,6 +9,11 @@ import type { Part } from "@/lib/census";
   part carries the most ink. At most four parts, because the ramp has five
   steps and the lightest is too close to the page to read as a segment. The
   legend carries every share as text, so the colour is never the only channel.
+
+  A client component although it holds no state: a local page draws eight of
+  these, and rendered on the server each one was written into the page twice,
+  once as HTML and once as the element tree React hydrates from. As a client
+  component only its props travel the second time.
 */
 export function PartsBar({
   parts,
@@ -36,7 +43,7 @@ export function PartsBar({
             key={p.label}
             className="h-full"
             style={{
-              width: `${(p.value / total) * 100}%`,
+              width: `${((p.value / total) * 100).toFixed(2)}%`,
               minWidth: p.value > 0 ? 2 : 0,
               background: tone(i),
             }}

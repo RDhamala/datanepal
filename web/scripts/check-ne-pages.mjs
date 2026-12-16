@@ -98,6 +98,11 @@ for (const file of globSync(path.join(NE, "**", "index.html"))) {
   for (const bad of ["undefined", "NaN", "Infinity", "[object Object]"]) {
     if (body.includes(`>${bad}<`)) fail(rel, `renders "${bad}"`);
   }
+  // Province and district names arrive with their own प्रदेश / जिल्ला, so a
+  // template that adds the word again writes it twice. Every local page once
+  // read "बागमती प्रदेश प्रदेश, धादिङ जिल्ला जिल्लाको".
+  const doubled = body.match(/(प्रदेश|जिल्ला)\s+\1/);
+  if (doubled) fail(rel, `repeats "${doubled[1]}"`);
   // English pages a Nepali page may link to: its own English pair, and the
   // datasets page, which is where files are offered on either edition. Data
   // files themselves stay off reader pages here as on the English site.
