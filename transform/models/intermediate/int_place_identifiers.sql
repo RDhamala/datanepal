@@ -116,8 +116,40 @@ historical as (
         on p.place_id = {{ derive_place_id('h.place_type', 'h.historical_id') }}
 ),
 
+ecn as (
+    -- ECN's own keys, so an ECN file can be joined without knowing DataNepal
+    -- internals: its district ids through the committed crosswalk, and its
+    -- constituencies as "{ecn district id}-{number}", the form its file names
+    -- use (HOR-27-1.json).
+    select
+        p.place_id,
+        'ecn_district'                    as id_system,
+        cast(x.ecn_district_id as varchar) as id_value,
+        'ecn-hor-2026'                    as dataset_id,
+        false                             as is_authoritative
+    from {{ ref('ecn_district_crosswalk') }} x
+    inner join places p on p.source_pcode = x.ocha_pcode
+
+    union all
+
+    select
+        p.place_id,
+        'ecn_constituency'                as id_system,
+        x.ecn_district_id || '-' || c.constituency_no as id_value,
+        'ecn-hor-2026'                    as dataset_id,
+        true                              as is_authoritative
+    from (
+        select distinct ecn_district_id, constituency_no
+        from {{ ref('stg_ecn__hor_2026_constituencies') }}
+    ) c
+    inner join {{ ref('ecn_district_crosswalk') }} x using (ecn_district_id)
+    inner join places p
+        on p.place_id = {{ derive_place_id("'electoral_constituency'", "x.ocha_pcode || ':hor-fptp:' || c.constituency_no") }}
+),
+
 unioned as (
     select * from ocha
+    union all select * from ecn
     union all select * from wikidata
     union all select * from iso_subdivision
     union all select * from iso_country

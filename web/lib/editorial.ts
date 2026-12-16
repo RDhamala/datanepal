@@ -243,7 +243,10 @@ export async function geographyScale(): Promise<GeographyScale> {
   const typeOf = new Map(all.map((p) => [p.place_id, p.place_type]));
   const sub = new Set<string>();
   for (const o of obs) {
-    if (o.value_numeric === null || !o.place_id) continue;
+    // A text value counts: the elected member is published per constituency
+    // as a name. Same rule as coverageByIndicator, so the homepage and the
+    // indicator index give one number.
+    if ((o.value_numeric === null && o.value_text === null) || !o.place_id) continue;
     if ((typeOf.get(o.place_id) ?? "country") !== "country") sub.add(o.indicator_id);
   }
   return {

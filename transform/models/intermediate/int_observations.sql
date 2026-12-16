@@ -485,12 +485,51 @@ election_hor_2026 as (
     ) c
 ),
 
+/*
+  Constituency results. Two indicators, both keyed to the seat's place and the
+  party dimension:
+
+  - votes per party. Independents are one member, summed in the connector --
+    several can stand in one seat, and their individual totals would identify
+    them.
+  - the elected member, as value_text: the name ECN publishes, in Devanagari,
+    never romanised. Only the winner has a row; ADR-0010 is why a name is here
+    at all and why no other candidate's is.
+*/
+election_hor_2026_constituencies as (
+    select
+        'ecn-hor-2026'                              as dataset_id,
+        k.indicator_id,
+        p.place_id,
+        date '2026-03-05'                           as period_start,
+        date '2026-03-05'                           as period_end,
+        'instant'                                   as period_type,
+        case k.indicator_id when 'hor_fptp_votes_received' then s.votes end
+                                                     as value_numeric,
+        case k.indicator_id when 'hor_fptp_elected_member' then s.member_name_ne end
+                                                     as value_text,
+        case k.indicator_id when 'hor_fptp_votes_received' then 'count' else 'name' end
+                                                     as unit_id,
+        'actual'                                    as status,
+        [struct_pack(dimension_id := 'party', member_id := s.party_id)] as dimensions
+    from {{ ref('stg_ecn__hor_2026_constituencies') }} s
+    inner join {{ ref('ecn_district_crosswalk') }} x using (ecn_district_id)
+    inner join {{ ref('int_places') }} p
+        on p.place_id = {{ derive_place_id("'electoral_constituency'", "x.ocha_pcode || ':hor-fptp:' || s.constituency_no") }}
+    cross join (
+        values ('hor_fptp_votes_received'), ('hor_fptp_elected_member')
+    ) k(indicator_id)
+    where k.indicator_id = 'hor_fptp_votes_received' or s.elected
+),
+
 unioned as (
     select * from population_shaped
     union all by name
     select * from economy
     union all by name
     select * from election_hor_2026
+    union all by name
+    select * from election_hor_2026_constituencies
     union all by name
     select * from census_population_shaped
     union all by name

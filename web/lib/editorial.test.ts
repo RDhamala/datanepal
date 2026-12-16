@@ -19,8 +19,10 @@ describe("design-reset data", () => {
   it("counts the geography the platform actually holds", async () => {
     const s = await geographyScale();
     expect([s.provinces, s.districts, s.localGovernments]).toEqual([7, 77, 753]);
-    // Five of 36 go below the national level. The homepages say so in words.
-    expect(s.subNationalIndicators).toBe(5);
+    // Seven of 38 go below the national level -- five to administrative
+    // places, and the two constituency results (votes, elected member) to
+    // the 165 seats. The homepages say so in words.
+    expect(s.subNationalIndicators).toBe(7);
   });
 
   it("leads with the census, not the later projection", async () => {

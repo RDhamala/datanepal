@@ -3,10 +3,10 @@ title: Nepal places
 title_ne: नेपालका स्थानहरू
 description: >
   Every place DataNepal can attach an observation to, across all types:
-  country, provinces, districts, local units, and later wards, electoral
-  constituencies, and protected areas. Keyed by a stable internal place_id with
+  country, provinces, districts, local units, protected areas, the 165
+  House of Representatives constituencies, and later wards. Keyed by a stable internal place_id with
   explicit parent relationships.
-sources: [cod-ab-npl, wikidata-np-places, datanepal-internal]
+sources: [cod-ab-npl, wikidata-np-places, datanepal-internal, ecn-hor-2026]
 grain: One row per place.
 geography_level: mixed
 caveats:
@@ -18,6 +18,14 @@ caveats:
     Parent relationships are explicit foreign keys, not derived from P-code
     substrings. Substring nesting works for the administrative hierarchy and
     breaks for constituencies and protected areas.
+  - >
+    Electoral constituencies (place_type electoral_constituency) are the 165
+    first-past-the-post seats of the 2017 delimitation, each a child of its
+    district. Their names are composed from the district's name and the seat
+    number, not taken from a source; they carry no boundary and no area, and
+    their validity starts open because the delimitation's date of effect is
+    not held. A constituency is not a sum of local units -- seats are drawn
+    from wards, so some local units are split between two.
   - >
     Nepali names cover the country, all 7 provinces, all 77 districts and 752
     of 753 local units. Local units come from NSO, the publisher of record,

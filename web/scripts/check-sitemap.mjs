@@ -62,7 +62,7 @@ const entries = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
 
 if (!locs.length) fail("sitemap lists no URLs");
 
-// Protocol limits. Wards would take this from 890 to ~7,600, still inside
+// Protocol limits. Wards would take this from 892 to ~7,600, still inside
 // them -- this is the line that will say so when it stops being true and the
 // sitemap has to be split with generateSitemaps.
 if (locs.length > 50_000) fail(`${locs.length} URLs exceeds the 50,000 limit`);

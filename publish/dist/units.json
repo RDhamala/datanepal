@@ -18,5 +18,6 @@
 	{"unit_id":"kg_per_hectare","unit_kind":"ratio","symbol":"kg/ha","name_en":"Kilograms per hectare","currency_code":null,"price_basis":null,"notes":"Not additive across places."},
 	{"unit_id":"per_100_people","unit_kind":"ratio","symbol":"/100 people","name_en":"Per 100 people","currency_code":null,"price_basis":null,"notes":"Not additive across places. Can exceed 100 for a subscription count, e.g. multiple SIMs per person."},
 	{"unit_id":"micrograms_per_m3","unit_kind":"ratio","symbol":"µg/m³","name_en":"Micrograms per cubic metre","currency_code":null,"price_basis":null,"notes":"Not additive across places or periods."},
-	{"unit_id":"tonnes_co2_per_capita","unit_kind":"ratio","symbol":"t CO2e","name_en":"Tonnes of CO2-equivalent per capita","currency_code":null,"price_basis":null,"notes":"Not additive across places."}
+	{"unit_id":"tonnes_co2_per_capita","unit_kind":"ratio","symbol":"t CO2e","name_en":"Tonnes of CO2-equivalent per capita","currency_code":null,"price_basis":null,"notes":"Not additive across places."},
+	{"unit_id":"name","unit_kind":"label","symbol":null,"name_en":"Name","currency_code":null,"price_basis":null,"notes":"A name rather than a quantity, carried in value_text. Never summed, averaged or compared."}
 ]

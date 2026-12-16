@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-16T01:51:58.615093+00:00",
-  "table_count": 17,
+  "generated_at": "2026-12-16T02:57:29.365930+00:00",
+  "table_count": 18,
   "tables": [
     {
       "table": "datasets",
@@ -22,7 +22,7 @@
       "row_count": 7,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 7596
+      "bytes": 7541
     },
     {
       "table": "dimension_members",
@@ -41,10 +41,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 87,
+      "row_count": 97,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 5217
+      "bytes": 5499
     },
     {
       "table": "dimensions",
@@ -96,7 +96,7 @@
       "row_count": 753,
       "parquet": "geography.parquet",
       "json": "geography.json",
-      "bytes": 57417
+      "bytes": 57412
     },
     {
       "table": "indicators",
@@ -115,10 +115,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 36,
+      "row_count": 38,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 8589
+      "bytes": 9150
     },
     {
       "table": "licences",
@@ -166,10 +166,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 43360,
+      "row_count": 45925,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 506631
+      "bytes": 551938
     },
     {
       "table": "observations",
@@ -204,10 +204,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 27190,
+      "row_count": 29755,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 627380
+      "bytes": 686870
     },
     {
       "table": "organisations",
@@ -262,7 +262,7 @@
       "row_count": 859,
       "parquet": "place_boundaries.parquet",
       "json": "place_boundaries.json",
-      "bytes": 644895
+      "bytes": 644888
     },
     {
       "table": "place_identifiers",
@@ -273,25 +273,69 @@
       "geography_level": "mixed",
       "sources": [
         "cod-ab-npl",
-        "wikidata-np-places"
+        "wikidata-np-places",
+        "ecn-hor-2026"
       ],
-      "effective_licence": "cc-by-igo-3.0",
+      "effective_licence": "gov-open",
       "share_alike": false,
       "contributing_licences": [
         "cc-by-igo-3.0",
-        "cc0-1.0"
+        "cc0-1.0",
+        "gov-open"
       ],
       "attribution": [
         "UN Office for the Coordination of Humanitarian Affairs",
-        "Wikidata"
+        "Wikidata",
+        "Election Commission Nepal"
       ],
       "caveats": [
-        "Identifier values are unique within their system, not globally. Always qualify a lookup by id_system.\n"
+        "Identifier values are unique within their system, not globally. Always qualify a lookup by id_system.\n",
+        "ecn_district and ecn_constituency are the Election Commission's own keys: its district numbering (which is not P-code order) and \"{district}-{seat}\" as its result file names use it, e.g. 27-1. Use them to join an ECN file without going through DataNepal's names.\n"
       ],
-      "row_count": 1432,
+      "row_count": 1674,
       "parquet": "place_identifiers.parquet",
       "json": "place_identifiers.json",
-      "bytes": 22171
+      "bytes": 25643
+    },
+    {
+      "table": "place_names",
+      "title": "Place names by source",
+      "title_ne": "स्रोत अनुसार स्थानका नामहरू",
+      "description": "Every spelling of every place, as each source writes it, beside the name DataNepal displays. The companion to place_identifiers: that table maps the codes sources use, this one maps the names they print -- \"Nawalparasi (East)\" in the census, \"Nawalparasi East\" in COD-AB, मोरङ्ग at the Election Commission and मोरङ जिल्ला on Wikidata are all one place_id here.",
+      "grain": "One row per (place, language, spelling, kind, source).",
+      "geography_level": "mixed",
+      "sources": [
+        "cod-ab-npl",
+        "wikidata-np-places",
+        "nso-nphc-2021",
+        "ecn-hor-2026",
+        "datanepal-internal"
+      ],
+      "effective_licence": "nso-official-statistics",
+      "share_alike": false,
+      "contributing_licences": [
+        "cc-by-igo-3.0",
+        "cc0-1.0",
+        "gov-open",
+        "nso-official-statistics"
+      ],
+      "attribution": [
+        "UN Office for the Coordination of Humanitarian Affairs",
+        "Wikidata",
+        "National Statistics Office",
+        "Election Commission Nepal"
+      ],
+      "caveats": [
+        "name_kind = 'display' is the one name per language the platform shows, identical to places.name_en and places.name_ne. name_kind = 'source' is a string a source itself uses, exactly as printed -- including suffixes such as जिल्ला (district) where the source writes them. Nothing is generated or romanised; a place with no Nepali display name has none here.\n",
+        "A source spelling identifies one current place within its source's scope: nationally for provinces, districts and constituencies, and within the district and unit type for local units, since 22 local-unit names repeat across districts. Protected areas are scoped by district as well: COD-AB splits a park that crosses districts into one place per district, so \"Chitawan\" names four protected-area places. Look local units and protected areas up by (district, name, type), never by name alone.\n",
+        "match_key is each spelling folded for lookup: case, punctuation, spacing and a trailing type word removed; in Nepali, chandrabindu to anusvara, a nasal before a consonant to anusvara, ङ and ङ्ग together, long and short i and u together, and ब with व. So मोरङ जिल्ला (Wikidata) and मोरङ्ग (Election Commission) share the key मोरंग. Use it to find a place from a source's spelling, always together with the place type -- and the district, for local units and protected areas. English romanisation variants such as Chitawan / Chitwan are deliberately not folded; no rule relates them.\n",
+        "Names are published clean: Unicode NFC, without zero-width characters, and with single spaces. One local unit's Nepali name arrived from NSO with a zero-width joiner (जगन्‍नाथ); it is published as जगन्नाथ, the same letters.\n",
+        "Electoral constituencies carry display names only. ECN identifies seats by number, not by name; their names here are composed from the district and the seat number.\n"
+      ],
+      "row_count": 5678,
+      "parquet": "place_names.parquet",
+      "json": "place_names.json",
+      "bytes": 148991
     },
     {
       "table": "place_successions",
@@ -323,37 +367,41 @@
       "table": "places",
       "title": "Nepal places",
       "title_ne": "नेपालका स्थानहरू",
-      "description": "Every place DataNepal can attach an observation to, across all types: country, provinces, districts, local units, and later wards, electoral constituencies, and protected areas. Keyed by a stable internal place_id with explicit parent relationships.",
+      "description": "Every place DataNepal can attach an observation to, across all types: country, provinces, districts, local units, protected areas, the 165 House of Representatives constituencies, and later wards. Keyed by a stable internal place_id with explicit parent relationships.",
       "grain": "One row per place.",
       "geography_level": "mixed",
       "sources": [
         "cod-ab-npl",
         "wikidata-np-places",
-        "datanepal-internal"
+        "datanepal-internal",
+        "ecn-hor-2026"
       ],
-      "effective_licence": "cc-by-igo-3.0",
+      "effective_licence": "gov-open",
       "share_alike": false,
       "contributing_licences": [
         "cc-by-igo-3.0",
-        "cc0-1.0"
+        "cc0-1.0",
+        "gov-open"
       ],
       "attribution": [
         "UN Office for the Coordination of Humanitarian Affairs",
-        "Wikidata"
+        "Wikidata",
+        "Election Commission Nepal"
       ],
       "caveats": [
         "place_id is a DataNepal surrogate, not a source code. Source identifiers (OCHA P-codes, Wikidata QIDs) live in place_identifiers so a place survives a source renumbering its codes.\n",
         "Parent relationships are explicit foreign keys, not derived from P-code substrings. Substring nesting works for the administrative hierarchy and breaks for constituencies and protected areas.\n",
+        "Electoral constituencies (place_type electoral_constituency) are the 165 first-past-the-post seats of the 2017 delimitation, each a child of its district. Their names are composed from the district's name and the seat number, not taken from a source; they carry no boundary and no area, and their validity starts open because the delimitation's date of effect is not held. A constituency is not a sum of local units -- seats are drawn from wards, so some local units are split between two.\n",
         "Nepali names cover the country, all 7 provinces, all 77 districts and 752 of 753 local units. Local units come from NSO, the publisher of record, which keys each Devanagari name by the same romanisation its census tables use -- so the two join on a string both sides already agree on rather than being matched across independent transliterations. Wikidata is the fallback and supplies three units whose NSO row is excluded for a transcoding or truncation defect (nso_name_exclusions.csv). Districts come from Wikidata, 67 of 77 by name and 10 through district_name_fixes.csv. One local unit, Pariwartan, has no name: NSO's Nepali for it is a different name rather than a different spelling, and nothing available here settles which is current. NULL means no verified name exists; names are never transliterated.\n",
         "This table includes places that no longer exist. Filter on is_current unless you specifically want historical geography. is_current is derived from valid_to being NULL and is never stored separately.\n",
         "Validity is the half-open interval [valid_from, valid_to). valid_from is NULL for the country and for protected areas, meaning no verified start date rather than existence without beginning.\n",
         "Local units carry valid_from 2017-03-10, the date 744 were gazetted. The count later rose to 753 and the gazette date for the additional nine, all in Madhesh, is not established — so that date is right for 744 of them and possibly early for nine.\n",
         "Pre-federal districts have a NULL parent_place_id. They nested under zones and development regions, which are not modelled, and old Nawalparasi spanned what are now two provinces, so naming one would be false.\n"
       ],
-      "row_count": 862,
+      "row_count": 1027,
       "parquet": "places.parquet",
       "json": "places.json",
-      "bytes": 72189
+      "bytes": 78161
     },
     {
       "table": "protected_areas",
@@ -399,10 +447,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 25,
+      "row_count": 32,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 759
+      "bytes": 805
     },
     {
       "table": "topics",
@@ -426,7 +474,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3102
+      "bytes": 3096
     },
     {
       "table": "units",
@@ -445,19 +493,19 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 20,
+      "row_count": 21,
       "parquet": "units.parquet",
       "json": "units.json",
-      "bytes": 2561
+      "bytes": 2744
     }
   ],
   "history": {
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 27306,
+    "row_count": 29871,
     "parquet": "observation_history.parquet",
-    "bytes": 635019
+    "bytes": 692196
   },
   "sources": [
     {
@@ -542,10 +590,10 @@
       "licence_statement_url": null,
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-15",
+      "retrieved": "2026-12-16",
       "vintage": "2026",
       "time_coverage": "2026",
-      "geographic_granularity": "country",
+      "geographic_granularity": "mixed",
       "methodology_url": null,
       "update_frequency": "one-off",
       "revises_published_values": false,
@@ -553,7 +601,11 @@
         "Reached through a JSON handler the results site's own front end calls (Handlers/SecureJson.ashx), found by inspecting its network requests -- there is no published API or documentation. The handler is gated by a same-origin CSRF check, not real authentication: fetching the homepage once to receive a CsrfToken cookie and echoing it back is sufficient. See ingestion/sources/ecn_hor.py.\n",
         "Nepal's House of Representatives is a mixed system: 165 first-past-the-post (FPTP) seats plus 110 proportional-representation (PR) seats, 275 total. This dataset publishes FPTP seats won (complete, verified to sum to 165 at ingestion) and PR votes received / vote share. It does NOT publish PR seats: the Election Commission's site does not expose the seat allocation directly through this endpoint, and Nepal's PR formula (a 3% national threshold plus a remainder-based allocation) is not reimplemented here to derive one. A party's total seats in the House is FPTP seats plus a PR allocation not present in this dataset.\n",
         "Independent FPTP winners have no party list and so no PR entry. They are carried under a fixed `independent` party in the dimension, not dropped.\n",
-        "National totals only. No constituency-, district-, or candidate-level results are ingested in this dataset -- deliberately, both to keep scope bounded and because candidate-level data approaches the personal-data boundary this project treats carefully (see CLAUDE.md). Aggregate party-level totals only are published.\n",
+        "Constituency results are per party, not per candidate. ECN's constituency files are candidate rows carrying names, parents' and spouses' names, addresses, dates of birth, education and more. The connector reads five fields from each row in memory -- party, symbol, votes, whether elected, and the name on the elected row only -- and discards the rest before anything reaches dlt. Where several independents stand in one seat their votes are summed under `independent`, so no losing candidate's total is published either.\n",
+        "Constituency results are read from a committed snapshot of those allowlisted rows (ingestion/snapshots/ecn_hor_2026_constituencies.csv), not crawled on every run: the crawl is 167 paced requests for a result that does not change. The national files are still fetched live, so the retrieval date shown is the last live fetch; the constituency snapshot was taken on 2026-12-15 and its git history records any later re-crawl.\n",
+        "The elected member's name is published, as ECN spells it in Devanagari, under ADR-0010 (docs/adr/0010-elected-members-names-are-public-office-facts.md): who holds a seat is a public-office fact, not personal data in the sense the Privacy Act protects. No English form is given; names are never transliterated. contains_personal_data stays false, with that ADR as the boundary of what it permits.\n",
+        "Constituencies are places of type electoral_constituency, children of their district, named from the district and the seat number (\"Kathmandu 1\"). ECN's district ids are its own numbering and reach the spine through transform/seeds/ecn_district_crosswalk.csv, built from ECN's district polygons against COD-AB and checked against ECN's province filing. Constituency boundaries are not published: ECN's polygons state no licence.\n",
+        "ECN's constituency files report zero registered voters and zero votes cast, so turnout and invalid votes are not available; vote totals are the valid votes per party only.\n",
         "Scoped to one election. A future election's results would be a new dataset_id (e.g. ecn-hor-2031), not a revision of this one -- an election result is a historical fact, not a series that gets restated.\n",
         "The Election Commission publishes no explicit reuse licence. `gov-open` on this source is the same standing project decision already recorded against the `ecn` organisation (see transform/seeds/seed_organisations.csv): official state election results, republished as aggregates with attribution, not a term ECN has offered in writing.\n"
       ]

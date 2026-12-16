@@ -19,7 +19,8 @@
 
 import type { Observation, Place } from "./data";
 
-export type CoverageLevel = "none" | "national" | "province" | "district" | "local";
+export type CoverageLevel =
+  "none" | "national" | "constituency" | "province" | "district" | "local";
 
 export type Coverage = {
   level: CoverageLevel;
@@ -39,19 +40,26 @@ const DEPTH: Record<string, CoverageLevel> = {
   rural_municipality: "local",
   metropolitan: "local",
   sub_metropolitan: "local",
+  // Off the administrative ladder: 165 seats drawn from wards, nested in
+  // districts but not made of local units. Ranked above national and below
+  // province only so "deepest" has an order; a constituency figure is never
+  // read as reaching any administrative level.
+  electoral_constituency: "constituency",
 };
 
 const RANK: Record<CoverageLevel, number> = {
   none: 0,
   national: 1,
-  province: 2,
-  district: 3,
-  local: 4,
+  constituency: 2,
+  province: 3,
+  district: 4,
+  local: 5,
 };
 
 const LABEL: Record<CoverageLevel, string> = {
   none: "No data",
   national: "National",
+  constituency: "By constituency",
   province: "To province",
   district: "To district",
   local: "To local government",
@@ -60,6 +68,8 @@ const LABEL: Record<CoverageLevel, string> = {
 const NOTE: Record<CoverageLevel, string> = {
   none: "No observation is published for this measure.",
   national: "Published for Nepal as a whole. No sub-national breakdown exists yet.",
+  constituency:
+    "Published for Nepal and each of the 165 House of Representatives constituencies, not for provinces, districts or local governments.",
   province: "Published for Nepal and its 7 provinces.",
   district: "Published for Nepal, its provinces and all 77 districts.",
   local: "Published for every level, down to all 753 local governments.",
@@ -121,6 +131,12 @@ export function coverageAtPlace(
     return { available: false, note: "Not published." };
   }
   if (hasValueHere) return { available: true, note: coverage.note };
+  if (coverage.level === "constituency") {
+    return {
+      available: false,
+      note: "Published by electoral constituency, which does not line up with this place's boundaries.",
+    };
+  }
 
   const placeLevel = DEPTH[place.place_type] ?? "national";
   if (RANK[coverage.level] < RANK[placeLevel]) {

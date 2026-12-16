@@ -135,6 +135,45 @@ all_places as (
 ),
 
 /*
+  House of Representatives FPTP constituencies (2017 delimitation, used for
+  the 2026 election). They nest in districts but are built from wards, so a
+  local unit can split across two; the parent is the district and nothing
+  finer. No P-code exists, so identity is the parent district's P-code plus
+  ECN's constituency number -- deliberately not ECN's district id, which is
+  ECN's own numbering and reaches the spine only through
+  ecn_district_crosswalk.
+
+  Names are composed, not sourced: the district's canonical name and the
+  constituency number ("Kathmandu 1", "काठमाडौं १"). Nothing is romanised; a
+  district with no Nepali name gives constituencies with none.
+*/
+constituencies as (
+    select
+        'electoral_constituency'                                   as place_type,
+        cast(null as varchar)                            as source_pcode,
+        d.source_pcode                                   as parent_pcode,
+        d.name_en || ' ' || c.constituency_no            as name_en,
+        case when d.name_ne_seed is not null then
+            regexp_replace(d.name_ne_seed, '\s*जिल्ला$', '') || ' '
+            || translate(cast(c.constituency_no as varchar), '0123456789', '०१२३४५६७८९')
+        end                                              as name_ne_seed,
+        cast(null as integer)                            as admin_level,
+        cast(null as double)                             as area_sqkm,
+        cast(null as double)                             as center_lat,
+        cast(null as double)                             as center_lon,
+        d.source_pcode || ':hor-fptp:' || c.constituency_no as identity_value,
+        false                                            as is_historical,
+        cast(null as date)                               as seed_valid_from,
+        cast(null as date)                               as seed_valid_to
+    from (
+        select distinct ecn_district_id, constituency_no
+        from {{ ref('stg_ecn__hor_2026_constituencies') }}
+    ) c
+    inner join {{ ref('ecn_district_crosswalk') }} x using (ecn_district_id)
+    inner join districts d on d.source_pcode = x.ocha_pcode
+),
+
+/*
   Identity is derived from `identity_value`, which is the P-code for a current
   place and the seeded `historical_id` for a place that no longer exists. For
   current places this is byte-identical to the previous expression, so existing
@@ -180,6 +219,8 @@ combined as (
     select * from current_places
     union all by name
     select * from historical
+    union all by name
+    select * from constituencies
 ),
 
 with_ids as (
@@ -229,8 +270,11 @@ select
     -- Historical places come from the seed, not the COD, and must say so:
     -- the licence of a published table is computed from the dataset_ids its
     -- rows carry.
-    case when w.is_historical then 'datanepal-internal' else 'cod-ab-npl' end
-                                       as dataset_id
+    case
+        when w.is_historical then 'datanepal-internal'
+        when w.place_type = 'electoral_constituency' then 'ecn-hor-2026'
+        else 'cod-ab-npl'
+    end                                as dataset_id
 
 from with_ids w
 left join parents p  on w.parent_pcode = p.source_pcode

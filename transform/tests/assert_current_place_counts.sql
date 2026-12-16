@@ -24,7 +24,8 @@ with expected(place_type_group, expected_n) as (
         ('province', 7),
         ('district', 77),
         ('local_unit', 753),
-        ('protected_area', 22)
+        ('protected_area', 22),
+        ('electoral_constituency', 165)
 ),
 
 actual as (

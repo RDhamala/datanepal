@@ -100,12 +100,16 @@ function ancestorPaths(place) {
 /* ------------------------------------------------------------- measures */
 
 // Deepest level each indicator reaches. Anything that stops at the country is
-// not comparable between places.
+// not comparable between places -- and nor is anything that exists only on a
+// place type this index does not list. Constituency vote counts reach below
+// the country, but on 165 seats, not on any of the 838 places compared here;
+// counting them would add a column of dashes.
 const typeOf = new Map(places.map((p) => [p.place_id, p.place_type]));
 const subNational = new Set();
 for (const o of observations) {
   if (o.value_numeric === null || !o.place_id) continue;
-  if ((typeOf.get(o.place_id) ?? "country") !== "country") {
+  const type = typeOf.get(o.place_id) ?? "country";
+  if (type !== "country" && COMPARABLE.has(type)) {
     subNational.add(o.indicator_id);
   }
 }

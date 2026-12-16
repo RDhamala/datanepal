@@ -72,7 +72,9 @@ describe("compare index", () => {
 
   it("carries only measures that exist below the national level", () => {
     // Comparing two districts on a national-only series is four dashes, not a
-    // comparison. 5 of 36 indicators go deeper; those 5 are the whole set.
+    // comparison. 5 of 38 indicators reach a place this index lists; those 5
+    // are the whole set. Constituency votes go below national too, but on
+    // seats, which are not compared here.
     const index = load();
     expect(index.measures.map((m) => m.id).sort()).toEqual([
       "households",
