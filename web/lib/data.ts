@@ -1488,6 +1488,35 @@ export type Benchmark = {
  * nothing they did not already know. Rates and ratios are what benchmark
  * usefully.
  */
+/*
+  Numeric observations grouped by place and indicator, built once per
+  observations array and reused.
+
+  benchmarksFor used to filter the whole array for every place in a lineage, so
+  rendering 837 place pages scanned it about 3,300 times. That was tolerable at
+  ~30k observations; the household tables took it past 57k, and the place-page
+  test that walks every lineage went from comfortably inside vitest's 5-second
+  limit to timing out in CI. Keyed on the array itself, so a rebuilt export
+  gets a fresh index rather than a stale one.
+*/
+const observationIndexes = new WeakMap<Observation[], Map<string, Observation[]>>();
+
+function observationIndex(obs: Observation[]): Map<string, Observation[]> {
+  let index = observationIndexes.get(obs);
+  if (!index) {
+    index = new Map();
+    for (const o of obs) {
+      if (o.value_numeric === null || !o.place_id) continue;
+      const key = `${o.place_id}|${o.indicator_id}`;
+      const list = index.get(key);
+      if (list) list.push(o);
+      else index.set(key, [o]);
+    }
+    observationIndexes.set(obs, index);
+  }
+  return index;
+}
+
 export async function benchmarksFor(
   place: Place,
   indicatorIds: string[],
@@ -1518,15 +1547,9 @@ export async function benchmarksFor(
     return null;
   };
 
-  const valueFor = (placeId: string, indicatorId: string) => {
-    const rows = obs.filter(
-      (o) =>
-        o.place_id === placeId &&
-        o.indicator_id === indicatorId &&
-        o.value_numeric !== null,
-    );
-    return pickHeadline(rows);
-  };
+  const index = observationIndex(obs);
+  const valueFor = (placeId: string, indicatorId: string) =>
+    pickHeadline(index.get(`${placeId}|${indicatorId}`) ?? []);
 
   const out: Benchmark[] = [];
   for (const indicatorId of indicatorIds) {
