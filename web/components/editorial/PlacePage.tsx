@@ -477,7 +477,7 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
               {literacyBenchmarks.length > 1 && (
                 <BenchmarkLine
                   rows={literacyBenchmarks}
-                  caption={`Literacy rate, ${literacy.period} census. ${place.name_en} marked in black.`}
+                  caption={`Literacy rate, ${literacy.period} census. ${place.name_en} marked with the heavier tick.`}
                 />
               )}
               {literacyBreakdown.length > 0 && (

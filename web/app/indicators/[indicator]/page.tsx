@@ -27,7 +27,6 @@ import {
 } from "@/lib/data";
 import { Headline, RankedBars, TrendChart } from "@/components/charts";
 import { MetricMap } from "@/components/MetricMap";
-import { DataDisclosure } from "@/components/viz/DataDisclosure";
 import { Crumbs, PageHeader, Section, SourceNote } from "@/components/ui";
 import { TYPE } from "@/lib/viz";
 
@@ -285,8 +284,9 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
               </h3>
               {/* Extremes rather than all 77: the map carries the pattern and
                   the ranking answers "who is at the ends", which is what a
-                  reader actually asks of a list this long. The full table
-                  below is the exact-lookup fallback. */}
+                  reader actually asks of a list this long. MetricMap's own
+                  table is the exact-lookup fallback for all 77 -- this page
+                  used to add a second, identical one beneath it. */}
               <ExtremesTable
                 caption={`${ind.name_en}: the five highest and five lowest districts`}
                 rows={districtCmp.rows.map((r) => ({
@@ -310,55 +310,6 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
               </p>
             </div>
           </div>
-
-          {/* The exact-lookup fallback the map and the extremes list can't
-              give: every district, not just the ends. */}
-          <DataDisclosure count={districtCmp.rows.length} noun="districts">
-            <table className="w-full" style={{ fontSize: TYPE.body }}>
-              <caption className="sr-only">
-                {ind.name_en} for all {districtCmp.rows.length} districts,{" "}
-                {districtCmp.period}
-              </caption>
-              <thead className="bg-surface-raised sticky top-0">
-                <tr className="border-line border-b">
-                  <th
-                    scope="col"
-                    className="text-label text-ink-faint px-3 py-2 text-left uppercase"
-                  >
-                    District
-                  </th>
-                  <th
-                    scope="col"
-                    className="text-label text-ink-faint px-3 py-2 text-right uppercase"
-                  >
-                    {ind.name_en}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {districtCmp.rows.map((r) => (
-                  <tr
-                    key={r.place.place_id}
-                    className="border-line border-b last:border-0"
-                  >
-                    <td className="px-3 py-1.5">
-                      <Link
-                        href={`/np/${
-                          allPlaces.find((p) => p.place_id === r.place.parent_place_id)
-                            ?.slug ?? ""
-                        }/${r.place.slug}/`}
-                      >
-                        {r.place.name_en}
-                      </Link>
-                    </td>
-                    <td className="text-ink-soft tabular px-3 py-1.5 text-right">
-                      {formatWithUnit(r.value, districtCmp.unit)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </DataDisclosure>
         </Section>
       )}
 
