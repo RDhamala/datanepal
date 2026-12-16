@@ -17,6 +17,7 @@ import {
   placeProfile,
   populationOf,
   seriesFor,
+  datasetsOf,
   sourcesFor,
   spreadFor,
   statusLabel,
@@ -214,7 +215,12 @@ export default async function TopicPage({ params }: { params: Promise<Params> })
   const female = headline?.bySex.find((s) => s.sex === "female")?.value;
   const male = headline?.bySex.find((s) => s.sex === "male")?.value;
 
-  const tables = tablesFor(["observations", "places", "indicators"]);
+  // geography, not places: places also carries ECN's constituencies, which a
+  // topic page does not show. Observations narrowed to this topic's publishers.
+  const sources = sourcesFor(
+    tablesFor(["observations", "geography", "indicators"]),
+    await datasetsOf(inds.map((i) => i.indicator_id)),
+  );
 
   return (
     <>
@@ -481,7 +487,7 @@ export default async function TopicPage({ params }: { params: Promise<Params> })
         )}
       </Section>
 
-      <SourceNote tables={tables} sources={sourcesFor(tables)} />
+      <SourceNote sources={sources} />
     </>
   );
 }

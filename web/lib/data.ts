@@ -750,10 +750,51 @@ export function tablesFor(names: string[]): PublishedTable[] {
   return manifest().tables.filter((t) => wanted.has(t.table));
 }
 
-export function sourcesFor(tables: PublishedTable[]): SourceDataset[] {
-  const ids = new Set(tables.flatMap((t) => t.sources));
+/**
+ * The source datasets behind a set of published tables.
+ *
+ * `observations` holds every source's figures, so citing that table whole put
+ * all of them on every page: the literacy page credited UNFPA, the Election
+ * Commission and the World Bank for a census figure. Pass `observedFrom` --
+ * from `datasetsOf` -- to cite only the datasets the page's figures came from.
+ * Every other table is cited as published.
+ */
+export function sourcesFor(
+  tables: PublishedTable[],
+  observedFrom?: Iterable<string>,
+): SourceDataset[] {
+  const observed = observedFrom ? new Set(observedFrom) : null;
+  const ids = new Set(
+    tables.flatMap((t) =>
+      t.table === "observations" && observed
+        ? t.sources.filter((id) => observed.has(id))
+        : t.sources,
+    ),
+  );
   return manifest().sources.filter((s) => ids.has(s.dataset_id));
 }
+
+/** Datasets that published figures for any of these indicators. */
+export async function datasetsOf(indicatorIds: Iterable<string>): Promise<string[]> {
+  const wanted = new Set(indicatorIds);
+  const ids = new Set<string>();
+  for (const o of await observations()) {
+    if (wanted.has(o.indicator_id)) ids.add(o.dataset_id);
+  }
+  return [...ids];
+}
+
+export type Licence = {
+  licence_id: string;
+  name: string;
+  /** Set only for a real licence grant; null where the publisher offers none. */
+  spdx_id: string | null;
+  url: string | null;
+  share_alike: boolean;
+  attribution_required: boolean;
+};
+
+export const licences = () => table<Licence>("licences.parquet");
 
 /* ------------------------------------------------------------ update log */
 

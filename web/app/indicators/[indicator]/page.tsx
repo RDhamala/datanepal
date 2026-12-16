@@ -19,6 +19,7 @@ import {
   placeProfile,
   populationOf,
   seriesFor,
+  datasetsOf,
   sourcesFor,
   tablesFor,
   topics,
@@ -157,7 +158,12 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
     (i) => i.indicator_id !== ind.indicator_id,
   );
 
-  const tables = tablesFor(["observations", "indicators", "units"]);
+  // geography because the page names and maps places; observations narrowed to
+  // this indicator's own publishers.
+  const sources = sourcesFor(
+    tablesFor(["observations", "geography", "indicators", "units"]),
+    await datasetsOf([ind.indicator_id]),
+  );
 
   return (
     <>
@@ -433,7 +439,7 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
         </Section>
       )}
 
-      <SourceNote tables={tables} sources={sourcesFor(tables)} />
+      <SourceNote sources={sources} />
     </>
   );
 }

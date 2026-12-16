@@ -28,6 +28,8 @@ import {
   places,
   populationOf,
   seriesFor,
+  datasetsOf,
+  licences,
   sourcesFor,
   statusLabel,
   tablesFor,
@@ -546,6 +548,23 @@ describe("manifest — provenance and licensing", () => {
     const ids = sourcesFor(tables).map((s) => s.dataset_id);
     expect(ids).toContain("cod-ab-npl");
     expect(ids).toContain("worldbank-npl");
+  });
+
+  it("cites only the publishers behind a page's figures", async () => {
+    const tables = tablesFor(["observations", "geography"]);
+    const ids = sourcesFor(tables, await datasetsOf(["literacy_rate"])).map(
+      (s) => s.dataset_id,
+    );
+    // Literacy is a census figure. UNFPA, ECN and the World Bank publish other
+    // things in the same table and used to be credited here anyway.
+    expect(ids.sort()).toEqual(["cod-ab-npl", "nso-nphc-2021", "wikidata-np-places"]);
+  });
+
+  it("knows which licence ids are real grants", async () => {
+    const byId = new Map((await licences()).map((l) => [l.licence_id, l]));
+    expect(byId.get("cc-by-4.0")?.spdx_id).toBe("CC-BY-4.0");
+    expect(byId.get("gov-open")?.spdx_id).toBeNull();
+    expect(byId.get("nso-official-statistics")?.spdx_id).toBeNull();
   });
 });
 
