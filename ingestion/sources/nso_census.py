@@ -531,6 +531,80 @@ HOUSEHOLD_TABLES: dict[str, tuple[str, dict[str, str]]] = {
 
 ABSENT_TABLE = "Hhld18_AbsentPopnBySex"
 
+INSTITUTIONAL_CODE = "99"
+
+# Person tables published one row per area, sex and age group, with category
+# columns that sum to rowtotal. Only the all-ages row (agegrp 0) is kept: the
+# age bands are a distribution no page asks for yet. Columns are asserted in
+# order against the header, as for the household tables, and member labels
+# come from NSO's results site (seed_dimension_members.csv).
+PERSON_TABLES: dict[str, tuple[str, dict[str, str]]] = {
+    # Table 16: population by type of disability. Total population, so it
+    # reconciles to 29,164,578. "Multiple disability" is its own category, so
+    # the types are disjoint.
+    "Indv16_PopulationByDisability": (
+        "disability",
+        {
+            "a_physical": "physical",
+            "b_lowvision": "low_vision",
+            "c_blind": "blind",
+            "d_deaf": "deaf",
+            "e_hardhear": "hard_of_hearing",
+            "f_deafblind": "deaf_blind",
+            "g_speech": "speech",
+            "h_mental": "psychosocial",
+            "i_intellect": "intellectual",
+            "j_hemophilia": "hemophilia",
+            "k_autism": "autism",
+            "l_multiple": "multiple",
+            "m_nodisabl": "none",
+            "n_notstd": "not_stated",
+        },
+    ),
+    # Table 18: population aged 5+ by educational attainment (level
+    # completed). Its total, 20,408,124, is not the population aged 5+ and not
+    # the literate population (20,377,980); NSO's results site presents it as
+    # the literate population. Shares are of the table's own total.
+    "Indv18_PopulationByEduLevel": (
+        "education_level",
+        {
+            "a_earlyedu": "early_childhood",
+            "b_primary": "primary",
+            "c_lowrsecndry": "lower_secondary",
+            "d_upprsecndry": "upper_secondary",
+            "e_slc": "slc_see",
+            "f_inter": "intermediate",
+            "g_graduat": "graduate",
+            "h_pgraduat": "postgraduate",
+            "i_other": "other",
+            "j_nolevel": "no_level",
+            "k_notstd": "not_stated",
+        },
+    ),
+}
+PERSON_COLUMNS = [
+    "prov", "dist", "gapa", "sex", "agegrp",
+    "provname", "dname", "gapaname", "sexname", "agegrpname", "rowtotal",
+]
+
+# Table 53: population aged 10+ by usual economic activity, published wide by
+# sex (tot_male, emp_male, ...). Employed and unemployed together are the
+# "usually active": economically active for six months or more of the last
+# twelve. The table has no both-sexes column, so 'all' is male + female.
+ECONOMIC_TABLE = "Indv53_PopulationByEcoActivity"
+ECONOMIC_ACTIVITY = {
+    "emp": "employed",
+    "unemp": "unemployed",
+    "nua": "not_usually_active",
+    "nea": "not_economically_active",
+    "notstd": "not_stated",
+}
+ECONOMIC_SEXES = {"male": "male", "feml": "female"}
+ECONOMIC_HEADER = [
+    "prov", "dist", "gapa", "agegrp", "provname", "dname", "gapaname", "agegrpname",
+    *[f"{c}_{s}" for c in ["tot", *ECONOMIC_ACTIVITY] for s in ECONOMIC_SEXES],
+]
+
 
 def _fetch_longform(
     table: str, session: httpx.Client
@@ -578,6 +652,20 @@ def _shape_areas(rows: list[dict[str, str]], table: str) -> Iterator[tuple[dict,
                     area = {"level": "district", "province_name": province,
                             "district_name": district, "base_name": district,
                             "unit_type": "district"}
+                elif gapa == INSTITUTIONAL_CODE or row["gapaname"].strip() == "INSTITUTIONAL":
+                    # Barracks, hostels, prisons, hospitals: one row per
+                    # district in the person tables, belonging to no local
+                    # unit. Code and name must agree, so a renumbering cannot
+                    # turn a real municipality into an institution or back.
+                    if not (gapa == INSTITUTIONAL_CODE
+                            and row["gapaname"].strip() == "INSTITUTIONAL"):
+                        raise ValueError(
+                            f"{table}: institutional code and name disagree: "
+                            f"{gapa!r} {row['gapaname']!r}"
+                        )
+                    area = {"level": "institutional", "province_name": province,
+                            "district_name": district, "base_name": None,
+                            "unit_type": "institutional"}
                 else:
                     base, unit_type = _split_type(row["gapaname"])
                     if unit_type is None:
@@ -598,12 +686,18 @@ def _area_key(area: dict[str, Any]) -> str:
     )
 
 
-def _check_levels(table: str, seen: dict[str, int], per_area: int = 1) -> None:
+def _check_levels(
+    table: str, seen: dict[str, int], per_area: int = 1, institutional: bool = False
+) -> None:
     expected = {
         "country": 1,
         "province": len(PROVINCES),
         "district": EXPECTED_DISTRICTS,
         "local": EXPECTED_LOCAL_UNITS,
+        # The person tables carry one institutional row per district; the
+        # household tables carry none. Either way the count is asserted, so a
+        # table that gains or loses them is caught rather than absorbed.
+        "institutional": EXPECTED_DISTRICTS if institutional else 0,
     }
     problems = [
         f"{seen.get(level, 0)} {level} rows (expected {n * per_area})"
@@ -718,6 +812,113 @@ def census_absent_population() -> Iterator[dict[str, Any]]:
     logger.info("census %s: %s", ABSENT_TABLE, seen)
 
 
+def _person_rows(table: str, rows: list[dict[str, str]], header: list[str]):
+    dimension_id, categories = PERSON_TABLES[table]
+    expected = PERSON_COLUMNS + list(categories)
+    if header != expected:
+        raise ValueError(f"NSO census {table} header changed: {header} (expected {expected})")
+    seen: dict[str, int] = {}
+    for row, area in _shape_areas(rows, table):
+        if row["agegrp"] != "0":
+            continue
+        if row["agegrpname"].strip().lower() not in {"total", "all ages"}:
+            raise ValueError(f"{table}: age group 0 is {row['agegrpname']!r}, not a total")
+        sex = SEX_MEMBERS.get(row["sexname"].strip().lower())
+        if sex is None:
+            raise ValueError(f"{table}: unknown sex {row['sexname']!r}")
+        total = _as_int(row["rowtotal"])
+        values = {member: _as_int(row[col]) for col, member in categories.items()}
+        if total is None or any(v is None for v in values.values()):
+            raise ValueError(f"{table}: non-numeric value in {row}")
+        if sum(values.values()) != total:
+            raise ValueError(
+                f"{table}: categories sum to {sum(values.values())}, "
+                f"row total {total}, for {row['gapaname']!r} {sex}"
+            )
+        seen[area["level"]] = seen.get(area["level"], 0) + 1
+        for member, value in [("all", total), *values.items()]:
+            yield {
+                "row_id": f"{table}|{_area_key(area)}|{sex}|{member}",
+                "table_id": table,
+                "dimension_id": dimension_id,
+                **area,
+                "raw_name": row["gapaname"].strip(),
+                "sex": sex,
+                "member_id": member,
+                "persons": value,
+            }
+    _check_levels(table, seen, per_area=3, institutional=True)
+    logger.info("census %s: %s", table, seen)
+
+
+def _economic_rows(rows: list[dict[str, str]], header: list[str]):
+    table = ECONOMIC_TABLE
+    if header != ECONOMIC_HEADER:
+        raise ValueError(
+            f"NSO census {table} header changed: {header} (expected {ECONOMIC_HEADER})"
+        )
+    seen: dict[str, int] = {}
+    for row, area in _shape_areas(rows, table):
+        if row["agegrp"] != "0":
+            continue
+        if row["agegrpname"].strip().lower() != "total":
+            raise ValueError(f"{table}: age group 0 is {row['agegrpname']!r}, not a total")
+        by_sex: dict[str, dict[str, int]] = {}
+        for suffix, sex in ECONOMIC_SEXES.items():
+            total = _as_int(row[f"tot_{suffix}"])
+            values = {m: _as_int(row[f"{c}_{suffix}"]) for c, m in ECONOMIC_ACTIVITY.items()}
+            if total is None or any(v is None for v in values.values()):
+                raise ValueError(f"{table}: non-numeric value in {row}")
+            if sum(values.values()) != total:
+                raise ValueError(
+                    f"{table}: activities sum to {sum(values.values())}, "
+                    f"{sex} total {total}, for {row['gapaname']!r}"
+                )
+            by_sex[sex] = {"all": total, **values}
+        by_sex["all"] = {m: by_sex["male"][m] + by_sex["female"][m] for m in by_sex["male"]}
+        seen[area["level"]] = seen.get(area["level"], 0) + 1
+        for sex, members in by_sex.items():
+            for member, value in members.items():
+                yield {
+                    "row_id": f"{table}|{_area_key(area)}|{sex}|{member}",
+                    "table_id": table,
+                    "dimension_id": "economic_activity",
+                    **area,
+                    "raw_name": row["gapaname"].strip(),
+                    "sex": sex,
+                    "member_id": member,
+                    "persons": value,
+                }
+    _check_levels(table, seen, institutional=True)
+    logger.info("census %s: %s", table, seen)
+
+
+@dlt.resource(
+    name="census_person_characteristics", write_disposition="replace", primary_key="row_id"
+)
+def census_person_characteristics() -> Iterator[dict[str, Any]]:
+    """Population by disability, educational attainment and economic activity.
+
+    One row per area, table, sex and category, the row total carried as member
+    'all'. Every row's categories are asserted to sum to its total and every
+    level to be complete, including one institutional row per district: those
+    people live in no local unit, and are kept so staging can prove that each
+    district equals its local units plus its institutions.
+    """
+    with httpx.Client(
+        timeout=120,
+        follow_redirects=True,
+        verify=http.verify(),
+        headers={"User-Agent": "DataNepalBot/1.0 (+https://datanepal.org)"},
+    ) as session:
+        for table in PERSON_TABLES:
+            rows, header = _fetch_longform(table, session)
+            yield from _person_rows(table, rows, header)
+            time.sleep(CRAWL_DELAY_SECONDS)
+        rows, header = _fetch_longform(ECONOMIC_TABLE, session)
+        yield from _economic_rows(rows, header)
+
+
 # The romanised unit-type suffixes NSO appends to a local unit's name. Used
 # only to recognise which translation keys are place names rather than UI
 # strings -- never to classify a unit, which goes by the P-code type digit.
@@ -810,5 +1011,6 @@ def nso_census_source():
         census_literacy(),
         census_household_amenities(),
         census_absent_population(),
+        census_person_characteristics(),
         local_unit_names(),
     ]

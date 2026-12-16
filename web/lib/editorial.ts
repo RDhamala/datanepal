@@ -704,6 +704,13 @@ export type ChildGroup = {
   map: Awaited<ReturnType<typeof metricMapFor>>;
 };
 
+/** One census partition for a place, for both sexes and each sex. */
+export type BySex = {
+  all: CompositionData;
+  female: CompositionData;
+  male: CompositionData;
+};
+
 export type EditorialPlace = {
   place: Place;
   parent: Place | undefined;
@@ -725,6 +732,13 @@ export type EditorialPlace = {
   amenities: { id: string; title: string; titleNe: string; data: CompositionData }[];
   /** People a household reported as living abroad on census day. */
   absentAbroad: Figure | null;
+  /**
+   * Census person tables, each a partition by sex: all, female, male. Null
+   * where the place has none.
+   */
+  educationLevels: BySex | null;
+  economicActivity: BySex | null;
+  disability: BySex | null;
   areaSqKm: number | null;
   density: number | null;
   shareOfParent: number | null;
@@ -922,6 +936,24 @@ export async function editorialPlace(
     .filter((a): a is typeof a & { data: CompositionData } => a.data !== null)
     .map(({ id, title, titleNe, data }) => ({ id, title, titleNe, data }));
 
+  /* ---- census person tables: attainment, activity, disability ---- */
+  const bySex = async (
+    indicatorId: string,
+    dimensionId: string,
+  ): Promise<BySex | null> => {
+    const [all, female, male] = await Promise.all(
+      (["all", "female", "male"] as const).map((sex) =>
+        compositionFor(place, indicatorId, dimensionId, sex),
+      ),
+    );
+    return all && female && male ? { all, female, male } : null;
+  };
+  const [educationLevels, economicActivity, disability] = await Promise.all([
+    bySex("population_by_education_level", "education_level"),
+    bySex("population_by_economic_activity", "economic_activity"),
+    bySex("population_by_disability", "disability"),
+  ]);
+
   /* ---- the level below, or the peers it sits among ---- */
   const kids = all.filter((p) => p.parent_place_id === place.place_id);
   const toRows = (list: Place[]): LocalUnitRow[] =>
@@ -1054,6 +1086,9 @@ export async function editorialPlace(
     literacyBreakdown,
     amenities,
     absentAbroad: asFigure("absent_population_abroad"),
+    educationLevels,
+    economicActivity,
+    disability,
     areaSqKm,
     density,
     shareOfParent,

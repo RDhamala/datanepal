@@ -594,9 +594,13 @@ describe("formatting", () => {
     // Guards the ceiling rather than one hard-coded value: whatever the biggest
     // number we publish happens to be, it must still render compactly.
     const obs = await observations();
-    const max = Math.max(
-      ...obs.map((o) => Math.abs(o.value_numeric ?? 0)).filter(Number.isFinite),
-    );
+    // A loop, not Math.max(...obs): spreading 140,000 arguments overflows the
+    // call stack, which is how the census person tables first broke this.
+    let max = 0;
+    for (const o of obs) {
+      const v = Math.abs(o.value_numeric ?? 0);
+      if (Number.isFinite(v) && v > max) max = v;
+    }
     expect(formatCompact(max).length).toBeLessThanOrEqual(6);
   });
 

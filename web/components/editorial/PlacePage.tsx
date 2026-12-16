@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { EditorialPlace } from "@/lib/editorial";
+import type { BySex, EditorialPlace } from "@/lib/editorial";
+import type { CompositionData } from "@/lib/data";
 import { TYPE_LABEL, TYPE_NAME } from "@/lib/editorial";
 import { BenchmarkLine, Figure, LeadStat, ROLE, Section, StackedBar } from "./system";
 import { GeoExplorer } from "./GeoExplorer";
@@ -58,6 +59,55 @@ function topParts(
   ];
 }
 
+/**
+ * Ordered groups of a partition's members, for a bar with at most four
+ * shades. Members in no group are left out of the bar and reported as
+ * `excluded`, never folded into a group they do not belong to -- "no level"
+ * is not a kind of primary education.
+ */
+function groupParts(
+  data: CompositionData,
+  groups: { label: string; ids: string[] }[],
+): { parts: { label: string; value: number }[]; total: number; excluded: number } {
+  const valueOf = (id: string) => data.slices.find((s) => s.id === id)?.value ?? 0;
+  const parts = groups.map((g) => ({
+    label: g.label,
+    value: g.ids.reduce((sum, id) => sum + valueOf(id), 0),
+  }));
+  const total = parts.reduce((sum, p) => sum + p.value, 0);
+  return { parts, total, excluded: data.total - total };
+}
+
+const EDUCATION_GROUPS = [
+  { label: "Up to primary (grade 5)", ids: ["early_childhood", "primary"] },
+  { label: "Grades 6–10", ids: ["lower_secondary", "upper_secondary"] },
+  { label: "SLC/SEE or intermediate", ids: ["slc_see", "intermediate"] },
+  { label: "Graduate or above", ids: ["graduate", "postgraduate"] },
+];
+
+const ACTIVITY_GROUPS = [
+  { label: "Employed", ids: ["employed"] },
+  { label: "Unemployed", ids: ["unemployed"] },
+  { label: "Not usually active", ids: ["not_usually_active"] },
+  { label: "Not economically active", ids: ["not_economically_active"] },
+];
+
+const NOT_DISABLED = new Set(["none", "not_stated"]);
+
+const pct = (part: number, whole: number) => `${((part / whole) * 100).toFixed(1)}%`;
+
+/** A table row per member: label, then all, female and male. */
+function bySexRows(d: BySex): string[][] {
+  const of = (c: CompositionData, id: string) =>
+    formatNumber(c.slices.find((s) => s.id === id)?.value ?? 0);
+  return d.all.slices.map((s) => [
+    s.label,
+    formatNumber(s.value),
+    of(d.female, s.id),
+    of(d.male, s.id),
+  ]);
+}
+
 export function PlacePage({ data }: { data: EditorialPlace }) {
   const {
     place,
@@ -72,6 +122,9 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
     literacyBreakdown,
     amenities,
     absentAbroad,
+    educationLevels,
+    economicActivity,
+    disability,
     areaSqKm,
     density,
     shareOfParent,
@@ -166,6 +219,23 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
   // Hierarchical crumbs, nearest ancestor last.
   const crumbs = [...ancestors].reverse();
 
+  // People with a disability: every type, without "none" and "not stated".
+  const disabled = disability
+    ? (() => {
+        const slices = disability.all.slices.filter((sl) => !NOT_DISABLED.has(sl.id));
+        return { slices, total: slices.reduce((sum, sl) => sum + sl.value, 0) };
+      })()
+    : null;
+  const attainment = educationLevels
+    ? groupParts(educationLevels.all, EDUCATION_GROUPS)
+    : null;
+  const activity = economicActivity
+    ? {
+        all: groupParts(economicActivity.all, ACTIVITY_GROUPS),
+        female: groupParts(economicActivity.female, ACTIVITY_GROUPS),
+        male: groupParts(economicActivity.male, ACTIVITY_GROUPS),
+      }
+    : null;
   return (
     <>
       {/* -------------------------------------------------- place identity */}
@@ -293,6 +363,12 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
                     members living abroad, who are not counted in the population above.
                   </p>
                 )}
+                {disabled && (
+                  <p className="mt-2">
+                    {formatNumber(disabled.total)} people (
+                    {pct(disabled.total, disability!.all.total)}) reported a disability.
+                  </p>
+                )}
                 {pop.laterEstimate && (
                   <p className="border-line mt-3 border-l-2 pl-3">
                     A {pop.laterEstimate.period} projection puts it at{" "}
@@ -318,6 +394,39 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
               </div>
             )}
           </LeadStat>
+          {disabled && disabled.total > 0 && (
+            <div className="mt-10 max-w-2xl">
+              <Figure
+                title="People with a disability, by type"
+                subtitle={
+                  <span {...scriptAttrs("अपाङ्गताको प्रकारअनुसार जनसंख्या")}>
+                    अपाङ्गताको प्रकारअनुसार जनसंख्या
+                  </span>
+                }
+              >
+                {/* Of people with a disability, not of everyone: against the
+                    whole population every type is a sliver under 1%, which
+                    draws as an empty bar. The share of everyone is the
+                    sentence above. */}
+                <StackedBar
+                  parts={topParts(disabled.slices, 3)}
+                  total={disabled.total}
+                  caption={`${formatNumber(disabled.total)} people with a disability, ${pop.period} census. "Multiple disability" is its own type, so each person is counted once. Counts by sex are in the table.`}
+                />
+                <DataDisclosure
+                  count={disability!.all.slices.length}
+                  noun="categories"
+                  scroll={false}
+                >
+                  <DataGrid
+                    caption={`Population by type of disability and sex, ${place.name_en}, ${pop.period}`}
+                    columns={["Type", "All", "Female", "Male"]}
+                    rows={bySexRows(disability!)}
+                  />
+                </DataDisclosure>
+              </Figure>
+            </div>
+          )}
         </Section>
       )}
 
@@ -362,7 +471,9 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
               </>
             }
           >
-            <div className="space-y-8">
+            {/* gap, not space-y: Figure carries m-0, which cancels the
+                margin space-y puts between two figures in a row. */}
+            <div className="flex flex-col gap-8">
               {literacyBenchmarks.length > 1 && (
                 <BenchmarkLine
                   rows={literacyBenchmarks}
@@ -399,6 +510,32 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
                         formatNumber(r.female),
                         formatNumber(r.male),
                       ])}
+                    />
+                  </DataDisclosure>
+                </Figure>
+              )}
+              {attainment && educationLevels && (
+                <Figure
+                  title="Highest level of education completed"
+                  subtitle="NSO's attainment table, population aged 5 and over."
+                >
+                  {/* Ordered levels in ordered shades, grouped to the ramp's
+                      four. Other, no level and not stated belong to none of
+                      the groups and are reported rather than folded in. */}
+                  <StackedBar
+                    parts={attainment.parts}
+                    total={attainment.total}
+                    caption={`Shares of the ${formatNumber(attainment.total)} people with a stated level. A further ${formatNumber(attainment.excluded)} (${pct(attainment.excluded, educationLevels.all.total)}) report another level, no formal level, or none stated. NSO's table totals ${formatNumber(educationLevels.all.total)}, close to but not the literate population above. Every level, by sex, is in the table.`}
+                  />
+                  <DataDisclosure
+                    count={educationLevels.all.slices.length}
+                    noun="levels"
+                    scroll={false}
+                  >
+                    <DataGrid
+                      caption={`Population aged 5 and over by educational attainment and sex, ${place.name_en}, ${literacy.period}`}
+                      columns={["Level completed", "All", "Female", "Male"]}
+                      rows={bySexRows(educationLevels)}
                     />
                   </DataDisclosure>
                 </Figure>
@@ -462,13 +599,68 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
         </Section>
       )}
 
-      {/* ------------------------------------------ 03 the level below, or
+      {/* ------------------------------------------------------- 04 Work */}
+      {economicActivity && activity && (
+        <Section
+          contained={false}
+          n={4}
+          title="Work"
+          intro={`What people aged 10 and over here usually did in the twelve months before the ${literacy?.period ?? "2021"} census. "Usually active" means working or seeking work for six months or more; the employed and unemployed together are the usually active. This is the census's own measure, not the labour-force-survey unemployment rate, and no rate is derived from it here.`}
+          action={{ href: "/topics/labour/", label: "Labour nationally" }}
+        >
+          <p className="text-ink-soft mb-8 max-w-prose text-[15px] leading-relaxed">
+            Of {formatNumber(economicActivity.all.total)} people aged 10 and over,{" "}
+            <strong className="text-ink font-semibold">
+              {pct(activity.all.parts[0].value, economicActivity.all.total)}
+            </strong>{" "}
+            were usually employed —{" "}
+            {pct(activity.female.parts[0].value, economicActivity.female.total)} of
+            women and {pct(activity.male.parts[0].value, economicActivity.male.total)}{" "}
+            of men.
+          </p>
+          <div className="grid gap-x-10 gap-y-10 md:grid-cols-2">
+            {(
+              [
+                ["Women", activity.female, economicActivity.female],
+                ["Men", activity.male, economicActivity.male],
+              ] as const
+            ).map(([label, g, d]) => (
+              <Figure
+                key={label}
+                title={label}
+                subtitle="Aged 10 and over, by usual activity"
+              >
+                <StackedBar
+                  parts={g.parts}
+                  total={d.total}
+                  caption={`${formatNumber(d.total)} ${label.toLowerCase()}${g.excluded > 0 ? `, ${formatNumber(g.excluded)} with activity not stated` : ""}.`}
+                />
+              </Figure>
+            ))}
+          </div>
+          <div className="mt-6 max-w-2xl">
+            <DataDisclosure
+              count={economicActivity.all.slices.length}
+              noun="categories"
+              scroll={false}
+            >
+              <DataGrid
+                caption={`Population aged 10 and over by usual economic activity and sex, ${place.name_en}. NSO publishes women and men; all is their sum.`}
+                columns={["Usual activity", "All", "Female", "Male"]}
+                rows={bySexRows(economicActivity)}
+              />
+            </DataDisclosure>
+          </div>
+        </Section>
+      )}
+
+      {/* ------------------------------------------ 05 the level below, or
                                                       the peers it sits among */}
       {explorer && explorer.map && (
         <Section
           contained={false}
           tone="accent"
-          n={4}
+          n={5}
           title={
             children
               ? children.noun === "local governments"
@@ -532,7 +724,7 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
       {isNepal && nationalTopics.length > 0 && (
         <Section
           contained={false}
-          n={5}
+          n={6}
           title="Every domain"
           intro="Nepal is the only place with all ten. Below it, ten census measures reach province, district and local-government level."
           action={{ href: "/indicators/", label: "Indicator index" }}
@@ -594,7 +786,7 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
       )}
 
       {/* ------------------------------------------------------ 04 sources */}
-      <Section contained={false} n={isNepal ? 6 : 5} title="Sources and coverage">
+      <Section contained={false} n={isNepal ? 7 : 6} title="Sources and coverage">
         <ul className="divide-line border-line divide-y border-t text-[13px]">
           {sources.map((s) => (
             <li

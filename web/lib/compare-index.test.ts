@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { observations, places } from "./data";
+import { observations, PARTITION_INDICATORS, places } from "./data";
 
 type Row = [string, string, string | null, string, string[], (number | null)[]];
 type Index = {
@@ -72,9 +72,9 @@ describe("compare index", () => {
 
   it("carries only measures that exist below the national level", () => {
     // Comparing two districts on a national-only series is four dashes, not a
-    // comparison. 10 of 43 indicators reach a place this index lists; the
-    // four household partitions are left out because each one's headline is
-    // the same private-household total, which leaves these 6. Constituency
+    // comparison. 13 of 46 indicators reach a place this index lists; the
+    // seven census partitions are left out because each one's headline is
+    // just its table total, which leaves these 6. Constituency
     // votes go below national too, but on seats, which are not compared here.
     const index = load();
     expect(index.measures.map((m) => m.id).sort()).toEqual([
@@ -164,5 +164,20 @@ describe("compare index", () => {
         if (typeof v === "number") expect(Number.isFinite(v)).toBe(true);
       }
     }
+  });
+});
+
+describe("partition list", () => {
+  it("is the same in the compare-index script as in the data layer", () => {
+    // The script is plain JS and cannot import the TypeScript set, so it keeps
+    // a copy. A partition added to one and not the other would either show a
+    // table total as a comparable measure, or drop a real one.
+    const script = fs.readFileSync(
+      path.join(process.cwd(), "scripts", "build-compare-index.mjs"),
+      "utf8",
+    );
+    const block = script.match(/const PARTITIONS = new Set\(\[([^\]]*)\]\)/)![1];
+    const ids = [...block.matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]).sort();
+    expect(ids).toEqual([...PARTITION_INDICATORS].sort());
   });
 });

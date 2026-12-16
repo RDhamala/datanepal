@@ -27,6 +27,10 @@ with areas as (
     union
     select distinct level, district_name, base_name
     from {{ ref('stg_nso__census_absent_population') }}
+    union
+    select distinct level, district_name, base_name
+    from {{ ref('stg_nso__census_person_characteristics') }}
+    where level <> 'institutional'
 )
 
 select

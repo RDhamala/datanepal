@@ -510,6 +510,40 @@ census_absent_population as (
        and coalesce(pl.unit_type, '~') = coalesce(a.unit_type, '~')
 ),
 
+/*
+  Population by disability, educational attainment and usual economic
+  activity, each by sex. Institutional rows never reach here: the inner join to
+  the crosswalk has no place for them, which is correct -- they are counted in
+  their district's row, and in no local unit's.
+*/
+census_person_characteristics as (
+    select
+        'nso-nphc-2021'                              as dataset_id,
+        case a.dimension_id
+            when 'disability'        then 'population_by_disability'
+            when 'education_level'   then 'population_by_education_level'
+            when 'economic_activity' then 'population_by_economic_activity'
+        end                                          as indicator_id,
+        pl.place_id,
+        date '2021-11-25'                            as period_start,
+        date '2021-11-25'                            as period_end,
+        'instant'                                    as period_type,
+        cast(a.persons as double)                    as value_numeric,
+        cast(null as varchar)                        as value_text,
+        'persons'                                    as unit_id,
+        'actual'                                     as status,
+        [
+            struct_pack(dimension_id := a.dimension_id, member_id := a.member_id),
+            struct_pack(dimension_id := 'sex', member_id := a.sex)
+        ]                                            as dimensions
+    from {{ ref('stg_nso__census_person_characteristics') }} a
+    inner join {{ ref('stg_nso__census_places') }} pl
+        on pl.level = a.level
+       and coalesce(pl.district_name, '~') = coalesce(a.district_name, '~')
+       and coalesce(pl.base_name, '~') = coalesce(a.base_name, '~')
+       and coalesce(pl.unit_type, '~') = coalesce(a.unit_type, '~')
+),
+
 /* -------------------------------------------------------------- elections */
 
 /*
@@ -615,6 +649,8 @@ unioned as (
     select * from census_household_amenities
     union all by name
     select * from census_absent_population
+    union all by name
+    select * from census_person_characteristics
 ),
 
 keyed as (

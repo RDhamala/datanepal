@@ -19,6 +19,7 @@ import { describe, expect, it } from "vitest";
 import {
   benchmarksFor,
   boundaries,
+  compositionFor,
   country,
   distributionsFor,
   districtsOf,
@@ -277,5 +278,54 @@ describe("every place page has what it needs", () => {
       const typeDigit = l.ocha_pcode!.charAt(6);
       expect(["1", "2", "3", "4"], `${l.name_en} ${l.ocha_pcode}`).toContain(typeDigit);
     }
+  });
+
+  it("gives every place the census person tables, for each sex, summing to the whole", async () => {
+    /*
+      Disability, educational attainment and usual economic activity, at all
+      838 places. A place missing one would silently lose a section of its
+      page rather than fail, so this counts every place and checks each sex's
+      parts sum to its own table total -- and that women and men sum to all.
+    */
+    const np = (await country())!;
+    const { provs, districts, locals } = await allPlaces();
+    expect(locals).toHaveLength(753);
+    const tables = [
+      ["population_by_disability", "disability"],
+      ["population_by_education_level", "education_level"],
+      ["population_by_economic_activity", "economic_activity"],
+    ] as const;
+    const missing: string[] = [];
+    for (const place of [np, ...provs, ...districts, ...locals]) {
+      for (const [indicator, dimension] of tables) {
+        const [all, female, male] = await Promise.all(
+          (["all", "female", "male"] as const).map((sex) =>
+            compositionFor(place, indicator, dimension, sex),
+          ),
+        );
+        if (!all || !female || !male) {
+          missing.push(`${place.name_en} ${indicator}`);
+          continue;
+        }
+        expect(female.total + male.total, `${place.name_en} ${indicator}`).toBe(
+          all.total,
+        );
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it("matches NSO's published national disability count", async () => {
+    // 647,744 people, 2.2% -- NSO's own headline, not a figure derived here.
+    const d = (await compositionFor(
+      (await country())!,
+      "population_by_disability",
+      "disability",
+    ))!;
+    const disabled = d.slices
+      .filter((s) => s.id !== "none" && s.id !== "not_stated")
+      .reduce((sum, s) => sum + s.value, 0);
+    expect(d.total).toBe(29164578);
+    expect(disabled).toBe(647744);
   });
 });

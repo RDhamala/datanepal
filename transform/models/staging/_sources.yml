@@ -128,6 +128,13 @@ sources:
         description: >
           Population absent abroad by sex (longform table Hhld18), all ages,
           for every admin level.
+      - name: census_person_characteristics
+        description: >
+          Population by disability (Indv16), educational attainment (Indv18)
+          and usual economic activity (Indv53), all ages, by sex, one row per
+          area, table, sex and category with the row total as category 'all'.
+          Includes one row per district at level 'institutional' for people
+          living in institutions, who belong to no local unit.
 
       - name: local_unit_names
         description: >
