@@ -1,6 +1,7 @@
 import {
   type CompositionData,
   type Distribution,
+  type Observation,
   type Place,
   type PopulationSummary,
   type SourceDataset,
@@ -16,6 +17,7 @@ import {
   localUnitsOf,
   manifest,
   metricMapFor,
+  numericAt,
   observations,
   placeBySlug,
   places,
@@ -132,12 +134,7 @@ async function nationalFigures(ids: readonly string[]): Promise<Figure[]> {
   for (const id of ids) {
     const ind = indById.get(id);
     if (!ind) continue;
-    const rows = obs.filter(
-      (o) =>
-        o.place_id === nepal.place_id &&
-        o.indicator_id === id &&
-        o.value_numeric !== null,
-    );
+    const rows = numericAt(obs, nepal.place_id, id);
     if (!rows.length) continue;
 
     /*
@@ -352,12 +349,7 @@ export async function provinceOverview(frame: { maxWidth: number; maxHeight: num
 
   const rows: ProvinceRow[] = ps
     .map((p) => {
-      const mine = obs.filter(
-        (o) =>
-          o.place_id === p.place_id &&
-          o.indicator_id === "population" &&
-          o.value_numeric !== null,
-      );
+      const mine = numericAt(obs, p.place_id, "population");
       const agg = pickAggregate(mine.filter((o) => o.status === "actual"));
       return {
         placeId: p.place_id,
@@ -842,12 +834,7 @@ export async function editorialPlace(
    * them against different reference periods.
    */
   const valueAt = (placeId: string, indicatorId: string): number | null => {
-    const rows = obs.filter(
-      (o) =>
-        o.place_id === placeId &&
-        o.indicator_id === indicatorId &&
-        o.value_numeric !== null,
-    );
+    const rows = numericAt(obs, placeId, indicatorId);
     if (!rows.length) return null;
     const rank: Record<string, number> = {
       actual: 0,
@@ -904,12 +891,8 @@ export async function editorialPlace(
       : null;
 
   /* ---- the census literacy-status partition ---- */
-  const p5 = obs.filter(
-    (o) =>
-      o.place_id === place.place_id &&
-      o.indicator_id === "population_5plus" &&
-      o.value_numeric !== null &&
-      o.dimension_key.includes("literacy_status="),
+  const p5 = numericAt(obs, place.place_id, "population_5plus").filter((o) =>
+    o.dimension_key.includes("literacy_status="),
   );
   const literacyBreakdown = [...new Set(p5.map((o) => o.dimension_key.split("|")[0]))]
     .map((key) => {
@@ -1005,14 +988,7 @@ export async function editorialPlace(
 
   /* ---- indicators that stop at the nation, for the coverage sentence ---- */
   const [inds] = await Promise.all([indicators()]);
-  const typeOf = new Map(all.map((p) => [p.place_id, p.place_type]));
-  const subNational = new Set<string>();
-  for (const o of obs) {
-    if (o.value_numeric === null || !o.place_id) continue;
-    if ((typeOf.get(o.place_id) ?? "country") !== "country") {
-      subNational.add(o.indicator_id);
-    }
-  }
+  const subNational = subNationalIndicators(obs, all);
   const nationalOnly = inds
     .filter((i) => !subNational.has(i.indicator_id))
     .map((i) => ({ id: i.indicator_id, name: i.name_en }));
@@ -1026,8 +1002,7 @@ export async function editorialPlace(
     ...(nepal ? [nepal.place_id] : []),
   ]);
   const used = new Set<string>();
-  for (const o of obs) {
-    if (o.value_numeric === null || !onPageIds.has(o.place_id ?? "")) continue;
+  for (const o of [...onPageIds].flatMap((id) => numericAt(obs, id))) {
     if (
       [
         "population",
@@ -1090,6 +1065,26 @@ export async function editorialPlace(
     distributions: dists,
     sources: m.sources.filter((s) => used.has(s.dataset_id)),
   };
+}
+
+/*
+  Indicators with a numeric value at any place below the country. The same for
+  every place page, so it is computed once per observations array rather than
+  once per page -- 838 full passes over the export, for one set.
+*/
+const subNationalCache = new WeakMap<Observation[], Set<string>>();
+
+function subNationalIndicators(obs: Observation[], all: Place[]): Set<string> {
+  let sub = subNationalCache.get(obs);
+  if (sub) return sub;
+  const typeOf = new Map(all.map((p) => [p.place_id, p.place_type]));
+  sub = new Set<string>();
+  for (const o of obs) {
+    if (o.value_numeric === null || !o.place_id) continue;
+    if ((typeOf.get(o.place_id) ?? "country") !== "country") sub.add(o.indicator_id);
+  }
+  subNationalCache.set(obs, sub);
+  return sub;
 }
 
 /**

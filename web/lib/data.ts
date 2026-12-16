@@ -224,6 +224,106 @@ function table<T>(file: string): Promise<T[]> {
   return cache.get(file) as Promise<T[]>;
 }
 
+/* --------------------------------------------------- observation indexes */
+
+/*
+  Numeric observations grouped by place, and by place and indicator, built
+  once per observations array and shared by every page.
+
+  The build used to answer "this place's values" by filtering the whole array,
+  once per place and often once per indicator per place. That is fine at a few
+  thousand rows and quadratic in practice: 838 pages, each scanning ~57,000
+  observations several times over, and a place-page test timed out in CI the
+  week the household tables doubled the array. Ward-level data multiplies both
+  the rows and the pages by about nine, so the scan had to go before the data
+  arrived rather than after.
+
+  Keyed on the array in a WeakMap, so a rebuilt export gets fresh indexes and
+  nothing is invalidated by hand. Groups keep the array's original order, so
+  every caller sees exactly the rows, in exactly the order, a filter would have
+  produced. They are frozen: callers share them, and an in-place sort by one
+  page would otherwise reorder another page's data -- this way it throws.
+*/
+type ObservationIndex = {
+  byPlace: Map<string, Observation[]>;
+  byPlaceIndicator: Map<string, Observation[]>;
+  byIndicator: Map<string, Observation[]>;
+};
+
+const NONE: Observation[] = Object.freeze([]) as unknown as Observation[];
+const observationIndexes = new WeakMap<Observation[], ObservationIndex>();
+
+function indexOf(obs: Observation[]): ObservationIndex {
+  let index = observationIndexes.get(obs);
+  if (index) return index;
+  index = { byPlace: new Map(), byPlaceIndicator: new Map(), byIndicator: new Map() };
+  const add = (map: Map<string, Observation[]>, key: string, o: Observation) => {
+    const list = map.get(key);
+    if (list) list.push(o);
+    else map.set(key, [o]);
+  };
+  for (const o of obs) {
+    if (o.value_numeric === null) continue;
+    add(index.byIndicator, o.indicator_id, o);
+    if (!o.place_id) continue;
+    add(index.byPlace, o.place_id, o);
+    add(index.byPlaceIndicator, `${o.place_id}|${o.indicator_id}`, o);
+  }
+  for (const map of Object.values(index)) {
+    for (const list of map.values()) Object.freeze(list);
+  }
+  observationIndexes.set(obs, index);
+  return index;
+}
+
+/**
+ * A place's numeric observations, optionally for one indicator, in the order
+ * the export holds them. The same rows `obs.filter(...)` on place, indicator
+ * and `value_numeric !== null` would return. Shared and frozen: copy before
+ * sorting.
+ */
+export function numericAt(
+  obs: Observation[],
+  placeId: string,
+  indicatorId?: string,
+): Observation[] {
+  const index = indexOf(obs);
+  return (
+    (indicatorId === undefined
+      ? index.byPlace.get(placeId)
+      : index.byPlaceIndicator.get(`${placeId}|${indicatorId}`)) ?? NONE
+  );
+}
+
+/** Every numeric observation of one indicator, at any place or none. */
+export function numericOf(obs: Observation[], indicatorId: string): Observation[] {
+  return indexOf(obs).byIndicator.get(indicatorId) ?? NONE;
+}
+
+/*
+  observation_dimensions, grouped by observation once. compositionFor rebuilt
+  this map from the whole table on every call -- four calls per place page for
+  the household partitions alone.
+*/
+let dimensionIndex: Promise<Map<string, Map<string, string>>> | undefined;
+
+export function dimensionsByObservation(): Promise<Map<string, Map<string, string>>> {
+  dimensionIndex ??= table<{
+    observation_id: string;
+    dimension_id: string;
+    member_id: string;
+  }>("observation_dimensions.parquet").then((dims) => {
+    const byObs = new Map<string, Map<string, string>>();
+    for (const d of dims) {
+      let m = byObs.get(d.observation_id);
+      if (!m) byObs.set(d.observation_id, (m = new Map()));
+      m.set(d.dimension_id, d.member_id);
+    }
+    return byObs;
+  });
+  return dimensionIndex;
+}
+
 /**
  * Every place, including ones that no longer exist. Rarely what you want --
  * see `places()`.
@@ -354,12 +454,8 @@ export async function comparisonFor(
   const byId = new Map(all.map((p) => [p.place_id, p]));
   const indicator = inds.find((i) => i.indicator_id === indicatorId);
 
-  const relevant = obs.filter(
-    (o) =>
-      o.indicator_id === indicatorId &&
-      o.value_numeric !== null &&
-      o.place_id !== null &&
-      byId.get(o.place_id)?.place_type === placeType,
+  const relevant = numericOf(obs, indicatorId).filter(
+    (o) => o.place_id !== null && byId.get(o.place_id)?.place_type === placeType,
   );
   if (!relevant.length) {
     return { period: 0, unit: undefined, rows: [] };
@@ -596,11 +692,8 @@ export async function seriesFor(place: Place): Promise<IndicatorSeries[]> {
   const byId = new Map(inds.map((i) => [i.indicator_id, i]));
   const unitById = new Map(us.map((u) => [u.unit_id, u]));
 
-  const scalar = obs.filter(
-    (o) =>
-      o.place_id === place.place_id &&
-      o.dimension_key === "none" &&
-      o.value_numeric !== null,
+  const scalar = numericAt(obs, place.place_id).filter(
+    (o) => o.dimension_key === "none",
   );
 
   const grouped = new Map<string, SeriesPoint[]>();
@@ -956,9 +1049,7 @@ export async function placeProfile(place: Place): Promise<ProfileTopic[]> {
     topics(),
   ]);
 
-  const mine = obs.filter(
-    (o) => o.place_id === place.place_id && o.value_numeric !== null,
-  );
+  const mine = numericAt(obs, place.place_id);
   if (!mine.length) return [];
 
   const indicatorById = new Map(inds.map((i) => [i.indicator_id, i]));
@@ -1094,8 +1185,7 @@ export async function distributionsFor(placeId: string): Promise<Distribution[]>
   );
 
   const byIndicator = new Map<string, Observation[]>();
-  for (const o of obs) {
-    if (o.place_id !== placeId || o.value_numeric === null) continue;
+  for (const o of numericAt(obs, placeId)) {
     byIndicator.set(o.indicator_id, [...(byIndicator.get(o.indicator_id) ?? []), o]);
   }
 
@@ -1395,13 +1485,7 @@ export async function metricMapFor(
       if (!indicator) return null;
       const values: Record<string, number> = {};
       for (const place of shown) {
-        const rows = obs.filter(
-          (o) =>
-            o.place_id === place.place_id &&
-            o.indicator_id === indicatorId &&
-            o.value_numeric !== null,
-        );
-        const row = pickHeadline(rows);
+        const row = pickHeadline(numericAt(obs, place.place_id, indicatorId));
         if (row?.value_numeric != null) values[place.place_id] = row.value_numeric;
       }
       if (Object.keys(values).length === 0) return null;
@@ -1488,35 +1572,6 @@ export type Benchmark = {
  * nothing they did not already know. Rates and ratios are what benchmark
  * usefully.
  */
-/*
-  Numeric observations grouped by place and indicator, built once per
-  observations array and reused.
-
-  benchmarksFor used to filter the whole array for every place in a lineage, so
-  rendering 837 place pages scanned it about 3,300 times. That was tolerable at
-  ~30k observations; the household tables took it past 57k, and the place-page
-  test that walks every lineage went from comfortably inside vitest's 5-second
-  limit to timing out in CI. Keyed on the array itself, so a rebuilt export
-  gets a fresh index rather than a stale one.
-*/
-const observationIndexes = new WeakMap<Observation[], Map<string, Observation[]>>();
-
-function observationIndex(obs: Observation[]): Map<string, Observation[]> {
-  let index = observationIndexes.get(obs);
-  if (!index) {
-    index = new Map();
-    for (const o of obs) {
-      if (o.value_numeric === null || !o.place_id) continue;
-      const key = `${o.place_id}|${o.indicator_id}`;
-      const list = index.get(key);
-      if (list) list.push(o);
-      else index.set(key, [o]);
-    }
-    observationIndexes.set(obs, index);
-  }
-  return index;
-}
-
 export async function benchmarksFor(
   place: Place,
   indicatorIds: string[],
@@ -1547,9 +1602,8 @@ export async function benchmarksFor(
     return null;
   };
 
-  const index = observationIndex(obs);
   const valueFor = (placeId: string, indicatorId: string) =>
-    pickHeadline(index.get(`${placeId}|${indicatorId}`) ?? []);
+    pickHeadline(numericAt(obs, placeId, indicatorId));
 
   const out: Benchmark[] = [];
   for (const indicatorId of indicatorIds) {
@@ -1660,11 +1714,9 @@ export async function compositionFor(
   indicatorId: string,
   dimensionId: string,
 ): Promise<CompositionData | null> {
-  const [obs, dims, members] = await Promise.all([
+  const [obs, byObs, members] = await Promise.all([
     observations(),
-    table<{ observation_id: string; dimension_id: string; member_id: string }>(
-      "observation_dimensions.parquet",
-    ),
+    dimensionsByObservation(),
     table<{
       dimension_id: string;
       member_id: string;
@@ -1673,16 +1725,7 @@ export async function compositionFor(
     }>("dimension_members.parquet"),
   ]);
 
-  const byObs = new Map<string, Map<string, string>>();
-  for (const d of dims) {
-    let m = byObs.get(d.observation_id);
-    if (!m) byObs.set(d.observation_id, (m = new Map()));
-    m.set(d.dimension_id, d.member_id);
-  }
-
-  const rows = obs.filter((o) => {
-    if (o.place_id !== place.place_id || o.indicator_id !== indicatorId) return false;
-    if (o.value_numeric === null) return false;
+  const rows = numericAt(obs, place.place_id, indicatorId).filter((o) => {
     const d = byObs.get(o.observation_id);
     const member = d?.get(dimensionId);
     // Total members are the whole, not a part. A dimension with no sex
@@ -1795,13 +1838,8 @@ export async function spreadFor(
   const [obs, all] = await Promise.all([observations(), places()]);
   const typeOf = new Map(all.map((p) => [p.place_id, p.place_type]));
   const perPlace = new Map<string, Observation[]>();
-  for (const o of obs) {
-    if (
-      o.indicator_id !== indicatorId ||
-      o.value_numeric === null ||
-      !o.place_id ||
-      typeOf.get(o.place_id) !== placeType
-    ) {
+  for (const o of numericOf(obs, indicatorId)) {
+    if (!o.place_id || typeOf.get(o.place_id) !== placeType) {
       continue;
     }
     perPlace.set(o.place_id, [...(perPlace.get(o.place_id) ?? []), o]);
@@ -1850,12 +1888,10 @@ export async function compareFor(
   const byId = new Map(all.map((p) => [p.place_id, p]));
   const peerIds = new Set(peers.map((p) => p.place_id));
 
-  const relevant = obs.filter(
-    (o) =>
-      o.place_id !== null &&
-      peerIds.has(o.place_id) &&
-      indicatorIds.includes(o.indicator_id) &&
-      o.value_numeric !== null,
+  // Each peer's own rows, in export order, so the grouping below -- and the
+  // key order of every place's values -- is what a full scan produced.
+  const relevant = [...peerIds].flatMap((id) =>
+    numericAt(obs, id).filter((o) => indicatorIds.includes(o.indicator_id)),
   );
 
   const grouped = new Map<string, Map<string, Observation[]>>();
