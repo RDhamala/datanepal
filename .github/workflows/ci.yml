@@ -42,6 +42,9 @@ jobs:
       # The geography source is a single 243KB licensed download from HDX, so
       # CI runs the real ingest rather than fixtures. Sources that require
       # heavy crawling should be fixtured instead when they are added.
+      # ECN's 165 constituency files are: the connector reads a committed
+      # snapshot of the allowlisted rows (ingestion/snapshots/), and only its
+      # five national and lookup requests go to the network here.
       # One step, so a newly registered source cannot be forgotten here -- which
       # is exactly what happened when the World Bank connector was added and CI
       # kept ingesting only the first three.

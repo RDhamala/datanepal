@@ -84,4 +84,17 @@ left join sole_successor ss on p.place_id = ss.predecessor_place_id
 -- Historical places sort last: they have no P-code, so ordering by it would
 -- put them first on a NULLS FIRST default and make the head of the table
 -- misleading to anyone eyeballing it.
-order by p.is_historical, coalesce(p.admin_level, 9), p.source_pcode
+--
+-- Constituencies have no P-code either, so on that key alone all 165 tie and
+-- come out in whatever order the engine produced: the same values, and a
+-- reshuffled places.json in every refresh diff. They sort by their district's
+-- P-code and then by seat number -- name length first, so "Kathmandu 2" comes
+-- before "Kathmandu 10" -- with place_id as a final key so no two rows tie.
+order by
+    p.is_historical,
+    coalesce(p.admin_level, 9),
+    p.source_pcode,
+    par.source_pcode,
+    length(p.name_en),
+    p.name_en,
+    p.place_id

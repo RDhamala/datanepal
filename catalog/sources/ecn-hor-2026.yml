@@ -52,6 +52,13 @@ caveats:
     votes are summed under `independent`, so no losing candidate's total is
     published either.
   - >
+    Constituency results are read from a committed snapshot of those
+    allowlisted rows (ingestion/snapshots/ecn_hor_2026_constituencies.csv),
+    not crawled on every run: the crawl is 167 paced requests for a result
+    that does not change. The national files are still fetched live, so the
+    retrieval date shown is the last live fetch; the constituency snapshot
+    was taken on 2026-12-15 and its git history records any later re-crawl.
+  - >
     The elected member's name is published, as ECN spells it in Devanagari,
     under ADR-0010 (docs/adr/0010-elected-members-names-are-public-office-facts.md):
     who holds a seat is a public-office fact, not personal data in the sense

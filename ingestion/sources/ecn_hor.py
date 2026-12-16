@@ -57,6 +57,22 @@ Losing candidates appear only as their party's votes. Several independents in
 one constituency are summed under the single `independent` party member; a
 party total is what this dataset publishes, not a per-candidate row.
 
+The constituency results are read from a committed snapshot,
+ingestion/snapshots/ecn_hor_2026_constituencies.csv, not crawled on every run.
+The crawl is 167 requests that have to be paced (0.25s apart drew a 429 after
+about 100), so roughly four and a half minutes against a government server on
+every CI run and refresh -- for an election result that does not change. The
+snapshot holds the allowlisted rows and nothing else, the same values
+publish/dist already carries, and `read_snapshot` checks its header against
+the allowlist so a column cannot be added to it by hand. To re-crawl, which
+should only be needed if ECN corrects a result:
+
+    python -m ingestion.sources.ecn_hor --crawl-constituencies
+
+The national files and the district lookup are five requests and are still
+fetched live, so the dataset's retrieval date stays honest for those; the
+snapshot's own date is its commit date.
+
 ECN numbers districts in its own order, which is not the P-code order (ECN 5
 is Sankhuwasabha; NP0105 is Morang). `ecn_districts` carries ECN's lookup so
 the committed crosswalk (transform/seeds/ecn_district_crosswalk.csv) can be
@@ -65,9 +81,13 @@ tested against it.
 
 from __future__ import annotations
 
+import argparse
+import csv
 import logging
+import sys
 import time
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import dlt
@@ -99,12 +119,22 @@ INDEPENDENT_PARTY_NAME_NE = "स्वतन्त्र"
 # hundred requests (2026-12-16). 1.5s makes the run about four minutes, which
 # is nothing for a dataset fetched once a month.
 REQUEST_PAUSE_SECONDS = 1.5
+SNAPSHOT = Path(__file__).resolve().parents[1] / "snapshots" / "ecn_hor_2026_constituencies.csv"
+# Column order of the snapshot; the set is CONSTITUENCY_ROW_KEYS.
+SNAPSHOT_COLUMNS = (
+    "ecn_district_id",
+    "constituency_no",
+    "party_id",
+    "party_name_ne",
+    "votes",
+    "elected",
+    "member_name_ne",
+)
 PR_FILE = "JSONFiles/Election2082/Common/PRHoRPartyTop5.txt"
 
 # Every FPTP seat is expected to have a symbol id except the independent
 # residual category, which the source itself marks with SymbolID 0.
 INDEPENDENT_PARTY_ID = "independent"
-
 
 
 def _party_id(symbol_id: int) -> str:
@@ -294,10 +324,11 @@ def ecn_districts() -> Iterator[dict[str, Any]]:
         }
 
 
-@dlt.resource(name="hor_2026_constituencies", write_disposition="replace")
-def hor_2026_constituencies() -> Iterator[dict[str, Any]]:
-    """Yield one row per (constituency, party): votes, and the elected member's
-    name on the winning row only. Candidate rows never leave this function."""
+def crawl_constituencies() -> list[dict[str, Any]]:
+    """Fetch and project all 165 constituency files. Candidate rows never
+    leave this function: each file is projected and dropped before the next
+    is fetched."""
+    out: list[dict[str, Any]] = []
     with httpx.Client(timeout=30, follow_redirects=True, verify=http.verify()) as client:
         token = _session(client)
         lookup = _fetch_json(client, token, CONSTITUENCY_LOOKUP)
@@ -316,21 +347,129 @@ def hor_2026_constituencies() -> Iterator[dict[str, Any]]:
                 f"{len(per_district)} districts; expected 165 in 77."
             )
 
-        emitted = 0
         for dist in sorted(per_district):
             for n in range(1, per_district[dist] + 1):
+                time.sleep(REQUEST_PAUSE_SECONDS)
                 file = CONSTITUENCY_FILE.format(district=dist, constituency=n)
                 rows = _fetch_json(client, token, file)
-                projected = project_constituency(rows, dist, n)
+                out.extend(project_constituency(rows, dist, n))
                 del rows  # nothing else from the candidate rows is kept
-                for row in projected:
-                    emitted += 1
-                    yield row
-                time.sleep(REQUEST_PAUSE_SECONDS)
+    validate_constituency_rows(out)
+    return out
 
-    logger.info("ECN HoR 2026: %d constituencies, %d party rows", total, emitted)
+
+def validate_constituency_rows(rows: list[dict[str, Any]]) -> None:
+    """The whole-election checks, applied to a crawl before it is written and
+    to the snapshot every time it is read."""
+    for row in rows:
+        if set(row) != CONSTITUENCY_ROW_KEYS:
+            raise ValueError(f"Constituency row has keys {sorted(row)}, not the allowlist.")
+        if row["votes"] < 0:
+            raise ValueError(
+                f"Negative votes in {row['ecn_district_id']}-{row['constituency_no']}."
+            )
+        if row["member_name_ne"] is not None and not row["elected"]:
+            raise ValueError(
+                f"A name on a row not marked elected in "
+                f"{row['ecn_district_id']}-{row['constituency_no']}."
+            )
+    seats = {(r["ecn_district_id"], r["constituency_no"]) for r in rows}
+    districts = {r["ecn_district_id"] for r in rows}
+    winners = [r for r in rows if r["elected"]]
+    named = [r for r in winners if r["member_name_ne"]]
+    if len(seats) != EXPECTED_CONSTITUENCIES or len(districts) != EXPECTED_DISTRICTS:
+        raise ValueError(
+            f"{len(seats)} constituencies in {len(districts)} districts; expected 165 in 77."
+        )
+    if len(winners) != EXPECTED_CONSTITUENCIES or len(named) != EXPECTED_CONSTITUENCIES:
+        raise ValueError(f"{len(winners)} elected rows, {len(named)} named; expected 165 of each.")
+    if (
+        len({(r["ecn_district_id"], r["constituency_no"]) for r in winners})
+        != EXPECTED_CONSTITUENCIES
+    ):
+        raise ValueError("A constituency has more than one elected row.")
+
+
+def write_snapshot(rows: list[dict[str, Any]], path: Path = SNAPSHOT) -> None:
+    ordered = sorted(
+        rows, key=lambda r: (r["ecn_district_id"], r["constituency_no"], r["party_id"])
+    )
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh, lineterminator="\n")
+        writer.writerow(SNAPSHOT_COLUMNS)
+        for r in ordered:
+            writer.writerow(
+                [
+                    r["ecn_district_id"],
+                    r["constituency_no"],
+                    r["party_id"],
+                    r["party_name_ne"],
+                    r["votes"],
+                    "true" if r["elected"] else "false",
+                    r["member_name_ne"] or "",
+                ]
+            )
+
+
+def read_snapshot(path: Path = SNAPSHOT) -> list[dict[str, Any]]:
+    """Read and type the committed rows. The header must be the allowlist
+    exactly: the snapshot is the one place a person could add a column by
+    hand, and a column that is not allowlisted must not reach the warehouse
+    by that route either."""
+    with path.open(newline="", encoding="utf-8") as fh:
+        reader = csv.DictReader(fh)
+        if tuple(reader.fieldnames or ()) != SNAPSHOT_COLUMNS:
+            raise ValueError(f"{path.name} header is {reader.fieldnames}, not {SNAPSHOT_COLUMNS}.")
+        rows = []
+        for raw in reader:
+            if raw["elected"] not in ("true", "false"):
+                raise ValueError(f"elected is {raw['elected']!r}, not true/false.")
+            rows.append(
+                {
+                    "ecn_district_id": int(raw["ecn_district_id"]),
+                    "constituency_no": int(raw["constituency_no"]),
+                    "party_id": raw["party_id"],
+                    "party_name_ne": raw["party_name_ne"],
+                    "votes": int(raw["votes"]),
+                    "elected": raw["elected"] == "true",
+                    "member_name_ne": raw["member_name_ne"] or None,
+                }
+            )
+    validate_constituency_rows(rows)
+    return rows
+
+
+@dlt.resource(name="hor_2026_constituencies", write_disposition="replace")
+def hor_2026_constituencies() -> Iterator[dict[str, Any]]:
+    """One row per (constituency, party) from the committed snapshot: votes,
+    and the elected member's name on the winning row only."""
+    rows = read_snapshot()
+    logger.info("ECN HoR 2026: %d constituency party rows from %s", len(rows), SNAPSHOT.name)
+    yield from rows
 
 
 @dlt.source(name="ecn_hor")
 def ecn_hor_source():
     return [hor_2026(), ecn_districts(), hor_2026_constituencies()]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--crawl-constituencies",
+        action="store_true",
+        help="re-crawl all 165 constituency files (paced, ~5 min) and rewrite the snapshot",
+    )
+    args = parser.parse_args(argv)
+    if not args.crawl_constituencies:
+        parser.print_help()
+        return 2
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    rows = crawl_constituencies()
+    write_snapshot(rows)
+    logger.info("Wrote %d rows to %s", len(rows), SNAPSHOT)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

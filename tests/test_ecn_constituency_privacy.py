@@ -107,3 +107,69 @@ def test_a_winner_without_the_most_votes_fails():
     rows[0]["TotalVoteReceived"] = 10
     with pytest.raises(ValueError, match="most votes"):
         project_constituency(rows, 1, 1)
+
+
+# --- the committed snapshot -------------------------------------------------
+#
+# CI and the refresh read ingestion/snapshots/ instead of crawling ECN, so the
+# snapshot is now the route by which constituency rows reach the warehouse.
+# These hold it to the same allowlist the crawl is held to.
+
+import csv  # noqa: E402
+
+from ingestion.sources.ecn_hor import (  # noqa: E402
+    SNAPSHOT,
+    SNAPSHOT_COLUMNS,
+    read_snapshot,
+    write_snapshot,
+)
+
+
+def test_committed_snapshot_is_complete_and_allowlisted():
+    rows = read_snapshot()
+    assert len({(r["ecn_district_id"], r["constituency_no"]) for r in rows}) == 165
+    assert sum(r["elected"] for r in rows) == 165
+    assert all(set(r) == set(SNAPSHOT_COLUMNS) for r in rows)
+
+
+def test_snapshot_round_trips_byte_for_byte(tmp_path):
+    out = tmp_path / "snap.csv"
+    write_snapshot(read_snapshot(), out)
+    assert out.read_bytes() == SNAPSHOT.read_bytes()
+
+
+def _rewrite(tmp_path, mutate):
+    with SNAPSHOT.open(newline="", encoding="utf-8") as fh:
+        rows = list(csv.reader(fh))
+    rows = mutate(rows)
+    out = tmp_path / "snap.csv"
+    with out.open("w", newline="", encoding="utf-8") as fh:
+        csv.writer(fh, lineterminator="\n").writerows(rows)
+    return out
+
+
+def test_snapshot_with_an_extra_column_is_refused(tmp_path):
+    out = _rewrite(
+        tmp_path,
+        lambda rows: [r + (["DOB"] if i == 0 else ["2000-01-01"]) for i, r in enumerate(rows)],
+    )
+    with pytest.raises(ValueError, match="header"):
+        read_snapshot(out)
+
+
+def test_snapshot_with_a_name_on_a_losing_row_is_refused(tmp_path):
+    def mutate(rows):
+        for r in rows[1:]:
+            if r[5] == "false":
+                r[6] = "LOSER_NAME_SENTINEL"
+                break
+        return rows
+
+    with pytest.raises(ValueError, match="not marked elected"):
+        read_snapshot(_rewrite(tmp_path, mutate))
+
+
+def test_snapshot_missing_a_constituency_is_refused(tmp_path):
+    out = _rewrite(tmp_path, lambda rows: [r for r in rows if not (r[0] == "1" and r[1] == "1")])
+    with pytest.raises(ValueError, match="expected 165"):
+        read_snapshot(out)
