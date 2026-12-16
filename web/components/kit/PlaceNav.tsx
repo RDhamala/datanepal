@@ -68,6 +68,32 @@ export function SectionTabs({
   const [current, setCurrent] = useState(sections[0]?.id);
 
   useEffect(() => {
+    // Re-land on the hash target once the page has finished loading. The
+    // browser scrolls to it before charts mount; several of them grow when
+    // their text rescales to the container (DotStrip's k factor), which
+    // shifts the section down and leaves its heading under the sticky bars.
+    // Skipped if the reader has scrolled in the meantime.
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (!id || !sections.some((s) => s.id === id)) return;
+    const startY = window.scrollY;
+    let timer = 0;
+    const go = () => {
+      if (Math.abs(window.scrollY - startY) > 40) return;
+      document.getElementById(id)?.scrollIntoView();
+    };
+    const arm = () => {
+      timer = window.setTimeout(go, 150);
+    };
+    if (document.readyState === "complete") arm();
+    else window.addEventListener("load", arm, { once: true });
+    return () => {
+      window.removeEventListener("load", arm);
+      window.clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     // The current section is the last one whose top has passed under the
     // sticky bars. Scroll position rather than an IntersectionObserver,
     // which picked the previous section whenever its tail was still visible.

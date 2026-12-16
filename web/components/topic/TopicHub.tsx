@@ -163,6 +163,14 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
   const widest = [...literacyGap].sort(
     (a, b) => b.men - b.women - (a.men - a.women),
   )[0];
+  /* Plain strings, so each drawing's aria-label can carry its finding too. */
+  const under15Finding = bandTotal
+    ? `${Math.round((under15 / bandTotal) * 100)} in every 100 people are under 15.`
+    : undefined;
+  const sexGapFinding =
+    widest && literacyGap.every((r) => r.men > r.women)
+      ? `Men are more literate than women in all ${literacyGap.length} provinces. The gap is widest in ${widest.name}, at ${(widest.men - widest.women).toFixed(1)} points.`
+      : undefined;
 
   const seriesLead =
     !map && !seats.length && lead && lead.points.length >= 3 ? lead : null;
@@ -308,11 +316,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           <div className="max-w-3xl">
             <ChartFrame
               title="Population by age and sex"
-              finding={
-                bandTotal
-                  ? `${Math.round((under15 / bandTotal) * 100)} in every 100 people are under 15.`
-                  : undefined
-              }
+              finding={under15Finding}
               accent={accent}
               source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
               status={
@@ -341,6 +345,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
               <Pyramid
                 bands={pop.bands}
                 caption={`Nepal's population by five-year age group and sex, ${bandYear}`}
+                finding={under15Finding}
               />
             </ChartFrame>
           </div>
@@ -352,11 +357,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           <div className="max-w-3xl">
             <ChartFrame
               title="Literacy of women and men, by province"
-              finding={
-                widest && literacyGap.every((r) => r.men > r.women)
-                  ? `Men are more literate than women in all ${literacyGap.length} provinces. The gap is widest in ${widest.name}, at ${(widest.men - widest.women).toFixed(1)} points.`
-                  : undefined
-              }
+              finding={sexGapFinding}
               accent={accent}
               source="National Statistics Office"
               status="2021 census"
@@ -385,6 +386,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
               <Dumbbell
                 items={literacyGap}
                 caption="Literacy rate of women and men in each province, 2021 census"
+                finding={sexGapFinding}
               />
             </ChartFrame>
           </div>

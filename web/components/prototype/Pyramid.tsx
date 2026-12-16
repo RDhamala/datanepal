@@ -20,10 +20,14 @@ const startAge = (b: string) => Number(b.match(/\d+/)?.[0] ?? 0);
 export function Pyramid({
   bands,
   caption,
+  finding,
   locale = "en",
 }: {
   bands: Band[];
   caption: string;
+  /** The finding sentence, appended to the accessible name: a label that
+      only announces the chart's topic withholds what it shows. */
+  finding?: string;
   locale?: Locale;
 }) {
   const N = numbersFor(locale);
@@ -73,7 +77,7 @@ export function Pyramid({
         viewBox={`0 0 ${W} ${H}`}
         className="block h-auto w-full"
         role="img"
-        aria-label={caption}
+        aria-label={finding ? `${caption.replace(/[.\s]+$/, "")}. ${finding}` : caption}
         onPointerLeave={() => {
           setActive(null);
           setTip(null);

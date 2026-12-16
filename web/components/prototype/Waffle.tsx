@@ -18,10 +18,13 @@ type Part = { id: string; label: string; value: number; color: string };
 export function Waffle({
   parts,
   caption,
+  finding,
   locale = "en",
 }: {
   parts: Part[];
   caption: string;
+  /** The finding sentence, appended to the accessible name. */
+  finding?: string;
   locale?: Locale;
 }) {
   const N = numbersFor(locale);
@@ -68,7 +71,7 @@ export function Waffle({
         viewBox={`0 0 ${9 + S} ${9 + S}`}
         className="block w-[13rem] sm:w-[14rem]"
         role="img"
-        aria-label={caption}
+        aria-label={finding ? `${caption.replace(/[.\s]+$/, "")}. ${finding}` : caption}
       >
         {shapes.map(({ p, d }, i) =>
           d ? (

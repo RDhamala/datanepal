@@ -91,9 +91,16 @@ for lightness monotonicity.
   not "bad data".
 - **missing**, **track**, **gridline**, **boundary**, **selected**.
 
-**No per-topic colour.** Giving Education a green would spend the identity
-channel on something the heading already says, and would then need a new colour
-for every future topic — which is how a palette becomes a rainbow.
+**Topic accents are a second channel, never the only one.** Each topic has one
+accent (`--color-topic-<slug>`, via `components/kit/topic.ts`), used for
+exactly three things: the marker bar of a section or figure, the focal series
+of that topic's charts, and that topic's map ramp — never a background, badge
+or tint, and text never wears it. A topic's name is always printed beside its
+accent, which is what makes ten colours defensible. `npm run palette` holds
+every accent to 3:1 on both surfaces and every pair to 18 ΔE. This reverses an
+earlier rule against per-topic colour; the argument, the alternatives and the
+reversal cost are in [ADR-0013](adr/0013-per-topic-accent-colour.md). Within a
+chart, series identity still belongs to `series`/`seriesAlt`.
 
 ## Maps
 
