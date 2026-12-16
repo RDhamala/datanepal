@@ -18,20 +18,17 @@ type Params = { file: string };
 
 export function generateStaticParams(): Params[] {
   return STRIP_MEASURES.flatMap((m) =>
-    STRIP_LEVELS.flatMap((l) => [
-      { file: `${m}-${l}.json` },
-      { file: `${m}-${l}.ne.json` },
-    ]),
+    STRIP_LEVELS.map((l) => ({ file: `${m}-${l}.json` })),
   );
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<Params> }) {
   const { file } = await params;
-  const match = file.match(/^(.+)-(district|local)(\.ne)?\.json$/);
+  const match = file.match(/^(.+)-(district|local)\.json$/);
   const measure = match?.[1] as StripMeasure | undefined;
   const level = match?.[2] as StripLevel | undefined;
   if (!measure || !level || !STRIP_MEASURES.includes(measure)) {
     return new Response("Not found", { status: 404 });
   }
-  return Response.json(await stripRows(measure, level, match?.[3] ? "ne" : "en"));
+  return Response.json(await stripRows(measure, level));
 }

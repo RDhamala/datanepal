@@ -1,11 +1,11 @@
 import type { Unit } from "@/lib/types";
-import { numbersFor, say, type Locale } from "@/lib/i18n";
 import {
   DotStrip,
   type StripMark,
   type StripPoint,
   type StripSource,
 } from "./DotStrip";
+import { numbers } from "@/lib/numbers";
 
 export type Compare = { label: string; value: number };
 
@@ -15,16 +15,14 @@ function Figure({
   unit,
   size,
   text: given,
-  locale = "en",
 }: {
   value: number;
   unit?: Unit;
   size: string;
   /** Overrides the formatted value, e.g. "US$1,536" instead of "US$1.5k". */
   text?: string;
-  locale?: Locale;
 }) {
-  const text = given ?? numbersFor(locale).withUnit(value, unit);
+  const text = given ?? numbers.withUnit(value, unit);
   // Devanagari digits and the Nepali compact words stay with the number:
   // "२.९ करोड" is one figure, as "29.2M" is.
   const m = text.match(
@@ -55,9 +53,7 @@ export function QuickStat({
   accent,
   text,
   extra,
-  locale = "en",
 }: {
-  locale?: Locale;
   label: string;
   value: number;
   unit?: Unit;
@@ -82,7 +78,7 @@ export function QuickStat({
         {label}
       </div>
       <div className="mt-1.5 leading-none">
-        <Figure value={value} unit={unit} text={text} locale={locale} size="qs-size" />
+        <Figure value={value} unit={unit} text={text} size="qs-size" />
       </div>
       <div className="qs-when">{when}</div>
       {compare.length > 0 && (
@@ -91,7 +87,7 @@ export function QuickStat({
             <div key={c.label} className="flex justify-between gap-3">
               <dt className="text-ink-faint">{c.label}</dt>
               <dd className="text-ink-soft tabular m-0">
-                {numbersFor(locale).withUnit(c.value, unit)}
+                {numbers.withUnit(c.value, unit)}
               </dd>
             </div>
           ))}
@@ -128,9 +124,7 @@ export function IndicatorRow({
   noun,
   scale,
   within,
-  locale = "en",
 }: {
-  locale?: Locale;
   name: string;
   when: string;
   value: number;
@@ -153,7 +147,7 @@ export function IndicatorRow({
     : [...inline].sort((a, b) => b.value - a.value).findIndex((p) => p.id === focusId) +
       1;
   const count = source?.count ?? inline.length;
-  const N = numbersFor(locale);
+  const N = numbers;
 
   return (
     <div className="border-line grid gap-x-10 gap-y-3 border-t py-5 md:grid-cols-[11rem_8.5rem_minmax(0,1fr)] md:items-center">
@@ -162,7 +156,7 @@ export function IndicatorRow({
         <div className="text-ink-faint mt-0.5 text-[12px]">{when}</div>
       </div>
       <div className="leading-none">
-        <Figure value={value} unit={unit} size="text-[26px]" locale={locale} />
+        <Figure value={value} unit={unit} size="text-[26px]" />
       </div>
       <div>
         <DotStrip
@@ -175,16 +169,8 @@ export function IndicatorRow({
           label={name}
           noun={noun}
           scale={scale}
-          locale={locale}
         />
-        {rank > 0 && locale === "ne" && (
-          <p className="text-ink-faint mt-1 text-[12px]">
-            {say(locale, "rank", N.ordinal(rank), N.int(count), noun)}
-            {within &&
-              ` · ${say(locale, "rankWithin", N.ordinal(within.rank), N.int(within.of), within.parent)}`}
-          </p>
-        )}
-        {rank > 0 && locale === "en" && (
+        {rank > 0 && (
           <p className="text-ink-faint mt-1 text-[12px]">
             <span className="text-ink-soft">
               {N.ordinal(rank)} of {count}

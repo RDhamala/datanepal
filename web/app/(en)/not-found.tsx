@@ -50,7 +50,7 @@ export default function NotFound() {
           <Link href="/indicators/">Indicators</Link>
         </li>
         <li>
-          <Link href="/datasets/">Dataset catalogue</Link>
+          <Link href="/datasets/">Data catalogue</Link>
         </li>
       </ul>
     </div>

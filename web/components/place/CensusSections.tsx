@@ -18,10 +18,6 @@ import { topicColor, topicRamp } from "@/components/kit/topic";
 /*
   The census household and person tables on a place page: disability,
   educational attainment, household amenities and usual economic activity.
-
-  English only for now. The Nepali edition leaves these out until their
-  headings and NSO's category names have drafted, reviewed Nepali forms
-  (ADR-0012): a section half in English would be worse than its absence.
 */
 
 const SOURCE = "National Statistics Office";

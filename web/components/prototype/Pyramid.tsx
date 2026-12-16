@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { numbersFor, say, t as tr, toDevanagariDigits, type Locale } from "@/lib/i18n";
 import { Tooltip, useSeen } from "./motion";
+import { phrase } from "@/lib/phrases";
+import { numbers } from "@/lib/numbers";
 
 type Band = { band: string; female: number; male: number };
 
@@ -21,19 +22,17 @@ export function Pyramid({
   bands,
   caption,
   finding,
-  locale = "en",
 }: {
   bands: Band[];
   caption: string;
   /** The finding sentence, appended to the accessible name: a label that
       only announces the chart's topic withholds what it shows. */
   finding?: string;
-  locale?: Locale;
 }) {
-  const N = numbersFor(locale);
-  const band = (b: string) => (locale === "ne" ? toDevanagariDigits(b) : b);
-  const WOMEN = tr(locale, "label.women");
-  const MEN = tr(locale, "label.men");
+  const N = numbers;
+  const band = (b: string) => b;
+  const WOMEN = "Women";
+  const MEN = "Men";
   const [active, setActive] = useState<number | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -148,17 +147,11 @@ export function Pyramid({
 
       {a && tip && (
         <Tooltip x={tip.x} y={tip.y} width={tip.w}>
-          <div className="text-ink font-semibold">
-            {say(locale, "ageBand", band(a.band))}
-          </div>
+          <div className="text-ink font-semibold">{phrase.ageBand(band(a.band))}</div>
           <Row color={FEMALE} label={WOMEN} value={N.int(a.female)} />
           <Row color={MALE} label={MEN} value={N.int(a.male)} />
           <div className="text-ink-faint border-line mt-1.5 border-t pt-1.5">
-            {say(
-              locale,
-              "shareOfEveryone",
-              N.fixed(((a.female + a.male) / total) * 100, 1),
-            )}
+            {phrase.shareOfEveryone(N.fixed(((a.female + a.male) / total) * 100, 1))}
           </div>
         </Tooltip>
       )}

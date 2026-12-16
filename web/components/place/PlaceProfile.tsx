@@ -29,9 +29,6 @@ import { Pyramid } from "@/components/prototype/Pyramid";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
 import { SeatGrid } from "@/components/prototype/SeatGrid";
 import { Waffle } from "@/components/prototype/Waffle";
-import { i18n, numbersFor, toDevanagariDigits, type Locale } from "@/lib/i18n";
-import { localeHref, nameIn } from "@/lib/i18n/paths";
-import { marked } from "@/components/kit/Marked";
 import {
   AttainmentFrame,
   DisabilityFrame,
@@ -40,6 +37,8 @@ import {
 } from "./CensusSections";
 import { BudgetSection } from "./BudgetSection";
 import { budgetFor } from "@/lib/data";
+import { phrase } from "@/lib/phrases";
+import { numbers } from "@/lib/numbers";
 
 /*
   One template for all 838 place pages, Phase 2 of
@@ -79,47 +78,9 @@ const LOWER: Record<string, string> = {
 const known = <T,>(rows: (T | null | undefined | false)[]) =>
   rows.filter((r): r is T => r !== null && r !== undefined && r !== false);
 
-/** Raw observation status to its dictionary word. */
-const STATUS_KEY = {
-  actual: "status.census",
-  projection: "status.projection",
-  estimate: "status.estimate",
-  provisional: "status.provisional",
-  forecast: "status.forecast",
-} as const;
-
-/** The level below, and the peers of a level, as dictionary keys. */
-const CHILD_PEERS = {
-  country: "peers.province",
-  province: "peers.district",
-  district: "peers.local",
-} as const;
-const peersKey = (placeType: string) =>
-  placeType === "province"
-    ? "peers.province"
-    : placeType === "district"
-      ? "peers.district"
-      : "peers.local";
-
-export async function PlaceProfile({
-  data,
-  locale = "en",
-}: {
-  data: EditorialPlace;
-  /** ADR-0012: the same page in either edition, every string from lib/i18n. */
-  locale?: Locale;
-}) {
-  const L = i18n(locale);
-  const N = numbersFor(locale);
-  const ne = locale === "ne";
-  const nm = (p: Place) => nameIn(p, locale);
-  const mk = (text: string) => marked(text, locale);
-  /** Years and age bands carry Latin digits in the data. */
-  const yr = (y: string | number) => N.year(y);
-  const statusWord = (raw: string) =>
-    raw in STATUS_KEY ? L.t(STATUS_KEY[raw as keyof typeof STATUS_KEY]) : raw;
-  /** A link only where the page exists in this edition. */
-  const onlyEn = <T,>(v: T) => (ne ? undefined : v);
+export async function PlaceProfile({ data }: { data: EditorialPlace }) {
+  const N = numbers;
+  const nm = (p: Place) => p.name_en;
   const {
     place,
     parent,
@@ -146,17 +107,15 @@ export async function PlaceProfile({
   } = data;
 
   const isNepal = place.place_type === "country";
-  /* Budgets: English only until the section has a reviewed Nepali form. */
-  const hasBudget = !ne && (await budgetFor(place.place_id)) != null;
+  const hasBudget = (await budgetFor(place.place_id)) != null;
   const all = await places();
   const byId = new Map(all.map((p) => [p.place_id, p]));
-  const hrefEn = (p: Place): string =>
+  const href = (p: Place): string =>
     p.place_type === "country"
       ? "/np/"
       : p.place_type === "province"
         ? `/np/${p.slug}/`
-        : `${hrefEn(byId.get(p.parent_place_id!)!)}${p.slug}/`;
-  const href = (p: Place) => localeHref(hrefEn(p), locale);
+        : `${href(byId.get(p.parent_place_id!)!)}${p.slug}/`;
   const nepal = all.find((p) => p.place_type === "country");
   const grandparent = ancestors[1];
 
@@ -168,15 +127,15 @@ export async function PlaceProfile({
     already (काठमाडौं जिल्ला), so this only ever fires on the English edition.
   */
   const TYPE_KEY = {
-    country: "type.country",
-    province: "type.province",
-    district: "type.district",
+    country: "Country",
+    province: "Province",
+    district: "District",
   } as const;
   const nmq = (p: Place) => {
     const n = nm(p);
-    const key = TYPE_KEY[p.place_type as keyof typeof TYPE_KEY];
-    return key && p.place_id !== place.place_id && n === nm(place)
-      ? `${n} ${L.t(key)}`
+    const word = TYPE_KEY[p.place_type as keyof typeof TYPE_KEY];
+    return word && p.place_id !== place.place_id && n === nm(place)
+      ? `${n} ${word}`
       : n;
   };
 
@@ -188,70 +147,26 @@ export async function PlaceProfile({
       : place.place_type === "district"
         ? " District"
         : "";
-  const typeNe = (t: string) =>
-    L.t(
-      t === "country"
-        ? "type.country"
-        : t === "province"
-          ? "type.province"
-          : t === "district"
-            ? "type.district"
-            : t === "metropolitan"
-              ? "type.metropolitan"
-              : t === "sub_metropolitan"
-                ? "type.sub_metropolitan"
-                : t === "municipality"
-                  ? "type.municipality"
-                  : t === "rural_municipality"
-                    ? "type.rural_municipality"
-                    : "type.local",
-    );
-  /* Nepali names carry their own type word ("धादिङ जिल्ला"), so the Nepali
-     edition never appends one; the English edition adds " District". */
-  const eyebrow = ne
-    ? isNepal || place.place_type === "province"
-      ? typeNe(place.place_type)
-      : `${typeNe(place.place_type)} · ${parent ? nm(parent) : ""}`
-    : isNepal
-      ? "Country"
-      : place.place_type === "province"
-        ? "Province"
-        : place.place_type === "district"
-          ? `District · ${parent?.name_en} Province`
-          : `${TYPE_NAME[place.place_type] ?? "Local government"} · ${parent?.name_en} District`;
-  const locatorSentence = ne
-    ? isNepal
-      ? L.say("nepalLede", N.int(children?.rows.length ?? 7), N.int(77), N.int(753))
-      : place.place_type === "province"
-        ? L.say("provinceLede", N.int(children?.rows.length ?? 0))
-        : place.place_type === "district"
-          ? L.say(
-              "districtLede",
-              parent ? nm(parent) : "",
-              N.int(children?.rows.length ?? 0),
-            )
-          : L.say(
-              "localLede",
-              typeNe(place.place_type),
-              parent ? nm(parent) : "",
-              grandparent ? nm(grandparent) : "",
-              N.int(siblings?.rows.length ?? 0),
-            )
-    : isNepal
-      ? `A federal democratic republic of ${children?.rows.length ?? 7} provinces, 77 districts and 753 local governments.`
-      : place.place_type === "province"
-        ? `One of Nepal’s seven provinces, made up of ${children?.rows.length ?? 0} districts.`
-        : place.place_type === "district"
-          ? `A district of ${parent?.name_en} Province, made up of ${children?.rows.length ?? 0} local governments.`
-          : `A ${LOWER[place.place_type] ?? "local government"} in ${parent?.name_en} District, ${grandparent?.name_en} Province, one of ${siblings?.rows.length ?? 0} local governments there.`;
+  const eyebrow = isNepal
+    ? "Country"
+    : place.place_type === "province"
+      ? "Province"
+      : place.place_type === "district"
+        ? `District · ${parent?.name_en} Province`
+        : `${TYPE_NAME[place.place_type] ?? "Local government"} · ${parent?.name_en} District`;
+  const locatorSentence = isNepal
+    ? `A federal democratic republic of ${children?.rows.length ?? 7} provinces, 77 districts and 753 local governments.`
+    : place.place_type === "province"
+      ? `One of Nepal’s seven provinces, made up of ${children?.rows.length ?? 0} districts.`
+      : place.place_type === "district"
+        ? `A district of ${parent?.name_en} Province, made up of ${children?.rows.length ?? 0} local governments.`
+        : `A ${LOWER[place.place_type] ?? "local government"} in ${parent?.name_en} District, ${grandparent?.name_en} Province, one of ${siblings?.rows.length ?? 0} local governments there.`;
 
   /* Switcher: the current lineage, and the level below as a choice. */
   const lineage = [...ancestors].reverse().filter((a) => a.place_type !== "country");
   const chain = isNepal ? [] : [...lineage, place];
   const provs = await provinces();
-  const levelNames = ne
-    ? [L.t("type.province"), L.t("type.district"), L.t("type.local")]
-    : ["Province", "District", "Local government"];
+  const levelNames = ["Province", "District", "Local government"];
   const levels = [];
   for (let i = 0; i < 3; i++) {
     const current = chain[i];
@@ -266,23 +181,12 @@ export async function PlaceProfile({
       current: current ? href(current) : "",
       options: options
         .map((o) => ({ name: nm(o), href: href(o) }))
-        .sort((a, b) => a.name.localeCompare(b.name, ne ? "ne" : undefined)),
+        .sort((a, b) => a.name.localeCompare(b.name, undefined)),
     });
     if (!current) break;
   }
 
-  const locatorEn = await locatorFor(place);
-  const locator =
-    locatorEn && ne
-      ? {
-          ...locatorEn,
-          label: L.say(
-            "locatorAria",
-            parent && parent.place_type !== "country" ? nm(parent) : L.t("place.nepal"),
-            nm(place),
-          ),
-        }
-      : locatorEn;
+  const locator = await locatorFor(place);
 
   /* ------------------------------------------------- peers and ranks */
 
@@ -294,7 +198,7 @@ export async function PlaceProfile({
         householdSizeOf(t),
         peersOf("literacy_rate", t),
       ]);
-  const noun = ne ? L.t(peersKey(t)) : peerNoun(t);
+  const noun = peerNoun(t);
   const pointsOf = (m: Map<string, number>) =>
     [...m].map(([id, value]) => {
       const p = byId.get(id);
@@ -306,13 +210,10 @@ export async function PlaceProfile({
   const peersFor = (m: Map<string, number>, measure: StripMeasure) =>
     level && m.size > INLINE_MAX
       ? {
-          source: stripSource(
-            m,
-            measure,
-            level,
-            { id: place.place_id, name: nm(place) },
-            locale,
-          ),
+          source: stripSource(m, measure, level, {
+            id: place.place_id,
+            name: nm(place),
+          }),
         }
       : { points: pointsOf(m) };
   const siblingIds = parent
@@ -344,8 +245,7 @@ export async function PlaceProfile({
   const gapText =
     gap === null
       ? null
-      : L.say(
-          "gapNational",
+      : phrase.gapNational(
           N.fixed(Math.abs(gap), 1),
           Math.abs(gap) < 0.05 ? "same" : gap > 0 ? "above" : "below",
         );
@@ -366,20 +266,18 @@ export async function PlaceProfile({
   const nepalSex = sexRows.find((r) => r.id === nepal?.place_id && r !== mySex);
   const sexFindingText =
     mySex && mySex.men > mySex.women
-      ? L.say(
-          "sexGap",
+      ? phrase.sexGap(
           N.fixed(mySex.men - mySex.women, 1),
           nm(place),
           nepalSex ? N.fixed(nepalSex.men - nepalSex.women, 1) : null,
         )
       : undefined;
-  const sexFinding = sexFindingText ? mk(sexFindingText) : undefined;
 
   const p5Total = literacyBreakdown.reduce((n, r) => n + r.all, 0);
   const canWrite = literacyBreakdown.find((r) => r.status === "can_read_and_write");
   const canReadWriteText =
     canWrite && p5Total
-      ? L.say("canReadWrite", N.int(Math.round((canWrite.all / p5Total) * 100)))
+      ? phrase.canReadWrite(N.int(Math.round((canWrite.all / p5Total) * 100)))
       : undefined;
 
   /* Age bands: their own reference period, often a projection. */
@@ -394,59 +292,41 @@ export async function PlaceProfile({
   /* Finding sentences are plain strings so the drawing's aria-label can carry
      them too: a label that names only the topic withholds what the chart shows. */
   const under15Text = bandTotal
-    ? L.say("under15", N.int(Math.round((under15 / bandTotal) * 100)))
+    ? phrase.under15(N.int(Math.round((under15 / bandTotal) * 100)))
     : undefined;
 
   const explorer = children ?? siblings;
-  const childNoun =
-    children && ne
-      ? L.t(CHILD_PEERS[place.place_type as keyof typeof CHILD_PEERS] ?? "peers.local")
-      : children?.noun;
-  const explorerNoun = ne
-    ? children
-      ? (childNoun ?? "")
-      : L.t(peersKey(place.place_type))
-    : (explorer?.noun ?? "");
+  const explorerNoun = explorer?.noun ?? "";
   const sections = known([
-    { id: "overview", label: L.t("section.overview") },
-    pop && { id: "population", label: L.t("section.population") },
-    literacy && { id: "education", label: L.t("section.education") },
-    !ne && amenities.length > 0 && { id: "households", label: "Households" },
-    !ne && economicActivity && { id: "work", label: "Work" },
+    { id: "overview", label: "Overview" },
+    pop && { id: "population", label: "Population" },
+    literacy && { id: "education", label: "Education" },
+    amenities.length > 0 && { id: "households", label: "Households" },
+    economicActivity && { id: "work", label: "Work" },
     hasBudget && { id: "budget", label: "Budget" },
     explorer?.map && {
       id: "places",
-      label: children
-        ? ne
-          ? (childNoun ?? "")
-          : capital(children.noun)
-        : L.t("section.context"),
+      label: children ? capital(children.noun) : "In context",
     },
-    isNepal &&
-      nationalTopics.length > 0 && { id: "domains", label: L.t("section.domains") },
-    { id: "sources", label: L.t("section.sources") },
+    isNepal && nationalTopics.length > 0 && { id: "domains", label: "Every domain" },
+    { id: "sources", label: "Sources" },
   ]);
+
   const nameNeMissing = !place.name_ne && !isNepal;
 
   return (
     <div>
       <PlaceHeader
-        locale={locale}
-        name={ne ? nm(place) : `${place.name_en}${suffix}`}
-        nameLang={ne && nameNeMissing ? "en" : undefined}
-        /* On ne the English name is the secondary line, unless it is already the
-           primary one because no Nepali name is published. */
-        nameNe={
-          ne ? (nameNeMissing ? null : `${place.name_en}${suffix}`) : place.name_ne
-        }
+        name={`${place.name_en}${suffix}`}
+        nameNe={place.name_ne}
         eyebrow={eyebrow}
         crumbs={[
           ...(isNepal
             ? []
             : [
                 {
-                  name: ne ? L.t("place.nepal") : "Nepal",
-                  href: localeHref("/np/", locale),
+                  name: "Nepal",
+                  href: "/np/",
                 },
               ]),
           ...lineage.map((a) => ({ name: nm(a), href: href(a) })),
@@ -455,18 +335,13 @@ export async function PlaceProfile({
           <>
             <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span>{locatorSentence}</span>
-              <span
-                lang={ne ? "en" : undefined}
-                className="bg-surface-sunken text-ink-faint rounded-[2px] px-1.5 py-0.5 font-mono text-[11px]"
-              >
+              <span className="bg-surface-sunken text-ink-faint rounded-[2px] px-1.5 py-0.5 font-mono text-[11px]">
                 {place.ocha_pcode}
               </span>
             </p>
             {nameNeMissing && (
               <p className="text-ink-faint mt-1.5 text-[12px]">
-                {ne
-                  ? `${L.t("place.nameMissing")}।`
-                  : "No Nepali name is published for this place."}
+                {"No Nepali name is published for this place."}
               </p>
             )}
           </>
@@ -474,28 +349,23 @@ export async function PlaceProfile({
         levels={levels}
         sections={sections}
         locator={locator ?? undefined}
-        compareHref={onlyEn("/compare/")}
+        compareHref={"/compare/"}
       />
 
       <div className="space-y-20">
         {/* ------------------------------------------------- overview */}
         <section id="overview" className="scroll-mt-32">
-          <h2 className="sr-only">{L.t("section.overview")}</h2>
+          <h2 className="sr-only">{"Overview"}</h2>
           <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4">
             {pop && (
               <QuickStat
-                locale={locale}
-                label={L.t("measure.population")}
+                label={"Population"}
                 value={pop.total}
-                when={
-                  ne
-                    ? L.say("when", yr(pop.period), statusWord(pop.status))
-                    : `${pop.period} ${pop.status === "actual" ? "census" : pop.status}`
-                }
+                when={`${pop.period} ${pop.status === "actual" ? "census" : pop.status}`}
                 accent={topic("population")}
                 extra={
                   <div className="space-y-0.5">
-                    {shareOfParent !== null && parent && !ne && (
+                    {shareOfParent !== null && parent && (
                       <p className="text-ink-faint m-0">
                         <span className="text-ink-soft tabular">
                           {shareOfParent.toFixed(1)}%
@@ -503,26 +373,12 @@ export async function PlaceProfile({
                         of {parent.name_en}
                       </p>
                     )}
-                    {shareOfParent !== null && parent && ne && (
-                      <p className="text-ink-faint m-0">
-                        {L.say("shareOf", `${N.fixed(shareOfParent, 1)}%`, nm(parent))}
-                      </p>
-                    )}
-                    {pop.laterEstimate && !ne && (
+                    {pop.laterEstimate && (
                       <p className="text-ink-faint m-0">
                         <span className="text-ink-soft tabular">
                           {formatNumber(pop.laterEstimate.value)}
                         </span>{" "}
                         in the {pop.laterEstimate.period} projection
-                      </p>
-                    )}
-                    {pop.laterEstimate && ne && (
-                      <p className="text-ink-faint m-0">
-                        {L.say(
-                          "laterEstimate",
-                          N.int(pop.laterEstimate.value),
-                          yr(pop.laterEstimate.period),
-                        )}
                       </p>
                     )}
                   </div>
@@ -531,70 +387,45 @@ export async function PlaceProfile({
             )}
             {households && (
               <QuickStat
-                locale={locale}
-                label={L.t("measure.households")}
+                label={"Households"}
                 value={households.value}
-                when={
-                  ne
-                    ? L.say("when", yr(households.period), L.t("status.census"))
-                    : `${households.period} census`
-                }
+                when={`${households.period} census`}
                 accent={topic("population")}
                 extra={
-                  size !== undefined &&
-                  (ne ? (
-                    <p className="text-ink-faint m-0">
-                      {L.say("perHousehold", N.fixed(size, 2))}
-                    </p>
-                  ) : (
+                  size !== undefined && (
                     <p className="text-ink-faint m-0">
                       <span className="text-ink-soft tabular">{size.toFixed(2)}</span>{" "}
                       people per household
                     </p>
-                  ))
+                  )
                 }
               />
             )}
             {areaSqKm !== null && (
               <QuickStat
-                locale={locale}
-                label={L.t("measure.area")}
+                label={"Area"}
                 value={areaSqKm}
-                text={
-                  ne
-                    ? L.say("areaKm", N.int(Math.round(areaSqKm)))
-                    : `${formatNumber(Math.round(areaSqKm))} km²`
-                }
-                when={L.t("label.boundary")}
+                text={`${formatNumber(Math.round(areaSqKm))} km²`}
+                when={"OCHA administrative boundary"}
                 accent={topic("environment")}
                 extra={
-                  density !== null &&
-                  (ne ? (
-                    <p className="text-ink-faint m-0">
-                      {`${N.int(density)} ${L.t("measure.density")}`}
-                    </p>
-                  ) : (
+                  density !== null && (
                     <p className="text-ink-faint m-0">
                       <span className="text-ink-soft tabular">
                         {density.toFixed(0)}
                       </span>{" "}
                       people per km²
                     </p>
-                  ))
+                  )
                 }
               />
             )}
             {literacy && (
               <QuickStat
-                locale={locale}
-                label={L.t("measure.literacy")}
+                label={"Literacy rate"}
                 value={literacy.value}
                 unit={literacy.unit}
-                when={
-                  ne
-                    ? L.say("whenAged5", yr(literacy.period))
-                    : `${literacy.period} census, aged 5 and over`
-                }
+                when={`${literacy.period} census, aged 5 and over`}
                 accent={topic("education")}
                 compare={literacyBenchmarks
                   .filter((b) => !b.isSelf)
@@ -612,19 +443,18 @@ export async function PlaceProfile({
         {pop && (
           <Section
             id="population"
-            title={L.t("topic.population")}
-            link={onlyEn({
+            title={"Population & Demographics"}
+            link={{
               href: "/topics/population/",
               label: "Population nationally",
-            })}
-            sub={isNepal ? undefined : L.say("stripHint", N.int(popPeers.size), noun)}
+            }}
+            sub={isNepal ? undefined : phrase.stripHint(N.int(popPeers.size), noun)}
           >
             {!isNepal && popPeers.has(place.place_id) && (
               <div className="mb-14">
                 <IndicatorRow
-                  locale={locale}
-                  name={L.t("measure.population")}
-                  when={L.say("when", yr(pop.period), L.t("status.census"))}
+                  name={"Population"}
+                  when={phrase.when(String(pop.period), "census")}
                   value={pop.total}
                   {...peersFor(popPeers, "population")}
                   focusId={place.place_id}
@@ -636,9 +466,8 @@ export async function PlaceProfile({
                 />
                 {size !== undefined && sizePeers.has(place.place_id) && (
                   <IndicatorRow
-                    locale={locale}
-                    name={L.t("measure.householdSize")}
-                    when={L.say("when", yr(pop.period), L.t("status.census"))}
+                    name={"People per household"}
+                    when={phrase.when(String(pop.period), "census")}
                     value={size}
                     unit={PER_HOUSEHOLD}
                     {...peersFor(sizePeers, "people-per-household")}
@@ -647,7 +476,7 @@ export async function PlaceProfile({
                       parentSize !== undefined &&
                         parent && { label: nmq(parent), value: parentSize },
                       nepalSize !== undefined && {
-                        label: L.t("place.nepal"),
+                        label: "Nepal",
                         value: nepalSize,
                       },
                     ])}
@@ -657,9 +486,9 @@ export async function PlaceProfile({
                   />
                 )}
                 <p className="border-line text-ink-faint border-t pt-2 text-[12px]">
-                  {ne
-                    ? L.t("source.householdNote")
-                    : "Source: National Statistics Office, 2021 census · Census count. People per household is population divided by households."}
+                  {
+                    "Source: National Statistics Office, 2021 census · Census count. People per household is population divided by households."
+                  }
                 </p>
               </div>
             )}
@@ -667,53 +496,50 @@ export async function PlaceProfile({
             {pop.bands.length > 0 && (
               <div className="max-w-3xl">
                 <ChartFrame
-                  locale={locale}
-                  title={L.t("title.ageSex")}
+                  title={"Age and sex structure"}
                   finding={under15Text}
                   accent={topic("population")}
-                  source={L.t(bandIsProjection ? "org.unfpa" : "org.nso")}
-                  status={L.say(
-                    "when",
-                    yr(bandYear ?? ""),
-                    L.t(bandIsProjection ? "status.projection" : "status.census"),
+                  source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
+                  status={phrase.when(
+                    String(bandYear ?? ""),
+                    bandIsProjection ? "projection" : "census",
                   )}
                   about={
                     bandIsProjection
-                      ? L.say("ageAboutProjection", yr(bandYear ?? ""), yr(pop.period))
-                      : L.t("label.ageBands")
+                      ? phrase.ageAboutProjection(
+                          String(bandYear ?? ""),
+                          String(pop.period),
+                        )
+                      : "Five-year age bands."
                   }
                   table={
                     <KitTable
-                      caption={mk(
-                        L.say("ageTableCaption", nm(place), yr(bandYear ?? "")),
+                      caption={phrase.ageTableCaption(
+                        nm(place),
+                        String(bandYear ?? ""),
                       )}
                       columns={[
-                        { label: L.t("label.age") },
-                        { label: L.t("label.women"), numeric: true },
-                        { label: L.t("label.men"), numeric: true },
+                        { label: "Age" },
+                        { label: "Women", numeric: true },
+                        { label: "Men", numeric: true },
                       ]}
                       rows={pop.bands.map((b) => ({
                         key: b.band,
-                        cells: [
-                          ne ? toDevanagariDigits(b.band) : b.band,
-                          N.int(b.female),
-                          N.int(b.male),
-                        ],
+                        cells: [b.band, N.int(b.female), N.int(b.male)],
                       }))}
                     />
                   }
                 >
                   <Pyramid
-                    locale={locale}
                     bands={pop.bands}
-                    caption={L.say("pyramidCaption", nm(place), yr(bandYear ?? ""))}
+                    caption={phrase.pyramidCaption(nm(place), String(bandYear ?? ""))}
                     finding={under15Text}
                   />
                 </ChartFrame>
               </div>
             )}
 
-            {!ne && disability && (
+            {disability && (
               <div className="mt-14 max-w-3xl">
                 <DisabilityFrame
                   place={place}
@@ -729,18 +555,17 @@ export async function PlaceProfile({
         {literacy && (
           <Section
             id="education"
-            title={L.t("section.education")}
-            link={onlyEn({
+            title={"Education"}
+            link={{
               href: `/indicators/${indicatorSlug("literacy_rate")}/`,
               label: "Literacy nationally",
-            })}
+            }}
           >
             {!isNepal && litPeers.has(place.place_id) && (
               <div className="mb-14">
                 <IndicatorRow
-                  locale={locale}
-                  name={L.t("measure.literacy")}
-                  when={L.say("when", yr(literacy.period), L.t("status.census"))}
+                  name={"Literacy rate"}
+                  when={phrase.when(String(literacy.period), "census")}
                   value={literacy.value}
                   unit={literacy.unit}
                   {...peersFor(litPeers, "literacy_rate")}
@@ -752,16 +577,16 @@ export async function PlaceProfile({
                         label: nmq(parent),
                         value: parentLit.value,
                       },
-                    nation && { label: L.t("place.nepal"), value: nation.value },
+                    nation && { label: "Nepal", value: nation.value },
                   ])}
                   accent={topic("education")}
                   noun={noun}
                   within={within(litPeers)}
                 />
                 <p className="border-line text-ink-faint border-t pt-2 text-[12px]">
-                  {ne
-                    ? L.t("source.literacyNote")
-                    : "Source: National Statistics Office, 2021 census · Census count. Share of people aged 5 and over who can read and write."}
+                  {
+                    "Source: National Statistics Office, 2021 census · Census count. Share of people aged 5 and over who can read and write."
+                  }
                 </p>
               </div>
             )}
@@ -769,29 +594,32 @@ export async function PlaceProfile({
             <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
               {sexRows.length > 1 && (
                 <ChartFrame
-                  locale={locale}
-                  title={L.t(
-                    isNepal ? "title.literacySexProvince" : "title.literacySex",
-                  )}
-                  finding={sexFinding}
+                  title={
+                    isNepal
+                      ? "Literacy of women and men, by province"
+                      : "Literacy of women and men"
+                  }
+                  finding={sexFindingText}
                   accent={topic("education")}
-                  source={L.t("org.nso")}
-                  status={L.say("when", yr(literacy.period), L.t("status.census"))}
-                  about={L.t("about.literacy")}
+                  source={"National Statistics Office"}
+                  status={phrase.when(String(literacy.period), "census")}
+                  about={
+                    "Share of people aged 5 and over who can read and write. The gap is men minus women, in percentage points."
+                  }
                   table={
                     <KitTable
-                      caption={mk(L.say("sexTableCaption", nm(place)))}
+                      caption={phrase.sexTableCaption(nm(place))}
                       columns={[
-                        { label: L.t("label.place") },
-                        { label: L.t("label.women"), numeric: true },
-                        { label: L.t("label.men"), numeric: true },
-                        { label: L.t("label.gapPoints"), numeric: true },
+                        { label: "Place" },
+                        { label: "Women", numeric: true },
+                        { label: "Men", numeric: true },
+                        { label: "Gap (points)", numeric: true },
                       ]}
                       highlight={nm(place)}
                       rows={sexRows.map((r) => ({
                         key: r.name,
                         cells: [
-                          mk(r.name),
+                          r.name,
                           `${N.fixed(r.women, 1)}%`,
                           `${N.fixed(r.men, 1)}%`,
                           N.fixed(r.men - r.women, 1),
@@ -801,11 +629,10 @@ export async function PlaceProfile({
                   }
                 >
                   <Dumbbell
-                    locale={locale}
                     items={sexRows}
                     order={isNepal ? "gap" : "given"}
                     focus={nm(place)}
-                    caption={L.say("dumbbellCaption", nm(place), yr(literacy.period))}
+                    caption={phrase.dumbbellCaption(nm(place), String(literacy.period))}
                     finding={sexFindingText}
                   />
                 </ChartFrame>
@@ -813,20 +640,19 @@ export async function PlaceProfile({
 
               {literacyBreakdown.length > 0 && (
                 <ChartFrame
-                  locale={locale}
-                  title={L.t("title.literacyPer100")}
+                  title={"Literacy, out of every 100 people"}
                   finding={canReadWriteText}
                   accent={topic("education")}
-                  source={L.t("org.nso")}
-                  status={L.say("when", yr(literacy.period), L.t("status.census"))}
+                  source={"National Statistics Office"}
+                  status={phrase.when(String(literacy.period), "census")}
                   table={
                     <KitTable
-                      caption={mk(L.say("statusTableCaption", nm(place)))}
+                      caption={phrase.statusTableCaption(nm(place))}
                       columns={[
-                        { label: L.t("label.literacyStatus") },
-                        { label: L.t("label.all"), numeric: true },
-                        { label: L.t("label.women"), numeric: true },
-                        { label: L.t("label.men"), numeric: true },
+                        { label: "Literacy status" },
+                        { label: "All", numeric: true },
+                        { label: "Women", numeric: true },
+                        { label: "Men", numeric: true },
                       ]}
                       rows={literacyBreakdown.map((r) => ({
                         key: r.label,
@@ -836,8 +662,7 @@ export async function PlaceProfile({
                   }
                 >
                   <Waffle
-                    locale={locale}
-                    caption={L.say("waffleCaption", nm(place), yr(literacy.period))}
+                    caption={phrase.waffleCaption(nm(place), String(literacy.period))}
                     finding={canReadWriteText}
                     parts={literacyBreakdown.map((r) => ({
                       id: r.label,
@@ -856,7 +681,7 @@ export async function PlaceProfile({
                   />
                 </ChartFrame>
               )}
-              {!ne && educationLevels && (
+              {educationLevels && (
                 <AttainmentFrame
                   place={place}
                   educationLevels={educationLevels}
@@ -868,15 +693,15 @@ export async function PlaceProfile({
         )}
 
         {/* ------------------------------------ households and work */}
-        {!ne && (
+        {
           <HouseholdsSection
             place={place}
             amenities={amenities}
             absentAbroad={absentAbroad}
             period={literacy?.period ?? "2021"}
           />
-        )}
-        {!ne && economicActivity && (
+        }
+        {economicActivity && (
           <WorkSection
             place={place}
             economicActivity={economicActivity}
@@ -901,41 +726,28 @@ export async function PlaceProfile({
             title={
               children
                 ? children.noun === "local governments"
-                  ? L.t("title.localGovs")
+                  ? "Local governments"
                   : children.noun === "provinces"
-                    ? L.t("title.provincesByPop")
+                    ? "Provinces by population"
                     : children.noun === "districts"
-                      ? L.t("title.districtsByPop")
+                      ? "Districts by population"
                       : capital(children.noun)
-                : L.t("section.context")
+                : "In context"
             }
             sub={
-              ne
-                ? children
-                  ? L.say("childrenSub", N.int(children.rows.length), childNoun ?? "")
-                  : mk(
-                      L.say(
-                        "siblingsSub",
-                        nm(place),
-                        N.int(siblings?.rows.length ?? 0),
-                        parent ? nm(parent) : "",
-                      ),
-                    )
-                : children
-                  ? `${children.rows.length} ${children.noun}. By population, 2021 census.`
-                  : `Where ${place.name_en} sits among the ${siblings?.rows.length} local governments of ${parent?.name_en}. By population, 2021 census.`
+              children
+                ? `${children.rows.length} ${children.noun}. By population, 2021 census.`
+                : `Where ${place.name_en} sits among the ${siblings?.rows.length} local governments of ${parent?.name_en}. By population, 2021 census.`
             }
-            link={onlyEn({ href: "/places/", label: "All places" })}
+            link={{ href: "/places/", label: "All places" }}
           >
             <ProvinceExplorer
-              locale={locale}
               features={explorer.map.features}
               metrics={explorer.map.metrics}
               rows={explorer.rows.map((r) => ({
                 placeId: r.placeId,
                 name: r.name,
-                // The Nepali edition's name is already Nepali; no second line.
-                nameNe: ne ? null : r.nameNe,
+                nameNe: r.nameNe,
                 href: r.href,
               }))}
               width={explorer.map.width}
@@ -966,35 +778,20 @@ export async function PlaceProfile({
               <DataDisclosure
                 count={explorer.rows.length}
                 noun={explorer.noun}
-                label={
-                  ne
-                    ? L.say("viewAll", N.int(explorer.rows.length), explorerNoun)
-                    : undefined
-                }
+                label={undefined}
               >
                 <DataGrid
-                  locale={locale}
-                  caption={
-                    ne
-                      ? L.say(
-                          "gridCaption",
-                          children ? nm(place) : parent ? nm(parent) : "",
-                          explorerNoun,
-                        )
-                      : `${children ? place.name_en : parent?.name_en} by ${explorer.noun}, census`
-                  }
+                  caption={`${children ? place.name_en : parent?.name_en} by ${explorer.noun}, census`}
                   columns={[
-                    L.t("label.place"),
-                    { label: L.t("label.type"), numeric: false },
-                    L.t("measure.population"),
-                    L.t("measure.households"),
-                    L.t("measure.literacyShort"),
+                    "Place",
+                    { label: "Type", numeric: false },
+                    "Population",
+                    "Households",
+                    "Literacy",
                   ]}
                   rows={explorer.rows.map((r) => [
                     r.name,
-                    ne
-                      ? typeNe(r.placeType)
-                      : (TYPE_LABEL[r.placeType] ?? r.placeType).toLowerCase(),
+                    (TYPE_LABEL[r.placeType] ?? r.placeType).toLowerCase(),
                     r.population !== null ? N.int(r.population) : "–",
                     r.households !== null ? N.int(r.households) : "–",
                     r.literacy !== null ? `${N.fixed(r.literacy, 1)}%` : "–",
@@ -1009,23 +806,16 @@ export async function PlaceProfile({
         {isNepal && nationalTopics.length > 0 && (
           <Section
             id="domains"
-            title={L.t("section.domains")}
-            sub={L.t("domains.sub")}
-            link={onlyEn({ href: "/indicators/", label: "Indicator index" })}
+            title={"Every domain"}
+            sub={
+              "Nepal is the only place with all ten. Below it, five census measures reach province, district and local government."
+            }
+            link={{ href: "/indicators/", label: "Indicator index" }}
           >
             <div className="grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {nationalTopics.map((tp) => (
                 <div key={tp.slug} className="border-line border-t pt-3">
-                  {ne ? (
-                    <span className="text-ink flex items-center gap-2 text-[14px] font-semibold">
-                      <span
-                        aria-hidden
-                        className="h-3 w-[3px]"
-                        style={{ background: topic(tp.slug) }}
-                      />
-                      {tp.name}
-                    </span>
-                  ) : (
+                  {
                     <Link
                       href={`/topics/${tp.slug}/`}
                       className="text-ink flex items-center gap-2 text-[14px] font-semibold no-underline hover:underline"
@@ -1037,7 +827,7 @@ export async function PlaceProfile({
                       />
                       {tp.name}
                     </Link>
-                  )}
+                  }
                   <dl className="mt-2 space-y-1.5">
                     {tp.figures.map((f) => (
                       <div
@@ -1063,63 +853,36 @@ export async function PlaceProfile({
             {distributions.length > 0 && (
               <div className="mt-16">
                 <ChartFrame
-                  locale={locale}
-                  title={
-                    ne
-                      ? L.say(
-                          "electionsTitle",
-                          distributions[0].dimensionNameNe ??
-                            distributions[0].dimensionName,
-                          yr(distributions[0].period),
-                        )
-                      : `Elections: ${distributions[0].dimensionName.toLowerCase()} results, ${distributions[0].period}`
-                  }
-                  finding={
-                    ne
-                      ? L.say(
-                          "wonOf",
-                          distributions[0].members[0].nameNe ??
-                            distributions[0].members[0].name,
-                          N.int(distributions[0].members[0].value),
-                          N.int(
-                            distributions[0].members.reduce((s, m) => s + m.value, 0),
-                          ),
-                        )
-                      : `${distributions[0].members[0].name} won ${distributions[0].members[0].value} of ${distributions[0].members.reduce((s, m) => s + m.value, 0)}.`
-                  }
+                  title={`Elections: ${distributions[0].dimensionName.toLowerCase()} results, ${distributions[0].period}`}
+                  finding={`${distributions[0].members[0].name} won ${distributions[0].members[0].value} of ${distributions[0].members.reduce((s, m) => s + m.value, 0)}.`}
                   accent={topic("elections")}
-                  source={L.t("org.ecn")}
-                  status={L.t("status.election")}
-                  about={L.t("about.elections")}
+                  source={"Election Commission Nepal"}
+                  status={"Election result"}
+                  about={
+                    "There is no national total here: these are seats won by each party, and their sum is the size of the house."
+                  }
                   table={
                     <KitTable
-                      caption={L.t("title.electionResults")}
+                      caption={"Election results"}
                       columns={[
                         {
-                          label: ne
-                            ? (distributions[0].dimensionNameNe ??
-                              distributions[0].dimensionName)
-                            : distributions[0].dimensionName,
+                          label: distributions[0].dimensionName,
                         },
-                        { label: L.t("label.value"), numeric: true },
+                        { label: "Value", numeric: true },
                       ]}
                       rows={distributions[0].members.map((m) => ({
                         key: m.memberId,
-                        cells: [
-                          ne ? (m.nameNe ?? m.name) : m.name,
-                          ne ? N.int(m.value) : m.value,
-                        ],
+                        cells: [m.name, m.value],
                       }))}
                     />
                   }
                 >
                   <SeatGrid
-                    locale={locale}
-                    caption={L.t("title.resultsByParty")}
+                    caption={"Results by party"}
                     color={topic("elections")}
                     parties={distributions[0].members.map((m) => ({
                       id: m.memberId,
-                      name: ne ? (m.nameNe ?? m.name) : m.name,
+                      name: m.name,
                       seats: m.value,
                     }))}
                   />
@@ -1130,53 +893,23 @@ export async function PlaceProfile({
         )}
 
         {/* -------------------------------------------------- sources */}
-        <Section id="sources" title={L.t("section.sourcesLong")}>
+        <Section id="sources" title={"Sources and coverage"}>
           <ul className="divide-line border-line m-0 list-none divide-y border-t p-0 text-[13px]">
             {sources.map((s) => (
               <li
                 key={s.dataset_id}
                 className="flex flex-wrap items-baseline gap-x-4 py-3"
               >
-                {/* Dataset titles have no Nepali form in the catalog; shown as
-                    published and marked English, like a name with no name_ne. */}
-                <span className="text-ink" lang={ne ? "en" : undefined}>
-                  {s.title}
-                </span>
-                {ne && s.publisher_name_ne ? (
-                  <span className="text-ink-faint text-[12px]">
-                    {s.publisher_name_ne}
-                  </span>
-                ) : (
-                  <span
-                    className="text-ink-faint text-[12px]"
-                    lang={ne ? "en" : undefined}
-                  >
-                    {s.publisher}
-                  </span>
-                )}
-                <span
-                  className="text-ink-faint tabular ml-auto text-[11px]"
-                  lang={ne ? "en" : undefined}
-                >
+                <span className="text-ink">{s.title}</span>
+                <span className="text-ink-faint text-[12px]">{s.publisher}</span>
+                <span className="text-ink-faint tabular ml-auto text-[11px]">
                   {s.licence}
                 </span>
               </li>
             ))}
           </ul>
           <p className="text-ink-faint mt-5 max-w-[70ch] text-[12px] leading-relaxed">
-            {ne ? (
-              isNepal ? (
-                L.say("coverageNepal", N.int(5), N.int(nationalOnly.length + 5))
-              ) : (
-                L.say(
-                  "coverageLocal",
-                  namesInline(nationalOnly, 3, false)
-                    .map((i) => i.name)
-                    .join(", ")
-                    .replace(/, ([^,]*)$/, " र $1"),
-                )
-              )
-            ) : isNepal ? (
+            {isNepal ? (
               <>
                 Five of {nationalOnly.length + 5} measures are published below the
                 national level, all from the 2021 census.{" "}

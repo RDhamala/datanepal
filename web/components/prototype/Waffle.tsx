@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { numbersFor, say, type Locale } from "@/lib/i18n";
 import { useSeen } from "./motion";
+import { phrase } from "@/lib/phrases";
+import { numbers } from "@/lib/numbers";
 
 type Part = { id: string; label: string; value: number; color: string };
 
@@ -19,15 +20,13 @@ export function Waffle({
   parts,
   caption,
   finding,
-  locale = "en",
 }: {
   parts: Part[];
   caption: string;
   /** The finding sentence, appended to the accessible name. */
   finding?: string;
-  locale?: Locale;
 }) {
-  const N = numbersFor(locale);
+  const N = numbers;
   const [focus, setFocus] = useState<string | null>(null);
   const [ref, seen] = useSeen<SVGSVGElement>();
 
@@ -110,7 +109,7 @@ export function Waffle({
               <span className="min-w-0 flex-1">
                 <span className="text-ink block text-[13px]">{p.label}</span>
                 <span className="text-ink-faint tabular block text-[11px]">
-                  {say(locale, "people", N.int(p.value))}
+                  {phrase.people(N.int(p.value))}
                 </span>
               </span>
               <span className="text-ink tabular text-[15px] font-semibold">

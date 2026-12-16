@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { numbersFor, say, t as tr, type Locale } from "@/lib/i18n";
 import type { Unit } from "@/lib/types";
 import { Tooltip } from "@/components/prototype/motion";
+import { phrase } from "@/lib/phrases";
+import { numbers } from "@/lib/numbers";
 
 export type StripPoint = { id: string; name: string; value: number };
 export type StripMark = { label: string; value: number };
@@ -71,9 +72,7 @@ export function DotStrip({
   domain: domainProp,
   showMarkLabels = true,
   showAxis = true,
-  locale = "en",
 }: {
-  locale?: Locale;
   points?: StripPoint[];
   /** Load the peers from a shared file instead of the page. */
   source?: StripSource;
@@ -136,7 +135,7 @@ export function DotStrip({
     return () => ro.disconnect();
   }, []);
   const FS = 11 * k;
-  const N = numbersFor(locale);
+  const N = numbers;
 
   const ranked = useMemo(() => [...points].sort((a, b) => b.value - a.value), [points]);
   const rank = new Map(ranked.map((p, i) => [p.id, i + 1]));
@@ -232,9 +231,7 @@ export function DotStrip({
   const rangeHi = source ? source.max : (ranked[0]?.value ?? 0);
   const aria =
     focus && focusRank
-      ? say(
-          locale,
-          "stripAria",
+      ? phrase.stripAria(
           label,
           focus.name,
           fmt(focus.value),
@@ -244,15 +241,7 @@ export function DotStrip({
           fmt(rangeLo),
           fmt(rangeHi),
         )
-      : say(
-          locale,
-          "stripAriaRange",
-          label,
-          N.int(count),
-          noun,
-          fmt(rangeLo),
-          fmt(rangeHi),
-        );
+      : phrase.stripAriaRange(label, N.int(count), noun, fmt(rangeLo), fmt(rangeHi));
 
   return (
     <div ref={ref} className="relative">
@@ -326,7 +315,7 @@ export function DotStrip({
               style={{ fontSize: FS }}
             >
               {N.compact(domain ? domain[0] : rangeLo)}
-              {scale === "log" ? ` (${tr(locale, "chart.logScale")})` : ""}
+              {scale === "log" ? ` (${"log scale"})` : ""}
             </text>
             <text
               x={W - PAD_X}
@@ -346,7 +335,7 @@ export function DotStrip({
           <div className="text-ink font-semibold">{hover.p.name}</div>
           <div className="tabular text-ink">{fmt(hover.p.value)}</div>
           <div className="text-ink-faint">
-            {say(locale, "rankShort", N.ordinal(rank.get(hover.p.id)!), N.int(count))}
+            {phrase.rankShort(N.ordinal(rank.get(hover.p.id)!), N.int(count))}
           </div>
         </Tooltip>
       )}
