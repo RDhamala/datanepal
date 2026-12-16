@@ -17,5 +17,7 @@ where d.dataset_id <> 'datanepal-internal'
   and (
       p.retrieved is null
       or p.time_coverage is null
-      or p.retrieved > current_date
+      -- retrieved is a UTC date, so compare against today in UTC: the local
+      -- current_date is still yesterday for an evening load west of UTC.
+      or p.retrieved > cast(timezone('UTC', now()) as date)
   )

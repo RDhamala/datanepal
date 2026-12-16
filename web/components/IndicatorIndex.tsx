@@ -84,6 +84,7 @@ const DEPTHS = [
   { level: "local", label: "To local government" },
   { level: "district", label: "To district" },
   { level: "province", label: "To province" },
+  { level: "constituency", label: "By constituency" },
   { level: "national", label: "National only" },
 ] as const;
 

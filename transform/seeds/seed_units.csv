@@ -19,3 +19,4 @@ kg_per_hectare,ratio,kg/ha,Kilograms per hectare,,,Not additive across places.
 per_100_people,ratio,/100 people,Per 100 people,,,"Not additive across places. Can exceed 100 for a subscription count, e.g. multiple SIMs per person."
 micrograms_per_m3,ratio,µg/m³,Micrograms per cubic metre,,,Not additive across places or periods.
 tonnes_co2_per_capita,ratio,t CO2e,Tonnes of CO2-equivalent per capita,,,Not additive across places.
+name,label,,Name,,,"A name rather than a quantity, carried in value_text. Never summed, averaged or compared."

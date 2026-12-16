@@ -229,7 +229,8 @@ models:
                   iso_3166_2,
                   iso_3166_1_alpha2,
                   nso_code,
-                  ec_id,
+                  ecn_district,
+                  ecn_constituency,
                   datanepal_historical,
                 ]
       - name: id_value
@@ -311,7 +312,7 @@ models:
       - name: unit_kind
         tests:
           - not_null
-          - accepted_values: {values: [count, ratio, currency, area, mass, index, duration]}
+          - accepted_values: {values: [count, ratio, currency, area, mass, index, duration, label]}
       - name: name_en
         tests: [not_null]
 

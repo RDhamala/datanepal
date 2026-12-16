@@ -85,5 +85,15 @@
 	{"dimension_id":"party","member_id":"party_2530","name_en":"Miteri Party Nepal","name_ne":"मितेरी पार्टी नेपाल","sort_order":55,"parent_member_id":null},
 	{"dimension_id":"party","member_id":"party_2515","name_en":"Unnat Loktantra Party","name_ne":"उन्‍नत लोकतन्त्र पार्टी","sort_order":56,"parent_member_id":null},
 	{"dimension_id":"party","member_id":"party_2505","name_en":null,"name_ne":"त्रिमुल नेपाल","sort_order":57,"parent_member_id":null},
-	{"dimension_id":"party","member_id":"independent","name_en":"Independent","name_ne":"स्वतन्त्र","sort_order":58,"parent_member_id":null}
+	{"dimension_id":"party","member_id":"party_2566","name_en":null,"name_ne":"उज्यालो नेपाल पार्टी","sort_order":58,"parent_member_id":null},
+	{"dimension_id":"party","member_id":"party_2570","name_en":null,"name_ne":"राष्ट्रिय जनमत पार्टी","sort_order":59,"parent_member_id":null},
+	{"dimension_id":"party","member_id":"party_2503","name_en":null,"name_ne":"नेपाल मानवतावादी पार्टी","sort_order":60,"parent_member_id":null},
+	{"dimension_id":"party","member_id":"party_2543","name_en":null,"name_ne":"राष्ट्रिय साझा पार्टी","sort_order":61,"parent_member_id":null},
+	{"dimension_id":"party","member_id":"party_2599","name_en":null,"name_ne":"नेपाल जनसेवा पार्टी","sort_order":62,"parent_member_id":null},
+	{"dimension_id":"party","member_id":"party_2561","name_en":null,"name_ne":"युनाईटेड नेपाल डिमोक्रयाटीक पार्टी","sort_order":63,"parent_member_id":null},
+	{"dimension_id":"party","member_id":"party_2539","name_en":null,"name_ne":"इतिहासिक जनता पार्टी","sort_order":64,"parent_member_id":null},
+	{"dimension_id":"party","member_id":"party_2512","name_en":null,"name_ne":"नेपाल कम्युनिष्ट पार्टी (माक्र्सवादी)(एकल चुनाव चिन्ह)","sort_order":65,"parent_member_id":null},
+	{"dimension_id":"party","member_id":"party_2532","name_en":null,"name_ne":"राष्ट्रिय नागरिक पार्टी","sort_order":66,"parent_member_id":null},
+	{"dimension_id":"party","member_id":"party_2573","name_en":null,"name_ne":"गान्धीवादी पार्टी नेपाल","sort_order":67,"parent_member_id":null},
+	{"dimension_id":"party","member_id":"independent","name_en":"Independent","name_ne":"स्वतन्त्र","sort_order":68,"parent_member_id":null}
 ]

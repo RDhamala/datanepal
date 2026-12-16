@@ -14,6 +14,7 @@ import {
   metricMapFor,
   distributionsFor,
   nationalHeadline,
+  observations,
   places,
   placeProfile,
   populationOf,
@@ -87,6 +88,21 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
 
   // Geographic variation, when the indicator is reported subnationally.
   const provinceCmp = await comparisonFor(ind.indicator_id, "province");
+
+  // Constituency results sit on seats, not on the administrative ladder, so
+  // neither comparison above finds them. Without this check the page told a
+  // reader that a 165-seat breakdown was "published for Nepal as a whole".
+  const constituencyIds = new Set(
+    allPlaces
+      .filter((p) => p.place_type === "electoral_constituency")
+      .map((p) => p.place_id),
+  );
+  const byConstituency = (await observations()).some(
+    (o) =>
+      o.indicator_id === ind.indicator_id &&
+      o.place_id !== null &&
+      constituencyIds.has(o.place_id),
+  );
   const districtCmp = await comparisonFor(ind.indicator_id, "district");
 
   // Map, ranking and full table share one district-level breakdown -- the same
@@ -373,7 +389,20 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
         </Section>
       )}
 
-      {provinceCmp.rows.length === 0 && !distribution && (
+      {byConstituency && (
+        <Section title="Geographic coverage">
+          <p className="text-ink-soft max-w-2xl text-[14px]">
+            Published for each of the 165 House of Representatives constituencies.
+            Constituencies are drawn from wards and do not line up with provinces,
+            districts or local governments, so they are not shown on place pages or maps
+            here. Every seat&rsquo;s result is in{" "}
+            <code className="text-[13px]">observations.parquet</code>, keyed to places
+            of type <code className="text-[13px]">electoral_constituency</code>.
+          </p>
+        </Section>
+      )}
+
+      {provinceCmp.rows.length === 0 && !distribution && !byConstituency && (
         <Section title="Geographic coverage">
           <p className="text-ink-soft max-w-2xl text-[14px]">
             This indicator is published for Nepal as a whole. No provincial or district

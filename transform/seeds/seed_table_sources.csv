@@ -16,10 +16,12 @@ organisations,datanepal-internal
 place_boundaries,cod-ab-npl
 place_identifiers,cod-ab-npl
 place_identifiers,wikidata-np-places
+place_identifiers,ecn-hor-2026
 place_successions,datanepal-internal
 places,cod-ab-npl
 places,wikidata-np-places
 places,datanepal-internal
+places,ecn-hor-2026
 protected_areas,cod-ab-npl
 table_sources,datanepal-internal
 topics,datanepal-internal
