@@ -43,6 +43,12 @@ areas as (
     union
     select distinct level, province_name, district_name, base_name, unit_type
     from {{ ref('stg_nso__census_literacy') }}
+    union
+    select distinct level, province_name, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_household_amenities') }}
+    union
+    select distinct level, province_name, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_absent_population') }}
 ),
 
 -- Apply the committed name corrections before matching.

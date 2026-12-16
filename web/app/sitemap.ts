@@ -13,11 +13,11 @@ export const dynamic = "force-static";
   Generated at build time into out/sitemap.xml, like every other page here.
 
   The enumeration lives in lib/ rather than in this file because that is where
-  vitest looks, and a list of 892 URLs derived from four separate data calls is
+  vitest looks, and a list of 897 URLs derived from four separate data calls is
   worth asserting counts against.
 
   changeFrequency and priority are deliberately absent. Google has said for
-  years that it ignores both, and on 892 entries they are a few tens of
+  years that it ignores both, and on 897 entries they are a few tens of
   kilobytes of XML stating a preference nobody reads.
 */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

@@ -1,0 +1,3 @@
+longform_name,census_name,reason
+Nawalparasi (Bardaghat Susta East),Nawalparasi (East),"NSO's longform CSVs and its per-province XLSX tables spell this district differently. Both are NSO's own files, the province and all eight local units (base name and type) agree exactly, and the census crosswalk already resolves the XLSX spelling, so the longform name is mapped onto it rather than adding a second crosswalk row."
+Nawalparasi (Bardaghat Susta West),Nawalparasi (West),"As above, for the western half: same publisher, same province, all seven local units agree on base name and type."

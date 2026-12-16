@@ -49,6 +49,7 @@ in transform/seeds/nso_name_fixes.csv.
 
 from __future__ import annotations
 
+import csv
 import io
 import json
 import logging
@@ -451,6 +452,272 @@ def census_literacy() -> Iterator[dict[str, Any]]:
         )
 
 
+# ------------------------------------------------------- longform tables
+#
+# NSO also publishes every census table as a "longform" CSV covering the whole
+# country in one file, with numeric area codes and one column per category.
+# They are the easier format to read -- no merged cells, no positional
+# hierarchy -- and they are what the tables below use. The two XLSX resources
+# above predate the discovery and are left alone: they reconcile, and
+# rewriting a working connector buys nothing.
+#
+# The area codes (prov, dist, gapa) are NSO's own sequence, not P-codes, so
+# rows still reach the spine by name through stg_nso__census_places. To make
+# that work unchanged, each row is shaped exactly like an XLSX row: the same
+# province names, the district's Title Case name, and the local unit's name
+# split into base name and type by _split_type. Verified before writing this:
+# all 753 (district, base name, type) keys match the XLSX tables except that
+# two Nawalparasi districts are spelled differently, which a two-row seed
+# reconciles in staging (transform/seeds/nso_longform_district_names.csv).
+
+LONGFORM = "https://censusresults.nsonepal.gov.np/files/longform-dataset/{table}.csv"
+
+AREA_COLUMNS = ["prov", "dist", "gapa", "provname", "dname", "gapaname"]
+
+# Each household table, its dimension, and its category columns in NSO's order,
+# mapped to member ids. The column list is asserted against the file's header:
+# a category NSO adds, drops or renames must fail the load, because a missing
+# category in a partition renormalises every share drawn from it without any
+# visible sign. Labels for every member come from NSO's own results site and
+# live in seed_dimension_members.csv.
+HOUSEHOLD_TABLES: dict[str, tuple[str, dict[str, str]]] = {
+    "Hhld06_SourceOfDrinkingWater": (
+        "drinking_water_source",
+        {
+            "a_TapPiped1": "tap_piped_in_premises",
+            "b_TapPiped2": "tap_piped_outside_premises",
+            "c_Tubewell": "tubewell_handpump",
+            "d_CoveredWell": "covered_well",
+            "e_UncoverWell": "uncovered_well",
+            "f_Spoutwater": "spout_water",
+            "g_RiverStream": "river_stream",
+            "h_JarBottle": "jar_bottle",
+            "i_Others": "other",
+        },
+    ),
+    "Hhld07_TypeOfCookingFuel": (
+        "cooking_fuel",
+        {
+            "a_firewood": "firewood",
+            "b_LPGas": "lp_gas",
+            "c_Electricity": "electricity",
+            "d_Cowdung": "cow_dung",
+            "e_BioGas": "biogas",
+            "f_Kerosene": "kerosene",
+            "g_Others": "other",
+        },
+    ),
+    "Hhld08_SourceOfLighting": (
+        "lighting_source",
+        {
+            "a_Electricity": "electricity",
+            "b_Solar": "solar",
+            "c_Kerosene": "kerosene",
+            "d_BioGas": "biogas",
+            "e_Others": "other",
+        },
+    ),
+    "Hhld09_TypeOfToiletUsed": (
+        "toilet_type",
+        {
+            "a_FlushToilet1": "flush_public_sewerage",
+            "b_FlushToilet2": "flush_septic_tank",
+            "c_Ordinary": "ordinary",
+            "d_Public": "public",
+            "e_NoToilet": "none",
+        },
+    ),
+}
+
+ABSENT_TABLE = "Hhld18_AbsentPopnBySex"
+
+
+def _fetch_longform(
+    table: str, session: httpx.Client
+) -> tuple[list[dict[str, str]], list[str]]:
+    response = http.client_get(
+        session, LONGFORM.format(table=table), what=f"NSO census longform {table}"
+    )
+    # utf-8-sig: a byte-order mark would otherwise glue itself onto "prov".
+    reader = csv.DictReader(io.StringIO(response.content.decode("utf-8-sig")))
+    return [dict(row) for row in reader], list(reader.fieldnames or [])
+
+
+def _shape_areas(rows: list[dict[str, str]], table: str) -> Iterator[tuple[dict, dict]]:
+    """Yield (row, area) with each row's area shaped like an XLSX row.
+
+    Level comes from the codes, never from the names: dist 0 is a province
+    (or the country, when prov is also 0), gapa 0 is a district. A district's
+    own row spells its name in capitals ("TAPLEJUNG"), so its Title Case name
+    is taken from its local units' rows, which is the spelling the XLSX tables
+    and the crosswalk use.
+    """
+    district_names: dict[tuple[str, str], str] = {}
+    for row in rows:
+        if row["gapa"] != "0" and row["dist"] != "0":
+            district_names[(row["prov"], row["dist"])] = row["dname"].strip()
+
+    for row in rows:
+        prov, dist, gapa = row["prov"], row["dist"], row["gapa"]
+        if prov == "0":
+            area = {"level": "country", "province_name": None, "district_name": None,
+                    "base_name": "Nepal", "unit_type": "country"}
+        else:
+            province = PROVINCES.get(int(prov))
+            if province is None:
+                raise ValueError(f"{table}: unknown province code {prov!r}")
+            if dist == "0":
+                area = {"level": "province", "province_name": province,
+                        "district_name": None, "base_name": province,
+                        "unit_type": "province"}
+            else:
+                district = district_names.get((prov, dist))
+                if district is None:
+                    raise ValueError(f"{table}: district {prov}-{dist} has no local units")
+                if gapa == "0":
+                    area = {"level": "district", "province_name": province,
+                            "district_name": district, "base_name": district,
+                            "unit_type": "district"}
+                else:
+                    base, unit_type = _split_type(row["gapaname"])
+                    if unit_type is None:
+                        # The crosswalk requires a type; an untyped name would
+                        # silently fail to resolve rather than fail here.
+                        raise ValueError(
+                            f"{table}: no unit type in {row['gapaname']!r}"
+                        )
+                    area = {"level": "local", "province_name": province,
+                            "district_name": district, "base_name": base,
+                            "unit_type": unit_type}
+        yield row, area
+
+
+def _area_key(area: dict[str, Any]) -> str:
+    return "|".join(
+        str(area[k]) for k in ("level", "province_name", "district_name", "base_name")
+    )
+
+
+def _check_levels(table: str, seen: dict[str, int], per_area: int = 1) -> None:
+    expected = {
+        "country": 1,
+        "province": len(PROVINCES),
+        "district": EXPECTED_DISTRICTS,
+        "local": EXPECTED_LOCAL_UNITS,
+    }
+    problems = [
+        f"{seen.get(level, 0)} {level} rows (expected {n * per_area})"
+        for level, n in expected.items()
+        if seen.get(level, 0) != n * per_area
+    ]
+    if problems:
+        raise ValueError(f"NSO census {table} load is wrong: " + "; ".join(problems))
+
+
+@dlt.resource(
+    name="census_household_amenities", write_disposition="replace", primary_key="row_id"
+)
+def census_household_amenities() -> Iterator[dict[str, Any]]:
+    """Households by drinking water, cooking fuel, lighting and toilet.
+
+    One row per area, table and category, with the table's row total carried as
+    category 'all'. The categories of each table are exhaustive and disjoint;
+    that is asserted here per row, so a file whose columns stop summing to its
+    total fails the load rather than publishing a partition with a hole in it.
+
+    These count private households only -- 6,660,841 nationally, against
+    6,666,937 in Indv01, which also counts each institution as a household. The
+    difference is real and is asserted downstream, not papered over.
+    """
+    with httpx.Client(
+        timeout=120,
+        follow_redirects=True,
+        verify=http.verify(),
+        headers={"User-Agent": "DataNepalBot/1.0 (+https://datanepal.org)"},
+    ) as session:
+        for table, (dimension_id, categories) in HOUSEHOLD_TABLES.items():
+            rows, header = _fetch_longform(table, session)
+            expected_header = AREA_COLUMNS + ["rowtotal", *categories]
+            if header != expected_header:
+                raise ValueError(
+                    f"NSO census {table} header changed: {header} "
+                    f"(expected {expected_header})"
+                )
+            seen: dict[str, int] = {}
+            for row, area in _shape_areas(rows, table):
+                total = _as_int(row["rowtotal"])
+                values = {member: _as_int(row[col]) for col, member in categories.items()}
+                if total is None or any(v is None for v in values.values()):
+                    raise ValueError(f"{table}: non-numeric value in {row}")
+                if sum(values.values()) != total:
+                    raise ValueError(
+                        f"{table}: categories sum to {sum(values.values())}, "
+                        f"row total {total}, for {row['gapaname']!r}"
+                    )
+                seen[area["level"]] = seen.get(area["level"], 0) + 1
+                key = _area_key(area)
+                for member, value in [("all", total), *values.items()]:
+                    yield {
+                        "row_id": f"{table}|{key}|{member}",
+                        "table_id": table,
+                        "dimension_id": dimension_id,
+                        **area,
+                        "raw_name": row["gapaname"].strip(),
+                        "member_id": member,
+                        "households": value,
+                    }
+            _check_levels(table, seen)
+            logger.info("census %s: %s", table, seen)
+            time.sleep(CRAWL_DELAY_SECONDS)
+
+
+@dlt.resource(
+    name="census_absent_population", write_disposition="replace", primary_key="row_id"
+)
+def census_absent_population() -> Iterator[dict[str, Any]]:
+    """Population absent abroad, by sex, for every area.
+
+    Table Hhld18: people who usually live in the household but were abroad on
+    census day, as reported by the household. Only the all-ages total is kept;
+    the age bands are a distribution nobody's place page asks for yet, and
+    keeping them would be ingesting for its own sake.
+
+    This is not "emigration". It counts people still reported as household
+    members, and a household that left entirely reports nobody.
+    """
+    with httpx.Client(
+        timeout=120,
+        follow_redirects=True,
+        verify=http.verify(),
+        headers={"User-Agent": "DataNepalBot/1.0 (+https://datanepal.org)"},
+    ) as session:
+        rows, header = _fetch_longform(ABSENT_TABLE, session)
+
+    required = AREA_COLUMNS + ["sex", "sexname", "rowtotal"]
+    missing = [c for c in required if c not in header]
+    if missing:
+        raise ValueError(f"NSO census {ABSENT_TABLE} lost columns {missing}")
+
+    seen: dict[str, int] = {}
+    for row, area in _shape_areas(rows, ABSENT_TABLE):
+        sex = SEX_MEMBERS.get(row["sexname"].strip().lower())
+        if sex is None:
+            raise ValueError(f"{ABSENT_TABLE}: unknown sex {row['sexname']!r}")
+        value = _as_int(row["rowtotal"])
+        if value is None:
+            raise ValueError(f"{ABSENT_TABLE}: non-numeric total in {row}")
+        seen[area["level"]] = seen.get(area["level"], 0) + 1
+        yield {
+            "row_id": f"{_area_key(area)}|{sex}",
+            **area,
+            "raw_name": row["gapaname"].strip(),
+            "sex": sex,
+            "absent_abroad": value,
+        }
+    _check_levels(ABSENT_TABLE, seen, per_area=3)
+    logger.info("census %s: %s", ABSENT_TABLE, seen)
+
+
 # The romanised unit-type suffixes NSO appends to a local unit's name. Used
 # only to recognise which translation keys are place names rather than UI
 # strings -- never to classify a unit, which goes by the P-code type digit.
@@ -538,4 +805,10 @@ def local_unit_names() -> Iterator[dict[str, Any]]:
 
 @dlt.source(name="nso_census")
 def nso_census_source():
-    return [census_population(), census_literacy(), local_unit_names()]
+    return [
+        census_population(),
+        census_literacy(),
+        census_household_amenities(),
+        census_absent_population(),
+        local_unit_names(),
+    ]

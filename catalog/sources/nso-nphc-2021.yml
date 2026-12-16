@@ -2,8 +2,11 @@ dataset_id: nso-nphc-2021
 title: Nepal — National Population and Housing Census 2021
 description: >
   Official census results from Nepal's National Statistics Office, published as
-  per-province Excel tables covering every administrative level down to local
-  government. The only authoritative source of statistics below district level.
+  per-province Excel tables and as national "longform" CSVs covering every
+  administrative level down to local government. The only authoritative source
+  of statistics below district level. Ingested: population and households
+  (Indv01), literacy (Indv17), household drinking water, cooking fuel, lighting
+  and toilet (Hhld06-09), and population absent abroad (Hhld18).
 publisher_org_id: nso
 acquired_from_org_id: nso
 acquisition_method: official_download
@@ -55,6 +58,26 @@ caveats:
   - >
     NSO spells the sub-metropolitan and metropolitan suffixes "Metropolitian"
     throughout these files. Ingestion accepts both spellings.
+  - >
+    The household-amenity tables (drinking water, cooking fuel, lighting,
+    toilet) count private households only: 6,660,841 nationally, against
+    6,666,937 households in Indv01, which also counts each institution as one
+    household. In every local unit the two agree exactly; each district differs
+    by its institutional households. They are published as counts by category.
+    No "improved water" or "basic sanitation" rate is derived, because which
+    categories qualify is a definitional choice this project does not make on
+    NSO's behalf.
+  - >
+    Population absent abroad counts people a household reported as its usual
+    members who were abroad on census day (2,190,592 nationally). It is not a
+    count of emigrants: a household that left Nepal entirely reports nobody.
+    It is attributed to the household's place in Nepal.
+  - >
+    The longform CSVs spell two districts "Nawalparasi (Bardaghat Susta East)"
+    and "(... West)" where NSO's XLSX tables write "Nawalparasi (East)" and
+    "(West)". The longform rows are mapped onto the XLSX spelling by a two-row
+    committed seed (transform/seeds/nso_longform_district_names.csv); every
+    other district and local-unit name agrees exactly between the two formats.
   - >
     This is the 2021 census, an enumeration rather than a projection. It must
     never be presented interchangeably with the UNFPA 2023 projections also
