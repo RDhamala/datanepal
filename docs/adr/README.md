@@ -17,3 +17,4 @@ routine choices belong in code comments, not here.
 | [0010](0010-elected-members-names-are-public-office-facts.md) | An elected member's name is a public-office fact; nothing else about a candidate is published | Accepted |
 | [0011](0011-budget-allocations-and-fiscal-years.md) | A budget allocation is a status, and a fiscal year is cited data | Accepted |
 | [0012](0012-nepali-mode.md) | Nepali is a parallel static site under `/ne/`, and nothing in it is guessed | Accepted |
+| [0013](0013-per-topic-accent-colour.md) | Each topic has one accent colour, held as a second channel to the palette gate | Accepted |

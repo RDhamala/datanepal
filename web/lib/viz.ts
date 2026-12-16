@@ -125,10 +125,14 @@ export const GRID = { maxTicks: 4 } as const;
   common dichromacies and sequential ramps for lightness monotonicity. Charts
   reference roles, never hex, so dark mode and CVD validation happen in one place.
 
-  There is deliberately no per-topic colour. Assigning Education a green and
-  Economy a blue would spend the identity channel on something a heading already
-  says, and would then have to invent a colour for every future topic -- which is
-  how a palette becomes a rainbow.
+  Topic accents live beside these roles, not among them (ADR-0013). Each topic
+  has one --color-topic-<slug>, read through components/kit/topic.ts, used for
+  exactly three things: a section or figure's marker bar, the focal series of
+  that topic's charts, and that topic's map ramp. A topic's name is always
+  printed beside its accent -- colour is a second channel, never the only one --
+  and check-palette.mjs holds every accent to 3:1 on both surfaces and every
+  pair to 18 dE. Within a chart, series identity still belongs to series /
+  seriesAlt below.
 */
 export const COLOR = {
   /** The default single series. Most charts show one thing. */
