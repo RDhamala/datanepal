@@ -129,6 +129,9 @@ seeds:
       +column_types:
         currency_code: VARCHAR
         price_basis: VARCHAR
+        name_ne: VARCHAR
+        symbol_ne: VARCHAR
+        ne_reviewed: BOOLEAN
 
     seed_topics:
       +column_types:
