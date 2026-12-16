@@ -1662,8 +1662,11 @@ export async function compositionFor(
     if (o.value_numeric === null) return false;
     const d = byObs.get(o.observation_id);
     const member = d?.get(dimensionId);
-    // Total members are the whole, not a part.
-    return member !== undefined && member !== "all" && d?.get("sex") === "all";
+    // Total members are the whole, not a part. A dimension with no sex
+    // breakdown (the household tables) counts as all sexes.
+    return (
+      member !== undefined && member !== "all" && (d?.get("sex") ?? "all") === "all"
+    );
   });
   if (!rows.length) return null;
 
