@@ -48,6 +48,9 @@ import {
   comparisonFor,
   budgetFor,
   GRANT_TYPES,
+  constituencyResults,
+  partyNationalResults,
+  partyResultsFor,
 } from "./data";
 
 const LOCAL_TYPES = new Set([
@@ -825,5 +828,66 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect([...own.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual(
       [...OWN_VIEW_INDICATORS].sort(),
     );
+  });
+});
+
+describe("election results", () => {
+  it("returns all 165 FPTP constituencies, each in a province, each with a winner", async () => {
+    const cs = await constituencyResults();
+    expect(cs.length).toBe(165);
+    // ECN's 2017 constituency delimitation, seats per province.
+    const perProvince = new Map<string, number>();
+    for (const c of cs) {
+      expect(c.provinceId, `${c.name} province`).toBeTruthy();
+      perProvince.set(c.province, (perProvince.get(c.province) ?? 0) + 1);
+    }
+    expect(Object.fromEntries(perProvince)).toEqual({
+      Koshi: 28,
+      Madhesh: 32,
+      Bagmati: 33,
+      Gandaki: 18,
+      Lumbini: 26,
+      Karnali: 12,
+      "Sudur Paschim": 16,
+    });
+    for (const c of cs) {
+      expect(c.member, `${c.name} elected member`).toBeTruthy();
+      expect(c.winner.votes).toBeGreaterThan(0);
+      expect(c.totalVotes).toBeGreaterThanOrEqual(c.winner.votes);
+      expect(c.margin).toBeGreaterThan(0);
+      expect(c.marginPct).toBeGreaterThan(0);
+      expect(c.marginPct).toBeLessThanOrEqual(100);
+      if (c.runnerUp) expect(c.winner.votes).toBeGreaterThan(c.runnerUp.votes);
+    }
+  });
+
+  it("constituency winners sum to the published national seat counts", async () => {
+    const cs = await constituencyResults();
+    const won = new Map<string, number>();
+    for (const c of cs) {
+      won.set(c.winner.partyId, (won.get(c.winner.partyId) ?? 0) + 1);
+    }
+    const published = await partyResultsFor("hor_fptp_seats_won");
+    expect(published.length).toBeGreaterThan(0);
+    for (const p of published) {
+      expect(won.get(p.partyId), `${p.name} seats`).toBe(p.value);
+    }
+    expect([...won.values()].reduce((a, b) => a + b, 0)).toBe(165);
+  });
+
+  it("merges FPTP seats with PR votes per party, ranked by seats then votes", async () => {
+    const rows = await partyNationalResults();
+    // 57 parties contested PR; 2 FPTP winners (an independent and a
+    // one-seat party) sit outside that list, hence more rows than 57.
+    expect(rows.length).toBeGreaterThanOrEqual(57);
+    expect(rows[0].fptpSeats).toBe(125);
+    const seatSum = rows.reduce((a, r) => a + r.fptpSeats, 0);
+    expect(seatSum).toBe(165);
+    const shareSum = rows.reduce((a, r) => a + (r.prSharePct ?? 0), 0);
+    expect(shareSum).toBeGreaterThan(99);
+    expect(shareSum).toBeLessThanOrEqual(100.5);
+    for (let i = 1; i < rows.length; i++) {
+      expect(rows[i].fptpSeats).toBeLessThanOrEqual(rows[i - 1].fptpSeats);
+    }
   });
 });
