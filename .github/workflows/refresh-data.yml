@@ -17,6 +17,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write   # to dispatch CI on the data branch; see the last step
 
 concurrency:
   group: refresh-data
@@ -72,6 +73,11 @@ jobs:
       # either: this repository is user-owned, and ruleset bypass actors of
       # type Integration require an organisation.
       #
+      # Two repository-side requirements, neither expressible in this file:
+      # Settings > Actions > General > "Allow GitHub Actions to create and
+      # approve pull requests" must be on, or `gh pr create` is refused; and
+      # auto-merge must be allowed, or `gh pr merge --auto` is.
+      #
       # It is the better shape regardless. The data was already tested before
       # this point, but CI ran *after* the commit landed; now it runs before,
       # and the same gate that covers human changes covers the robot's.
@@ -108,6 +114,13 @@ jobs:
 
           Changed files are in the commit; the diff is parquet, so read the
           manifest rather than the binaries."
+
+          # Run CI on the branch explicitly. GitHub does not start workflows
+          # for events caused by GITHUB_TOKEN, so the PR above gets no
+          # `build`/`web` checks of its own and auto-merge would wait forever.
+          # workflow_dispatch is the exception, and its checks land on the
+          # same commit. (Found on 2026-12-15, the first run to reach here.)
+          gh workflow run ci.yml --ref "$BRANCH"
 
           # Auto-merge, so the month does not depend on someone being awake.
           # If CI fails the PR stays open with the failure attached, which is

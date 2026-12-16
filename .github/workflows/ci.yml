@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The refresh job dispatches this on its data branch. A pull request opened
+  # with GITHUB_TOKEN triggers no workflows, so `pull_request` above never fires
+  # for it; dispatch is the one trigger that token may use, and the `build` and
+  # `web` checks it produces satisfy main's required checks on that commit.
+  workflow_dispatch:
 
 jobs:
   build:
