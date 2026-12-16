@@ -1584,6 +1584,10 @@ export async function metricMapFor(
   );
   const dottedIds = new Set(layout.dotted.map((d) => d.item.place.place_id));
 
+  /* Label positions to a tenth of a unit, finer than any screen draws:
+     written at full float precision they were 18 digits apiece, in the HTML
+     and again in the payload. */
+  const tenth = (v: number) => Math.round(v * 10) / 10;
   const features: MetricMapFeature[] = shapes.map((s) => {
     const placed = placedBy.get(s.place.place_id);
     const box = boxes.get(s.place.place_id)!;
@@ -1598,12 +1602,14 @@ export async function metricMapFor(
       label: placed
         ? {
             lines: placed.lines,
-            x: placed.at.x,
-            y: placed.at.y,
+            x: tenth(placed.at.x),
+            y: tenth(placed.at.y),
             fontSize: placed.fontSize,
           }
         : null,
-      dot: dottedIds.has(s.place.place_id) ? { x: box.x, y: box.y } : null,
+      dot: dottedIds.has(s.place.place_id)
+        ? { x: tenth(box.x), y: tenth(box.y) }
+        : null,
     };
   });
 

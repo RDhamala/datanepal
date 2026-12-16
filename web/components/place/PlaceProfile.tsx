@@ -779,7 +779,6 @@ export async function PlaceProfile({
                 >
                   <Dumbbell
                     locale={locale}
-                    rowLabel={ne ? L.t("label.place") : undefined}
                     items={sexRows}
                     order={isNepal ? "gap" : "given"}
                     focus={nm(place)}

@@ -159,27 +159,9 @@ export function Pyramid({
         </Tooltip>
       )}
 
-      <div className="sr-only">
-        <table>
-          <caption>{caption}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{tr(locale, "label.age")}</th>
-              <th scope="col">{WOMEN}</th>
-              <th scope="col">{MEN}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.band}>
-                <th scope="row">{band(r.band)}</th>
-                <td>{N.int(r.female)}</td>
-                <td>{N.int(r.male)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {/* No hidden table of its own: every use sits in a ChartFrame whose
+          Table tab carries the same rows, and a second copy only doubled the
+          page's weight for a screen reader to meet the same numbers twice. */}
     </div>
   );
 }

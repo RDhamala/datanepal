@@ -5,7 +5,6 @@ import { Tooltip, useSeen } from "./motion";
 import { Key, Row } from "./Pyramid";
 import { numbersFor, say, t as tr, type Locale } from "@/lib/i18n";
 import { langOf } from "@/lib/lang";
-import { marked } from "@/components/kit/Marked";
 
 type Item = { name: string; women: number; men: number };
 
@@ -27,7 +26,6 @@ export function Dumbbell({
   unit = "%",
   order = "gap",
   focus,
-  rowLabel,
   locale = "en",
 }: {
   items: Item[];
@@ -36,7 +34,6 @@ export function Dumbbell({
   order?: "gap" | "given";
   focus?: string;
   /** Header of the rows in the data table. Provinces by default. */
-  rowLabel?: string;
   locale?: Locale;
 }) {
   const N = numbersFor(locale);
@@ -75,7 +72,10 @@ export function Dumbbell({
   const ROW = 34;
   const TOP = 8;
   const H = TOP + rows.length * ROW + 22;
-  const x = (v: number) => LABEL + ((v - lo) / (hi - lo)) * (W - LABEL - RIGHT);
+  /* To a tenth of a unit: finer than the chart can draw, and a fifth the
+     length of the float written out in full. */
+  const x = (v: number) =>
+    Math.round((LABEL + ((v - lo) / (hi - lo)) * (W - LABEL - RIGHT)) * 10) / 10;
   const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
 
   const point = (e: React.PointerEvent, i: number) => {
@@ -204,35 +204,9 @@ export function Dumbbell({
         </Tooltip>
       )}
 
-      <div className="sr-only">
-        <table>
-          <caption>{marked(caption, locale)}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{rowLabel ?? tr(locale, "type.province")}</th>
-              <th scope="col">{LW}</th>
-              <th scope="col">{LM}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.name}>
-                <th scope="row" lang={langOf(r.name, locale)}>
-                  {r.name}
-                </th>
-                <td>
-                  {f1(r.women)}
-                  {unit}
-                </td>
-                <td>
-                  {f1(r.men)}
-                  {unit}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {/* No hidden table of its own: every use sits in a ChartFrame whose
+          Table tab carries the same rows, and a second copy only doubled the
+          page's weight for a screen reader to meet the same numbers twice. */}
     </div>
   );
 }

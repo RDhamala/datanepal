@@ -193,6 +193,16 @@
 
 @theme static {
   /*
+    The serif display face, named once. Headings set it inline through
+    ROLE in components/editorial/system.tsx, and the full font stack written
+    into every heading's style attribute was 150 bytes a heading, twice over
+    once the page payload repeats it.
+  */
+  --font-serif:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
+    "Times New Roman", serif;
+
+  /*
     ---- topic accents: one colour per domain ----
 
     Added December 2026 on the owner's call, reversing the earlier "no per-topic
@@ -519,6 +529,25 @@
   descent-override: 38.37%;
   line-gap-override: 0%;
   size-adjust: 106.33%;
+}
+
+/*
+  A row of the place explorer's ranked list (ProvinceExplorer). Named once
+  here because a district page writes the row up to 22 times and a province
+  page up to 125: spelled out as utilities on each element, the same four
+  class strings were the most repeated text in a local page's HTML.
+*/
+.rank-link {
+  @apply -mx-2 block px-2 py-1.5 no-underline transition-colors;
+}
+.rank-line {
+  @apply flex items-baseline justify-between gap-3 text-[13px];
+}
+.rank-n {
+  @apply text-ink-faint tabular-nums mr-2 inline-block w-5 text-right;
+}
+.rank-track {
+  @apply bg-surface-sunken mt-1 ml-7 block h-1.5 overflow-hidden;
 }
 
 /*
