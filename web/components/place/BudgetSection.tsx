@@ -1,0 +1,356 @@
+import type { Place } from "@/lib/data";
+import { budgetFor, GRANT_TYPES, type Budget, type GrantType } from "@/lib/data";
+import type { LocalUnitRow } from "@/lib/editorial";
+import type { Unit } from "@/lib/types";
+import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
+import { PartsBar } from "@/components/kit/PartsBar";
+import { RankList } from "@/components/kit/RankList";
+import { Section } from "@/components/kit/Section";
+import { QuickStat, QuickStatRow } from "@/components/kit/Stats";
+import { topicColor, topicRamp } from "@/components/kit/topic";
+
+/*
+  Federal grants on a place page: what the Ministry of Finance allocated, and
+  what FCGO's accounts show was released (ADR-0011).
+
+  Every period is a fiscal year labelled by formatPeriod ("FY 2082/83"), and
+  every figure says whether it is an allocation or a release, because the two
+  are the same flow at different stages and must never read as one number.
+
+  English only for now, like the other sections added after the redesign:
+  the grant names have statutory Nepali forms (Intergovernmental Fiscal
+  Management Act 2074), but the section's prose has no reviewed translation
+  yet (ADR-0012).
+*/
+
+const ACCENT = topicColor("government");
+const MOF = "Ministry of Finance";
+const FCGO = "Financial Comptroller General Office";
+
+const GRANT_NAME: Record<GrantType, string> = {
+  equalization: "Equalization",
+  conditional: "Conditional",
+  special: "Special",
+  complementary: "Complementary",
+};
+
+const PERCENT: Unit = {
+  unit_id: "percent_released",
+  unit_kind: "ratio",
+  symbol: "%",
+  name_en: "percent of allocation released",
+  currency_code: null,
+  price_basis: null,
+};
+
+/** Rs 480.3 million, Rs 1.2 billion: the scale the Nepali press writes in. */
+export function rupees(n: number): string {
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return `Rs ${(n / 1e9).toFixed(abs >= 1e11 ? 0 : 1)} billion`;
+  if (abs >= 1e6) return `Rs ${(n / 1e6).toFixed(1)} million`;
+  return `Rs ${Math.round(n).toLocaleString("en-US")}`;
+}
+
+const shareOf = (b: Budget | null) =>
+  b?.releasedYear && b.releasedYear.released != null
+    ? (b.releasedYear.released / b.releasedYear.allocated) * 100
+    : null;
+
+export async function BudgetSection({
+  place,
+  ancestors,
+  peers,
+  peerNoun,
+  parentName,
+  isLocal,
+}: {
+  place: Place;
+  /** Nearest first: district, province, Nepal. */
+  ancestors: Place[];
+  /** The places to rank this one among: its children, or its siblings. */
+  peers: LocalUnitRow[] | null;
+  /** Plural, lower case: "local governments", "districts". */
+  peerNoun: string;
+  parentName?: string;
+  isLocal: boolean;
+}) {
+  const budget = await budgetFor(place.place_id);
+  if (!budget) return null;
+  const latest = budget.years.at(-1)!;
+  const rel = budget.releasedYear;
+  const share = shareOf(budget);
+
+  const lineage = (
+    await Promise.all(
+      ancestors.map(async (a) => ({
+        place: a,
+        share: shareOf(await budgetFor(a.place_id)),
+      })),
+    )
+  ).filter((l): l is { place: Place; share: number } => l.share != null);
+
+  const ranked = peers
+    ? (
+        await Promise.all(
+          peers.map(async (r) => ({ r, share: shareOf(await budgetFor(r.placeId)) })),
+        )
+      )
+        .filter((x): x is { r: LocalUnitRow; share: number } => x.share != null)
+        .map(({ r, share }) => ({
+          id: r.placeId,
+          name: r.name,
+          href: r.href,
+          value: share,
+        }))
+    : [];
+
+  const max = Math.max(...budget.years.map((y) => y.allocated));
+  const grants = GRANT_TYPES.filter((g) => latest.byGrant[g] > 0).map((g) => ({
+    label: GRANT_NAME[g],
+    value: latest.byGrant[g],
+  }));
+  const classes = [
+    { label: "Current", value: latest.current },
+    { label: "Capital", value: latest.capital },
+  ];
+  const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(1)}%`;
+
+  return (
+    <Section
+      id="budget"
+      title="Budget"
+      sub={
+        isLocal
+          ? `Federal grants to ${place.name_en}: what the Ministry of Finance allocated in each year's budget, and what the Financial Comptroller General Office's accounts show was actually released. Nepal's fiscal year runs mid-July to mid-July.`
+          : `Federal grants to the local governments of ${place.name_en}, summed: allocated in the budget, and actually released. ${place.place_type === "country" ? "Grants to the seven provincial governments are not included. " : place.place_type === "province" ? "Grants to the provincial government itself are not included. " : ""}Nepal's fiscal year runs mid-July to mid-July.`
+      }
+    >
+      <div className="mb-14">
+        <QuickStatRow>
+          <QuickStat
+            label="Allocated"
+            value={latest.allocated}
+            text={rupees(latest.allocated)}
+            when={`${latest.label} · allocation`}
+            accent={ACCENT}
+          />
+          {rel && rel.released != null && (
+            <QuickStat
+              label="Released"
+              value={rel.released}
+              text={rupees(rel.released)}
+              when={`${rel.label} · actual release`}
+              extra={`Of ${rupees(rel.allocated)} allocated for ${rel.label}`}
+            />
+          )}
+          {share != null && rel && (
+            <QuickStat
+              label="Share released"
+              value={share}
+              unit={PERCENT}
+              when={`${rel.label} · release ÷ allocation`}
+              compare={lineage.map((l) => ({
+                label: l.place.place_type === "country" ? "Nepal" : l.place.name_en,
+                value: l.share,
+              }))}
+            />
+          )}
+          <QuickStat
+            label="For capital spending"
+            value={(latest.capital / latest.allocated) * 100}
+            unit={PERCENT}
+            when={`${latest.label} · share of allocation`}
+          />
+        </QuickStatRow>
+      </div>
+
+      <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
+        <ChartFrame
+          title="Allocated and released, by fiscal year"
+          finding={
+            rel && share != null
+              ? `${share.toFixed(1)}% of the ${rel.label} allocation was released.`
+              : undefined
+          }
+          accent={ACCENT}
+          source={`${MOF} (allocation) · ${FCGO} (release)`}
+          status="Allocations and actual releases, never summed"
+          about="An allocation is what the federal budget assigned at the start of the year. A release is what left the federal treasury for these local governments during it, from FCGO's consolidated financial statement. Releases are published for years whose statement can be read."
+          csv={{
+            filename: `federal-grants-${place.slug}`,
+            header: ["fiscal_year", "allocated_npr", "released_npr"],
+            rows: budget.years.map((y) => [y.label, y.allocated, y.released]),
+          }}
+          table={
+            <KitTable
+              caption={`Federal grants to ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by fiscal year, in rupees`}
+              columns={[
+                { label: "Fiscal year" },
+                { label: "Allocated", numeric: true },
+                { label: "Released", numeric: true },
+                { label: "Share released", numeric: true },
+              ]}
+              rows={budget.years.map((y) => ({
+                key: y.label,
+                cells: [
+                  y.label,
+                  rupees(y.allocated),
+                  y.released != null ? rupees(y.released) : "Not yet published",
+                  y.released != null ? pct(y.released, y.allocated) : "—",
+                ],
+              }))}
+            />
+          }
+        >
+          <ul className="space-y-5">
+            {budget.years.map((y) => (
+              <li key={y.label}>
+                <p className="text-ink mb-1.5 text-[13px] font-semibold">{y.label}</p>
+                <div
+                  role="img"
+                  aria-label={`${y.label}: allocated ${rupees(y.allocated)}${y.released != null ? `, released ${rupees(y.released)}` : ", release not yet published"}`}
+                  className="space-y-1"
+                >
+                  <Bar
+                    width={y.allocated / max}
+                    hollow
+                    label={`Allocated ${rupees(y.allocated)}`}
+                  />
+                  {y.released != null ? (
+                    <Bar
+                      width={y.released / max}
+                      label={`Released ${rupees(y.released)}`}
+                    />
+                  ) : (
+                    <p className="text-ink-faint text-[12px]">
+                      Release not yet published
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-5 flex gap-5 text-[12px]" aria-hidden="true">
+            <li className="flex items-center gap-1.5">
+              <span
+                className="h-2.5 w-4 border-[1.5px]"
+                style={{ borderColor: ACCENT }}
+              />
+              <span className="text-ink-soft">Allocated</span>
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="h-2.5 w-4" style={{ background: ACCENT }} />
+              <span className="text-ink-soft">Released</span>
+            </li>
+          </ul>
+        </ChartFrame>
+
+        <ChartFrame
+          title={`What the ${latest.label} allocation is for`}
+          finding={
+            grants[0]
+              ? `${pct(Math.max(...grants.map((g) => g.value)), latest.allocated)} is ${grants.reduce((a, b) => (b.value > a.value ? b : a)).label.toLowerCase()} grant.`
+              : undefined
+          }
+          accent={ACCENT}
+          source={MOF}
+          status={`${latest.label} · allocation`}
+          about="Equalization grants are untied, by formula. Conditional grants fund programmes the federal government specifies. Special grants fund particular projects, and complementary grants match local capital projects. Current spending runs services; capital spending builds."
+          csv={{
+            filename: `federal-grants-by-type-${place.slug}`,
+            header: ["part", "allocated_npr"],
+            rows: [...grants, ...classes].map((p) => [p.label, p.value]),
+          }}
+          table={
+            <KitTable
+              caption={`${latest.label} allocation to ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by grant type and by spending class`}
+              columns={[
+                { label: "Part" },
+                { label: "Allocated", numeric: true },
+                { label: "Share", numeric: true },
+              ]}
+              rows={[...grants, ...classes].map((p) => ({
+                key: p.label,
+                cells: [p.label, rupees(p.value), pct(p.value, latest.allocated)],
+              }))}
+            />
+          }
+        >
+          <div className="space-y-6">
+            <div>
+              <p className="text-ink mb-2 text-[13px] font-semibold">By grant type</p>
+              <PartsBar
+                label={`${latest.label} allocation by grant type`}
+                parts={[...grants].sort((a, b) => b.value - a.value)}
+                total={latest.allocated}
+                ramp={topicRamp("government")}
+              />
+            </div>
+            <div>
+              <p className="text-ink mb-2 text-[13px] font-semibold">
+                By spending class
+              </p>
+              <PartsBar
+                label={`${latest.label} allocation by spending class`}
+                parts={classes}
+                total={latest.allocated}
+                ramp={topicRamp("government")}
+              />
+            </div>
+          </div>
+        </ChartFrame>
+      </div>
+
+      {ranked.length > 1 && rel && (
+        <div className="mt-16 max-w-3xl">
+          <h3 className="text-ink mb-1 text-[15px] font-semibold">
+            Share of allocation released across the {peerNoun} of{" "}
+            {isLocal ? parentName : place.name_en}, {rel.label}
+          </h3>
+          <p className="text-ink-faint mb-4 text-[12px]">
+            Release ÷ allocation. A low share can mean money held back, or a budget
+            changed during the year.
+          </p>
+          <RankList
+            rows={ranked}
+            focusId={place.place_id}
+            unit={PERCENT}
+            accent={ACCENT}
+            label={`The ${peerNoun} of ${isLocal ? parentName : place.name_en}, by share of federal grant allocation released, ${rel.label}`}
+          />
+        </div>
+      )}
+
+      <p className="border-line text-ink-faint mt-10 border-t pt-2 text-[12px]">
+        Sources: {MOF}, intergovernmental fiscal transfer books (allocations) · {FCGO},
+        consolidated financial statement (releases). Rupees at current prices.
+      </p>
+    </Section>
+  );
+}
+
+function Bar({
+  width,
+  hollow,
+  label,
+}: {
+  width: number;
+  hollow?: boolean;
+  label: string;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="h-4 min-w-0 flex-1">
+        <div
+          className="h-full"
+          style={{
+            width: `${Math.max(width * 100, 0.5)}%`,
+            background: hollow ? "transparent" : ACCENT,
+            border: hollow ? `1.5px solid ${ACCENT}` : undefined,
+          }}
+        />
+      </div>
+      <span className="text-ink-soft tabular w-40 shrink-0 text-[12px]">{label}</span>
+    </div>
+  );
+}
