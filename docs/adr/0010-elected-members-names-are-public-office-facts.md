@@ -1,6 +1,6 @@
 # ADR-0010: An elected member's name is a public-office fact; nothing else about a candidate is published
 
-**Status:** Proposed · 2026-12-15 · Refines the personal-data constraint in [CLAUDE.md](../../CLAUDE.md)
+**Status:** Accepted · 2026-12-15 · Refines the personal-data constraint in [CLAUDE.md](../../CLAUDE.md)
 
 ## Context
 
