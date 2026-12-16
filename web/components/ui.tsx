@@ -203,8 +203,10 @@ function licenceLabel(id: string): string {
  * Level 1 provenance: a compact "Sources & methodology" summary.
  *
  * Names every publisher with its reference period, states the reuse terms that
- * actually apply, and routes to the full record. Download links stay here —
- * getting the data is a promise of the platform, not an advanced feature.
+ * actually apply, and routes to the full record. Files are not listed here:
+ * a reader of a topic or indicator page wants the figure and where it came
+ * from, not a row of filenames. Getting the data is still a promise of the
+ * platform, kept in one place -- /datasets -- which this links to.
  */
 export function SourceNote({
   tables,
@@ -246,29 +248,10 @@ export function SourceNote({
         Reusable under {licences.map(licenceLabel).join(" and ")} with attribution
         {shareAlike && ", and share-alike terms apply"}.
         {retrieved && ` Retrieved ${retrieved}.`}{" "}
-        <Link href="/datasets/">Full metadata, caveats and revision history →</Link>
+        <Link href="/datasets/">
+          Full metadata, caveats, revision history and downloads →
+        </Link>
       </p>
-
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <span className="text-label text-ink-faint mr-1 uppercase">Download</span>
-        {tables.map((t) => (
-          <a
-            key={t.table}
-            href={`/data/${t.parquet}`}
-            download
-            className="border-line-strong text-ink-soft hover:bg-surface-sunken rounded border px-2.5 py-1 font-mono text-[11px] no-underline"
-          >
-            ↓ {t.table}.parquet
-          </a>
-        ))}
-        <a
-          href="/data/manifest.json"
-          download
-          className="border-line-strong text-ink-soft hover:bg-surface-sunken rounded border px-2.5 py-1 font-mono text-[11px] no-underline"
-        >
-          ↓ manifest.json
-        </a>
-      </div>
     </section>
   );
 }

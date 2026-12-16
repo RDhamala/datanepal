@@ -154,17 +154,7 @@ export function SiteFooter() {
             <h2 className="text-label text-ink-faint mb-2 uppercase">Data</h2>
             <ul className="space-y-1 text-[13px]">
               <li>
-                <Link href="/datasets/">Dataset catalogue</Link>
-              </li>
-              <li>
-                <a href="/data/manifest.json" download>
-                  manifest.json
-                </a>
-              </li>
-              <li>
-                <a href="/data/observations.parquet" download>
-                  All observations
-                </a>
+                <Link href="/datasets/">Data downloads</Link>
               </li>
             </ul>
           </div>
