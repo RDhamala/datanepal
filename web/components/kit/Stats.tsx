@@ -32,13 +32,9 @@ function Figure({
   );
   const [num, rest] = m ? [m[1], m[2]] : [text, ""];
   return (
-    <span className={`text-ink tabular font-semibold tracking-[-0.02em] ${size}`}>
+    <span className={`fig-num ${size}`}>
       {num}
-      {rest && (
-        <span className="text-ink-soft ml-0.5 text-[0.5em] font-medium">
-          {rest.trim()}
-        </span>
-      )}
+      {rest && <span className="fig-unit">{rest.trim()}</span>}
     </span>
   );
 }
@@ -75,7 +71,7 @@ export function QuickStat({
 }) {
   return (
     <div className="min-w-0">
-      <div className="text-ink-soft flex items-center gap-2 text-[13px]">
+      <div className="qs-label">
         {accent && (
           <span
             aria-hidden
@@ -86,15 +82,9 @@ export function QuickStat({
         {label}
       </div>
       <div className="mt-1.5 leading-none">
-        <Figure
-          value={value}
-          unit={unit}
-          text={text}
-          locale={locale}
-          size="text-[clamp(1.75rem,1.4rem+1vw,2.25rem)]"
-        />
+        <Figure value={value} unit={unit} text={text} locale={locale} size="qs-size" />
       </div>
-      <div className="text-ink-faint mt-1.5 text-[12px]">{when}</div>
+      <div className="qs-when">{when}</div>
       {compare.length > 0 && (
         <dl className="border-line mt-3 space-y-0.5 border-t pt-2 text-[12px]">
           {compare.map((c) => (
@@ -107,9 +97,7 @@ export function QuickStat({
           ))}
         </dl>
       )}
-      {extra && (
-        <div className="border-line mt-3 border-t pt-2 text-[12px]">{extra}</div>
-      )}
+      {extra && <div className="qs-rule">{extra}</div>}
     </div>
   );
 }
