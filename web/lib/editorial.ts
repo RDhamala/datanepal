@@ -1,10 +1,12 @@
 import {
+  type CompositionData,
   type Distribution,
   type Place,
   type PopulationSummary,
   type SourceDataset,
   type Unit,
   benchmarksFor,
+  compositionFor,
   country,
   districtsOf,
   distributionsFor,
@@ -724,6 +726,13 @@ export type EditorialPlace = {
   /** Position among places of the same type, nationally. */
   literacyRank: { rank: number; of: number; top: string; bottom: string } | null;
   literacyBreakdown: { label: string; all: number; female: number; male: number }[];
+  /**
+   * The four census household partitions -- water, cooking fuel, lighting,
+   * toilet -- each over private households. Empty where none is published.
+   */
+  amenities: { id: string; title: string; titleNe: string; data: CompositionData }[];
+  /** People a household reported as living abroad on census day. */
+  absentAbroad: Figure | null;
   areaSqKm: number | null;
   density: number | null;
   shareOfParent: number | null;
@@ -738,8 +747,8 @@ export type EditorialPlace = {
   /**
    * Every topic with a figure, for Nepal only.
    *
-   * Nepal is the one place that has all ten domains -- below it only the five
-   * census measures exist -- so it is the one page that shows them. Loaded
+   * Nepal is the one place that has all ten domains -- below it only census
+   * measures and constituency results exist -- so it is the one page that shows them. Loaded
    * only there; 837 other pages do not pay for it.
    */
   nationalTopics: {
@@ -918,6 +927,18 @@ export async function editorialPlace(
     .filter((r) => r.all > 0)
     .sort((a, b) => b.all - a.all);
 
+  /* ---- household amenities, each a partition of private households ---- */
+  const amenities = (
+    await Promise.all(
+      AMENITIES.map(async (a) => ({
+        ...a,
+        data: await compositionFor(place, a.indicatorId, a.dimensionId),
+      })),
+    )
+  )
+    .filter((a): a is typeof a & { data: CompositionData } => a.data !== null)
+    .map(({ id, title, titleNe, data }) => ({ id, title, titleNe, data }));
+
   /* ---- the level below, or the peers it sits among ---- */
   const kids = all.filter((p) => p.parent_place_id === place.place_id);
   const toRows = (list: Place[]): LocalUnitRow[] =>
@@ -1056,6 +1077,8 @@ export async function editorialPlace(
     literacyBenchmarks,
     literacyRank,
     literacyBreakdown,
+    amenities,
+    absentAbroad: asFigure("absent_population_abroad"),
     areaSqKm,
     density,
     shareOfParent,
@@ -1068,6 +1091,42 @@ export async function editorialPlace(
     sources: m.sources.filter((s) => used.has(s.dataset_id)),
   };
 }
+
+/**
+ * The census household tables a place page draws, in reading order. Titles are
+ * NSO's own, in both languages, from its results site; cooking fuel has no
+ * Nepali title because NSO's is mis-keyed.
+ */
+const AMENITIES = [
+  {
+    id: "water",
+    indicatorId: "households_by_drinking_water",
+    dimensionId: "drinking_water_source",
+    title: "Main source of drinking water",
+    titleNe: "खानेपानीको मूख्य स्रोत",
+  },
+  {
+    id: "cooking",
+    indicatorId: "households_by_cooking_fuel",
+    dimensionId: "cooking_fuel",
+    title: "Fuel usually used for cooking",
+    titleNe: "",
+  },
+  {
+    id: "lighting",
+    indicatorId: "households_by_lighting",
+    dimensionId: "lighting_source",
+    title: "Main source of lighting",
+    titleNe: "बत्तीको मूख्य स्रोत",
+  },
+  {
+    id: "toilet",
+    indicatorId: "households_by_toilet",
+    dimensionId: "toilet_type",
+    title: "Type of toilet facility",
+    titleNe: "शौचालयको प्रकार",
+  },
+];
 
 /** Reader-facing label for a place type. */
 /**

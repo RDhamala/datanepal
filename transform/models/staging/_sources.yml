@@ -118,6 +118,17 @@ sources:
           Literacy of the population aged 5 and over, by sex, for every admin
           level. Only the all-ages aggregate is ingested.
 
+      - name: census_household_amenities
+        description: >
+          Households by drinking water source, cooking fuel, lighting source
+          and toilet type (longform tables Hhld06-09), one row per area,
+          table and category, with the row total as category 'all'. Private
+          households only.
+      - name: census_absent_population
+        description: >
+          Population absent abroad by sex (longform table Hhld18), all ages,
+          for every admin level.
+
       - name: local_unit_names
         description: >
           Devanagari name of every local unit, from the Nepali edition of NSO's

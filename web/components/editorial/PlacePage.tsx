@@ -9,6 +9,7 @@ import { RankedBars } from "@/components/charts";
 import { pluralLower } from "@/lib/words";
 import { DataDisclosure, DataGrid } from "@/components/viz/DataDisclosure";
 import { formatNumber, indicatorSlug } from "@/lib/data";
+import { scriptAttrs } from "@/lib/lang";
 
 /*
   One template for all 838 place pages.
@@ -26,6 +27,37 @@ function Chip({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * The largest `n` named slices, then everything else as one, largest first.
+ *
+ * The source's own "other" category always goes into the remainder rather than
+ * competing for a slot: otherwise a bar could show NSO's "Other" beside our
+ * "Other (2)", two buckets of the same name meaning different things.
+ */
+function topParts(
+  slices: { id: string; label: string; value: number }[],
+  n: number,
+): { label: string; value: number }[] {
+  const named = slices
+    .filter((s) => s.value > 0 && s.id !== "other")
+    .sort((a, b) => b.value - a.value);
+  const rest = [
+    ...named.slice(n),
+    ...slices.filter((s) => s.value > 0 && s.id === "other"),
+  ];
+  const head = named.slice(0, n).map(({ label, value }) => ({ label, value }));
+  if (rest.length === 0) return head;
+  if (rest.length === 1)
+    return [...head, { label: rest[0].label, value: rest[0].value }];
+  return [
+    ...head,
+    {
+      label: `Other (${rest.length} categories)`,
+      value: rest.reduce((sum, s) => sum + s.value, 0),
+    },
+  ];
+}
+
 export function PlacePage({ data }: { data: EditorialPlace }) {
   const {
     place,
@@ -38,6 +70,8 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
     literacyBenchmarks,
     literacyRank,
     literacyBreakdown,
+    amenities,
+    absentAbroad,
     areaSqKm,
     density,
     shareOfParent,
@@ -253,6 +287,12 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
                     parent &&
                     ` ${shareOfParent.toFixed(1)}% of ${parent.name_en}.`}
                 </p>
+                {absentAbroad && (
+                  <p className="mt-2">
+                    Households here also reported {formatNumber(absentAbroad.value)}{" "}
+                    members living abroad, who are not counted in the population above.
+                  </p>
+                )}
                 {pop.laterEstimate && (
                   <p className="border-line mt-3 border-l-2 pl-3">
                     A {pop.laterEstimate.period} projection puts it at{" "}
@@ -368,13 +408,67 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
         </Section>
       )}
 
+      {/* -------------------------------------------------- 03 Households */}
+      {amenities.length > 0 && (
+        <Section
+          contained={false}
+          n={3}
+          title="Households"
+          intro={`How households here get water, cook, light their homes and use a toilet, from the ${literacy?.period ?? "2021"} census. Each bar is every private household, split by the census's own categories; institutions such as barracks and hostels are not included.`}
+          action={{
+            href: "/topics/infrastructure/",
+            label: "Infrastructure nationally",
+          }}
+        >
+          <div className="grid gap-x-10 gap-y-10 md:grid-cols-2">
+            {amenities.map((a) => (
+              <Figure
+                key={a.id}
+                title={a.title}
+                subtitle={
+                  a.titleNe ? (
+                    <span {...scriptAttrs(a.titleNe)}>{a.titleNe}</span>
+                  ) : undefined
+                }
+              >
+                {/* A partition, so one bar to 100% -- the same reasoning as
+                    the literacy statuses above. Largest three plus the rest:
+                    the ramp has four shades and these tables have up to nine
+                    categories, and a repeated shade would make two different
+                    sources read as one. Every category is in the table. */}
+                <StackedBar
+                  parts={topParts(a.data.slices, 3)}
+                  total={a.data.total}
+                  caption={`${formatNumber(a.data.total)} private households. Counts are in the table.`}
+                />
+                <DataDisclosure
+                  count={a.data.slices.length}
+                  noun="categories"
+                  scroll={false}
+                >
+                  <DataGrid
+                    caption={`Private households by ${a.title.toLowerCase()}, ${place.name_en}`}
+                    columns={["Category", "Households", "Share"]}
+                    rows={a.data.slices.map((sl) => [
+                      sl.label,
+                      formatNumber(sl.value),
+                      `${((sl.value / a.data.total) * 100).toFixed(1)}%`,
+                    ])}
+                  />
+                </DataDisclosure>
+              </Figure>
+            ))}
+          </div>
+        </Section>
+      )}
+
       {/* ------------------------------------------ 03 the level below, or
                                                       the peers it sits among */}
       {explorer && explorer.map && (
         <Section
           contained={false}
           tone="accent"
-          n={3}
+          n={4}
           title={
             children
               ? children.noun === "local governments"
@@ -438,9 +532,9 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
       {isNepal && nationalTopics.length > 0 && (
         <Section
           contained={false}
-          n={4}
+          n={5}
           title="Every domain"
-          intro="Nepal is the only place with all ten. Below it, five census measures reach province, district and local-government level."
+          intro="Nepal is the only place with all ten. Below it, ten census measures reach province, district and local-government level."
           action={{ href: "/indicators/", label: "Indicator index" }}
         >
           <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
@@ -500,7 +594,7 @@ export function PlacePage({ data }: { data: EditorialPlace }) {
       )}
 
       {/* ------------------------------------------------------ 04 sources */}
-      <Section contained={false} n={isNepal ? 5 : 4} title="Sources and coverage">
+      <Section contained={false} n={isNepal ? 6 : 5} title="Sources and coverage">
         <ul className="divide-line border-line divide-y border-t text-[13px]">
           {sources.map((s) => (
             <li

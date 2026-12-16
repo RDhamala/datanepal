@@ -11,9 +11,10 @@
  * interaction costs nothing until it is used, which is the same bargain the
  * search index already strikes.
  *
- * Only measures published below the national level are included. The other 31
- * indicators are national series, and a comparison of two districts on a
+ * Only measures published below the national level are included. The
+ * national series are left out because a comparison of two districts on a
  * figure that exists for neither is not a comparison -- it is four dashes.
+ * The census household partitions are left out too; see PARTITIONS.
  *
  * Rows are arrays rather than objects. Named keys on 838 records cost more in
  * repeated key text than the file does in values.
@@ -35,6 +36,21 @@ const COMPARABLE = new Set([
   "rural_municipality",
   "metropolitan",
   "sub_metropolitan",
+]);
+
+/*
+  Indicators that exist below the national level but are partitions -- private
+  households split by water source, cooking fuel, lighting, toilet. Their
+  headline value is the partition's total, which is the same private-household
+  count for all four, so including them added four identical columns under four
+  different names. A partition is compared as a partition, on the place page,
+  not as a single number here.
+*/
+const PARTITIONS = new Set([
+  "households_by_drinking_water",
+  "households_by_cooking_fuel",
+  "households_by_lighting",
+  "households_by_toilet",
 ]);
 
 async function read(file) {
@@ -116,7 +132,7 @@ for (const o of observations) {
 
 const unitById = new Map(units.map((u) => [u.unit_id, u]));
 const measures = indicators
-  .filter((i) => subNational.has(i.indicator_id))
+  .filter((i) => subNational.has(i.indicator_id) && !PARTITIONS.has(i.indicator_id))
   .map((i) => {
     const unit = unitById.get(i.default_unit_id);
     return {

@@ -21,6 +21,12 @@ with areas as (
     union
     select distinct level, district_name, base_name
     from {{ ref('stg_nso__census_literacy') }}
+    union
+    select distinct level, district_name, base_name
+    from {{ ref('stg_nso__census_household_amenities') }}
+    union
+    select distinct level, district_name, base_name
+    from {{ ref('stg_nso__census_absent_population') }}
 )
 
 select

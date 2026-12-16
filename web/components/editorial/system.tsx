@@ -275,7 +275,7 @@ export function Figure({
   className = "",
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: React.ReactNode;
   source?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
