@@ -29,6 +29,7 @@ import {
   topics,
   units,
   updateLog,
+  onSpine,
 } from "./data";
 import { pickAggregate, pickMember, statusLabel } from "./format";
 import type { Locale } from "./i18n/locale";
@@ -643,7 +644,7 @@ export async function dhadingProfile(frame: {
 
   /* ---- position inside the province, counted rather than asserted ---- */
   const siblings = all
-    .filter((p) => p.parent_place_id === parent?.place_id)
+    .filter((p) => onSpine(p) && p.parent_place_id === parent?.place_id)
     .map((p) => ({ name: p.name_en, pop: valueAt(p.place_id, "population") }))
     .filter((x): x is { name: string; pop: number } => x.pop !== null)
     .sort((a, b) => b.pop - a.pop);
@@ -988,7 +989,9 @@ export async function editorialPlace(
   ]);
 
   /* ---- the level below, or the peers it sits among ---- */
-  const kids = all.filter((p) => p.parent_place_id === place.place_id);
+  /* The level below on the spine only: constituencies and protected areas
+     also name a district as parent. See SPINE_TYPES. */
+  const kids = all.filter((p) => onSpine(p) && p.parent_place_id === place.place_id);
   const toRows = (list: Place[]): LocalUnitRow[] =>
     list
       .map((u) => ({
@@ -1020,7 +1023,9 @@ export async function editorialPlace(
 
   let siblings: ChildGroup | null = null;
   if (!kids.length && parent) {
-    const peerPlaces = all.filter((p) => p.parent_place_id === parent.place_id);
+    const peerPlaces = all.filter(
+      (p) => onSpine(p) && p.parent_place_id === parent.place_id,
+    );
     siblings = {
       noun: PEER_NOUN[place.place_type] ?? "places",
       rows: toRows(peerPlaces),
@@ -1042,7 +1047,7 @@ export async function editorialPlace(
 
   const siblingPlaces = parent
     ? all
-        .filter((p) => p.parent_place_id === parent.place_id)
+        .filter((p) => onSpine(p) && p.parent_place_id === parent.place_id)
         .map((p) => ({ name: p.name_en, v: valueAt(p.place_id, "population") }))
         .filter((x): x is { name: string; v: number } => x.v !== null)
         .sort((a, b) => b.v - a.v)

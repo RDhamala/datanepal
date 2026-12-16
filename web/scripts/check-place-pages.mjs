@@ -51,6 +51,33 @@ const failures = [];
 const fail = (page, msg) => failures.push(`${page}: ${msg}`);
 
 /**
+ * Every place page that was built, as "np/bagmati/dhading/".
+ *
+ * A place link is checked against this set rather than trusted. House
+ * constituencies and protected areas name a district as their parent, and the
+ * child and peer lists once took everything under a district: every district
+ * and local page linked to constituencies such as /np/bagmati/dhading/dhading-1/
+ * that have no page, 183 targets in all, and no check here looked at a link.
+ */
+const BUILT = new Set();
+(function walk(dir, rel) {
+  if (fs.existsSync(path.join(dir, "index.html"))) BUILT.add(rel);
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) walk(path.join(dir, e.name), `${rel}${e.name}/`);
+  }
+})(OUT, "np/");
+
+function checkPlaceLinks(page, html) {
+  const dead = new Set();
+  for (const [, href] of html.matchAll(/href="\/(np\/[^"#?]*)"/g)) {
+    if (!BUILT.has(href)) dead.add(href);
+  }
+  if (dead.size) {
+    fail(page, `${dead.size} place links with no page, e.g. /${[...dead][0]}`);
+  }
+}
+
+/**
  * Checks every place page shares.
  *
  * `requireAgeSex` is false below district level, and that is a fact about the
@@ -141,6 +168,8 @@ function checkCommon(
       `${labels.length - haloed.length} of ${labels.length} map labels have no halo`,
     );
   }
+
+  checkPlaceLinks(page, html);
 
   // Values that leaked a formatting failure.
   for (const bad of ["undefined", "NaN", "Infinity", "[object Object]"]) {
@@ -308,12 +337,18 @@ for (const prov of provinceDirs) {
         fail(lPage, "type/district eyebrow missing or unrecognised");
       }
 
-      if (
-        !/A (municipality|rural municipality|metropolitan city|sub-metropolitan city) in [^<.]+ District, [^<.]+ Province, one of \d+ local governments there/.test(
-          lHtml,
-        )
-      ) {
+      const locator = lHtml.match(
+        /A (municipality|rural municipality|metropolitan city|sub-metropolitan city) in [^<.]+ District, [^<.]+ Province, one of (\d+) local governments there/,
+      );
+      if (!locator) {
         fail(lPage, "locator sentence missing or malformed");
+      } else if (Number(locator[2]) !== locals.length) {
+        // Counted against the pages built for this district, not against
+        // anything the page itself computed.
+        fail(
+          lPage,
+          `says one of ${locator[2]} local governments; ${dist} has ${locals.length}`,
+        );
       }
 
       // The locator map and the sibling ranking beside it. At this level the

@@ -7,6 +7,7 @@ import {
   places,
   provinces,
   type Place,
+  onSpine,
 } from "@/lib/data";
 import { TYPE_LABEL, TYPE_NAME, type EditorialPlace } from "@/lib/editorial";
 import {
@@ -234,11 +235,7 @@ export async function PlaceProfile({
     if (!current && !parentOf) break;
     if (!current && i > 0 && !chain[i - 1]) break;
     const options =
-      i === 0
-        ? provs
-        : (await childrenOf(parentOf!.place_id)).filter(
-            (p) => p.place_type !== "protected_area",
-          );
+      i === 0 ? provs : (await childrenOf(parentOf!.place_id)).filter(onSpine);
     if (!options.length) break;
     levels.push({
       label: levelNames[i],
@@ -295,7 +292,9 @@ export async function PlaceProfile({
         }
       : { points: pointsOf(m) };
   const siblingIds = parent
-    ? all.filter((p) => p.parent_place_id === parent.place_id).map((p) => p.place_id)
+    ? all
+        .filter((p) => onSpine(p) && p.parent_place_id === parent.place_id)
+        .map((p) => p.place_id)
     : [];
   const within = (m: Map<string, number>) => {
     if (!parent || parent.place_type === "country") return undefined;

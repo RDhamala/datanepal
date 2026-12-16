@@ -609,6 +609,28 @@ export async function districtsOf(provinceId: string): Promise<Place[]> {
   return childrenOf(provinceId, "district");
 }
 
+/**
+ * The administrative hierarchy: country, province, district, local unit.
+ *
+ * `places()` holds more than that. House constituencies and protected areas
+ * carry a district as their parent too, so "everything whose parent is this
+ * district" is not the district's local governments. Rupandehi has 16; the
+ * unfiltered list had 22, adding its five constituencies and the protected
+ * area at Lumbini, and every district and local page shipped it -- headed
+ * "one of 22 local governments" and linking to 183 pages that do not exist.
+ * Filter a child or peer list through this before treating it as a level.
+ */
+export const SPINE_TYPES: ReadonlySet<string> = new Set([
+  "country",
+  "province",
+  "district",
+  "metropolitan",
+  "sub_metropolitan",
+  "municipality",
+  "rural_municipality",
+]);
+export const onSpine = (p: Place): boolean => SPINE_TYPES.has(p.place_type);
+
 /** Local units under a district: the four municipality types, not protected areas. */
 export async function localUnitsOf(districtId: string): Promise<Place[]> {
   const LOCAL = new Set([
