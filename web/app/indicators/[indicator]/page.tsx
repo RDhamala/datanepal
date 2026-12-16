@@ -395,9 +395,8 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
             Published for each of the 165 House of Representatives constituencies.
             Constituencies are drawn from wards and do not line up with provinces,
             districts or local governments, so they are not shown on place pages or maps
-            here. Every seat&rsquo;s result is in{" "}
-            <code className="text-[13px]">observations.parquet</code>, keyed to places
-            of type <code className="text-[13px]">electoral_constituency</code>.
+            here. Every seat&rsquo;s result is in the published data, available from the{" "}
+            <Link href="/datasets/">datasets page</Link>.
           </p>
         </Section>
       )}
