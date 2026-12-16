@@ -1,0 +1,251 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { formatCompact, formatWithUnit } from "@/lib/format";
+import type { Unit } from "@/lib/types";
+import { Tooltip } from "@/components/prototype/motion";
+import { ordinal } from "./ordinal";
+
+export type StripPoint = { id: string; name: string; value: number };
+export type StripMark = { label: string; value: number };
+
+const W = 600;
+const PAD_X = 10;
+
+/**
+ * Every peer as a grey dot, this place in colour, its parent and Nepal as ticks.
+ *
+ * Borrowed from ONS Explore Local Statistics. One row shows rank and spread
+ * without a sentence: where the place sits, how far it is from the middle,
+ * and how bunched the others are. Dots that share a column stack outwards
+ * from the centre line, so dense ranges read as thick.
+ *
+ * Mark labels that would collide go on a second line. That is the fix for
+ * the old benchmark bars, where "76.2% Nepal" printed on top of "75.8%".
+ *
+ * It is a drawing (role="img") with the finding in its label; the exact
+ * values for every peer are in the figure's Table tab.
+ */
+export function DotStrip({
+  points,
+  focusId,
+  marks = [],
+  unit,
+  accent,
+  label,
+  noun,
+  scale = "linear",
+  height = 46,
+}: {
+  points: StripPoint[];
+  focusId?: string;
+  marks?: StripMark[];
+  unit?: Unit;
+  accent: string;
+  /** The measure, for the accessible name. */
+  label: string;
+  /** Plural noun for the peers: "local governments". */
+  noun: string;
+  /** Log for heavy-tailed counts such as population. */
+  scale?: "linear" | "log";
+  height?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<{
+    p: StripPoint;
+    x: number;
+    y: number;
+    w: number;
+  } | null>(null);
+
+  // The SVG scales with its container, so its text would shrink to 6px on a
+  // phone. `k` grows the text back to its intended size. It starts at 1 on
+  // the server and in the first client render, so hydration still matches.
+  const [k, setK] = useState(1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      const w = e.contentRect.width;
+      if (w) setK(Math.max(1, Math.min(1.8, W / w)));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const FS = 11 * k;
+
+  const ranked = useMemo(() => [...points].sort((a, b) => b.value - a.value), [points]);
+  const rank = new Map(ranked.map((p, i) => [p.id, i + 1]));
+  const focus = points.find((p) => p.id === focusId);
+
+  const all = [...points.map((p) => p.value), ...marks.map((m) => m.value)];
+  const t = (v: number) => (scale === "log" ? Math.log10(Math.max(v, 1)) : v);
+  const lo = Math.min(...all.map(t));
+  const hi = Math.max(...all.map(t));
+  // Rounded: Math.log10 differs in its last bits between Node and browsers,
+  // and an unrounded coordinate is a hydration mismatch.
+  const x = (v: number) =>
+    Math.round(
+      (PAD_X + ((t(v) - lo) / Math.max(hi - lo, 1e-9)) * (W - 2 * PAD_X)) * 100,
+    ) / 100;
+
+  // Mark labels sit above the strip; two lines when they would overlap.
+  const LABEL_ROW = 13 * k;
+  const placedMarks = useMemo(() => {
+    const sorted = [...marks]
+      .map((m) => ({ ...m, x: x(m.value) }))
+      .sort((a, b) => a.x - b.x);
+    const lastEnd = [-Infinity, -Infinity];
+    return sorted.map((m) => {
+      const text = `${m.label} ${formatWithUnit(m.value, unit)}`;
+      const w = text.length * 6.2 * k;
+      const anchor = m.x < w / 2 ? "start" : m.x > W - w / 2 ? "end" : "middle";
+      const left = anchor === "start" ? m.x : anchor === "end" ? m.x - w : m.x - w / 2;
+      const line = left > lastEnd[0] + 6 ? 0 : 1;
+      lastEnd[line] = left + w;
+      return { ...m, text, anchor, line };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marks, unit, lo, hi, k]);
+  const labelLines = placedMarks.some((m) => m.line === 1) ? 2 : marks.length ? 1 : 0;
+  const top = labelLines * LABEL_ROW + (labelLines ? 4 : 0);
+  const H = top + height + 8 + FS;
+  const mid = top + height / 2;
+
+  // Stack dots that share a column, alternating above and below the centre.
+  const R = points.length > 200 ? 1.9 : points.length > 40 ? 2.6 : 3.4;
+  const dots = useMemo(() => {
+    const col = R * 2 + 0.3;
+    const cols = new Map<number, number>();
+    const raw = ranked.map((p) => {
+      const cx = x(p.value);
+      const k = Math.round(cx / col);
+      const n = cols.get(k) ?? 0;
+      cols.set(k, n + 1);
+      return { p, cx, n };
+    });
+    const maxHalf = Math.max(1, Math.ceil((Math.max(...cols.values()) - 1) / 2));
+    const step = Math.min(col, (height / 2 - R) / maxHalf);
+    return raw.map(({ p, cx, n }) => {
+      const off = n === 0 ? 0 : Math.ceil(n / 2) * step * (n % 2 ? -1 : 1);
+      return { p, cx, cy: Math.round((mid + off) * 100) / 100 };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ranked, lo, hi, height, mid, R]);
+
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const box = ref.current?.getBoundingClientRect();
+    if (!box || !box.width) return;
+    const k = box.width / W;
+    const vx = (e.clientX - box.left) / k;
+    const vy = (e.clientY - box.top) / k;
+    let best = dots[0];
+    let bestD = Infinity;
+    for (const d of dots) {
+      const dd = (d.cx - vx) ** 2 + ((d.cy - vy) * 0.6) ** 2;
+      if (dd < bestD) {
+        bestD = dd;
+        best = d;
+      }
+    }
+    if (!best || bestD > 400) return setHover(null);
+    setHover({ p: best.p, x: best.cx * k, y: best.cy * k, w: box.width });
+  };
+
+  const fmt = (v: number) => formatWithUnit(v, unit);
+  const focusRank = focus ? rank.get(focus.id) : undefined;
+  const aria = focus
+    ? `${label}: ${focus.name} ${fmt(focus.value)}, ${ordinal(focusRank!)} of ${points.length} ${noun}. Range ${fmt(ranked[ranked.length - 1].value)} to ${fmt(ranked[0].value)}.`
+    : `${label} across ${points.length} ${noun}, from ${fmt(ranked[ranked.length - 1].value)} to ${fmt(ranked[0].value)}.`;
+
+  const focusDot = dots.find((d) => d.p.id === focusId);
+
+  return (
+    <div ref={ref} className="relative">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="block h-auto w-full"
+        role="img"
+        aria-label={aria}
+        onPointerMove={onMove}
+        onPointerLeave={() => setHover(null)}
+        style={{ touchAction: "pan-y" }}
+      >
+        <line x1={PAD_X} x2={W - PAD_X} y1={mid} y2={mid} className="stroke-line" />
+
+        {dots.map((d) => (
+          <circle
+            key={d.p.id}
+            cx={d.cx}
+            cy={d.cy}
+            r={hover?.p.id === d.p.id ? R + 1.5 : R}
+            className={hover?.p.id === d.p.id ? "fill-ink" : "fill-ink-faint"}
+            fillOpacity={hover?.p.id === d.p.id ? 1 : 0.42}
+          />
+        ))}
+
+        {placedMarks.map((m) => (
+          <g key={m.label}>
+            <line
+              x1={m.x}
+              x2={m.x}
+              y1={(m.line + 1) * LABEL_ROW + 1}
+              y2={top + height}
+              className="stroke-ink"
+              strokeWidth={1.25}
+            />
+            <text
+              x={m.x}
+              y={(m.line + 1) * LABEL_ROW - 3}
+              textAnchor={m.anchor}
+              className="fill-ink-soft tabular"
+              style={{ fontSize: FS }}
+            >
+              {m.text}
+            </text>
+          </g>
+        ))}
+
+        {focusDot && (
+          <circle
+            cx={focusDot.cx}
+            cy={mid}
+            r={R + 3.4}
+            fill={accent}
+            className="stroke-surface"
+            strokeWidth={2}
+          />
+        )}
+
+        <text
+          x={PAD_X}
+          y={H - 3}
+          className="fill-ink-faint tabular"
+          style={{ fontSize: FS }}
+        >
+          {formatCompact(ranked[ranked.length - 1].value)}
+          {scale === "log" ? " (log scale)" : ""}
+        </text>
+        <text
+          x={W - PAD_X}
+          y={H - 3}
+          textAnchor="end"
+          className="fill-ink-faint tabular"
+          style={{ fontSize: FS }}
+        >
+          {formatCompact(ranked[0].value)}
+        </text>
+      </svg>
+
+      {hover && (
+        <Tooltip x={hover.x} y={hover.y} width={hover.w}>
+          <div className="text-ink font-semibold">{hover.p.name}</div>
+          <div className="tabular text-ink">{fmt(hover.p.value)}</div>
+          <div className="text-ink-faint">
+            {ordinal(rank.get(hover.p.id)!)} of {points.length}
+          </div>
+        </Tooltip>
+      )}
+    </div>
+  );
+}

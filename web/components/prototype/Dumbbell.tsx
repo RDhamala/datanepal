@@ -1,0 +1,197 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Tooltip, useSeen } from "./motion";
+import { Key, Row } from "./Pyramid";
+
+type Item = { name: string; women: number; men: number };
+
+const WOMEN = "var(--color-series-1)";
+const MEN = "var(--color-series-2)";
+
+/**
+ * Two rates per row, joined by a line: the length of the line is the gap.
+ *
+ * Rows are sorted by the gap, widest first, because the gap is the point. The
+ * axis is trimmed to the data's range: these are dots on a scale, not bars,
+ * so nothing is being measured from zero.
+ */
+export function Dumbbell({
+  items,
+  caption,
+  unit = "%",
+}: {
+  items: Item[];
+  caption: string;
+  unit?: string;
+}) {
+  const [active, setActive] = useState<number | null>(null);
+  const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [ref, seen] = useSeen<SVGSVGElement>();
+
+  const rows = [...items].sort((a, b) => b.men - b.women - (a.men - a.women));
+  const all = rows.flatMap((r) => [r.women, r.men]);
+  const lo = Math.floor(Math.min(...all) / 10) * 10;
+  const hi = Math.ceil(Math.max(...all) / 10) * 10;
+
+  const W = 560;
+  const LABEL = 108;
+  const RIGHT = 52;
+  const ROW = 34;
+  const TOP = 8;
+  const H = TOP + rows.length * ROW + 22;
+  const x = (v: number) => LABEL + ((v - lo) / (hi - lo)) * (W - LABEL - RIGHT);
+  const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
+
+  const point = (e: React.PointerEvent, i: number) => {
+    const box = boxRef.current?.getBoundingClientRect();
+    if (!box) return;
+    setActive(i);
+    setTip({ x: e.clientX - box.left, y: e.clientY - box.top, w: box.width });
+  };
+  const a = active !== null ? rows[active] : null;
+
+  return (
+    <div ref={boxRef} className="relative">
+      <div className="mb-3 flex gap-4 text-[12px]">
+        <Key color={WOMEN} label="Women" />
+        <Key color={MEN} label="Men" />
+      </div>
+      <svg
+        ref={ref}
+        viewBox={`0 0 ${W} ${H}`}
+        className="block h-auto w-full"
+        role="img"
+        aria-label={caption}
+        onPointerLeave={() => {
+          setActive(null);
+          setTip(null);
+        }}
+      >
+        {ticks.map((t) => (
+          <g key={t}>
+            <line
+              x1={x(t)}
+              x2={x(t)}
+              y1={TOP - 4}
+              y2={H - 18}
+              className="stroke-line"
+              strokeDasharray="2 4"
+            />
+            <text
+              x={x(t)}
+              y={H - 4}
+              textAnchor="middle"
+              className="fill-ink-faint tabular text-[10.5px]"
+            >
+              {t}
+              {unit}
+            </text>
+          </g>
+        ))}
+        {rows.map((r, i) => {
+          const y = TOP + i * ROW + ROW / 2;
+          const dim = active !== null && active !== i;
+          const gap = r.men - r.women;
+          const delay = `${i * 70}ms`;
+          return (
+            <g
+              key={r.name}
+              onPointerMove={(e) => point(e, i)}
+              opacity={dim ? 0.35 : 1}
+              className="transition-opacity"
+            >
+              <rect x={0} y={y - ROW / 2} width={W} height={ROW} fill="transparent" />
+              <text x={0} y={y + 4} className="fill-ink text-[12.5px]">
+                {r.name}
+              </text>
+              <line
+                x1={x(Math.min(r.women, r.men))}
+                x2={x(Math.max(r.women, r.men))}
+                y1={y}
+                y2={y}
+                className="stroke-line-strong proto-bar-r"
+                strokeWidth={4}
+                strokeLinecap="round"
+                data-seen={seen}
+                style={{ animationDelay: delay }}
+              />
+              <circle
+                cx={x(r.women)}
+                cy={y}
+                r={6.5}
+                fill={WOMEN}
+                className="stroke-surface proto-pop"
+                strokeWidth={2}
+                data-seen={seen}
+                style={{ animationDelay: delay }}
+              />
+              <circle
+                cx={x(r.men)}
+                cy={y}
+                r={6.5}
+                fill={MEN}
+                className="stroke-surface proto-pop"
+                strokeWidth={2}
+                data-seen={seen}
+                style={{ animationDelay: delay }}
+              />
+              <text
+                x={W}
+                y={y + 4}
+                textAnchor="end"
+                className="fill-ink-soft tabular text-[11.5px] font-medium"
+              >
+                {gap > 0 ? "+" : ""}
+                {gap.toFixed(1)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <p className="text-ink-faint mt-1 text-right text-[11px]">
+        Gap in percentage points, men minus women
+      </p>
+
+      {a && tip && (
+        <Tooltip x={tip.x} y={tip.y} width={tip.w}>
+          <div className="text-ink font-semibold">{a.name}</div>
+          <Row color={WOMEN} label="Women" value={`${a.women.toFixed(1)}${unit}`} />
+          <Row color={MEN} label="Men" value={`${a.men.toFixed(1)}${unit}`} />
+          <div className="text-ink-faint border-line mt-1.5 border-t pt-1.5">
+            Gap {Math.abs(a.men - a.women).toFixed(1)} points
+          </div>
+        </Tooltip>
+      )}
+
+      <div className="sr-only">
+        <table>
+          <caption>{caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Province</th>
+              <th scope="col">Women</th>
+              <th scope="col">Men</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.name}>
+                <th scope="row">{r.name}</th>
+                <td>
+                  {r.women.toFixed(1)}
+                  {unit}
+                </td>
+                <td>
+                  {r.men.toFixed(1)}
+                  {unit}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,108 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+export type SwitchLevel = {
+  label: string;
+  /** The current selection's href, or "" when nothing at this level is chosen. */
+  current: string;
+  options: { name: string; href: string }[];
+};
+
+/**
+ * Province › District › Local government, as three selects that navigate.
+ *
+ * Each option is a real page URL, so the selects are a shortcut over links
+ * that already exist, not a replacement for them. Choosing a province goes to
+ * that province's page, where the next select fills with its districts.
+ */
+export function PlaceSwitcher({ levels }: { levels: SwitchLevel[] }) {
+  const router = useRouter();
+  return (
+    <div className="flex flex-wrap gap-3" role="group" aria-label="Switch place">
+      {levels.map((lv) => (
+        <label key={lv.label} className="flex flex-col gap-1">
+          <span className="text-ink-faint text-[11px]">{lv.label}</span>
+          <select
+            value={lv.current}
+            onChange={(e) => e.target.value && router.push(e.target.value)}
+            className="border-line-strong bg-surface text-ink focus-visible:outline-ink min-w-[10rem] rounded-[2px] border px-2 py-1.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            {!lv.current && <option value="">Choose…</option>}
+            {lv.options.map((o) => (
+              <option key={o.href} value={o.href}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * In-page section links that stay under the site header while scrolling,
+ * with the section in view underlined.
+ */
+export function SectionTabs({
+  sections,
+}: {
+  sections: { id: string; label: string }[];
+}) {
+  const [current, setCurrent] = useState(sections[0]?.id);
+
+  useEffect(() => {
+    // The current section is the last one whose top has passed under the
+    // sticky bars. Scroll position rather than an IntersectionObserver,
+    // which picked the previous section whenever its tail was still visible.
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      let at = sections[0]?.id;
+      for (const s of sections) {
+        const el = document.getElementById(s.id);
+        if (el && el.getBoundingClientRect().top <= 160) at = s.id;
+      }
+      setCurrent(at);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [sections]);
+
+  return (
+    <nav
+      aria-label="Sections"
+      className="border-line bg-surface/95 z-30 -mx-4 mb-12 border-b px-4 backdrop-blur sm:-mx-6 sm:px-6 md:sticky md:top-16"
+    >
+      <ul className="m-0 flex list-none gap-6 overflow-x-auto p-0 text-[13px]">
+        {sections.map((s) => {
+          const on = s.id === current;
+          return (
+            <li key={s.id} className="shrink-0">
+              <a
+                href={`#${s.id}`}
+                aria-current={on ? "location" : undefined}
+                className={`-mb-px block border-b-2 py-3 no-underline transition-colors ${
+                  on
+                    ? "text-ink border-ink font-semibold"
+                    : "text-ink-faint hover:text-ink border-transparent"
+                }`}
+              >
+                {s.label}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
