@@ -36,14 +36,28 @@ const EXPECTED_ABSENT = new Set(["/topics/", "/404/"]);
 /**
  * Route prefixes that are prototypes, not pages.
  *
- * /design-lab and /design-reset only exist in dev and in a Cloudflare branch
- * preview, where this checker still runs. They are deliberately not in the
- * sitemap -- advertising a prototype is worse than not shipping one -- so the
- * totality check has to know they are allowed to be absent. They cannot appear
- * in a production build at all; next.config.mjs is what guarantees that, and
- * the assertion further down is what proves it.
+ * A route whose file is page.dev.tsx only exists in dev and in a Cloudflare
+ * branch preview, where this checker still runs. Prototypes are deliberately
+ * not in the sitemap -- advertising a prototype is worse than not shipping one
+ * -- so the totality check has to know they are allowed to be absent. They
+ * cannot appear in a production build at all; next.config.mjs is what
+ * guarantees that, and the assertion further down is what proves it.
+ *
+ * Read from the files rather than listed by hand. The list used to name
+ * /design-lab/ and /design-reset/, and the first preview built after
+ * /prototype/kit/ was added failed here, on a page production never builds.
  */
-const PROTOTYPE_PREFIXES = ["/design-lab/", "/design-reset/"];
+const PROTOTYPE_PREFIXES = fs
+  .globSync("app/**/page.dev.tsx")
+  .map((f) =>
+    path
+      .dirname(f)
+      .split(path.sep)
+      .slice(1)
+      .filter((seg) => !/^\(.*\)$/.test(seg))
+      .join("/"),
+  )
+  .map((route) => `/${route}/`);
 const isPrototype = (p) => PROTOTYPE_PREFIXES.some((x) => p.startsWith(x));
 
 /**
