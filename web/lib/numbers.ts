@@ -3,7 +3,7 @@
  * compact form, years, ordinals and values with their unit.
  *
  * This was the English half of a two-edition formatter until the Nepali
- * edition was withdrawn (ADR-0013). Components take `numbers` rather than
+ * edition was withdrawn (ADR-0014). Components take `numbers` rather than
  * calling lib/format directly so that a chart, its tooltip and its table
  * write one figure the same way.
  */

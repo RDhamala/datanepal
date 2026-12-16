@@ -1,6 +1,6 @@
 # ADR-0012: Nepali is a parallel static site under `/ne/`, and nothing in it is guessed
 
-**Status:** Superseded by [ADR-0013](0013-english-only.md) · Accepted 2026-12-15 · Extends [ADR-0001](0001-static-first-deployment.md)
+**Status:** Superseded by [ADR-0014](0014-english-only.md) · Accepted 2026-12-15 · Extends [ADR-0001](0001-static-first-deployment.md)
 
 ## Context
 

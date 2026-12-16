@@ -89,9 +89,14 @@ by eye.
 - `diverging` — defined, deliberately unused until an indicator has a real
   midpoint (budget surplus/deficit). Don't bend `sequential` into a diverging role.
 - `rise` / `fall` — direction only, never "good/bad" (more inflation isn't bad data).
-- **No per-topic colour.** Giving Education its own hue spends the identity
-  channel on something the heading already states, and doesn't scale past a
-  handful of topics before it's a rainbow.
+- **Topic accents are a second channel, never the only one** (ADR-0013, which
+  reversed the earlier rule against per-topic colour). One accent per topic
+  (`--color-topic-<slug>`, via `components/kit/topic.ts`), used for exactly
+  three things: a section/figure marker bar, the focal series of that topic's
+  charts, and that topic's map ramp — never a background, badge or tint, and
+  the topic's name is always printed beside it. Validated by `npm run palette`
+  like every other colour. In-chart series identity still belongs to
+  `series`/`seriesAlt`.
 
 ## Maps
 

@@ -19,7 +19,7 @@ import { ROLE } from "@/components/editorial/system";
 
   Navigation is four items and links only to pages that exist. A nav entry
   pointing at an unbuilt Compare page or a non-functional search box is a dead
-  experience, which is worse than an absence. The site is English (ADR-0013);
+  experience, which is worse than an absence. The site is English (ADR-0014);
   the Devanagari half of the lockup is the name, not a language switch.
 
   The header's own search stays hidden on narrow screens specifically on the
@@ -155,7 +155,7 @@ export function SiteFooter() {
             <h2 className="text-label text-ink-faint mb-2 uppercase">Data</h2>
             <ul className="space-y-1 text-[13px]">
               <li>
-                <Link href="/datasets/">Data downloads</Link>
+                <Link href="/datasets/">Data catalogue</Link>
               </li>
             </ul>
           </div>

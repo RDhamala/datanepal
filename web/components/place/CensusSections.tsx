@@ -38,17 +38,6 @@ function bySexTable(caption: string, first: string, d: BySex) {
   );
 }
 
-const csvBySex = (filename: string, d: BySex) => ({
-  filename,
-  header: ["category", "all", "female", "male"],
-  rows: d.all.slices.map((s) => [
-    s.label,
-    s.value,
-    d.female.slices.find((x) => x.id === s.id)?.value ?? null,
-    d.male.slices.find((x) => x.id === s.id)?.value ?? null,
-  ]),
-});
-
 /** People with a disability, by type: a part of the population section. */
 export function DisabilityFrame({
   place,
@@ -70,7 +59,6 @@ export function DisabilityFrame({
       source={SOURCE}
       status={when(period)}
       about={`Shares are of people with a disability, not of everyone: against the whole population every type is a sliver under 1%. "Multiple disability" is its own type, so each person is counted once.`}
-      csv={csvBySex(`disability-${place.slug}`, disability)}
       table={bySexTable(
         `Population by type of disability and sex, ${place.name_en}, ${period}`,
         "Type",
@@ -107,7 +95,6 @@ export function AttainmentFrame({
       source={SOURCE}
       status={when(period)}
       about={`Population aged 5 and over. Shares are of the ${formatNumber(g.total)} people with a stated level; a further ${formatNumber(g.excluded)} (${pct(g.excluded, educationLevels.all.total)}) report another level, no formal level, or none stated. NSO's table totals ${formatNumber(educationLevels.all.total)}, close to but not the literate population. Every level, by sex, is in the table.`}
-      csv={csvBySex(`education-level-${place.slug}`, educationLevels)}
       table={bySexTable(
         `Population aged 5 and over by educational attainment and sex, ${place.name_en}, ${period}`,
         "Level completed",
@@ -161,11 +148,6 @@ export function HouseholdsSection({
               accent={topicColor("infrastructure")}
               source={SOURCE}
               status={when(period)}
-              csv={{
-                filename: `${a.id}-${place.slug}`,
-                header: ["category", "households"],
-                rows: a.data.slices.map((s) => [s.label, s.value]),
-              }}
               table={
                 <KitTable
                   caption={`Private households by ${a.title.toLowerCase()}, ${place.name_en}, ${period}`}
@@ -224,7 +206,6 @@ export function WorkSection({
           source={SOURCE}
           status={when(period)}
           about={`"Usually active" means working or seeking work for six months or more; the employed and unemployed together are the usually active. NSO publishes women and men; all is their sum.`}
-          csv={csvBySex(`economic-activity-${place.slug}`, economicActivity)}
           table={bySexTable(
             `Population aged 10 and over by usual economic activity and sex, ${place.name_en}, ${period}`,
             "Usual activity",

@@ -14,13 +14,24 @@ import { describe, expect, it } from "vitest";
 import { SHORT_NAMES, shortForms, textWidth, wrapName } from "./maplabels";
 
 describe("shortForms", () => {
-  it("always offers the full name first", () => {
+  it("offers the full name first", () => {
     expect(shortForms("Kathmandu")[0]).toBe("Kathmandu");
     expect(shortForms("Sankhuwasabha")[0]).toBe("Sankhuwasabha");
   });
 
-  it("leaves a single-word name completely alone", () => {
-    for (const name of ["Sankhuwasabha", "Kavrepalanchok", "Okhaldhunga"]) {
+  /*
+    The two exceptions, by decision: Bhaktapur never fit on the national map
+    and got a bare dot, and Kavre is what Kavrepalanchok is called. Their short
+    form leads and the full name stays as the fallback.
+  */
+  it("leads with the short form only where the table prefers it", () => {
+    expect(shortForms("Bhaktapur")).toEqual(["BKT", "Bhaktapur"]);
+    expect(shortForms("Kavrepalanchok")).toEqual(["Kavre", "Kavrepalanchok"]);
+    expect(shortForms("Lalitpur")).toEqual(["Lalitpur", "LTP"]);
+  });
+
+  it("leaves a single-word name with no entry completely alone", () => {
+    for (const name of ["Sankhuwasabha", "Dhankuta", "Okhaldhunga"]) {
       expect(shortForms(name)).toEqual([name]);
     }
   });
@@ -105,7 +116,7 @@ describe("reviewed abbreviations", () => {
   });
 
   it("abbreviates nothing that is not in the table", () => {
-    for (const name of ["Sankhuwasabha", "Kavrepalanchok", "Morang", "Jhapa"]) {
+    for (const name of ["Sankhuwasabha", "Dolakha", "Morang", "Jhapa"]) {
       expect(shortForms(name)).toEqual([name]);
     }
   });

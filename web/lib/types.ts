@@ -11,7 +11,7 @@ export type Unit = {
   unit_kind: string;
   symbol: string | null;
   /** Nepali name and symbol, from the units catalog: published data, not
-      shown on the site (ADR-0013). In the symbol, {n} marks where the number
+      shown on the site (ADR-0014). In the symbol, {n} marks where the number
       goes when Nepali puts the unit first. */
   name_ne?: string | null;
   symbol_ne?: string | null;

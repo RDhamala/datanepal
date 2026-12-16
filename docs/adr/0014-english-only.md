@@ -1,4 +1,4 @@
-# ADR-0013: The site is English, with Nepali names; the Nepali edition is withdrawn
+# ADR-0014: The site is English, with Nepali names; the Nepali edition is withdrawn
 
 **Status:** Accepted · 2026-12-16 · Supersedes [ADR-0012](0012-nepali-mode.md)
 

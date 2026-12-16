@@ -119,6 +119,26 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
   const nepal = all.find((p) => p.place_type === "country");
   const grandparent = ancestors[1];
 
+  /*
+    An ancestor's name, qualified by its type when it collides with this
+    place's own. Fourteen local units are named after their district, and on
+    those pages a bare "Kathmandu" benchmark or dumbbell row reads as the
+    city when it is in fact the district. Nepali names carry their type word
+    already (काठमाडौं जिल्ला), so this only ever fires on the English edition.
+  */
+  const TYPE_KEY = {
+    country: "Country",
+    province: "Province",
+    district: "District",
+  } as const;
+  const nmq = (p: Place) => {
+    const n = nm(p);
+    const word = TYPE_KEY[p.place_type as keyof typeof TYPE_KEY];
+    return word && p.place_id !== place.place_id && n === nm(place)
+      ? `${n} ${word}`
+      : n;
+  };
+
   /* ------------------------------------------------------- identity */
 
   const suffix =
@@ -237,14 +257,14 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       (isNepal ? [place, ...provs] : [place, ...ancestors]).map(async (p) => {
         const s = await literacyBySex(p);
         return s.women !== undefined && s.men !== undefined
-          ? { id: p.place_id, name: nm(p), women: s.women, men: s.men }
+          ? { id: p.place_id, name: nmq(p), women: s.women, men: s.men }
           : null;
       }),
     ),
   );
   const mySex = sexRows[0];
   const nepalSex = sexRows.find((r) => r.id === nepal?.place_id && r !== mySex);
-  const sexFinding =
+  const sexFindingText =
     mySex && mySex.men > mySex.women
       ? phrase.sexGap(
           N.fixed(mySex.men - mySex.women, 1),
@@ -255,6 +275,10 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
 
   const p5Total = literacyBreakdown.reduce((n, r) => n + r.all, 0);
   const canWrite = literacyBreakdown.find((r) => r.status === "can_read_and_write");
+  const canReadWriteText =
+    canWrite && p5Total
+      ? phrase.canReadWrite(N.int(Math.round((canWrite.all / p5Total) * 100)))
+      : undefined;
 
   /* Age bands: their own reference period, often a projection. */
   const bandYear = pop ? (pop.bandPeriod ?? pop.period) : null;
@@ -265,6 +289,11 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
         .filter((b) => /^(0|5|10)-/.test(b.band))
         .reduce((s, b) => s + b.female + b.male, 0)
     : 0;
+  /* Finding sentences are plain strings so the drawing's aria-label can carry
+     them too: a label that names only the topic withholds what the chart shows. */
+  const under15Text = bandTotal
+    ? phrase.under15(N.int(Math.round((under15 / bandTotal) * 100)))
+    : undefined;
 
   const explorer = children ?? siblings;
   const explorerNoun = explorer?.noun ?? "";
@@ -400,7 +429,10 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 accent={topic("education")}
                 compare={literacyBenchmarks
                   .filter((b) => !b.isSelf)
-                  .map((b) => ({ label: b.label, value: b.value }))}
+                  .map((b) => {
+                    const p = b.placeId ? byId.get(b.placeId) : undefined;
+                    return { label: p ? nmq(p) : b.label, value: b.value };
+                  })}
                 extra={gapText && <p className="text-ink-soft m-0">{gapText}</p>}
               />
             )}
@@ -442,7 +474,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                     focusId={place.place_id}
                     marks={known([
                       parentSize !== undefined &&
-                        parent && { label: nm(parent), value: parentSize },
+                        parent && { label: nmq(parent), value: parentSize },
                       nepalSize !== undefined && {
                         label: "Nepal",
                         value: nepalSize,
@@ -465,11 +497,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               <div className="max-w-3xl">
                 <ChartFrame
                   title={"Age and sex structure"}
-                  finding={
-                    bandTotal
-                      ? phrase.under15(N.int(Math.round((under15 / bandTotal) * 100)))
-                      : undefined
-                  }
+                  finding={under15Text}
                   accent={topic("population")}
                   source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
                   status={phrase.when(
@@ -484,11 +512,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                         )
                       : "Five-year age bands."
                   }
-                  csv={{
-                    filename: `age-sex-${place.slug}`,
-                    header: ["age_band", "women", "men"],
-                    rows: pop.bands.map((b) => [b.band, b.female, b.male]),
-                  }}
                   table={
                     <KitTable
                       caption={phrase.ageTableCaption(
@@ -510,6 +533,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   <Pyramid
                     bands={pop.bands}
                     caption={phrase.pyramidCaption(nm(place), String(bandYear ?? ""))}
+                    finding={under15Text}
                   />
                 </ChartFrame>
               </div>
@@ -547,9 +571,10 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   {...peersFor(litPeers, "literacy_rate")}
                   focusId={place.place_id}
                   marks={known([
-                    parentLit &&
-                      parent?.place_type !== "country" && {
-                        label: parentLit.label,
+                    parent &&
+                      parentLit &&
+                      parent.place_type !== "country" && {
+                        label: nmq(parent),
                         value: parentLit.value,
                       },
                     nation && { label: "Nepal", value: nation.value },
@@ -574,18 +599,13 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                       ? "Literacy of women and men, by province"
                       : "Literacy of women and men"
                   }
-                  finding={sexFinding}
+                  finding={sexFindingText}
                   accent={topic("education")}
                   source={"National Statistics Office"}
                   status={phrase.when(String(literacy.period), "census")}
                   about={
                     "Share of people aged 5 and over who can read and write. The gap is men minus women, in percentage points."
                   }
-                  csv={{
-                    filename: `literacy-by-sex-${place.slug}`,
-                    header: ["place", "women_pct", "men_pct"],
-                    rows: sexRows.map((r) => [r.name, r.women, r.men]),
-                  }}
                   table={
                     <KitTable
                       caption={phrase.sexTableCaption(nm(place))}
@@ -613,6 +633,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                     order={isNepal ? "gap" : "given"}
                     focus={nm(place)}
                     caption={phrase.dumbbellCaption(nm(place), String(literacy.period))}
+                    finding={sexFindingText}
                   />
                 </ChartFrame>
               )}
@@ -620,26 +641,10 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               {literacyBreakdown.length > 0 && (
                 <ChartFrame
                   title={"Literacy, out of every 100 people"}
-                  finding={
-                    canWrite && p5Total
-                      ? phrase.canReadWrite(
-                          N.int(Math.round((canWrite.all / p5Total) * 100)),
-                        )
-                      : undefined
-                  }
+                  finding={canReadWriteText}
                   accent={topic("education")}
                   source={"National Statistics Office"}
                   status={phrase.when(String(literacy.period), "census")}
-                  csv={{
-                    filename: `literacy-status-${place.slug}`,
-                    header: ["status", "all", "women", "men"],
-                    rows: literacyBreakdown.map((r) => [
-                      r.label,
-                      r.all,
-                      r.female,
-                      r.male,
-                    ]),
-                  }}
                   table={
                     <KitTable
                       caption={phrase.statusTableCaption(nm(place))}
@@ -658,6 +663,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 >
                   <Waffle
                     caption={phrase.waffleCaption(nm(place), String(literacy.period))}
+                    finding={canReadWriteText}
                     parts={literacyBreakdown.map((r) => ({
                       id: r.label,
                       label: r.label,
@@ -855,11 +861,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   about={
                     "There is no national total here: these are seats won by each party, and their sum is the size of the house."
                   }
-                  csv={{
-                    filename: "election-results",
-                    header: [distributions[0].dimensionName.toLowerCase(), "value"],
-                    rows: distributions[0].members.map((m) => [m.name, m.value]),
-                  }}
                   table={
                     <KitTable
                       caption={"Election results"}

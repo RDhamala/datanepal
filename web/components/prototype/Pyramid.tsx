@@ -18,7 +18,17 @@ const startAge = (b: string) => Number(b.match(/\d+/)?.[0] ?? 0);
  * The bars grow out from the centre when the chart scrolls into view, and
  * pointing at an age band shows both counts and the band's share.
  */
-export function Pyramid({ bands, caption }: { bands: Band[]; caption: string }) {
+export function Pyramid({
+  bands,
+  caption,
+  finding,
+}: {
+  bands: Band[];
+  caption: string;
+  /** The finding sentence, appended to the accessible name: a label that
+      only announces the chart's topic withholds what it shows. */
+  finding?: string;
+}) {
   const N = numbers;
   const band = (b: string) => b;
   const WOMEN = "Women";
@@ -66,7 +76,7 @@ export function Pyramid({ bands, caption }: { bands: Band[]; caption: string }) 
         viewBox={`0 0 ${W} ${H}`}
         className="block h-auto w-full"
         role="img"
-        aria-label={caption}
+        aria-label={finding ? `${caption.replace(/[.\s]+$/, "")}. ${finding}` : caption}
         onPointerLeave={() => {
           setActive(null);
           setTip(null);

@@ -2,7 +2,7 @@
  * Computed sentences shown on the site, one function per sentence.
  *
  * These were the English half of a two-language dictionary until the Nepali
- * edition was withdrawn (ADR-0013). They stay functions, not inline template
+ * edition was withdrawn (ADR-0014). They stay functions, not inline template
  * strings, because several components share them and an accessible name
  * should read the same wherever the sentence appears.
  */
@@ -33,9 +33,6 @@ export const phrase = {
   ) => string,
   /** Accessible name of a chart's Chart/Table tabs. */
   chartViews: ((t) => `${t}: view`) satisfies (...a: [title: string]) => string,
-  downloadCsv: ((t) => `Download ${t} as CSV`) satisfies (
-    ...a: [title: string]
-  ) => string,
   /** Tooltip heading on the age pyramid: "Age 20-24". */
   ageBand: ((b) => `Age ${b}`) satisfies (...a: [band: string]) => string,
   /** "8.4% of everyone" */

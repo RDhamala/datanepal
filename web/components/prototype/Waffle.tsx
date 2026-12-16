@@ -16,7 +16,16 @@ type Part = { id: string; label: string; value: number; color: string };
  * That can give a very small category one square (0.4% shows as 1 of 100), so
  * the key always prints the exact share beside it.
  */
-export function Waffle({ parts, caption }: { parts: Part[]; caption: string }) {
+export function Waffle({
+  parts,
+  caption,
+  finding,
+}: {
+  parts: Part[];
+  caption: string;
+  /** The finding sentence, appended to the accessible name. */
+  finding?: string;
+}) {
   const N = numbers;
   const [focus, setFocus] = useState<string | null>(null);
   const [ref, seen] = useSeen<SVGSVGElement>();
@@ -61,7 +70,7 @@ export function Waffle({ parts, caption }: { parts: Part[]; caption: string }) {
         viewBox={`0 0 ${9 + S} ${9 + S}`}
         className="block w-[13rem] sm:w-[14rem]"
         role="img"
-        aria-label={caption}
+        aria-label={finding ? `${caption.replace(/[.\s]+$/, "")}. ${finding}` : caption}
       >
         {shapes.map(({ p, d }, i) =>
           d ? (

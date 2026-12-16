@@ -84,7 +84,14 @@ export function textWidth(text: string, fontPx: number): number {
   // in the middle of a map and clips a label placed against the frame:
   // "Palungtar" rendered as "alungtar" on the Gorkha map. Erring high costs an
   // occasional label its in-shape placement; erring low cuts letters off.
-  return text.length * fontPx * 0.56;
+  //
+  // Capitals get 0.7. A flat rate is fine for mixed-case names, which carry one
+  // capital, but the reviewed abbreviations are all capitals: KTM and BKT were
+  // each estimated about a fifth narrower than they draw, and on the national
+  // map the M of KTM ran into the B of BKT while the boxes said they cleared.
+  let em = 0;
+  for (const ch of text) em += ch >= "A" && ch <= "Z" ? 0.7 : 0.56;
+  return em * fontPx;
 }
 
 /*
@@ -101,15 +108,28 @@ export function textWidth(text: string, fontPx: number): number {
   split Nawalparasi district, whose official Nepali names are Bardaghat Susta
   Purba and Paschim.
 
+  Kavre is how Kavrepalanchok is ordinarily written and spoken.
+
   Add to this list rather than making the engine cleverer.
 */
 const SHORT_NAMES: Record<string, string> = {
   Kathmandu: "KTM",
   Bhaktapur: "BKT",
   Lalitpur: "LTP",
+  Kavrepalanchok: "Kavre",
   "Nawalparasi East": "Nawal E",
   "Nawalparasi West": "Nawal W",
 };
+
+/*
+  Names whose short form is used first, not as a last resort.
+
+  A product decision, not a fitting one: on the national map Bhaktapur's full
+  name never fit and it got a bare dot, and Kavrepalanchok's fitted but was
+  the longest label in the valley. The full name is still tried if the short
+  form cannot be placed, and every map's table keeps the full name.
+*/
+const PREFER_SHORT = new Set(["Bhaktapur", "Kavrepalanchok"]);
 
 /*
   The one *derived* change to a name, and it is not an abbreviation.
@@ -177,11 +197,13 @@ export function shortForms(name: string): string[] {
   }
 
   // The reviewed abbreviation, last: it is offered only after the full name and
-  // the name-without-its-type have both been tried and failed to fit.
+  // the name-without-its-type have both been tried and failed to fit -- unless
+  // the name is one where the short form is preferred, which goes first.
   for (const candidate of [name, withoutGeneric.join(" ")]) {
     const short = SHORT_NAMES[candidate];
     if (short) {
-      forms.push(short);
+      if (PREFER_SHORT.has(candidate)) forms.unshift(short);
+      else forms.push(short);
       break;
     }
   }
@@ -319,6 +341,17 @@ export function layoutLabels<T>(
       { dx: box.w * 0.32, dy: 0 },
       { dx: 0, dy: -box.h * 0.55 },
       { dx: 0, dy: box.h * 0.55 },
+      /*
+        A last ring at a fixed distance, about one line away. The offsets above
+        scale with the shape, so for the smallest ones they move a label a pixel
+        or two: Bhaktapur, the smallest district, is placed after its neighbours
+        and every proportional position was already taken by KTM or Kavre.
+        Tried only after all of the above, so no label that placed before moves.
+      */
+      { dx: 0, dy: FONT * 1.2 },
+      { dx: 0, dy: -FONT * 1.2 },
+      { dx: FONT * 1.8, dy: 0 },
+      { dx: -FONT * 1.8, dy: 0 },
     ];
 
     let chosen: {

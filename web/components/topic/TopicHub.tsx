@@ -163,6 +163,14 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
   const widest = [...literacyGap].sort(
     (a, b) => b.men - b.women - (a.men - a.women),
   )[0];
+  /* Plain strings, so each drawing's aria-label can carry its finding too. */
+  const under15Finding = bandTotal
+    ? `${Math.round((under15 / bandTotal) * 100)} in every 100 people are under 15.`
+    : undefined;
+  const sexGapFinding =
+    widest && literacyGap.every((r) => r.men > r.women)
+      ? `Men are more literate than women in all ${literacyGap.length} provinces. The gap is widest in ${widest.name}, at ${(widest.men - widest.women).toFixed(1)} points.`
+      : undefined;
 
   const seriesLead =
     !map && !seats.length && lead && lead.points.length >= 3 ? lead : null;
@@ -225,11 +233,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
             source="Election Commission Nepal"
             status="Election result"
             about="First past the post seats only. One square is one seat. Proportional seats are allocated separately."
-            csv={{
-              filename: "hor-fptp-seats",
-              header: ["party", "seats"],
-              rows: seats.map((p) => [p.name, p.value]),
-            }}
             table={
               <KitTable
                 caption="Seats won by party"
@@ -272,11 +275,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
             source={seriesLead.source?.publisher ?? "World Bank"}
             status={seriesLead.rawStatus === "estimate" ? "Estimate" : "Annual series"}
             about={seriesLead.definition ?? undefined}
-            csv={{
-              filename: `nepal-${indicatorSlug(seriesLead.indicatorId)}`,
-              header: ["year", seriesLead.unit?.unit_id ?? "value"],
-              rows: seriesLead.points.map((p) => [p.year, p.value]),
-            }}
             table={
               <KitTable
                 caption={seriesLead.label}
@@ -318,11 +316,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           <div className="max-w-3xl">
             <ChartFrame
               title="Population by age and sex"
-              finding={
-                bandTotal
-                  ? `${Math.round((under15 / bandTotal) * 100)} in every 100 people are under 15.`
-                  : undefined
-              }
+              finding={under15Finding}
               accent={accent}
               source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
               status={
@@ -333,11 +327,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
                   ? `Age bands come from UNFPA's ${bandYear} projection. The headline population is the ${pop.period} census count, so the two totals differ.`
                   : undefined
               }
-              csv={{
-                filename: "nepal-population-by-age-sex",
-                header: ["age_band", "women", "men"],
-                rows: pop.bands.map((b) => [b.band, b.female, b.male]),
-              }}
               table={
                 <KitTable
                   caption="Population by age and sex"
@@ -356,6 +345,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
               <Pyramid
                 bands={pop.bands}
                 caption={`Nepal's population by five-year age group and sex, ${bandYear}`}
+                finding={under15Finding}
               />
             </ChartFrame>
           </div>
@@ -367,20 +357,11 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           <div className="max-w-3xl">
             <ChartFrame
               title="Literacy of women and men, by province"
-              finding={
-                widest && literacyGap.every((r) => r.men > r.women)
-                  ? `Men are more literate than women in all ${literacyGap.length} provinces. The gap is widest in ${widest.name}, at ${(widest.men - widest.women).toFixed(1)} points.`
-                  : undefined
-              }
+              finding={sexGapFinding}
               accent={accent}
               source="National Statistics Office"
               status="2021 census"
               about="Share of people aged 5 and over who can read and write. The gap is men minus women, in percentage points."
-              csv={{
-                filename: "literacy-by-sex-province",
-                header: ["province", "women_pct", "men_pct"],
-                rows: literacyGap.map((r) => [r.name, r.women, r.men]),
-              }}
               table={
                 <KitTable
                   caption="Literacy of women and men, by province"
@@ -405,6 +386,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
               <Dumbbell
                 items={literacyGap}
                 caption="Literacy rate of women and men in each province, 2021 census"
+                finding={sexGapFinding}
               />
             </ChartFrame>
           </div>
