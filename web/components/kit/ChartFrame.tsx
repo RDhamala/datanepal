@@ -3,22 +3,6 @@
 import { useId, useState } from "react";
 import { say, t as tr, type Locale } from "@/lib/i18n";
 
-export type CsvData = {
-  /** File name without extension. */
-  filename: string;
-  header: string[];
-  rows: (string | number | null)[][];
-};
-
-function toCsv({ header, rows }: CsvData): string {
-  const cell = (v: string | number | null) => {
-    if (v === null || v === undefined) return "";
-    const s = String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return [header, ...rows].map((r) => r.map(cell).join(",")).join("\n") + "\n";
-}
-
 /**
  * The frame every chart on the site sits in.
  *
@@ -28,8 +12,10 @@ function toCsv({ header, rows }: CsvData): string {
  * the source and the status (census count, projection, estimate), and
  * definitions live behind "About this data" instead of in the page body.
  *
- * The CSV is built in the browser from rows the page already holds at build
- * time, so it is exactly the rows in the chart and needs no request.
+ * There is no per-chart download. Each chart used to carry a CSV button, and
+ * its rows rode along in every page's payload to make one; the site keeps its
+ * downloads on the Datasets page instead, as whole published tables with
+ * their licence and provenance, not as fragments cut from one chart.
  */
 export function ChartFrame({
   title,
@@ -39,7 +25,6 @@ export function ChartFrame({
   status,
   about,
   table,
-  csv,
   children,
   locale = "en",
 }: {
@@ -54,25 +39,10 @@ export function ChartFrame({
   status?: string;
   about?: React.ReactNode;
   table?: React.ReactNode;
-  csv?: CsvData;
   children: React.ReactNode;
 }) {
   const [tab, setTab] = useState<"chart" | "table">("chart");
   const id = useId().replace(/:/g, "");
-
-  const download = () => {
-    if (!csv) return;
-    const url = URL.createObjectURL(
-      new Blob([toCsv(csv)], { type: "text/csv;charset=utf-8" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${csv.filename}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
 
   const tabs = [
     { key: "chart" as const, label: tr(locale, "chart.chart") },
@@ -102,7 +72,7 @@ export function ChartFrame({
           {finding && <p className="cf-finding">{finding}</p>}
         </div>
 
-        {(tabs.length > 1 || csv) && (
+        {tabs.length > 1 && (
           <div className="flex shrink-0 items-center gap-5 text-[13px]">
             {tabs.length > 1 && (
               <div
@@ -136,16 +106,6 @@ export function ChartFrame({
                   );
                 })}
               </div>
-            )}
-            {csv && (
-              <button
-                type="button"
-                onClick={download}
-                className="cf-tab"
-                aria-label={say(locale, "downloadCsv", title)}
-              >
-                CSV ↓
-              </button>
             )}
           </div>
         )}

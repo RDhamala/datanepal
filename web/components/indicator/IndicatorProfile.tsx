@@ -72,7 +72,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   const topic = allTopics.find((t) => t.topic_id === ind.topic_id);
   const accent = topicColor(topic?.slug ?? "population");
   const id = ind.indicator_id;
-  const slug = indicatorSlug(id);
 
   const [[fig], headline, provinceCmp, districtCmp, { sources }] = await Promise.all([
     nationalFigures([id]),
@@ -322,11 +321,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             source={sourceLine}
             status={fig.rawStatus === "estimate" ? "Estimate" : "Annual series"}
             about={aboutText(ind, unit)}
-            csv={{
-              filename: `nepal-${slug}`,
-              header: ["year", fig.unit?.unit_id ?? "value"],
-              rows: fig.points.map((p) => [p.year, p.value]),
-            }}
             table={
               <KitTable
                 caption={ind.name_en}
@@ -407,15 +401,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             source={`National Statistics Office, ${censusWhen}`}
             status="Census count"
             about={aboutText(ind, unit)}
-            csv={{
-              filename: `${slug}-${local?.level === "district" ? "districts" : "local-governments"}`,
-              header: ["province", "place", id],
-              rows: groups.flatMap((g) =>
-                [...g.points]
-                  .sort((a, b) => b.value - a.value)
-                  .map((p) => [g.province.name_en, p.name, p.value]),
-              ),
-            }}
             table={
               <KitTable
                 caption={`${ind.name_en} across the ${levelNoun} of each province`}
@@ -497,11 +482,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             source="Election Commission Nepal"
             status="Election result"
             about={`${aboutText(ind, unit)} These are parts, not a total: each party's figure is its own result.`}
-            csv={{
-              filename: slug,
-              header: ["party", id],
-              rows: parties.map((p) => [p.name, p.value]),
-            }}
             table={
               <KitTable
                 caption={`${ind.name_en}, by party`}

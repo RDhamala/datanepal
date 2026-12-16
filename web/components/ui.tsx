@@ -268,7 +268,7 @@ export async function SourceNote({ sources }: { sources: SourceDataset[] }) {
           `Reuse terms for ${list.format(publishers(unknown))} are unknown. `}
         {retrieved && `Retrieved ${retrieved}. `}
         <Link href="/datasets/">
-          Full metadata, caveats, revision history and downloads →
+          Full metadata, caveats and licences in the data catalogue →
         </Link>
       </p>
     </section>

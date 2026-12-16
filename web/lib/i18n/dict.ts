@@ -56,7 +56,7 @@ export const STRINGS = {
   "nav.indicators": { en: "Indicators", ne: "सूचकहरू", reviewed: false },
   "nav.about": { en: "About", ne: "बारेमा", reviewed: false },
   "nav.compare": { en: "Compare places", ne: "स्थानहरूको तुलना", reviewed: false },
-  "nav.datasets": { en: "Dataset catalogue", ne: "डेटासेट सूची", reviewed: false },
+  "nav.datasets": { en: "Data catalogue", ne: "डेटासेट सूची", reviewed: false },
   "nav.aboutSite": {
     en: "About DataNepal",
     ne: "तथ्याङ्क नेपालको बारेमा",
@@ -435,12 +435,6 @@ export const PHRASES = {
   chartViews: phrase<[title: string]>({
     en: (t) => `${t}: view`,
     ne: (t) => `${t}: हेर्ने तरिका`,
-    reviewed: false,
-    samples: [{ en: ["Age and sex structure"], ne: ["उमेर र लिङ्ग संरचना"] }],
-  }),
-  downloadCsv: phrase<[title: string]>({
-    en: (t) => `Download ${t} as CSV`,
-    ne: (t) => `${t} CSV मा डाउनलोड गर्नुहोस्`,
     reviewed: false,
     samples: [{ en: ["Age and sex structure"], ne: ["उमेर र लिङ्ग संरचना"] }],
   }),

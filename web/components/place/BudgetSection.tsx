@@ -179,11 +179,6 @@ export async function BudgetSection({
           source={`${MOF} (allocation) · ${FCGO} (release)`}
           status="Allocations and actual releases, never summed"
           about="An allocation is what the federal budget assigned at the start of the year. A release is what left the federal treasury for these local governments during it, from FCGO's consolidated financial statement. Releases are published for years whose statement can be read."
-          csv={{
-            filename: `federal-grants-${place.slug}`,
-            header: ["fiscal_year", "allocated_npr", "released_npr"],
-            rows: budget.years.map((y) => [y.label, y.allocated, y.released]),
-          }}
           table={
             <KitTable
               caption={`Federal grants to ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by fiscal year, in rupees`}
@@ -259,11 +254,6 @@ export async function BudgetSection({
           source={MOF}
           status={`${latest.label} · allocation`}
           about="Equalization grants are untied, by formula. Conditional grants fund programmes the federal government specifies. Special grants fund particular projects, and complementary grants match local capital projects. Current spending runs services; capital spending builds."
-          csv={{
-            filename: `federal-grants-by-type-${place.slug}`,
-            header: ["part", "allocated_npr"],
-            rows: [...grants, ...classes].map((p) => [p.label, p.value]),
-          }}
           table={
             <KitTable
               caption={`${latest.label} allocation to ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by grant type and by spending class`}
