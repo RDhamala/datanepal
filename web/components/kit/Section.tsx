@@ -15,7 +15,7 @@ export function Section({
 }: {
   id?: string;
   title: string;
-  sub?: string;
+  sub?: React.ReactNode;
   link?: { href: string; label: string };
   children: React.ReactNode;
 }) {

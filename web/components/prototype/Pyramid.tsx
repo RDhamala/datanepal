@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { formatCompact, formatNumber } from "@/lib/format";
+import { numbersFor, say, t as tr, toDevanagariDigits, type Locale } from "@/lib/i18n";
 import { Tooltip, useSeen } from "./motion";
 
 type Band = { band: string; female: number; male: number };
@@ -17,7 +17,19 @@ const startAge = (b: string) => Number(b.match(/\d+/)?.[0] ?? 0);
  * The bars grow out from the centre when the chart scrolls into view, and
  * pointing at an age band shows both counts and the band's share.
  */
-export function Pyramid({ bands, caption }: { bands: Band[]; caption: string }) {
+export function Pyramid({
+  bands,
+  caption,
+  locale = "en",
+}: {
+  bands: Band[];
+  caption: string;
+  locale?: Locale;
+}) {
+  const N = numbersFor(locale);
+  const band = (b: string) => (locale === "ne" ? toDevanagariDigits(b) : b);
+  const WOMEN = tr(locale, "label.women");
+  const MEN = tr(locale, "label.men");
   const [active, setActive] = useState<number | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -53,8 +65,8 @@ export function Pyramid({ bands, caption }: { bands: Band[]; caption: string }) 
   return (
     <div ref={boxRef} className="relative">
       <div className="mb-3 flex gap-4 text-[12px]">
-        <Key color={FEMALE} label="Women" />
-        <Key color={MALE} label="Men" />
+        <Key color={FEMALE} label={WOMEN} />
+        <Key color={MALE} label={MEN} />
       </div>
       <svg
         ref={ref}
@@ -113,7 +125,7 @@ export function Pyramid({ bands, caption }: { bands: Band[]; caption: string }) 
                 textAnchor="middle"
                 className="fill-ink-soft tabular text-[10.5px]"
               >
-                {r.band}
+                {band(r.band)}
               </text>
             </g>
           );
@@ -121,10 +133,10 @@ export function Pyramid({ bands, caption }: { bands: Band[]; caption: string }) 
         {ticks.map((t) => (
           <g key={t} className="fill-ink-faint tabular text-[10.5px]">
             <text x={cx - MID / 2 - len(t)} y={H - 4} textAnchor="middle">
-              {formatCompact(t)}
+              {N.compact(t)}
             </text>
             <text x={cx + MID / 2 + len(t)} y={H - 4} textAnchor="middle">
-              {formatCompact(t)}
+              {N.compact(t)}
             </text>
           </g>
         ))}
@@ -132,11 +144,17 @@ export function Pyramid({ bands, caption }: { bands: Band[]; caption: string }) 
 
       {a && tip && (
         <Tooltip x={tip.x} y={tip.y} width={tip.w}>
-          <div className="text-ink font-semibold">Age {a.band}</div>
-          <Row color={FEMALE} label="Women" value={formatNumber(a.female)} />
-          <Row color={MALE} label="Men" value={formatNumber(a.male)} />
+          <div className="text-ink font-semibold">
+            {say(locale, "ageBand", band(a.band))}
+          </div>
+          <Row color={FEMALE} label={WOMEN} value={N.int(a.female)} />
+          <Row color={MALE} label={MEN} value={N.int(a.male)} />
           <div className="text-ink-faint border-line mt-1.5 border-t pt-1.5">
-            {(((a.female + a.male) / total) * 100).toFixed(1)}% of everyone
+            {say(
+              locale,
+              "shareOfEveryone",
+              N.fixed(((a.female + a.male) / total) * 100, 1),
+            )}
           </div>
         </Tooltip>
       )}
@@ -146,17 +164,17 @@ export function Pyramid({ bands, caption }: { bands: Band[]; caption: string }) 
           <caption>{caption}</caption>
           <thead>
             <tr>
-              <th scope="col">Age</th>
-              <th scope="col">Women</th>
-              <th scope="col">Men</th>
+              <th scope="col">{tr(locale, "label.age")}</th>
+              <th scope="col">{WOMEN}</th>
+              <th scope="col">{MEN}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.band}>
-                <th scope="row">{r.band}</th>
-                <td>{formatNumber(r.female)}</td>
-                <td>{formatNumber(r.male)}</td>
+                <th scope="row">{band(r.band)}</th>
+                <td>{N.int(r.female)}</td>
+                <td>{N.int(r.male)}</td>
               </tr>
             ))}
           </tbody>

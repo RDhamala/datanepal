@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatNumber } from "@/lib/format";
+import { numbersFor, say, type Locale } from "@/lib/i18n";
 import { useSeen } from "./motion";
 
 type Part = { id: string; label: string; value: number; color: string };
@@ -15,7 +15,16 @@ type Part = { id: string; label: string; value: number; color: string };
  * That can give a very small category one square (0.4% shows as 1 of 100), so
  * the key always prints the exact share beside it.
  */
-export function Waffle({ parts, caption }: { parts: Part[]; caption: string }) {
+export function Waffle({
+  parts,
+  caption,
+  locale = "en",
+}: {
+  parts: Part[];
+  caption: string;
+  locale?: Locale;
+}) {
+  const N = numbersFor(locale);
   const [focus, setFocus] = useState<string | null>(null);
   const [ref, seen] = useSeen<HTMLDivElement>();
 
@@ -76,11 +85,11 @@ export function Waffle({ parts, caption }: { parts: Part[]; caption: string }) {
               <span className="min-w-0 flex-1">
                 <span className="text-ink block text-[13px]">{p.label}</span>
                 <span className="text-ink-faint tabular block text-[11px]">
-                  {formatNumber(p.value)} people
+                  {say(locale, "people", N.int(p.value))}
                 </span>
               </span>
               <span className="text-ink tabular text-[15px] font-semibold">
-                {exact[i] < 1 ? exact[i].toFixed(1) : Math.round(exact[i])}%
+                {exact[i] < 1 ? N.fixed(exact[i], 1) : N.int(Math.round(exact[i]))}%
               </span>
             </button>
           </li>

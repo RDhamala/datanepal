@@ -1,13 +1,44 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { formatCompact, formatWithUnit } from "@/lib/format";
+import { numbersFor, say, t as tr, type Locale } from "@/lib/i18n";
 import type { Unit } from "@/lib/types";
 import { Tooltip } from "@/components/prototype/motion";
-import { ordinal } from "./ordinal";
 
 export type StripPoint = { id: string; name: string; value: number };
 export type StripMark = { label: string; value: number };
+
+/**
+ * Peers kept out of the page. A local-government page drew 2,271 peer dots
+ * inline, and carried the same records again in its RSC payload: 186 KB of
+ * markup and most of the rest of a 563 KB page, repeated on 753 pages. The
+ * peers now live in one static file per measure and level, which the browser
+ * fetches once and caches across every page that uses it.
+ */
+export type StripSource = {
+  src: string;
+  count: number;
+  min: number;
+  max: number;
+  focus?: StripPoint;
+  focusRank?: number;
+};
+
+const EMPTY: StripPoint[] = [];
+const cache = new Map<string, Promise<StripPoint[]>>();
+function load(src: string) {
+  let hit = cache.get(src);
+  if (!hit) {
+    hit = fetch(src)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: [string, string, number][]) =>
+        rows.map(([id, name, value]) => ({ id, name, value })),
+      )
+      .catch(() => []);
+    cache.set(src, hit);
+  }
+  return hit;
+}
 
 const W = 600;
 const PAD_X = 10;
@@ -27,7 +58,8 @@ const PAD_X = 10;
  * values for every peer are in the figure's Table tab.
  */
 export function DotStrip({
-  points,
+  points: inline = EMPTY,
+  source,
   focusId,
   marks = [],
   unit,
@@ -36,11 +68,15 @@ export function DotStrip({
   noun,
   scale = "linear",
   height: heightProp = 46,
-  domain,
+  domain: domainProp,
   showMarkLabels = true,
   showAxis = true,
+  locale = "en",
 }: {
-  points: StripPoint[];
+  locale?: Locale;
+  points?: StripPoint[];
+  /** Load the peers from a shared file instead of the page. */
+  source?: StripSource;
   focusId?: string;
   marks?: StripMark[];
   unit?: Unit;
@@ -61,7 +97,21 @@ export function DotStrip({
 }) {
   // A handful of peers (seven provinces) reads as a few marks, not a swarm:
   // bigger, darker dots on a shorter strip.
-  const few = points.length <= 12;
+  const [loaded, setLoaded] = useState<StripPoint[] | null>(null);
+  useEffect(() => {
+    if (!source) return;
+    let live = true;
+    load(source.src).then((rows) => live && setLoaded(rows));
+    return () => {
+      live = false;
+    };
+  }, [source]);
+  const points = source ? (loaded ?? EMPTY) : inline;
+  const count = source?.count ?? points.length;
+  const domain =
+    domainProp ?? (source ? ([source.min, source.max] as [number, number]) : undefined);
+
+  const few = count <= 12;
   const height = few ? Math.min(heightProp, 26) : heightProp;
   const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{
@@ -86,10 +136,11 @@ export function DotStrip({
     return () => ro.disconnect();
   }, []);
   const FS = 11 * k;
+  const N = numbersFor(locale);
 
   const ranked = useMemo(() => [...points].sort((a, b) => b.value - a.value), [points]);
   const rank = new Map(ranked.map((p, i) => [p.id, i + 1]));
-  const focus = points.find((p) => p.id === focusId);
+  const focus = source?.focus ?? points.find((p) => p.id === focusId);
 
   const all = [
     ...points.map((p) => p.value),
@@ -114,7 +165,7 @@ export function DotStrip({
       .sort((a, b) => a.x - b.x);
     const lastEnd = [-Infinity, -Infinity];
     return sorted.map((m) => {
-      const text = `${m.label} ${formatWithUnit(m.value, unit)}`;
+      const text = `${m.label} ${N.withUnit(m.value, unit)}`;
       const w = text.length * 6.2 * k;
       const anchor = m.x < w / 2 ? "start" : m.x > W - w / 2 ? "end" : "middle";
       const left = anchor === "start" ? m.x : anchor === "end" ? m.x - w : m.x - w / 2;
@@ -136,7 +187,7 @@ export function DotStrip({
   const mid = top + height / 2;
 
   // Stack dots that share a column, alternating above and below the centre.
-  const R = points.length > 200 ? 1.9 : points.length > 40 ? 2.6 : few ? 5 : 3.4;
+  const R = count > 200 ? 1.9 : count > 40 ? 2.6 : few ? 5 : 3.4;
   const dots = useMemo(() => {
     const col = R * 2 + 0.3;
     const cols = new Map<number, number>();
@@ -175,13 +226,33 @@ export function DotStrip({
     setHover({ p: best.p, x: best.cx * k, y: best.cy * k, w: box.width });
   };
 
-  const fmt = (v: number) => formatWithUnit(v, unit);
-  const focusRank = focus ? rank.get(focus.id) : undefined;
-  const aria = focus
-    ? `${label}: ${focus.name} ${fmt(focus.value)}, ${ordinal(focusRank!)} of ${points.length} ${noun}. Range ${fmt(ranked[ranked.length - 1].value)} to ${fmt(ranked[0].value)}.`
-    : `${label} across ${points.length} ${noun}, from ${fmt(ranked[ranked.length - 1].value)} to ${fmt(ranked[0].value)}.`;
-
-  const focusDot = dots.find((d) => d.p.id === focusId);
+  const fmt = (v: number) => N.withUnit(v, unit);
+  const focusRank = source?.focusRank ?? (focus ? rank.get(focus.id) : undefined);
+  const rangeLo = source ? source.min : (ranked.at(-1)?.value ?? 0);
+  const rangeHi = source ? source.max : (ranked[0]?.value ?? 0);
+  const aria =
+    focus && focusRank
+      ? say(
+          locale,
+          "stripAria",
+          label,
+          focus.name,
+          fmt(focus.value),
+          N.ordinal(focusRank),
+          N.int(count),
+          noun,
+          fmt(rangeLo),
+          fmt(rangeHi),
+        )
+      : say(
+          locale,
+          "stripAriaRange",
+          label,
+          N.int(count),
+          noun,
+          fmt(rangeLo),
+          fmt(rangeHi),
+        );
 
   return (
     <div ref={ref} className="relative">
@@ -235,9 +306,9 @@ export function DotStrip({
           </text>
         ))}
 
-        {focusDot && (
+        {focus && (
           <circle
-            cx={focusDot.cx}
+            cx={x(focus.value)}
             cy={mid}
             r={R + 3.4}
             fill={accent}
@@ -254,8 +325,8 @@ export function DotStrip({
               className="fill-ink-faint tabular"
               style={{ fontSize: FS }}
             >
-              {formatCompact(domain ? domain[0] : ranked[ranked.length - 1].value)}
-              {scale === "log" ? " (log scale)" : ""}
+              {N.compact(domain ? domain[0] : rangeLo)}
+              {scale === "log" ? ` (${tr(locale, "chart.logScale")})` : ""}
             </text>
             <text
               x={W - PAD_X}
@@ -264,7 +335,7 @@ export function DotStrip({
               className="fill-ink-faint tabular"
               style={{ fontSize: FS }}
             >
-              {formatCompact(domain ? domain[1] : ranked[0].value)}
+              {N.compact(domain ? domain[1] : rangeHi)}
             </text>
           </>
         )}
@@ -275,7 +346,7 @@ export function DotStrip({
           <div className="text-ink font-semibold">{hover.p.name}</div>
           <div className="tabular text-ink">{fmt(hover.p.value)}</div>
           <div className="text-ink-faint">
-            {ordinal(rank.get(hover.p.id)!)} of {points.length}
+            {say(locale, "rankShort", N.ordinal(rank.get(hover.p.id)!), N.int(count))}
           </div>
         </Tooltip>
       )}

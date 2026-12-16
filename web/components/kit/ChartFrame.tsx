@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { say, t as tr, type Locale } from "@/lib/i18n";
 
 export type CsvData = {
   /** File name without extension. */
@@ -40,7 +41,9 @@ export function ChartFrame({
   table,
   csv,
   children,
+  locale = "en",
 }: {
+  locale?: Locale;
   title: string;
   /** One sentence, computed from the data. Omit rather than pad. */
   finding?: React.ReactNode;
@@ -72,8 +75,8 @@ export function ChartFrame({
   };
 
   const tabs = [
-    { key: "chart" as const, label: "Chart" },
-    ...(table ? [{ key: "table" as const, label: "Table" }] : []),
+    { key: "chart" as const, label: tr(locale, "chart.chart") },
+    ...(table ? [{ key: "table" as const, label: tr(locale, "chart.table") }] : []),
   ];
 
   return (
@@ -103,7 +106,11 @@ export function ChartFrame({
         {(tabs.length > 1 || csv) && (
           <div className="flex shrink-0 items-center gap-5 text-[13px]">
             {tabs.length > 1 && (
-              <div role="tablist" aria-label={`${title}: view`} className="flex gap-4">
+              <div
+                role="tablist"
+                aria-label={say(locale, "chartViews", title)}
+                className="flex gap-4"
+              >
                 {tabs.map((t) => {
                   const on = tab === t.key;
                   return (
@@ -140,7 +147,7 @@ export function ChartFrame({
                 type="button"
                 onClick={download}
                 className="text-ink-faint hover:text-ink border-b-2 border-transparent pb-0.5"
-                aria-label={`Download ${title} as CSV`}
+                aria-label={say(locale, "downloadCsv", title)}
               >
                 CSV ↓
               </button>
@@ -172,13 +179,13 @@ export function ChartFrame({
 
       <div className="border-line text-ink-faint mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t pt-2 text-[12px]">
         <span>
-          Source: {source}
+          {tr(locale, "label.source")}: {source}
           {status && <span className="text-ink-soft"> · {status}</span>}
         </span>
         {about && (
           <details className="group">
             <summary className="hover:text-ink cursor-pointer list-none">
-              About this data{" "}
+              {tr(locale, "chart.about")}{" "}
               <span
                 aria-hidden
                 className="inline-block transition-transform group-open:rotate-90"
@@ -203,7 +210,7 @@ export function KitTable({
   rows,
   highlight,
 }: {
-  caption: string;
+  caption: React.ReactNode;
   columns: { label: string; numeric?: boolean }[];
   rows: { key: string; cells: React.ReactNode[] }[];
   /** Row key to set in bold, normally the page's own place. */

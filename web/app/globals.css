@@ -320,8 +320,22 @@
   :lang(ne),
   .ne {
     font-family: var(--font-devanagari);
-    font-size: 1.06em;
     line-height: 1.5;
+  }
+
+  /*
+    The bump is relative, so it must land once, where the text switches into
+    Nepali. On the English edition that is each Nepali span. On the Nepali
+    edition every element is :lang(ne), and an em bump on every element
+    compounds down the tree (1.06 to the nth): it also outranks an SVG's
+    font-size attribute, so 10px map labels drew at 36px. There the whole
+    document switches at once, so the body takes the bump and nothing else.
+  */
+  :where(html:lang(en)) :is(:lang(ne), .ne) {
+    font-size: 1.06em;
+  }
+  html:lang(ne) body {
+    font-size: calc(15px * 1.06);
   }
 
   .tabular {

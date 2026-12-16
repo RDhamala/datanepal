@@ -1,6 +1,7 @@
 "use client";
 
 import { useSeen } from "./motion";
+import { numbersFor, say, type Locale } from "@/lib/i18n";
 
 type Party = { id: string; name: string; seats: number };
 
@@ -15,13 +16,16 @@ export function SeatGrid({
   color,
   caption,
   showTop = 6,
+  locale = "en",
 }: {
+  locale?: Locale;
   parties: Party[];
   color: string;
   caption: string;
   showTop?: number;
 }) {
   const [ref, seen] = useSeen<HTMLDivElement>();
+  const N = numbersFor(locale);
   // Grouping a single party under "others" would hide its name for nothing.
   const cut = parties.length === showTop + 1 ? parties.length : showTop;
   const top = parties.slice(0, cut);
@@ -32,7 +36,7 @@ export function SeatGrid({
         ...top,
         {
           id: "others",
-          name: `${rest.length} other parties`,
+          name: say(locale, "otherParties", N.int(rest.length)),
           seats: restSeats,
         },
       ]
@@ -52,7 +56,7 @@ export function SeatGrid({
               <span className="text-[12.5px] leading-tight">
                 <span className="text-ink block">{p.name}</span>
                 <span className="text-ink-faint tabular">
-                  {p.seats} {p.seats === 1 ? "seat" : "seats"}
+                  {say(locale, "seats", N.int(p.seats), p.seats)}
                 </span>
               </span>
               <span className="flex flex-wrap gap-[3px] pt-0.5" aria-hidden="true">

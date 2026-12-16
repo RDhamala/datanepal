@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Tooltip, useSeen } from "./motion";
 import { Key, Row } from "./Pyramid";
+import { numbersFor, say, t as tr, type Locale } from "@/lib/i18n";
+import { langOf } from "@/lib/lang";
+import { marked } from "@/components/kit/Marked";
 
 type Item = { name: string; women: number; men: number };
 
@@ -24,13 +27,22 @@ export function Dumbbell({
   unit = "%",
   order = "gap",
   focus,
+  rowLabel,
+  locale = "en",
 }: {
   items: Item[];
   caption: string;
   unit?: string;
   order?: "gap" | "given";
   focus?: string;
+  /** Header of the rows in the data table. Provinces by default. */
+  rowLabel?: string;
+  locale?: Locale;
 }) {
+  const N = numbersFor(locale);
+  const f1 = (v: number) => N.fixed(v, 1);
+  const LW = tr(locale, "label.women");
+  const LM = tr(locale, "label.men");
   const [active, setActive] = useState<number | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -77,8 +89,8 @@ export function Dumbbell({
   return (
     <div ref={boxRef} className="relative">
       <div className="mb-3 flex gap-4 text-[12px]">
-        <Key color={WOMEN} label="Women" />
-        <Key color={MEN} label="Men" />
+        <Key color={WOMEN} label={LW} />
+        <Key color={MEN} label={LM} />
       </div>
       <svg
         ref={ref}
@@ -107,7 +119,7 @@ export function Dumbbell({
               textAnchor="middle"
               className="fill-ink-faint tabular text-[10.5px]"
             >
-              {t}
+              {locale === "ne" ? N.int(t) : t}
               {unit}
             </text>
           </g>
@@ -128,6 +140,7 @@ export function Dumbbell({
               <text
                 x={0}
                 y={y + 4}
+                lang={langOf(r.name, locale)}
                 className={`fill-ink text-[12.5px] ${r.name === focus ? "font-semibold" : ""}`}
               >
                 {r.name}
@@ -170,47 +183,49 @@ export function Dumbbell({
                 className="fill-ink-soft tabular text-[11.5px] font-medium"
               >
                 {gap > 0 ? "+" : ""}
-                {gap.toFixed(1)}
+                {f1(gap)}
               </text>
             </g>
           );
         })}
       </svg>
       <p className="text-ink-faint mt-1 text-right text-[11px]">
-        Gap in percentage points, men minus women
+        {tr(locale, "chart.gapNote")}
       </p>
 
       {a && tip && (
         <Tooltip x={tip.x} y={tip.y} width={tip.w}>
           <div className="text-ink font-semibold">{a.name}</div>
-          <Row color={WOMEN} label="Women" value={`${a.women.toFixed(1)}${unit}`} />
-          <Row color={MEN} label="Men" value={`${a.men.toFixed(1)}${unit}`} />
+          <Row color={WOMEN} label={LW} value={`${f1(a.women)}${unit}`} />
+          <Row color={MEN} label={LM} value={`${f1(a.men)}${unit}`} />
           <div className="text-ink-faint border-line mt-1.5 border-t pt-1.5">
-            Gap {Math.abs(a.men - a.women).toFixed(1)} points
+            {say(locale, "gapPoints", f1(Math.abs(a.men - a.women)))}
           </div>
         </Tooltip>
       )}
 
       <div className="sr-only">
         <table>
-          <caption>{caption}</caption>
+          <caption>{marked(caption, locale)}</caption>
           <thead>
             <tr>
-              <th scope="col">Province</th>
-              <th scope="col">Women</th>
-              <th scope="col">Men</th>
+              <th scope="col">{rowLabel ?? tr(locale, "type.province")}</th>
+              <th scope="col">{LW}</th>
+              <th scope="col">{LM}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.name}>
-                <th scope="row">{r.name}</th>
+                <th scope="row" lang={langOf(r.name, locale)}>
+                  {r.name}
+                </th>
                 <td>
-                  {r.women.toFixed(1)}
+                  {f1(r.women)}
                   {unit}
                 </td>
                 <td>
-                  {r.men.toFixed(1)}
+                  {f1(r.men)}
                   {unit}
                 </td>
               </tr>

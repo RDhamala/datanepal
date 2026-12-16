@@ -111,6 +111,9 @@ export type Topic = {
 // Defined in lib/types.ts so a client component can import the shape without
 // importing this module, which reads Parquet from disk.
 import type { Unit } from "./types";
+import type { Locale } from "./i18n/locale";
+import { localeHref, nameIn } from "./i18n/paths";
+import { t } from "./i18n";
 export type { Unit };
 
 export type PublishedTable = {
@@ -382,6 +385,13 @@ export const indicators = (): Promise<Indicator[]> =>
     return all.filter((i) => shown.has(i.indicator_id) || !held.has(i.indicator_id));
   }));
 export const units = () => table<Unit>("units.parquet");
+export const dimensionMembers = () =>
+  table<{
+    dimension_id: string;
+    member_id: string;
+    name_en: string;
+    name_ne: string | null;
+  }>("dimension_members.parquet");
 // The export counts every indicator and observation, held ones included; a
 // topic card must count what its pages actually show.
 let shownTopics: Promise<Topic[]> | undefined;
@@ -1246,6 +1256,7 @@ export type Distribution = {
   indicatorId: string;
   dimensionId: string;
   dimensionName: string;
+  dimensionNameNe: string | null;
   unitId: string;
   period: number;
   status: string;
@@ -1273,7 +1284,9 @@ export async function distributionsFor(placeId: string): Promise<Distribution[]>
   const [obs, inds, dims, members] = await Promise.all([
     observations(),
     indicators(),
-    table<{ dimension_id: string; name_en: string }>("dimensions.parquet"),
+    table<{ dimension_id: string; name_en: string; name_ne: string | null }>(
+      "dimensions.parquet",
+    ),
     table<{
       dimension_id: string;
       member_id: string;
@@ -1283,6 +1296,7 @@ export async function distributionsFor(placeId: string): Promise<Distribution[]>
   ]);
 
   const dimName = new Map(dims.map((d) => [d.dimension_id, d.name_en]));
+  const dimNameNe = new Map(dims.map((d) => [d.dimension_id, d.name_ne]));
   const unitOfIndicator = new Map(inds.map((i) => [i.indicator_id, i.default_unit_id]));
   const memberInfo = new Map(
     members.map((m) => [`${m.dimension_id}=${m.member_id}`, m]),
@@ -1332,6 +1346,7 @@ export async function distributionsFor(placeId: string): Promise<Distribution[]>
       indicatorId,
       dimensionId,
       dimensionName: dimName.get(dimensionId) ?? dimensionId,
+      dimensionNameNe: dimNameNe.get(dimensionId) ?? null,
       unitId: unitOfIndicator.get(indicatorId) ?? "count",
       period: latest,
       status: current[0].status,
@@ -1503,6 +1518,13 @@ export async function metricMapFor(
   shown: Place[],
   indicatorIds: string[],
   frame: { maxWidth: number; maxHeight: number },
+  /*
+    The Nepali edition lays labels out from the Nepali names, so the widths
+    the layout measures are the widths it draws. SHORT_NAMES is keyed by
+    English name and so never abbreviates a Nepali one: those shrink, wrap
+    or become a dot, and the table carries the name.
+  */
+  locale: Locale = "en",
 ): Promise<{
   features: MetricMapFeature[];
   metrics: Metric[];
@@ -1551,7 +1573,7 @@ export async function metricMapFor(
     shapes.map((s) => [s.place.place_id, labelBox(s.rings, project)] as const),
   );
   const layout = layoutLabels(shapes, {
-    name: (s) => s.place.name_en,
+    name: (s) => nameIn(s.place, locale),
     box: (s) => boxes.get(s.place.place_id)!,
     width,
     height,
@@ -1567,8 +1589,11 @@ export async function metricMapFor(
     const box = boxes.get(s.place.place_id)!;
     return {
       placeId: s.place.place_id,
-      name: s.place.name_en,
-      href: hrefFor(s.place, byId),
+      name: nameIn(s.place, locale),
+      href: (() => {
+        const h = hrefFor(s.place, byId);
+        return h ? localeHref(h, locale) : h;
+      })(),
       path: toPath(s.rings, project),
       label: placed
         ? {
@@ -1595,10 +1620,13 @@ export async function metricMapFor(
       if (Object.keys(values).length === 0) return null;
       return {
         id: indicatorId,
-        label: indicator.name_en,
+        label:
+          locale === "ne"
+            ? (indicator.name_ne ?? indicator.name_en)
+            : indicator.name_en,
         unit: us.find((u) => u.unit_id === indicator.default_unit_id),
         values,
-        note: indicator.is_additive ? undefined : "not additive across places",
+        note: indicator.is_additive ? undefined : t(locale, "map.notAdditive"),
       };
     })
     .filter((m): m is Metric => m !== null);

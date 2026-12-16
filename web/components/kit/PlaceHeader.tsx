@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ROLE } from "@/components/editorial/system";
 import { PlaceSwitcher, SectionTabs, type SwitchLevel } from "./PlaceNav";
+import { t, type Locale } from "@/lib/i18n";
 
 export type Crumb = { name: string; href: string };
 export type LocatorShape = { id: string; d: string; current: boolean };
@@ -27,9 +28,15 @@ export function PlaceHeader({
   compareHref,
   eyebrow,
   meta,
+  locale = "en",
+  nameLang,
 }: {
   name: string;
+  /** The name in the other script: Nepali on the English edition, English on the Nepali one. */
   nameNe: string | null;
+  locale?: Locale;
+  /** Set when the h1 is not in the page's language (a Nepali page with no Nepali name). */
+  nameLang?: "en" | "ne";
   typeLabel?: string;
   /** A short line above the name: "District · Bagmati Province". */
   eyebrow?: string;
@@ -44,7 +51,10 @@ export function PlaceHeader({
   return (
     <>
       <header className="border-ink border-b-2 pb-6">
-        <nav aria-label="Breadcrumb" className="text-ink-faint mb-4 text-[13px]">
+        <nav
+          aria-label={t(locale, "place.crumbs")}
+          className="text-ink-faint mb-4 text-[13px]"
+        >
           <ol className="m-0 flex list-none flex-wrap gap-x-2 p-0">
             {crumbs.map((c, i) => (
               <li key={c.href} className="flex gap-2">
@@ -63,14 +73,21 @@ export function PlaceHeader({
             <h1
               className="text-ink text-[clamp(2.25rem,1.8rem+2.2vw,3.5rem)] leading-[0.98] font-semibold tracking-[-0.035em]"
               style={ROLE.display}
+              lang={nameLang}
             >
               {name}
             </h1>
             <p className="mt-2 flex flex-wrap items-baseline gap-x-3 text-[15px]">
               {nameNe ? (
-                <span lang="ne" className="text-ink-soft ne text-[17px]">
-                  {nameNe}
-                </span>
+                locale === "ne" ? (
+                  <span lang="en" className="text-ink-soft text-[17px]">
+                    {nameNe}
+                  </span>
+                ) : (
+                  <span lang="ne" className="text-ink-soft ne text-[17px]">
+                    {nameNe}
+                  </span>
+                )
               ) : null}
               {typeLabel && <span className="text-ink-faint">{typeLabel}</span>}
             </p>
@@ -102,19 +119,19 @@ export function PlaceHeader({
           )}
         </div>
         <div className="mt-6 flex flex-wrap items-end gap-x-6 gap-y-3">
-          {levels.length > 0 && <PlaceSwitcher levels={levels} />}
+          {levels.length > 0 && <PlaceSwitcher levels={levels} locale={locale} />}
           {compareHref && (
             <Link
               href={compareHref}
               className="text-ink border-ink border-b pb-0.5 text-[13px] no-underline"
             >
-              Compare with other places
+              {t(locale, "place.compare")}
             </Link>
           )}
         </div>
       </header>
 
-      <SectionTabs sections={sections} />
+      <SectionTabs sections={sections} locale={locale} />
     </>
   );
 }
