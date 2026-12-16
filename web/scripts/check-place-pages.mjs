@@ -74,10 +74,12 @@ function checkCommon(
     fail(page, "P-code chip missing");
   }
 
-  // Headline metrics with their reference periods. A figure without a chip is
-  // the mixed-period hazard this platform is most exposed to.
-  const chips = html.match(/>20\d\d<\/span>/g) ?? [];
-  if (chips.length < 2) fail(page, `only ${chips.length} period chips`);
+  // Headline metrics with their reference periods and status. A figure
+  // without one is the mixed-period hazard this platform is most exposed to,
+  // and a projection that does not say so is a census count by omission.
+  const periods = html.match(/>20\d\d (census|projection)[^<]*</g) ?? [];
+  if (periods.length < 2)
+    fail(page, `only ${periods.length} figures state their period`);
 
   // The two census topics every place has. Rendered as sections, not rows.
   for (const topic of ["Population &amp; Demographics", "Education"]) {
@@ -88,7 +90,7 @@ function checkCommon(
   // Nepal is the exception and must stay one: it has no ancestor, and a
   // national figure compared against itself would be a fabrication.
   const hasBenchmark =
-    /above the national figure|below the national figure|matches the national figure/.test(
+    /above the national figure|below the national figure|matches the national figure/i.test(
       html,
     );
   if (requireBenchmark && !hasBenchmark) {
@@ -150,7 +152,11 @@ function checkCommon(
     (m) => m[1].replace(/<[^>]*>/g, "").trim(),
   );
   for (const s of summaries) {
-    if (!/^(View all \d+ [a-z ]+|View the numbers|What these measure)$/.test(s)) {
+    if (
+      !/^(View all \d+ [a-z ]+|View the numbers|What these measure|About this data\s*›?|\d+ more)$/.test(
+        s,
+      )
+    ) {
       fail(page, `unrecognised disclosure label "${s}"`);
     }
   }

@@ -354,6 +354,23 @@ models:
           - accepted_values: {values: [count, ratio, currency, area, mass, index, duration, label]}
       - name: name_en
         tests: [not_null]
+      - name: name_ne
+        description: >
+          Nepali name of the unit, drafted and awaiting review (ADR-0012).
+        tests: [not_null]
+      - name: symbol_ne
+        description: >
+          The symbol on the Nepali edition, written out for every unit that has
+          a symbol: a word such as "yr" has no meaning in a Nepali sentence, and
+          the web formatter refuses to print one. "{n}" marks where the number
+          goes when Nepali puts the unit first, as in "प्रति १००० जीवित जन्ममा
+          {n}" for "{n}/1000 live births".
+      - name: ne_reviewed
+        description: >
+          Whether a fluent reader has approved name_ne and symbol_ne. The
+          Nepali edition stays a preview until every unit and every interface
+          string is reviewed.
+        tests: [not_null]
 
   - name: dimensions
     columns:

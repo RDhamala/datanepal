@@ -44,6 +44,9 @@ function unmarked(html) {
   let noFont = 0;
   let total = 0;
   let inSkipped = 0;
+  // <title> is drawn by the browser's own UI, where no stylesheet reaches,
+  // so the font class means nothing in <head>. lang still applies there.
+  let inHead = 0;
 
   for (const m of html.matchAll(token)) {
     const [raw, name, attrs = "", selfClose, text] = m;
@@ -52,18 +55,20 @@ function unmarked(html) {
       if (inSkipped || !DEVANAGARI.test(text)) continue;
       total++;
       if (langs[langs.length - 1] !== "ne") noLang++;
-      if (!fonts[fonts.length - 1]) noFont++;
+      if (!fonts[fonts.length - 1] && !inHead) noFont++;
       continue;
     }
 
     const tag = name.toLowerCase();
     if (raw.startsWith("</")) {
       if (tag === "script" || tag === "style") inSkipped--;
+      if (tag === "head") inHead--;
       langs.pop();
       fonts.pop();
       continue;
     }
     if (tag === "script" || tag === "style") inSkipped++;
+    if (tag === "head") inHead++;
     if (VOID.has(tag) || selfClose) continue;
     const lang = /\blang="([^"]*)"/.exec(attrs);
     langs.push(lang ? lang[1] : langs[langs.length - 1]);

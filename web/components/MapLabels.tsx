@@ -1,3 +1,4 @@
+import { langOf } from "@/lib/lang";
 import type { LabelLayout } from "@/lib/maplabels";
 
 /*
@@ -39,8 +40,11 @@ export type PlacedLabel = {
 export function MapLabelLayer({
   labels,
   dots = [],
+  locale = "en",
 }: {
   labels: PlacedLabel[];
+  /** The page's language: a label in the other script is marked as such. */
+  locale?: "en" | "ne";
   /** Shapes with no label at all. */
   dots?: { x: number; y: number }[];
 }) {
@@ -85,6 +89,7 @@ export function MapLabelLayer({
         return (
           <text
             key={`label-${i}`}
+            lang={langOf(l.lines.join(" "), locale)}
             x={l.at.x}
             y={top + l.fontSize * 0.35}
             textAnchor="middle"

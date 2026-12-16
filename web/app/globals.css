@@ -191,6 +191,42 @@
   --container-wide: 96rem; /* full-bleed data surfaces */
 }
 
+@theme static {
+  /*
+    ---- topic accents: one colour per domain ----
+
+    Added December 2026 on the owner's call, reversing the earlier "no per-topic
+    colour" rule: a site where every chart is the same blue gave readers no way
+    to tell sections apart at a glance. The accent marks a topic's charts,
+    icon and rule. It is never the only way a topic is identified: the topic's
+    name is always printed beside it. Text never wears an accent.
+
+    Checked by scripts/check-palette.mjs: at least 3:1 against the page, and a
+    minimum separation between every pair.
+
+    `@theme static` because components build these names at runtime
+    (`var(--color-topic-${slug})`). Plain @theme only emits variables Tailwind
+    finds in the source, which silently dropped eight of the ten.
+  */
+  --color-topic-population: #2b6fd6;
+  --color-topic-economy: #12835a;
+  --color-topic-government: #5b54c8;
+  --color-topic-elections: #cc3340;
+  --color-topic-education: #cf5f1b;
+  --color-topic-health: #b8408e;
+  --color-topic-agriculture: #6b8a12;
+  --color-topic-infrastructure: #a87507;
+  --color-topic-environment: #0b8494;
+  --color-topic-labour: #8c5a3c;
+
+  /* Education's map ramp, light to dark, so a literacy map reads as Education. */
+  --color-seq-education-1: #fdf1e7;
+  --color-seq-education-2: #f8d0b0;
+  --color-seq-education-3: #ee9f66;
+  --color-seq-education-4: #d46d2a;
+  --color-seq-education-5: #a24a12;
+}
+
 @layer theme {
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) {
@@ -228,6 +264,23 @@
       --color-group-2: #1d1f1b;
       --color-group-3: #243046;
       --color-group-4: #2b3029;
+
+      --color-topic-population: #5b9bf0;
+      --color-topic-economy: #3fbf8a;
+      --color-topic-government: #9a93f2;
+      --color-topic-elections: #f06b74;
+      --color-topic-education: #f28c4b;
+      --color-topic-health: #e27bbd;
+      --color-topic-agriculture: #a3c24a;
+      --color-topic-infrastructure: #e0a83a;
+      --color-topic-environment: #3cc0cf;
+      --color-topic-labour: #c99472;
+
+      --color-seq-education-1: #2b1a0e;
+      --color-seq-education-2: #5a3014;
+      --color-seq-education-3: #9a531f;
+      --color-seq-education-4: #e0813c;
+      --color-seq-education-5: #f7bd8f;
 
       --color-rise: #5fbe8d;
       --color-fall: #e08974;
@@ -267,8 +320,22 @@
   :lang(ne),
   .ne {
     font-family: var(--font-devanagari);
-    font-size: 1.06em;
     line-height: 1.5;
+  }
+
+  /*
+    The bump is relative, so it must land once, where the text switches into
+    Nepali. On the English edition that is each Nepali span. On the Nepali
+    edition every element is :lang(ne), and an em bump on every element
+    compounds down the tree (1.06 to the nth): it also outranks an SVG's
+    font-size attribute, so 10px map labels drew at 36px. There the whole
+    document switches at once, so the body takes the bump and nothing else.
+  */
+  :where(html:lang(en)) :is(:lang(ne), .ne) {
+    font-size: 1.06em;
+  }
+  html:lang(ne) body {
+    font-size: calc(15px * 1.06);
   }
 
   .tabular {
@@ -452,4 +519,106 @@
   descent-override: 38.37%;
   line-gap-override: 0%;
   size-adjust: 106.33%;
+}
+
+/*
+  Motion for the homepage prototype (components/prototype).
+
+  Only under no-preference, so a reader who asked for reduced motion gets the
+  finished chart with nothing moving. Nothing starts hidden: the draw-in runs
+  when JavaScript marks the element as seen, so without scripts every line and
+  bar renders at full size.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .proto-draw[data-seen="true"] {
+    stroke-dasharray: 1;
+    animation: proto-draw 1.2s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-fade[data-seen="true"] {
+    animation: proto-fade 0.9s ease-out 0.35s both;
+  }
+  .proto-grow {
+    transition: width 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+    transform-origin: left center;
+  }
+  .proto-grow[data-seen="true"] {
+    animation: proto-grow 0.8s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-fill {
+    transition:
+      fill 0.45s ease,
+      background-color 0.45s ease,
+      stroke 0.15s ease;
+  }
+  .proto-slide {
+    transition: top 0.55s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+  .proto-rise {
+    animation: proto-rise 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  /* SVG bars that grow from an edge: the pyramid from its centre, the
+     dumbbell's connector from its left end, columns from the zero line. */
+  .proto-bar-l[data-seen="true"],
+  .proto-bar-r[data-seen="true"],
+  .proto-col-up[data-seen="true"],
+  .proto-col-down[data-seen="true"] {
+    transform-box: fill-box;
+  }
+  .proto-bar-l[data-seen="true"] {
+    transform-origin: right center;
+    animation: proto-grow 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-bar-r[data-seen="true"] {
+    transform-origin: left center;
+    animation: proto-grow 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-col-up[data-seen="true"] {
+    transform-origin: center bottom;
+    animation: proto-grow-y 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-col-down[data-seen="true"] {
+    transform-origin: center top;
+    animation: proto-grow-y 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-pop[data-seen="true"] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: proto-pop 0.4s ease-out both;
+  }
+}
+
+@keyframes proto-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes proto-pop {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes proto-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes proto-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes proto-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes proto-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }

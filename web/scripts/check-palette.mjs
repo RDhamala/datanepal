@@ -144,6 +144,21 @@ const LIGHT = {
   // end up on neighbouring provinces -- they must be the *most* separable, not
   // the least.
   grouping: ["#e9eff7", "#eaece5", "#d5e2f2", "#d7dcd0"],
+  topics: {
+    population: "#2b6fd6",
+    economy: "#12835a",
+    government: "#5b54c8",
+    elections: "#cc3340",
+    education: "#cf5f1b",
+    health: "#b8408e",
+    agriculture: "#6b8a12",
+    infrastructure: "#a87507",
+    environment: "#0b8494",
+    labour: "#8c5a3c",
+  },
+  topicRamps: {
+    education: ["#fdf1e7", "#f8d0b0", "#ee9f66", "#d46d2a", "#a24a12"],
+  },
 };
 
 const DARK = {
@@ -160,6 +175,21 @@ const DARK = {
   categorical: { "series-1": "#3987e5", "series-2": "#d95926" },
   sequential: ["#16283d", "#1d4270", "#2a6bb5", "#5698e2", "#a8caf1"],
   grouping: ["#1a222e", "#1d1f1b", "#243046", "#2b3029"],
+  topics: {
+    population: "#5b9bf0",
+    economy: "#3fbf8a",
+    government: "#9a93f2",
+    elections: "#f06b74",
+    education: "#f28c4b",
+    health: "#e27bbd",
+    agriculture: "#a3c24a",
+    infrastructure: "#e0a83a",
+    environment: "#3cc0cf",
+    labour: "#c99472",
+  },
+  topicRamps: {
+    education: ["#2b1a0e", "#5a3014", "#9a531f", "#e0813c", "#f7bd8f"],
+  },
 };
 
 /* ------------------------------------------------------------------ checks */
@@ -285,6 +315,43 @@ function checkText(name, palette) {
   }
 }
 
+/*
+  Topic accents.
+
+  Ten colours cannot all stay 20 dE apart under every dichromacy, and they do
+  not need to: a topic's name is always printed next to its colour, so colour
+  is a second channel here, not the only one. What must hold is that each
+  accent is visible as a mark on the page (3:1, the WCAG floor for graphics)
+  and that no two are near-duplicates for typical vision.
+*/
+const TOPIC_MIN_DE = 18;
+
+function checkTopics(name, palette) {
+  const entries = Object.entries(palette.topics);
+  for (const [n, c] of entries) {
+    for (const [sn, sc] of [
+      ["surface", palette.surfaces.surface],
+      ["surface-raised", palette.surfaces["surface-raised"]],
+    ]) {
+      const k = contrast(c, sc);
+      const line = `${name} topic ${n} on ${sn}: contrast ${k.toFixed(2)}`;
+      if (k < 3) fail(`${line} (need >= 3)`);
+      else pass(line);
+    }
+  }
+  for (let i = 0; i < entries.length; i++) {
+    for (let j = i + 1; j < entries.length; j++) {
+      const d = deltaE(entries[i][1], entries[j][1]);
+      const line = `${name} topic ${entries[i][0]} vs ${entries[j][0]}: dE ${d.toFixed(1)}`;
+      if (d < TOPIC_MIN_DE) fail(`${line} (need >= ${TOPIC_MIN_DE})`);
+    }
+  }
+  pass(`${name} topics: every pair at least ${TOPIC_MIN_DE} dE apart`);
+  for (const [t, ramp] of Object.entries(palette.topicRamps)) {
+    checkSequential(`${name} ${t}`, ramp);
+  }
+}
+
 for (const [name, palette] of [
   ["light", LIGHT],
   ["dark", DARK],
@@ -294,6 +361,7 @@ for (const [name, palette] of [
   checkCategorical(name, palette);
   checkSequential(name, palette.sequential);
   checkGrouping(name, palette);
+  checkTopics(name, palette);
 }
 
 console.log(failures === 0 ? "\npalette ok\n" : `\n${failures} palette failure(s)\n`);

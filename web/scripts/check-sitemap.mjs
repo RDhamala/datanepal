@@ -36,15 +36,40 @@ const EXPECTED_ABSENT = new Set(["/topics/", "/404/"]);
 /**
  * Route prefixes that are prototypes, not pages.
  *
- * /design-lab and /design-reset only exist in dev and in a Cloudflare branch
- * preview, where this checker still runs. They are deliberately not in the
- * sitemap -- advertising a prototype is worse than not shipping one -- so the
- * totality check has to know they are allowed to be absent. They cannot appear
- * in a production build at all; next.config.mjs is what guarantees that, and
- * the assertion further down is what proves it.
+ * A route whose file is page.dev.tsx only exists in dev and in a Cloudflare
+ * branch preview, where this checker still runs. Prototypes are deliberately
+ * not in the sitemap -- advertising a prototype is worse than not shipping one
+ * -- so the totality check has to know they are allowed to be absent. They
+ * cannot appear in a production build at all; next.config.mjs is what
+ * guarantees that, and the assertion further down is what proves it.
+ *
+ * Read from the files rather than listed by hand. The list used to name
+ * /design-lab/ and /design-reset/, and the first preview built after
+ * /prototype/kit/ was added failed here, on a page production never builds.
  */
-const PROTOTYPE_PREFIXES = ["/design-lab/", "/design-reset/"];
+const PROTOTYPE_PREFIXES = fs
+  .globSync("app/**/page.dev.tsx")
+  .map((f) =>
+    path
+      .dirname(f)
+      .split(path.sep)
+      .slice(1)
+      .filter((seg) => !/^\(.*\)$/.test(seg))
+      .join("/"),
+  )
+  .map((route) => `/${route}/`);
 const isPrototype = (p) => PROTOTYPE_PREFIXES.some((x) => p.startsWith(x));
+
+/**
+ * The Nepali edition, while it is a preview (ADR-0012).
+ *
+ * Built and deployed, deliberately not advertised: until a fluent reader has
+ * reviewed every string, its pages are noindex and absent from the sitemap.
+ * At launch this prefix goes, and every /ne/ page must then be listed beside
+ * its English pair like any other.
+ */
+const PREVIEW_PREFIXES = ["/ne/"];
+const isPreview = (p) => PREVIEW_PREFIXES.some((x) => p.startsWith(x));
 
 const failures = [];
 const fail = (msg) => failures.push(msg);
@@ -118,8 +143,14 @@ const emitted = new Set(emittedPages());
 const listed = new Set(paths);
 
 const missing = [...emitted].filter(
-  (p) => !listed.has(p) && !EXPECTED_ABSENT.has(p) && !isPrototype(p),
+  (p) => !listed.has(p) && !EXPECTED_ABSENT.has(p) && !isPrototype(p) && !isPreview(p),
 );
+const advertisedPreview = [...listed].filter(isPreview);
+if (advertisedPreview.length) {
+  fail(
+    `${advertisedPreview.length} preview pages are in the sitemap (${advertisedPreview.slice(0, 3).join(", ")}); the Nepali edition is unreviewed`,
+  );
+}
 if (missing.length) {
   fail(
     `${missing.length} pages exist but are not in the sitemap (${missing.sort().slice(0, 5).join(", ")})`,
@@ -181,8 +212,10 @@ if (failures.length) {
 }
 
 const prototypes = [...emitted].filter(isPrototype).length;
+const preview = [...emitted].filter(isPreview).length;
 console.log(
   `check-sitemap ok — ${locs.length} URLs, ${(bytes / 1024).toFixed(0)} KB, ` +
-    `matching the ${emitted.size - EXPECTED_ABSENT.size - prototypes} public pages built` +
-    (prototypes ? ` (+${prototypes} prototype routes, deliberately unlisted)` : ""),
+    `matching the ${emitted.size - EXPECTED_ABSENT.size - prototypes - preview} public pages built` +
+    (prototypes ? ` (+${prototypes} prototype routes, deliberately unlisted)` : "") +
+    (preview ? ` (+${preview} Nepali preview pages, deliberately unlisted)` : ""),
 );

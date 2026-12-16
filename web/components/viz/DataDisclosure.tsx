@@ -1,5 +1,6 @@
 import { TYPE } from "@/lib/viz";
 import { scriptAttrs } from "@/lib/lang";
+import { marked } from "@/components/kit/Marked";
 
 /*
   One owner for "show me the numbers".
@@ -79,7 +80,10 @@ export function DataGrid({
   caption,
   columns,
   rows,
+  locale = "en",
 }: {
+  /** The page's language, so a name in the other script is marked. */
+  locale?: "en" | "ne";
   /** Screen-reader caption. The visible label lives on the disclosure. */
   caption: string;
   /**
@@ -97,7 +101,7 @@ export function DataGrid({
 
   return (
     <table className="w-full" style={{ fontSize: TYPE.body }}>
-      <caption className="sr-only">{caption}</caption>
+      <caption className="sr-only">{marked(caption, locale)}</caption>
       <thead className="bg-surface-raised sticky top-0">
         <tr className="border-line border-b">
           {cols.map((c) => (
@@ -141,12 +145,12 @@ export function DataGrid({
                 <th
                   key={ci}
                   scope="row"
-                  {...scriptAttrs(text, `${className} text-left font-normal`)}
+                  {...scriptAttrs(text, `${className} text-left font-normal`, locale)}
                 >
                   {text}
                 </th>
               ) : (
-                <td key={ci} {...scriptAttrs(text, className)}>
+                <td key={ci} {...scriptAttrs(text, className, locale)}>
                   {text}
                 </td>
               );

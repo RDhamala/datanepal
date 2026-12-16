@@ -1,4 +1,5 @@
 const DEVANAGARI = /[ऀ-ॿ]/;
+const LATIN = /[A-Za-z]/;
 
 /**
  * `lang` for a string whose script is a property of the data, not the layout.
@@ -8,10 +9,17 @@ const DEVANAGARI = /[ऀ-ॿ]/;
  * form, and roman when it did, in the same column of the same table. Deciding
  * from the characters is the only rule that stays true as the data changes.
  *
- * Returns undefined for Latin text so it inherits the document's `lang="en"`.
+ * Returns undefined for text in the document's own language so it inherits.
+ * On a Nepali page (`docLang` "ne") that flips: Latin text is the exception,
+ * and is a place with no published Nepali name shown in English (ADR-0012).
  */
-export function langOf(text: unknown): "ne" | undefined {
-  return typeof text === "string" && DEVANAGARI.test(text) ? "ne" : undefined;
+export function langOf(
+  text: unknown,
+  docLang: "en" | "ne" = "en",
+): "ne" | "en" | undefined {
+  if (typeof text !== "string") return undefined;
+  if (DEVANAGARI.test(text)) return docLang === "ne" ? undefined : "ne";
+  return docLang === "ne" && LATIN.test(text) ? "en" : undefined;
 }
 
 /**
@@ -21,7 +29,11 @@ export function langOf(text: unknown): "ne" | undefined {
  * which is how a dozen call sites ended up with one and not the other. Spread
  * the result onto the element instead of writing either by hand.
  */
-export function scriptAttrs(text: unknown, className = "") {
-  const lang = langOf(text);
-  return { lang, className: lang ? `ne ${className}`.trim() : className };
+export function scriptAttrs(
+  text: unknown,
+  className = "",
+  docLang: "en" | "ne" = "en",
+) {
+  const lang = langOf(text, docLang);
+  return { lang, className: lang === "ne" ? `ne ${className}`.trim() : className };
 }

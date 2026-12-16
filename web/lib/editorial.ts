@@ -9,6 +9,7 @@ import {
   benchmarksFor,
   compositionFor,
   country,
+  dimensionMembers,
   districtsOf,
   distributionsFor,
   indicators,
@@ -30,6 +31,9 @@ import {
   updateLog,
 } from "./data";
 import { pickAggregate, pickMember, statusLabel } from "./format";
+import type { Locale } from "./i18n/locale";
+import { numbersFor } from "./i18n/numbers";
+import { localeHref, nameIn } from "./i18n/paths";
 
 /*
   One real-data layer for both design directions.
@@ -118,7 +122,7 @@ const TREND_IDS = [
   "cpi_inflation_annual",
 ] as const;
 
-async function nationalFigures(ids: readonly string[]): Promise<Figure[]> {
+export async function nationalFigures(ids: readonly string[]): Promise<Figure[]> {
   const nepal = await country();
   if (!nepal) return [];
   const [obs, inds, us, m] = await Promise.all([
@@ -393,6 +397,8 @@ export async function recentUpdates(limit = 4): Promise<UpdateRow[]> {
 /* ------------------------------------------------------- the Dhading page */
 
 export type Benchmark = {
+  /** Compare on this, never on the label: the label changes with the edition. */
+  placeId?: string;
   label: string;
   level: string;
   value: number;
@@ -424,7 +430,13 @@ export type DhadingProfile = {
   /** Where Dhading sits among all 77 districts on literacy. */
   literacyRank: { rank: number; of: number; top: string; bottom: string } | null;
   /** The census literacy-status partition, which is a real four-way breakdown. */
-  literacyBreakdown: { label: string; all: number; female: number; male: number }[];
+  literacyBreakdown: {
+    status?: string;
+    label: string;
+    all: number;
+    female: number;
+    male: number;
+  }[];
   areaSqKm: number | null;
   density: number | null;
   shareOfParent: number | null;
@@ -514,6 +526,7 @@ export async function dhadingProfile(frame: {
     const v = literacyAt(p.place_id);
     if (v === null) continue;
     literacyBenchmarks.push({
+      placeId: p.place_id,
       label: p.name_en,
       level,
       value: v,
@@ -724,7 +737,13 @@ export type EditorialPlace = {
   literacyBenchmarks: Benchmark[];
   /** Position among places of the same type, nationally. */
   literacyRank: { rank: number; of: number; top: string; bottom: string } | null;
-  literacyBreakdown: { label: string; all: number; female: number; male: number }[];
+  literacyBreakdown: {
+    status?: string;
+    label: string;
+    all: number;
+    female: number;
+    male: number;
+  }[];
   /**
    * The four census household partitions -- water, cooking fuel, lighting,
    * toilet -- each over private households. Empty where none is published.
@@ -794,7 +813,10 @@ const PEER_NOUN: Record<string, string> = {
 export async function editorialPlace(
   place: Place,
   frame: { maxWidth: number; maxHeight: number },
+  /** Names, labels and links in this edition; values are identical in both. */
+  locale: Locale = "en",
 ): Promise<EditorialPlace> {
+  const nm = (p: Place) => nameIn(p, locale);
   const all = await places();
   const byId = new Map(all.map((p) => [p.place_id, p]));
 
@@ -880,7 +902,8 @@ export async function editorialPlace(
     const v = valueAt(p.place_id, "literacy_rate");
     if (v === null) continue;
     literacyBenchmarks.push({
-      label: p.name_en,
+      placeId: p.place_id,
+      label: nm(p),
       level,
       value: v,
       isSelf: p.place_id === place.place_id,
@@ -905,6 +928,12 @@ export async function editorialPlace(
       : null;
 
   /* ---- the census literacy-status partition ---- */
+  const statusNe = new Map(
+    (await dimensionMembers())
+      .filter((d) => d.dimension_id === "literacy_status")
+      .map((d) => [d.member_id, d.name_ne] as const)
+      .filter((e): e is readonly [string, string] => !!e[1]),
+  );
   const p5 = numericAt(obs, place.place_id, "population_5plus").filter((o) =>
     o.dimension_key.includes("literacy_status="),
   );
@@ -915,7 +944,11 @@ export async function editorialPlace(
       const pick = (sex: string) =>
         pickMember(forStatus, "sex", sex)?.value_numeric ?? 0;
       return {
-        label: LITERACY_STATUS_LABEL[status] ?? status,
+        status,
+        label:
+          locale === "ne"
+            ? (statusNe.get(status) ?? LITERACY_STATUS_LABEL[status] ?? status)
+            : (LITERACY_STATUS_LABEL[status] ?? status),
         all: pick("all"),
         female: pick("female"),
         male: pick("male"),
@@ -960,11 +993,11 @@ export async function editorialPlace(
     list
       .map((u) => ({
         placeId: u.place_id,
-        name: u.name_en,
+        name: nm(u),
         nameNe: u.name_ne,
         placeType: u.place_type,
         slug: u.slug,
-        href: hrefOf(u, byId),
+        href: localeHref(hrefOf(u, byId), locale),
         population: valueAt(u.place_id, "population"),
         households: valueAt(u.place_id, "households"),
         literacy: valueAt(u.place_id, "literacy_rate"),
@@ -980,6 +1013,7 @@ export async function editorialPlace(
         kids,
         ["population", "households", "literacy_rate"],
         frame,
+        locale,
       ),
     };
   }
@@ -994,6 +1028,7 @@ export async function editorialPlace(
         peerPlaces,
         ["population", "households", "literacy_rate"],
         frame,
+        locale,
       ),
     };
   }
@@ -1023,7 +1058,10 @@ export async function editorialPlace(
   const subNational = subNationalIndicators(obs, all);
   const nationalOnly = inds
     .filter((i) => !subNational.has(i.indicator_id))
-    .map((i) => ({ id: i.indicator_id, name: i.name_en }));
+    .map((i) => ({
+      id: i.indicator_id,
+      name: locale === "ne" ? (i.name_ne ?? i.name_en) : i.name_en,
+    }));
 
   /* ---- sources: only what backs this page ---- */
   const onPageIds = new Set<string>([
@@ -1057,17 +1095,24 @@ export async function editorialPlace(
     ? ts
         .filter((t) => t.indicator_count > 0)
         .map((t) => ({
-          name: t.name_en,
+          name: locale === "ne" ? (t.name_ne ?? t.name_en) : t.name_en,
           slug: t.slug,
           figures: profile
             .filter((g) => g.topic.topic_id === t.topic_id)
             .flatMap((g) => g.metrics)
             .slice(0, 3)
-            .map((mt) => ({
-              label: mt.name,
-              value: formatFigureValue(mt.value, unitById.get(mt.unit?.unit_id ?? "")),
-              period: String(mt.period),
-            })),
+            .map((mt) => {
+              const u = unitById.get(mt.unit?.unit_id ?? "");
+              const N = numbersFor(locale);
+              return {
+                label: locale === "ne" ? (mt.nameNe ?? mt.name) : mt.name,
+                value:
+                  locale === "ne"
+                    ? N.withUnit(mt.value, u)
+                    : formatFigureValue(mt.value, u),
+                period: N.year(mt.period),
+              };
+            }),
         }))
         .filter((t) => t.figures.length > 0)
     : [];
@@ -1188,7 +1233,7 @@ export const TYPE_LABEL: Record<string, string> = {
 };
 
 /** Hierarchical URL for a place, from the parent chain. */
-function hrefOf(p: Place, byId: Map<string, Place>): string {
+export function hrefOf(p: Place, byId: Map<string, Place>): string {
   if (p.place_type === "country") return "/np/";
   const parts = [p.slug];
   let cur = p;

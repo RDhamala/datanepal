@@ -143,7 +143,7 @@ export function SourceDetail({ s }: { s: SourceDataset }) {
             )}
           </dd>
           <dd className="text-ink-faint mt-0.5 text-[12px]">
-            Tier {s.source_tier} — {TIER_LABEL[s.source_tier ?? ""] ?? ""}
+            Tier {s.source_tier}: {TIER_LABEL[s.source_tier ?? ""] ?? ""}
           </dd>
         </div>
 

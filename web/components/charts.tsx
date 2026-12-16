@@ -1,4 +1,5 @@
 import { DataDisclosure, DataGrid } from "./viz/DataDisclosure";
+import { TrendPlot } from "./viz/TrendPlot";
 import { scriptAttrs } from "@/lib/lang";
 import Link from "next/link";
 /*
@@ -49,8 +50,9 @@ export type SeriesPoint = { year: number; value: number; status?: string };
  * annual rows answers only after the reader has done the work themselves.
  *
  * Deliberately unadorned: no points on every observation, no value labels, no
- * gridline on every year. The shape is the message; the table underneath
- * carries the exact numbers.
+ * gridline on every year. The shape is the message. Any single year is one
+ * pointer move or arrow key away (viz/TrendPlot), and the table underneath
+ * still carries every exact number.
  */
 export function TrendChart({
   points,
@@ -65,109 +67,9 @@ export function TrendChart({
 }) {
   if (points.length < 2) return null;
 
-  const W = 720;
-  const PAD = { top: 12, right: 16, bottom: 24, left: 48 };
-  const plotW = W - PAD.left - PAD.right;
-  const plotH = height - PAD.top - PAD.bottom;
-
-  const years = points.map((p) => p.year);
-  const values = points.map((p) => p.value);
-  const minYear = Math.min(...years);
-  const maxYear = Math.max(...years);
-  const rawMin = Math.min(...values);
-  const rawMax = Math.max(...values);
-
-  // Include zero for counts and currency, where a truncated axis exaggerates
-  // change. Rates that go negative keep their own range, because forcing zero
-  // on an inflation series hides the thing the reader came for.
-  const includeZero = unit?.unit_kind !== "ratio" && rawMin >= 0;
-  const lo = includeZero ? 0 : rawMin - (rawMax - rawMin) * 0.1;
-  const hi = rawMax + (rawMax - rawMin) * 0.1 || rawMax * 1.1 || 1;
-
-  const x = (yr: number) =>
-    PAD.left + ((yr - minYear) / Math.max(maxYear - minYear, 1)) * plotW;
-  const y = (v: number) => PAD.top + plotH - ((v - lo) / (hi - lo)) * plotH;
-
-  const path = points
-    .map((p, i) => `${i ? "L" : "M"}${x(p.year)},${y(p.value)}`)
-    .join(" ");
-  const last = points[points.length - 1];
-
-  const ticks = [lo, (lo + hi) / 2, hi];
-  const xTicks = [minYear, Math.round((minYear + maxYear) / 2), maxYear];
-  const zeroCrossing = lo < 0 && hi > 0;
-
   return (
     <figure className="m-0">
-      <svg
-        viewBox={`0 0 ${W} ${height}`}
-        className="h-auto w-full"
-        role="img"
-        aria-label={`${label}, ${minYear} to ${maxYear}. Latest value ${formatWithUnit(last.value, unit)}.`}
-      >
-        {ticks.map((t, i) => (
-          <g key={i}>
-            <line
-              x1={PAD.left}
-              x2={W - PAD.right}
-              y1={y(t)}
-              y2={y(t)}
-              className="stroke-line"
-              strokeWidth={1}
-              opacity={0.7}
-            />
-            <text
-              x={PAD.left - 8}
-              y={y(t) + 3}
-              textAnchor="end"
-              className="fill-ink-faint tabular text-[10px]"
-            >
-              {formatCompact(t)}
-            </text>
-          </g>
-        ))}
-
-        {/* A zero line matters when the series crosses it -- deflation reads
-            very differently from slowing inflation. */}
-        {zeroCrossing && (
-          <line
-            x1={PAD.left}
-            x2={W - PAD.right}
-            y1={y(0)}
-            y2={y(0)}
-            className="stroke-line-strong"
-            strokeWidth={1}
-          />
-        )}
-
-        {xTicks.map((t) => (
-          <text
-            key={t}
-            x={x(t)}
-            y={height - 6}
-            textAnchor="middle"
-            className="fill-ink-faint tabular text-[10px]"
-          >
-            {t}
-          </text>
-        ))}
-
-        <path
-          d={path}
-          fill="none"
-          className="stroke-series-1"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-        {/* Only the latest point is marked. Marking all sixty is noise. */}
-        <circle
-          cx={x(last.year)}
-          cy={y(last.value)}
-          r={3.5}
-          className="fill-series-1"
-        />
-      </svg>
+      <TrendPlot points={points} unit={unit} label={label} height={height} />
 
       <DataDisclosure count={points.length} noun="years">
         <DataGrid

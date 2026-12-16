@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Search } from "@/components/Search";
 import { ROLE } from "@/components/editorial/system";
+import { t, type Locale } from "@/lib/i18n";
+import { otherEdition } from "@/lib/i18n/paths";
 
 /*
   Global header.
@@ -58,8 +60,55 @@ const NAV = [
   { href: "/about/", label: "About" },
 ];
 
-export function SiteHeader() {
-  const isHome = usePathname() === "/";
+/*
+  The Nepali edition's header (ADR-0012, preview). It links only to pages the
+  edition has, which today are the place pages, plus the same page in
+  English. Search is left out until its index carries Nepali names: an
+  English-only search box on a Nepali page is the half-translated experience
+  the ADR forbids. The English header does not link here until launch.
+*/
+function NeHeader({ path }: { path: string }) {
+  return (
+    <header className="border-line bg-surface/90 sticky top-0 z-40 border-b backdrop-blur">
+      <div className="max-w-page mx-auto flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-3.5 sm:px-8">
+        <Link href="/ne/np/" className="group flex items-baseline gap-2.5 no-underline">
+          <span className="text-ink ne text-[19px] leading-none font-semibold">
+            {t("ne", "site.name")}
+          </span>
+        </Link>
+        <nav aria-label={t("ne", "nav.main")} className="sm:ml-auto">
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px]">
+            <li>
+              <Link
+                href="/ne/np/"
+                className="text-ink-soft hover:text-ink no-underline"
+              >
+                {t("ne", "nav.places")}
+              </Link>
+            </li>
+            <li>
+              {/* A different root layout, so a full load either way; a plain
+                  anchor says so. */}
+              <a
+                href={otherEdition(path, "ne")}
+                hrefLang="en"
+                lang="en"
+                className="text-ink-soft hover:text-ink no-underline"
+              >
+                {t("ne", "edition.switchTo")}
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+export function SiteHeader({ locale = "en" }: { locale?: Locale }) {
+  const path = usePathname();
+  if (locale === "ne") return <NeHeader path={path} />;
+  const isHome = path === "/";
 
   return (
     <header className="border-line bg-surface/90 sticky top-0 z-40 border-b backdrop-blur">
@@ -112,7 +161,8 @@ export function SiteHeader() {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ locale = "en" }: { locale?: Locale }) {
+  if (locale === "ne") return <NeFooter />;
   return (
     <footer className="border-line mt-16 border-t">
       <div className="max-w-page mx-auto px-5 py-10 sm:px-8">
@@ -130,7 +180,7 @@ export function SiteFooter() {
               </span>
             </div>
             <p className="text-ink-faint mt-2 max-w-xs text-[13px]">
-              Open, documented public data for Nepal. Aggregates only — this platform
+              Open, documented public data for Nepal. Aggregates only: this platform
               does not publish personal data.
             </p>
           </div>
@@ -181,6 +231,67 @@ export function SiteFooter() {
         <p className="border-line text-ink-faint mt-8 border-t pt-6 text-[12px]">
           Code is MIT-licensed. Each dataset carries its own licence and attribution,
           listed on every page that uses it and in the dataset catalogue.
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+function NeFooter() {
+  return (
+    <footer className="border-line mt-16 border-t">
+      <div className="max-w-page mx-auto px-5 py-10 sm:px-8">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <span className="text-ink ne text-[17px] font-semibold">
+              {t("ne", "site.name")}
+            </span>
+            <p className="text-ink-faint mt-2 max-w-xs text-[13px]">
+              {t("ne", "site.tagline")}
+            </p>
+          </div>
+          <div>
+            <h2 className="text-label text-ink-faint mb-2">
+              {t("ne", "footer.explore")}
+            </h2>
+            <ul className="space-y-1 text-[13px]">
+              <li>
+                <Link href="/ne/np/">{t("ne", "nav.places")}</Link>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2 className="text-label text-ink-faint mb-2">{t("ne", "footer.data")}</h2>
+            <ul className="space-y-1 text-[13px]">
+              <li>
+                {/* Files live on the datasets page only, as on the English
+                    edition, and are the same files in both (ADR-0012). That
+                    page is English for now, so the link says so. */}
+                <a href="/datasets/" hrefLang="en" lang="en">
+                  Data downloads
+                </a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2 className="text-label text-ink-faint mb-2">
+              {t("ne", "footer.about")}
+            </h2>
+            <ul className="space-y-1 text-[13px]">
+              <li>
+                <a
+                  href="https://github.com/RDhamala/datanepal"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  {t("ne", "nav.source")}
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <p className="border-line text-ink-faint mt-8 border-t pt-6 text-[12px]">
+          {t("ne", "site.licence")}
         </p>
       </div>
     </footer>

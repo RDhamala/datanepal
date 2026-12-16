@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Sparkline } from "@/components/charts";
+import { Spark } from "@/components/prototype/Spark";
+import { topicColor } from "@/components/kit/topic";
+import { ROLE } from "@/components/editorial/system";
 
 /*
   One index, with topic as a filter rather than a destination.
@@ -301,7 +303,7 @@ export function IndicatorIndex({
         rather than as separation -- the same thing that went wrong under the
         place-page metric strip.
       */}
-      <div className="border-line -mt-4 mb-10 border-b pb-4">
+      <div className="border-line mb-10 border-b pb-4">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
           <div className="flex items-center gap-2">
             <label
@@ -404,13 +406,24 @@ export function IndicatorIndex({
             measure's name and its value -- the same stretch that left the
             About page's sidebar floating away from its prose.
           */
-          className="border-line max-w-[61rem] border-t pt-6 pb-2 first:border-t-0"
+          className="border-ink max-w-[61rem] border-t-2 pt-4 pb-2"
         >
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 className="text-heading text-ink font-semibold">
+            <h2
+              className="text-ink flex items-baseline gap-2.5 text-[clamp(1.25rem,1.1rem+0.5vw,1.5rem)] leading-tight font-semibold tracking-[-0.01em]"
+              style={ROLE.section}
+            >
+              <span
+                aria-hidden
+                className="inline-block h-4 w-[3px] self-center"
+                style={{ background: topicColor(t.slug) }}
+              />
               {t.name}
               {t.nameNe && (
-                <span className="text-ink-faint ne ml-2 font-normal" lang="ne">
+                <span
+                  className="text-ink-faint ne ml-1 text-[14px] font-normal"
+                  lang="ne"
+                >
                   {t.nameNe}
                 </span>
               )}
@@ -471,7 +484,7 @@ export function IndicatorIndex({
                       </div>
                     </>
                   ) : (
-                    <span className="text-ink-faint text-[13px]">—</span>
+                    <span className="text-ink-faint text-[13px]">–</span>
                   )}
                 </div>
 
@@ -485,7 +498,14 @@ export function IndicatorIndex({
                 </div>
 
                 <div className="hidden sm:block">
-                  {r.points.length >= 3 && <Sparkline points={r.points.slice(-30)} />}
+                  {r.points.length >= 3 && (
+                    <Spark
+                      points={r.points.slice(-30)}
+                      color={topicColor(t.slug)}
+                      width={120}
+                      height={28}
+                    />
+                  )}
                 </div>
               </li>
             ))}
