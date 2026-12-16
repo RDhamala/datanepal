@@ -143,3 +143,6 @@ select distinct
 from cleaned c
 inner join places p using (place_id)
 where c.name is not null
+-- A fixed order, so an export that changes nothing produces no diff in the
+-- committed publish/dist. Without it every build reshuffled all 4,605 rows.
+order by p.place_type, c.place_id, c.lang, c.name_kind, c.dataset_id, c.name
