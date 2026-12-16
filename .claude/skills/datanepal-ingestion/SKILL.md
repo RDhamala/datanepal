@@ -25,7 +25,13 @@ SOURCE → ingestion/sources/*.py (dlt) → raw_* tables → staging/ (view, ren
    which defeats the point of centralising it — see `datanepal-geography`)
 5. Union into `int_observations` in the canonical observation shape
 6. Mart + dbt tests
-7. `catalog/datasets/<table>.yml` — the export refuses to publish without one
+7. `catalog/sources/<dataset>.yml` for the source and `catalog/tables/<table>.yml`
+   for a new published table — the export refuses to publish without them.
+   Don't type a retrieval date or time coverage into either: both are derived
+   at build time in `int_dataset_provenance` (add the new raw schema to its
+   `raw_schemas` map, or `assert_dataset_provenance_is_derived` fails). `vintage`
+   is optional — set it only when the dataset has an edition year that holds
+   still (a census year, a projection base year).
 
 ## RAW is immutable
 
@@ -79,6 +85,16 @@ Detect meaningful upstream changes and **fail loudly**, don't silently
 reinterpret a changed column, unit, or code. If a source changes shape, that's a
 test failure, not a quiet remap.
 
+Make the failure say what changed. Look columns up by name and raise naming
+the missing ones (`hdx_admin._index`), and validate identifiers per row
+against their known pattern (`hdx_admin.legacy_pcode`) — a moved column loads
+without error and joins nothing. When OCHA moved P-codes from `admN_pcode` to
+`admN_srcid` on 2026-12-08, that is what turned a silent zero-join into a
+one-line error. When fixing drift, download the new upstream file and read it
+first; follow the data to its new place and keep every count assertion.
+Relaxing a guard until the error stops is the wrong fix. Diagnosing the
+resulting refresh failure: `datanepal-refresh`.
+
 ## Licensing gate
 
 Don't ingest and publish anything whose `rights_review_status` hasn't cleared
@@ -96,12 +112,39 @@ referential-integrity tests, plus source-specific invariants (see the
 `80Plus`/`80PL` example above for why "it built successfully" isn't enough).
 Full testing philosophy and what's already enforced: `datanepal-data-quality`.
 
-## Environment
+## Network access goes through `ingestion/http.py`
 
-Behind a TLS-inspecting corporate proxy — `httpx` ignores the conventional CA
-env vars, so every connector calls a local `_verify()` helper honouring
-`REQUESTS_CA_BUNDLE`. Follow that existing pattern in any new connector rather
-than reinventing TLS handling per source.
+Never call `httpx` directly from a connector. `ingestion/http.py` gives every
+request the project's honest User-Agent, the corporate-proxy TLS handling
+(`verify()`, honouring `REQUESTS_CA_BUNDLE` — `httpx` ignores it by default),
+and retry with backoff for transient faults:
+
+| Helper | Use for |
+|---|---|
+| `http.get(url, what=...)` | a plain response |
+| `http.get_json(url, what=...)` | JSON; parses inside the retry, so a truncated body retries |
+| `http.get_archive(url, what=...)` | a zip; checks it opens inside the retry (`BadZipFile` was the 2026-11-03 refresh failure) |
+| `http.client_get(client, url, what=...)` | sources that need a session (cookies, CSRF) |
+| `http.fetch(send, what=...)` | anything else: wrap the request in `send()` |
+
+`what=` is the human description that appears in a failure. A new kind of
+transient fault belongs in `_is_transient`, not in a retry loop inside one
+connector. Resolve download URLs from the publisher's metadata API (HDX
+`package_show`) rather than hard-coding them — they embed revision ids.
+
+## dbt traps in this project
+
+- **Seeds are named `seed_<name>`** where a mart has the same name. A seed and
+  model sharing a name made every generic test on the mart compile against the
+  seed (71 tests, until PR 20), and made partial parsing report false cycles.
+  Never add a seed whose name matches a model.
+- **`/*` inside a SQL block comment** (e.g. writing `catalog/sources/*.yml`)
+  opens a nested comment in DuckDB: "unterminated /* comment".
+- **Changing a seed's columns** needs `dbt seed --full-refresh --select <seed>`
+  locally, and removal of any `+column_types` entry for a dropped column in
+  `dbt_project.yml`. CI builds from scratch and is unaffected.
+- **dlt metadata is queryable.** Each `raw_*` schema has `_dlt_loads`; declare
+  it in `_sources.yml` rather than hard-coding schema names in SQL.
 
 ## Reference
 

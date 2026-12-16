@@ -15,7 +15,7 @@ sources → ingestion (dlt) → warehouse (DuckDB) → transform (dbt) → publi
 
 ## Project Skills
 
-Fourteen Skills under `.claude/skills/` encode what's specific and repeatable
+Fifteen Skills under `.claude/skills/` encode what's specific and repeatable
 about this project — not things Claude already knows (React, dbt, SQL). Use
 the relevant one(s) rather than re-deriving these rules from scratch:
 
@@ -32,6 +32,7 @@ the relevant one(s) rather than re-deriving these rules from scratch:
 | `datanepal-geography` | Canonical place identity, crosswalks, P-code/geography rules |
 | `datanepal-data-quality` | What to test, and the publication gate |
 | `datanepal-build-publish` | Running the pipeline, and keeping `publish/dist` honest |
+| `datanepal-refresh` | The pipeline in GitHub Actions: the monthly refresh, CI, diagnosing a failed run, reviewing a refresh PR |
 | `datanepal-web-data` | The build-time data layer: `web/lib/data.ts` and what it hands the pages |
 | `datanepal-adr` | Writing a decision record, and whether a decision earns one |
 | `datanepal-commits` | Commit and PR messages in this repo's voice |
@@ -45,8 +46,9 @@ pairs `datanepal-ingestion` with `datanepal-data-quality`, and with
 `datanepal-geography` whenever a new source's identifiers need to join the
 spine. Anything that changes `transform/`, `ingestion/` or `catalog/` ends in
 `datanepal-build-publish`, because an unexported change is invisible to both
-the site and its tests. See each Skill's frontmatter for exactly when it
-should trigger.
+the site and its tests. A failed or missing monthly refresh, and anything in
+`.github/workflows/`, is `datanepal-refresh`. See each Skill's frontmatter for
+exactly when it should trigger.
 
 ## Hard constraints
 
