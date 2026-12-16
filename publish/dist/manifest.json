@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T01:47:29.716322+00:00",
+  "generated_at": "2026-12-16T01:51:58.615093+00:00",
   "table_count": 17,
   "tables": [
     {
@@ -169,7 +169,7 @@
       "row_count": 43360,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 506635
+      "bytes": 506631
     },
     {
       "table": "observations",
@@ -555,7 +555,7 @@
         "Independent FPTP winners have no party list and so no PR entry. They are carried under a fixed `independent` party in the dimension, not dropped.\n",
         "National totals only. No constituency-, district-, or candidate-level results are ingested in this dataset -- deliberately, both to keep scope bounded and because candidate-level data approaches the personal-data boundary this project treats carefully (see CLAUDE.md). Aggregate party-level totals only are published.\n",
         "Scoped to one election. A future election's results would be a new dataset_id (e.g. ecn-hor-2031), not a revision of this one -- an election result is a historical fact, not a series that gets restated.\n",
-        "The Election Commission publishes no explicit reuse licence. `gov-open` on this source is the same standing project decision already recorded against the `ecn` organisation (see transform/seeds/organisations.csv): official state election results, republished as aggregates with attribution, not a term ECN has offered in writing.\n"
+        "The Election Commission publishes no explicit reuse licence. `gov-open` on this source is the same standing project decision already recorded against the `ecn` organisation (see transform/seeds/seed_organisations.csv): official state election results, republished as aggregates with attribution, not a term ECN has offered in writing.\n"
       ]
     },
     {

@@ -14,7 +14,7 @@
   acquisition path would make the pipeline impossible to debug.
 */
 
-with d as (select * from {{ ref('datasets') }}),
+with d as (select * from {{ ref('seed_datasets') }}),
 p as (select * from {{ ref('int_dataset_provenance') }})
 
 select
@@ -59,6 +59,6 @@ select
 
 from d
 left join p using (dataset_id)
-left join {{ ref('organisations') }} pub on d.publisher_org_id = pub.org_id
-left join {{ ref('organisations') }} acq on d.acquired_from_org_id = acq.org_id
+left join {{ ref('seed_organisations') }} pub on d.publisher_org_id = pub.org_id
+left join {{ ref('seed_organisations') }} acq on d.acquired_from_org_id = acq.org_id
 order by d.source_tier, d.dataset_id

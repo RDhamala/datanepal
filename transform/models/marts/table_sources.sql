@@ -8,5 +8,5 @@
   summary of it.
 */
 
-select table_name, dataset_id from {{ ref('table_sources') }}
+select table_name, dataset_id from {{ ref('seed_table_sources') }}
 order by table_name, dataset_id

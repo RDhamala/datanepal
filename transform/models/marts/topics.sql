@@ -14,18 +14,18 @@
   empty section reads as a broken page, not a roadmap.
 */
 
-with t as (select * from {{ ref('topics') }}),
+with t as (select * from {{ ref('seed_topics') }}),
 
 indicator_counts as (
     select topic_id, count(*) as indicator_count
-    from {{ ref('indicators') }}
+    from {{ ref('seed_indicators') }}
     group by topic_id
 ),
 
 observation_counts as (
     select i.topic_id, count(*) as observation_count
     from {{ ref('observations') }} o
-    join {{ ref('indicators') }} i on o.indicator_id = i.indicator_id
+    join {{ ref('seed_indicators') }} i on o.indicator_id = i.indicator_id
     group by i.topic_id
 )
 

@@ -25,5 +25,5 @@ select
     default_licence_id,
     status,
     notes
-from {{ ref('organisations') }}
+from {{ ref('seed_organisations') }}
 order by source_tier, org_id
