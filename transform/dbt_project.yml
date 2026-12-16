@@ -41,6 +41,14 @@ seeds:
         province_code: VARCHAR
         province_id: INTEGER
 
+    # The code is an identifier, not a number: read as INTEGER it would still
+    # round-trip, but a join against MoF's own text would not.
+    mof_budget_code_crosswalk:
+      +column_types:
+        budget_code: VARCHAR
+        ocha_pcode: VARCHAR
+        method: VARCHAR
+
     # Dates and mostly-empty columns both need declaring: a date column reads
     # as VARCHAR without this, and comparing it to a DATE then fails at the
     # point of use rather than at load.
