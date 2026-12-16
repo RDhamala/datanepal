@@ -38,3 +38,28 @@ models:
                 - municipality
                 - rural_municipality
                 - protected_area
+
+  - name: stg_nrb__provincial_gdp
+    description: >
+      GDP at producers' prices at current prices, million rupees, one row
+      per (fiscal year, province or national block), labels as the NRB
+      workbook prints them. The connector asserted blocks, years and
+      reconciliation before anything loaded.
+    columns:
+      - name: block
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - Koshi
+                - Madhes
+                - Bagamati
+                - Gandaki
+                - Lumbini
+                - Karnali
+                - Sudur Pashchim
+                - Total GVA
+      - name: fiscal_year
+        tests: [not_null]
+      - name: gdp_mn_npr
+        tests: [not_null]
