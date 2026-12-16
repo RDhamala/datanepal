@@ -108,7 +108,9 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
             ? `Largest party, ${h.period}`
             : f?.points.length
               ? h.period
-              : `${h.period} census`
+              : h.status === "allocation"
+                ? `${h.period} allocation`
+                : `${h.period} census`
           : undefined,
         change:
           base && last && base.year !== last.year

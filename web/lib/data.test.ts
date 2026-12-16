@@ -16,6 +16,8 @@ import { describe, expect, it } from "vitest";
 import { fiscalYearLabel, formatPeriod } from "./format";
 import {
   HELD_PERIOD_TYPES,
+  OWN_VIEW_INDICATORS,
+  BUDGET_INDICATOR,
   AGE_BANDS,
   allPlaces,
   asPercentValue,
@@ -735,7 +737,7 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect(statusLabel("allocation")).toBe("allocation");
   });
 
-  it("publishes the transfers but holds fiscal years off every reader page", async () => {
+  it("publishes the transfers but holds fiscal years off every generic accessor", async () => {
     const dist = path.join(__dirname, "..", "..", "publish", "dist");
     const raw = (await parquetReadObjects({
       file: await asyncBufferFromFile(path.join(dist, "observations.parquet")),
@@ -752,14 +754,22 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const shown = await observations();
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
     expect(shown.length).toBe(raw.length - fiscal.length);
+    // The budget indicator is held from the generic accessors, but it has a
+    // renderer of its own, so it is listed and gets a page.
     const ids = new Set((await indicators()).map((i) => i.indicator_id));
-    expect(ids.has("federal_transfers_to_local_governments")).toBe(false);
+    expect(ids.has(BUDGET_INDICATOR)).toBe(true);
+    expect([...OWN_VIEW_INDICATORS]).toEqual([BUDGET_INDICATOR]);
     // Cached as one array, so the observation indexes are built once.
     expect(await observations()).toBe(shown);
-    // And no topic card counts what its pages do not show.
+    // The Government card counts the budget, which its pages now show.
     const government = (await topics()).find((t) => t.topic_id === "government")!;
-    expect(government.indicator_count).toBe(4);
-    expect(government.observation_count).toBe(140);
+    expect(government.indicator_count).toBe(5);
+    expect(government.observation_count).toBe(140 + 11_732 + 838);
+    // And the pages that show it cite both publishers.
+    expect((await datasetsOf([BUDGET_INDICATOR])).sort()).toEqual([
+      "fcgo-consolidated-financial-statements",
+      "mof-intergovernmental-transfers",
+    ]);
   });
 
   it("budgetFor labels fiscal years and keeps allocation and release apart", async () => {
@@ -807,5 +817,13 @@ describe("fiscal years and allocations (ADR-0011)", () => {
       const types = [...block.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort();
       expect(types, file).toEqual([...HELD_PERIOD_TYPES].sort());
     }
+    const search = fs.readFileSync(
+      path.join(__dirname, "..", "scripts", "build-search-index.mjs"),
+      "utf8",
+    );
+    const own = search.match(/const OWN_VIEW_INDICATORS = new Set\(\[([^\]]*)\]\)/)![1];
+    expect([...own.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual(
+      [...OWN_VIEW_INDICATORS].sort(),
+    );
   });
 });

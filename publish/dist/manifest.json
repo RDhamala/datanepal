@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T16:50:49.063092+00:00",
+  "generated_at": "2026-12-16T17:35:46.997345+00:00",
   "table_count": 18,
   "tables": [
     {
@@ -118,7 +118,7 @@
       "row_count": 47,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 11830
+      "bytes": 11932
     },
     {
       "table": "licences",
@@ -169,7 +169,7 @@
       "row_count": 264643,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 2995135
+      "bytes": 2995260
     },
     {
       "table": "observations",
@@ -211,7 +211,7 @@
       "row_count": 152941,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 3260214
+      "bytes": 3260091
     },
     {
       "table": "organisations",

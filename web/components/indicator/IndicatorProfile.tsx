@@ -54,6 +54,7 @@ import { SourceNote } from "@/components/ui";
 
 const STATUS_WORD: Record<string, string> = {
   actual: "",
+  allocation: "allocation",
   estimate: "estimate",
   projection: "projection",
   provisional: "provisional",

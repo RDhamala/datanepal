@@ -34,7 +34,7 @@ const GRANT_NAME: Record<GrantType, string> = {
   complementary: "Complementary",
 };
 
-const PERCENT: Unit = {
+export const PERCENT: Unit = {
   unit_id: "percent_released",
   unit_kind: "ratio",
   symbol: "%",
@@ -51,7 +51,8 @@ export function rupees(n: number): string {
   return `Rs ${Math.round(n).toLocaleString("en-US")}`;
 }
 
-const shareOf = (b: Budget | null) =>
+/** Release ÷ allocation for the latest year that has both, in percent. */
+export const shareOf = (b: Budget | null) =>
   b?.releasedYear && b.releasedYear.released != null
     ? (b.releasedYear.released / b.releasedYear.allocated) * 100
     : null;
@@ -68,7 +69,7 @@ export async function BudgetSection({
   /** Nearest first: district, province, Nepal. */
   ancestors: Place[];
   /** The places to rank this one among: its children, or its siblings. */
-  peers: LocalUnitRow[] | null;
+  peers: Pick<LocalUnitRow, "placeId" | "name" | "href">[] | null;
   /** Plural, lower case: "local governments", "districts". */
   peerNoun: string;
   parentName?: string;
@@ -95,7 +96,9 @@ export async function BudgetSection({
           peers.map(async (r) => ({ r, share: shareOf(await budgetFor(r.placeId)) })),
         )
       )
-        .filter((x): x is { r: LocalUnitRow; share: number } => x.share != null)
+        .filter(
+          (x): x is { r: (typeof peers)[number]; share: number } => x.share != null,
+        )
         .map(({ r, share }) => ({
           id: r.placeId,
           name: r.name,
