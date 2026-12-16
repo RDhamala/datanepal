@@ -35,7 +35,7 @@ export function DotStrip({
   label,
   noun,
   scale = "linear",
-  height = 46,
+  height: heightProp = 46,
 }: {
   points: StripPoint[];
   focusId?: string;
@@ -50,6 +50,10 @@ export function DotStrip({
   scale?: "linear" | "log";
   height?: number;
 }) {
+  // A handful of peers (seven provinces) reads as a few marks, not a swarm:
+  // bigger, darker dots on a shorter strip.
+  const few = points.length <= 12;
+  const height = few ? Math.min(heightProp, 26) : heightProp;
   const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{
     p: StripPoint;
@@ -113,7 +117,7 @@ export function DotStrip({
   const mid = top + height / 2;
 
   // Stack dots that share a column, alternating above and below the centre.
-  const R = points.length > 200 ? 1.9 : points.length > 40 ? 2.6 : 3.4;
+  const R = points.length > 200 ? 1.9 : points.length > 40 ? 2.6 : few ? 5 : 3.4;
   const dots = useMemo(() => {
     const col = R * 2 + 0.3;
     const cols = new Map<number, number>();
@@ -180,30 +184,36 @@ export function DotStrip({
             cy={d.cy}
             r={hover?.p.id === d.p.id ? R + 1.5 : R}
             className={hover?.p.id === d.p.id ? "fill-ink" : "fill-ink-faint"}
-            fillOpacity={hover?.p.id === d.p.id ? 1 : 0.42}
+            fillOpacity={hover?.p.id === d.p.id ? 1 : few ? 0.6 : 0.42}
           />
         ))}
 
+        {/* Rules first, then every label over them with a surface halo, so a
+            first-row rule never strikes through a second-row label. */}
         {placedMarks.map((m) => (
-          <g key={m.label}>
-            <line
-              x1={m.x}
-              x2={m.x}
-              y1={(m.line + 1) * LABEL_ROW + 1}
-              y2={top + height}
-              className="stroke-ink"
-              strokeWidth={1.25}
-            />
-            <text
-              x={m.x}
-              y={(m.line + 1) * LABEL_ROW - 3}
-              textAnchor={m.anchor}
-              className="fill-ink-soft tabular"
-              style={{ fontSize: FS }}
-            >
-              {m.text}
-            </text>
-          </g>
+          <line
+            key={m.label}
+            x1={m.x}
+            x2={m.x}
+            y1={(m.line + 1) * LABEL_ROW + 1}
+            y2={top + height}
+            className="stroke-ink"
+            strokeWidth={1.25}
+          />
+        ))}
+        {placedMarks.map((m) => (
+          <text
+            key={m.label}
+            x={m.x}
+            y={(m.line + 1) * LABEL_ROW - 3}
+            textAnchor={m.anchor}
+            className="fill-ink-soft stroke-surface tabular"
+            strokeWidth={4 * k}
+            strokeLinejoin="round"
+            style={{ fontSize: FS, paintOrder: "stroke" }}
+          >
+            {m.text}
+          </text>
         ))}
 
         {focusDot && (

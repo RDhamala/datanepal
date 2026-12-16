@@ -25,10 +25,16 @@ export function PlaceHeader({
   sections,
   locator,
   compareHref,
+  eyebrow,
+  meta,
 }: {
   name: string;
   nameNe: string | null;
-  typeLabel: string;
+  typeLabel?: string;
+  /** A short line above the name: "District · Bagmati Province". */
+  eyebrow?: string;
+  /** Under the name: the plain description, the P-code. */
+  meta?: React.ReactNode;
   crumbs: Crumb[];
   levels: SwitchLevel[];
   sections: { id: string; label: string }[];
@@ -53,6 +59,7 @@ export function PlaceHeader({
 
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-6 gap-y-8">
           <div>
+            {eyebrow && <p className="text-ink-faint mb-2 text-[13px]">{eyebrow}</p>}
             <h1
               className="text-ink text-[clamp(2.25rem,1.8rem+2.2vw,3.5rem)] leading-[0.98] font-semibold tracking-[-0.035em]"
               style={ROLE.display}
@@ -65,8 +72,9 @@ export function PlaceHeader({
                   {nameNe}
                 </span>
               ) : null}
-              <span className="text-ink-faint">{typeLabel}</span>
+              {typeLabel && <span className="text-ink-faint">{typeLabel}</span>}
             </p>
+            {meta && <div className="text-ink-soft mt-3 text-[14px]">{meta}</div>}
           </div>
 
           {locator && (
@@ -94,7 +102,7 @@ export function PlaceHeader({
           )}
         </div>
         <div className="mt-6 flex flex-wrap items-end gap-x-6 gap-y-3">
-          <PlaceSwitcher levels={levels} />
+          {levels.length > 0 && <PlaceSwitcher levels={levels} />}
           {compareHref && (
             <Link
               href={compareHref}

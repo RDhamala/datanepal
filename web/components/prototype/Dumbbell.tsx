@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Tooltip, useSeen } from "./motion";
 import { Key, Row } from "./Pyramid";
 
@@ -12,7 +12,9 @@ const MEN = "var(--color-series-2)";
 /**
  * Two rates per row, joined by a line: the length of the line is the gap.
  *
- * Rows are sorted by the gap, widest first, because the gap is the point. The
+ * Rows are sorted by the gap, widest first, because the gap is the point,
+ * unless `order="given"`: a place read against its own lineage keeps the
+ * lineage's order, and `focus` sets that place's name in bold. The
  * axis is trimmed to the data's range: these are dots on a scale, not bars,
  * so nothing is being measured from zero.
  */
@@ -20,22 +22,42 @@ export function Dumbbell({
   items,
   caption,
   unit = "%",
+  order = "gap",
+  focus,
 }: {
   items: Item[];
   caption: string;
   unit?: string;
+  order?: "gap" | "given";
+  focus?: string;
 }) {
   const [active, setActive] = useState<number | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [ref, seen] = useSeen<SVGSVGElement>();
 
-  const rows = [...items].sort((a, b) => b.men - b.women - (a.men - a.women));
+  const rows =
+    order === "given"
+      ? items
+      : [...items].sort((a, b) => b.men - b.women - (a.men - a.women));
   const all = rows.flatMap((r) => [r.women, r.men]);
   const lo = Math.floor(Math.min(...all) / 10) * 10;
   const hi = Math.ceil(Math.max(...all) / 10) * 10;
 
-  const W = 560;
+  // The viewBox follows the box's own width (down to 320), so text keeps its
+  // stated size on a phone instead of scaling down to 7px with the drawing.
+  // 560 on the server and the first client render, so hydration matches.
+  const [W, setW] = useState(560);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      const w = e.contentRect.width;
+      if (w) setW(Math.round(Math.max(320, Math.min(560, w))));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const LABEL = 108;
   const RIGHT = 52;
   const ROW = 34;
@@ -103,7 +125,11 @@ export function Dumbbell({
               className="transition-opacity"
             >
               <rect x={0} y={y - ROW / 2} width={W} height={ROW} fill="transparent" />
-              <text x={0} y={y + 4} className="fill-ink text-[12.5px]">
+              <text
+                x={0}
+                y={y + 4}
+                className={`fill-ink text-[12.5px] ${r.name === focus ? "font-semibold" : ""}`}
+              >
                 {r.name}
               </text>
               <line

@@ -8,7 +8,7 @@ import {
   provinces,
 } from "@/lib/data";
 import { editorialPlace } from "@/lib/editorial";
-import { PlacePage } from "@/components/editorial/PlacePage";
+import { PlaceProfile } from "@/components/place/PlaceProfile";
 
 type Params = { province: string; district: string };
 
@@ -50,5 +50,5 @@ export default async function DistrictPage({ params }: { params: Promise<Params>
   if (!prov) notFound();
   const place = await placeBySlug("district", district, prov.place_id);
   if (!place) notFound();
-  return <PlacePage data={await editorialPlace(place, FRAME)} />;
+  return <PlaceProfile data={await editorialPlace(place, FRAME)} />;
 }

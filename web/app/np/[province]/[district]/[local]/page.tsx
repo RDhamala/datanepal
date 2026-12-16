@@ -8,7 +8,7 @@ import {
   populationOf,
 } from "@/lib/data";
 import { editorialPlace, TYPE_NAME } from "@/lib/editorial";
-import { PlacePage } from "@/components/editorial/PlacePage";
+import { PlaceProfile } from "@/components/place/PlaceProfile";
 
 type Params = { province: string; district: string; local: string };
 
@@ -50,5 +50,5 @@ const FRAME = { maxWidth: 760, maxHeight: 600 };
 export default async function LocalUnitPage({ params }: { params: Promise<Params> }) {
   const found = await resolve(params);
   if (!found) notFound();
-  return <PlacePage data={await editorialPlace(found.place, FRAME)} />;
+  return <PlaceProfile data={await editorialPlace(found.place, FRAME)} />;
 }

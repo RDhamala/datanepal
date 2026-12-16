@@ -50,7 +50,7 @@ export function SeatGrid({
               className="grid grid-cols-[minmax(0,10rem)_1fr] items-start gap-3"
             >
               <span className="text-[12.5px] leading-tight">
-                <span className="text-ink block truncate">{p.name}</span>
+                <span className="text-ink block">{p.name}</span>
                 <span className="text-ink-faint tabular">
                   {p.seats} {p.seats === 1 ? "seat" : "seats"}
                 </span>

@@ -35,6 +35,7 @@ export function ProvinceExplorer({
   source = "National Statistics Office, 2021 census",
   bins = "linear",
   listHeight,
+  focusId,
 }: {
   features: MetricMapFeature[];
   metrics: Metric[];
@@ -53,6 +54,8 @@ export function ProvinceExplorer({
   bins?: "linear" | "quantile";
   /** Cap the ranked list's height and scroll it, for long lists. */
   listHeight?: number;
+  /** The page's own place, outlined on the map and set in bold in the list. */
+  focusId?: string;
 }) {
   const [metricId, setMetricId] = useState(metrics[0]?.id ?? "");
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -160,6 +163,7 @@ export function ProvinceExplorer({
                 const v = metric.values[f.placeId];
                 const bin = binOf(v);
                 const on = f.placeId === activeId;
+                const mine = f.placeId === focusId;
                 const shape = (
                   <path
                     d={f.path}
@@ -167,8 +171,9 @@ export function ProvinceExplorer({
                     style={{
                       fill:
                         bin === null ? "var(--color-surface-inset)" : style.ramp[bin],
-                      stroke: on ? "var(--color-ink)" : "var(--color-line-strong)",
-                      strokeWidth: on ? 2 : 1,
+                      stroke:
+                        on || mine ? "var(--color-ink)" : "var(--color-line-strong)",
+                      strokeWidth: on ? 2 : mine ? 2.5 : 1,
                       strokeLinejoin: "round",
                     }}
                   />
@@ -304,7 +309,9 @@ export function ProvinceExplorer({
                       }`}
                     >
                       <span className="flex items-baseline justify-between gap-3 text-[13px]">
-                        <span className="text-ink">
+                        <span
+                          className={`text-ink ${r.placeId === focusId ? "font-semibold" : ""}`}
+                        >
                           <span className="text-ink-faint tabular mr-2 inline-block w-5 text-right">
                             {i + 1}
                           </span>
