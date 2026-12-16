@@ -12,11 +12,13 @@ observations,cod-ps-npl
 observations,worldbank-npl
 observations,nso-nphc-2021
 observations,ecn-hor-2026
+observations,mof-intergovernmental-transfers
 organisations,datanepal-internal
 place_boundaries,cod-ab-npl
 place_identifiers,cod-ab-npl
 place_identifiers,wikidata-np-places
 place_identifiers,ecn-hor-2026
+place_identifiers,mof-intergovernmental-transfers
 place_names,cod-ab-npl
 place_names,wikidata-np-places
 place_names,nso-nphc-2021

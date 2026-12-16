@@ -73,12 +73,17 @@ async function read(file) {
   });
 }
 
-const [places, observations, indicators, units] = await Promise.all([
+// Held from reader pages until every displayed period goes through
+// formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts.
+const HELD_PERIOD_TYPES = new Set(["fiscal_year"]);
+
+const [places, allObservations, indicators, units] = await Promise.all([
   read("places.parquet"),
   read("observations.parquet"),
   read("indicators.parquet"),
   read("units.parquet"),
 ]);
+const observations = allObservations.filter((o) => !HELD_PERIOD_TYPES.has(o.period_type));
 
 const byId = new Map(places.map((p) => [p.place_id, p]));
 

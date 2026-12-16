@@ -344,10 +344,73 @@ export const places = (): Promise<Place[]> => {
   currentPlacesCache ??= allPlaces().then((rows) => rows.filter((p) => p.is_current));
   return currentPlacesCache;
 };
-export const observations = () => table<Observation>("observations.parquet");
-export const indicators = () => table<Indicator>("indicators.parquet");
+/*
+  Period types the reader pages cannot yet show honestly, held back from them
+  (not from publish/dist, which carries them with full provenance).
+
+  Fiscal years arrived with MoF's transfers (ADR-0011). Every page here reads
+  a figure's period as the first four characters of period_start, which would
+  caption FY 2082/83 as "2025". formatPeriod in format.ts is the fix, and the
+  pages are being rebuilt on shared parts that should carry it; until they do,
+  a fiscal-year figure reaches no reader page rather than a wrongly dated one.
+  Remove the entry, and the same entry in scripts/build-compare-index.mjs and
+  scripts/build-search-index.mjs, once every displayed period goes through
+  formatPeriod. data.test.ts keeps the three in step.
+*/
+export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set(["fiscal_year"]);
+
+// Filtered once and cached as one array: the observation indexes are keyed on
+// the array itself, and a fresh filter per call would rebuild them per call.
+let shownObservations: Promise<Observation[]> | undefined;
+export const observations = (): Promise<Observation[]> =>
+  (shownObservations ??= table<Observation>("observations.parquet").then((rows) =>
+    rows.filter((o) => !HELD_PERIOD_TYPES.has(o.period_type)),
+  ));
+
+// An indicator whose every observation is held would otherwise get a page,
+// a topic listing and a search entry with nothing on them.
+let shownIndicators: Promise<Indicator[]> | undefined;
+export const indicators = (): Promise<Indicator[]> =>
+  (shownIndicators ??= Promise.all([
+    table<Indicator>("indicators.parquet"),
+    table<Observation>("observations.parquet"),
+  ]).then(([all, obs]) => {
+    const held = new Set<string>();
+    const shown = new Set<string>();
+    for (const o of obs)
+      (HELD_PERIOD_TYPES.has(o.period_type) ? held : shown).add(o.indicator_id);
+    return all.filter((i) => shown.has(i.indicator_id) || !held.has(i.indicator_id));
+  }));
 export const units = () => table<Unit>("units.parquet");
-export const topics = () => table<Topic>("topics.parquet");
+// The export counts every indicator and observation, held ones included; a
+// topic card must count what its pages actually show.
+let shownTopics: Promise<Topic[]> | undefined;
+export const topics = (): Promise<Topic[]> =>
+  (shownTopics ??= Promise.all([
+    table<Topic>("topics.parquet"),
+    table<Indicator>("indicators.parquet"),
+    table<Observation>("observations.parquet"),
+    indicators(),
+  ]).then(([all, allIndicators, obs, shown]) => {
+    const topicOf = new Map(allIndicators.map((i) => [i.indicator_id, i.topic_id]));
+    const heldObs = new Map<string, number>();
+    for (const o of obs) {
+      if (!HELD_PERIOD_TYPES.has(o.period_type)) continue;
+      const t = topicOf.get(o.indicator_id);
+      if (t) heldObs.set(t, (heldObs.get(t) ?? 0) + 1);
+    }
+    const shownIds = new Set(shown.map((i) => i.indicator_id));
+    const heldIndicators = new Map<string, number>();
+    for (const i of allIndicators) {
+      if (!shownIds.has(i.indicator_id))
+        heldIndicators.set(i.topic_id, (heldIndicators.get(i.topic_id) ?? 0) + 1);
+    }
+    return all.map((t) => ({
+      ...t,
+      indicator_count: t.indicator_count - (heldIndicators.get(t.topic_id) ?? 0),
+      observation_count: t.observation_count - (heldObs.get(t.topic_id) ?? 0),
+    }));
+  }));
 export const boundaries = () => table<PlaceBoundary>("place_boundaries.parquet");
 
 /** Boundary geometry for one admin level, joined to values for an indicator. */

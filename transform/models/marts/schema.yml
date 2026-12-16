@@ -49,10 +49,12 @@ models:
       - name: status
         description: >
           Distinguishes a suppressed value from a zero from an unobserved one.
+          'allocation' is an amount a government has appropriated for a period,
+          as opposed to an amount spent or received (ADR-0011).
         tests:
           - not_null
           - accepted_values:
-              values: [actual, provisional, estimate, projection, forecast, suppressed, not_collected]
+              values: [actual, provisional, estimate, projection, forecast, allocation, suppressed, not_collected]
 
       - name: dimension_key
         description: >
@@ -232,6 +234,7 @@ models:
                   ecn_district,
                   ecn_constituency,
                   datanepal_historical,
+                  mof_budget_code,
                 ]
       - name: id_value
         tests: [not_null]

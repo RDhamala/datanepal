@@ -147,9 +147,24 @@ ecn as (
         on p.place_id = {{ derive_place_id("'electoral_constituency'", "x.ocha_pcode || ':hor-fptp:' || c.constituency_no") }}
 ),
 
+mof as (
+    -- The Ministry of Finance's eight-digit local-government code, the key its
+    -- fiscal-transfer tables use. Through the committed crosswalk, never by
+    -- name: MoF's PDFs render names in a legacy font that garbles them.
+    select
+        p.place_id,
+        'mof_budget_code'                 as id_system,
+        x.budget_code                     as id_value,
+        'mof-intergovernmental-transfers' as dataset_id,
+        false                             as is_authoritative
+    from {{ ref('mof_budget_code_crosswalk') }} x
+    inner join places p on p.source_pcode = x.ocha_pcode
+),
+
 unioned as (
     select * from ocha
     union all select * from ecn
+    union all select * from mof
     union all select * from wikidata
     union all select * from iso_subdivision
     union all select * from iso_country

@@ -9,8 +9,13 @@
  * consistency check passed.
  */
 
+import fs from "node:fs";
+import path from "node:path";
+import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { describe, expect, it } from "vitest";
+import { fiscalYearLabel, formatPeriod } from "./format";
 import {
+  HELD_PERIOD_TYPES,
   AGE_BANDS,
   allPlaces,
   asPercentValue,
@@ -711,5 +716,58 @@ describe("geographic comparison", () => {
     const np = await country();
     const pop = await populationOf(np!);
     expect(cmp.rows.reduce((a, r) => a + r.value, 0)).toBe(pop!.total);
+  });
+});
+
+describe("fiscal years and allocations (ADR-0011)", () => {
+  it("names a fiscal year as government does, from its start date", () => {
+    expect(fiscalYearLabel("2025-07-17")).toBe("2082/83");
+    expect(fiscalYearLabel("2024-07-16")).toBe("2081/82");
+    expect(fiscalYearLabel("2042-07-16")).toBe("2099/00");
+    expect(
+      formatPeriod({ period_start: "2025-07-17", period_type: "fiscal_year" }),
+    ).toBe("FY 2082/83");
+    expect(formatPeriod({ period_start: "2021-11-25", period_type: "instant" })).toBe(
+      "2021",
+    );
+    expect(statusLabel("allocation")).toBe("allocation");
+  });
+
+  it("publishes the transfers but holds fiscal years off every reader page", async () => {
+    const dist = path.join(__dirname, "..", "..", "publish", "dist");
+    const raw = (await parquetReadObjects({
+      file: await asyncBufferFromFile(path.join(dist, "observations.parquet")),
+      columns: ["indicator_id", "period_type", "status"],
+    })) as { indicator_id: string; period_type: string; status: string }[];
+    const fiscal = raw.filter((o) => o.period_type === "fiscal_year");
+    // 838 places x 7 figures x 2 years: in the export, with its status.
+    expect(fiscal.length).toBe(11_732);
+    expect(new Set(fiscal.map((o) => o.status))).toEqual(new Set(["allocation"]));
+
+    const shown = await observations();
+    expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
+    expect(shown.length).toBe(raw.length - fiscal.length);
+    const ids = new Set((await indicators()).map((i) => i.indicator_id));
+    expect(ids.has("federal_transfers_to_local_governments")).toBe(false);
+    // Cached as one array, so the observation indexes are built once.
+    expect(await observations()).toBe(shown);
+    // And no topic card counts what its pages do not show.
+    const government = (await topics()).find((t) => t.topic_id === "government")!;
+    expect(government.indicator_count).toBe(4);
+    expect(government.observation_count).toBe(140);
+  });
+
+  it("holds the same period types in data.ts and both index scripts", () => {
+    for (const file of ["build-compare-index.mjs", "build-search-index.mjs"]) {
+      const script = fs.readFileSync(
+        path.join(__dirname, "..", "scripts", file),
+        "utf8",
+      );
+      const block = script.match(
+        /const HELD_PERIOD_TYPES = new Set\(\[([^\]]*)\]\)/,
+      )![1];
+      const types = [...block.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort();
+      expect(types, file).toEqual([...HELD_PERIOD_TYPES].sort());
+    }
   });
 });

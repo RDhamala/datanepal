@@ -11,3 +11,5 @@ toilet_type,Type of toilet facility,शौचालयको प्रकार,
 disability,Type of disability,अपाङ्गता,"Disability type in the census's twelve categories, plus none and not stated. Exhaustive and disjoint; 'all' is the population total.",false
 education_level,Educational attainment,,"Highest level of education completed, in the census's eleven categories. Exhaustive and disjoint; 'all' is the table total. No Nepali name: NSO labels this only inside longer titles, and one is not invented here.",false
 economic_activity,Usual economic activity,आर्थिक क्रियाकलाप,"Usual activity over the 12 months before the census, for the population aged 10 and over. Exhaustive and disjoint; 'all' is the 10-plus population.",false
+grant_type,Grant type,अनुदानको प्रकार,"The four federal grants to a sub-national government named in the Intergovernmental Fiscal Management Act, 2074 (sections 8 to 11). 'all' is their sum.",false
+expenditure_class,Current or capital,चालु वा पुँजीगत,Whether a budget amount is for current (recurrent) or capital spending. 'all' is their sum.,false

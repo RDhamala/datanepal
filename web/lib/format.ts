@@ -137,6 +137,10 @@ export function statusLabel(status: string): string | null {
       return "provisional";
     case "forecast":
       return "forecast";
+    // A budget decision, not money spent (ADR-0011). Labelled wherever it
+    // appears, so no page has to remember to say so.
+    case "allocation":
+      return "allocation";
     case "suppressed":
       return "withheld";
     case "not_collected":
@@ -144,6 +148,28 @@ export function statusLabel(status: string): string | null {
     default:
       return status;
   }
+}
+
+/**
+ * Nepal's fiscal year, named as government writes it: the year that starts
+ * on Shrawan 1 in July of AD year Y is BS Y+57/Y+58, so a period starting
+ * 2025-07-17 is "2082/83". The dates themselves come from a cited seed;
+ * assert_fiscal_years_are_cited holds every seed row to this rule, which is
+ * what lets the label be derived here rather than shipped (ADR-0011).
+ */
+export function fiscalYearLabel(periodStart: string): string {
+  const y = Number(periodStart.slice(0, 4));
+  return `${y + 57}/${String((y + 58) % 100).padStart(2, "0")}`;
+}
+
+/**
+ * The one way to show a period. A fiscal year is "FY 2082/83", never the
+ * calendar year it starts in, which a reader would take for calendar 2025.
+ * Everything else keeps the year form pages use today.
+ */
+export function formatPeriod(o: { period_start: string; period_type: string }): string {
+  if (o.period_type === "fiscal_year") return `FY ${fiscalYearLabel(o.period_start)}`;
+  return o.period_start.slice(0, 4);
 }
 
 export const AGE_BANDS = [

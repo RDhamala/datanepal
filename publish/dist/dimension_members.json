@@ -158,5 +158,13 @@
 	{"dimension_id":"economic_activity","member_id":"unemployed","name_en":"Unemployed (usually active)","name_ne":"बेरोजगार","sort_order":2,"parent_member_id":null},
 	{"dimension_id":"economic_activity","member_id":"not_usually_active","name_en":"Not usually active","name_ne":null,"sort_order":3,"parent_member_id":null},
 	{"dimension_id":"economic_activity","member_id":"not_economically_active","name_en":"Not economically active","name_ne":"आर्थिक रुपमा निस्क्रिय","sort_order":4,"parent_member_id":null},
-	{"dimension_id":"economic_activity","member_id":"not_stated","name_en":"Not stated","name_ne":"उल्लेख नभएको","sort_order":5,"parent_member_id":null}
+	{"dimension_id":"economic_activity","member_id":"not_stated","name_en":"Not stated","name_ne":"उल्लेख नभएको","sort_order":5,"parent_member_id":null},
+	{"dimension_id":"grant_type","member_id":"all","name_en":"All grants","name_ne":"सबै अनुदान","sort_order":0,"parent_member_id":null},
+	{"dimension_id":"grant_type","member_id":"equalization","name_en":"Fiscal equalization grant","name_ne":"वित्तीय समानीकरण अनुदान","sort_order":1,"parent_member_id":null},
+	{"dimension_id":"grant_type","member_id":"conditional","name_en":"Conditional grant","name_ne":"सशर्त अनुदान","sort_order":2,"parent_member_id":null},
+	{"dimension_id":"grant_type","member_id":"special","name_en":"Special grant","name_ne":"विशेष अनुदान","sort_order":3,"parent_member_id":null},
+	{"dimension_id":"grant_type","member_id":"complementary","name_en":"Complementary grant","name_ne":"समपूरक अनुदान","sort_order":4,"parent_member_id":null},
+	{"dimension_id":"expenditure_class","member_id":"all","name_en":"All","name_ne":"सबै","sort_order":0,"parent_member_id":null},
+	{"dimension_id":"expenditure_class","member_id":"current","name_en":"Current","name_ne":"चालु","sort_order":1,"parent_member_id":null},
+	{"dimension_id":"expenditure_class","member_id":"capital","name_en":"Capital","name_ne":"पुँजीगत","sort_order":2,"parent_member_id":null}
 ]
