@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { Unit } from "@/lib/types";
 import { formatWithUnit } from "@/lib/format";
+import { scriptAttrs } from "@/lib/lang";
 
-export type RankRow = { id: string; name: string; href: string; value: number };
+export type RankRow = { id: string; name: string; href?: string; value: number };
 
 /**
  * Places ranked, with in-row bars and the page's own place picked out.
@@ -12,7 +13,8 @@ export type RankRow = { id: string; name: string; href: string; value: number };
  * tail of 753 local governments to each other. Rows past `limit` sit behind a
  * disclosure rather than being dropped, so every sibling is still a link.
  *
- * Plain list markup, not a drawing: names and values are real text.
+ * Plain list markup, not a drawing: names and values are real text. Rows
+ * without an href (parties) render as text rather than links.
  */
 export function RankList({
   rows,
@@ -41,15 +43,18 @@ export function RankList({
     const on = r.id === focusId;
     return (
       <li key={r.id}>
-        <Link
+        <Row
           href={r.href}
           aria-current={on ? "page" : undefined}
-          className="hover:bg-surface-sunken -mx-2 grid grid-cols-[1.75rem_minmax(0,1fr)_5.5rem] items-center gap-x-3 px-2 py-1.5 text-[13px] no-underline"
+          className={`${r.href ? "hover:bg-surface-sunken" : ""} -mx-2 grid grid-cols-[1.75rem_minmax(0,1fr)_5.5rem] items-center gap-x-3 px-2 py-1.5 text-[13px] no-underline`}
         >
           <span className="text-ink-faint tabular text-right">{i + 1}</span>
           <span className="min-w-0">
             <span
-              className={`block truncate ${on ? "text-ink font-semibold" : "text-ink"}`}
+              {...scriptAttrs(
+                r.name,
+                `block truncate ${on ? "text-ink font-semibold" : "text-ink"}`,
+              )}
             >
               {r.name}
             </span>
@@ -69,7 +74,7 @@ export function RankList({
           >
             {formatWithUnit(r.value, unit)}
           </span>
-        </Link>
+        </Row>
       </li>
     );
   };
@@ -98,5 +103,25 @@ export function RankList({
         </details>
       )}
     </div>
+  );
+}
+
+/** A link when the row has a page, plain text when it does not (a party). */
+function Row({
+  href,
+  children,
+  ...rest
+}: {
+  href?: string;
+  className: string;
+  "aria-current"?: "page";
+  children: React.ReactNode;
+}) {
+  return href ? (
+    <Link href={href} {...rest}>
+      {children}
+    </Link>
+  ) : (
+    <div className={rest.className}>{children}</div>
   );
 }

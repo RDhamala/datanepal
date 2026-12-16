@@ -17,8 +17,8 @@ import {
   rankAmong,
 } from "@/lib/place";
 import type { Unit } from "@/lib/types";
-import { ROLE } from "@/components/editorial/system";
 import { DataDisclosure, DataGrid } from "@/components/viz/DataDisclosure";
+import { Section } from "@/components/kit/Section";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { PlaceHeader } from "@/components/kit/PlaceHeader";
 import { IndicatorRow, QuickStat } from "@/components/kit/Stats";
@@ -824,45 +824,6 @@ function capital(s: string) {
 }
 
 /** A section opens on a heavy rule, with its heading, one line and one link. */
-function Section({
-  id,
-  title,
-  sub,
-  link,
-  children,
-}: {
-  id: string;
-  title: string;
-  sub?: string;
-  link?: { href: string; label: string };
-  children: React.ReactNode;
-}) {
-  return (
-    <section id={id} className="border-ink scroll-mt-32 border-t-2 pt-4">
-      <div className="mb-8 flex items-baseline justify-between gap-6">
-        <div>
-          <h2
-            className="text-ink text-[clamp(1.5rem,1.25rem+0.8vw,1.9rem)] leading-tight font-semibold tracking-[-0.015em]"
-            style={ROLE.section}
-          >
-            {title}
-          </h2>
-          {sub && <p className="text-ink-soft mt-1 text-[14px]">{sub}</p>}
-        </div>
-        {link && (
-          <Link
-            href={link.href}
-            className="shrink-0 text-[13px] no-underline hover:underline"
-          >
-            {link.label} <span aria-hidden="true">→</span>
-          </Link>
-        )}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 /**
  * Three measure names, ready to read inside a sentence.
  *

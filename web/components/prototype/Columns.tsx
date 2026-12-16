@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import type { Unit } from "@/lib/types";
 import { formatWithUnit } from "@/lib/format";
-import { Tooltip, useSeen } from "./motion";
+import { Tooltip, useSeen, useViewWidth } from "./motion";
 
 type Point = { year: number; value: number };
 
@@ -31,9 +31,9 @@ export function Columns({
   const [active, setActive] = useState<number | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const W = useViewWidth(svgRef);
   const [wrapRef, seen] = useSeen<HTMLDivElement>();
 
-  const W = 560;
   const PAD = { top: 12, right: 8, bottom: 24, left: 36 };
   const plotW = W - PAD.left - PAD.right;
   const plotH = height - PAD.top - PAD.bottom;

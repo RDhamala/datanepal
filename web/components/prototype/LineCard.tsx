@@ -8,7 +8,7 @@ import {
   formatWithUnit,
 } from "@/lib/format";
 import type { Unit } from "@/lib/types";
-import { Tooltip, useSeen } from "./motion";
+import { Tooltip, useSeen, useViewWidth } from "./motion";
 
 type Point = { year: number; value: number };
 
@@ -46,12 +46,12 @@ export function LineCard({
   const [active, setActive] = useState<number | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const W = useViewWidth(svgRef);
   const [wrapRef, seen] = useSeen<HTMLDivElement>();
   const gradId = useId().replace(/:/g, "");
 
   if (points.length < 2) return null;
 
-  const W = 560;
   const PAD = { top: 14, right: 14, bottom: 26, left: 44 };
   const plotW = W - PAD.left - PAD.right;
   const plotH = height - PAD.top - PAD.bottom;

@@ -1188,7 +1188,7 @@ export const TYPE_LABEL: Record<string, string> = {
 };
 
 /** Hierarchical URL for a place, from the parent chain. */
-function hrefOf(p: Place, byId: Map<string, Place>): string {
+export function hrefOf(p: Place, byId: Map<string, Place>): string {
   if (p.place_type === "country") return "/np/";
   const parts = [p.slug];
   let cur = p;

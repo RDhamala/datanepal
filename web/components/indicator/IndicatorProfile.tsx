@@ -1,0 +1,616 @@
+import {
+  comparisonFor,
+  indicatorSlug,
+  indicatorsOfTopic,
+  metricMapFor,
+  partyResultsFor,
+  places,
+  topics,
+  units,
+  type Indicator,
+} from "@/lib/data";
+import { hrefOf, nationalFigures } from "@/lib/editorial";
+import { formatNumber, formatWithUnit } from "@/lib/format";
+import { scriptAttrs } from "@/lib/lang";
+import { exactValue, movement, tenYearBase, trendFinding } from "@/lib/findings";
+import {
+  headlineOf,
+  localGroupsOf,
+  nationalContext,
+  sourcesOfIndicator,
+} from "@/lib/indicator";
+import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
+import { DotStrip } from "@/components/kit/DotStrip";
+import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
+import { PageHead } from "@/components/kit/PageHead";
+import { RankList } from "@/components/kit/RankList";
+import { Section } from "@/components/kit/Section";
+import { QuickStat } from "@/components/kit/Stats";
+import { topicColor, topicRamp } from "@/components/kit/topic";
+import { Columns } from "@/components/prototype/Columns";
+import { LineCard } from "@/components/prototype/LineCard";
+import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
+import { SeatGrid } from "@/components/prototype/SeatGrid";
+import { SourceNote } from "@/components/ui";
+
+/*
+  Indicator page, Phase 3 of the December 2026 UI plan.
+
+  Two templates in one component, chosen by the shape of the data rather than
+  by the indicator's name:
+
+  - a national annual series (the 28 World Bank indicators): the answer, the
+    change over ten years, one large chart, then the rest of the topic;
+  - a census measure published below the national level: the answer, the
+    highest and lowest district, the district map, then every local
+    government on one scale, province by province.
+
+  A third shape, a result by party, has no national total at all. It leads
+  with the largest party, labelled as one, and shows every party.
+*/
+
+const STATUS_WORD: Record<string, string> = {
+  actual: "",
+  estimate: "estimate",
+  projection: "projection",
+  provisional: "provisional",
+};
+
+export async function IndicatorProfile({ indicator: ind }: { indicator: Indicator }) {
+  const [us, allTopics, all, ctx] = await Promise.all([
+    units(),
+    topics(),
+    places(),
+    nationalContext(),
+  ]);
+  const byId = new Map(all.map((p) => [p.place_id, p]));
+  const unit = us.find((u) => u.unit_id === ind.default_unit_id);
+  const topic = allTopics.find((t) => t.topic_id === ind.topic_id);
+  const accent = topicColor(topic?.slug ?? "population");
+  const id = ind.indicator_id;
+  const slug = indicatorSlug(id);
+
+  const [[fig], headline, provinceCmp, districtCmp, { tables, sources }] =
+    await Promise.all([
+      nationalFigures([id]),
+      headlineOf(id),
+      comparisonFor(id, "province"),
+      comparisonFor(id, "district"),
+      sourcesOfIndicator([id]),
+    ]);
+
+  const distribution = ctx.distributions.find((d) => d.indicatorId === id);
+  const parties = distribution ? await partyResultsFor(id) : [];
+  const kind: "series" | "subnational" | "distribution" | "single" = distribution
+    ? "distribution"
+    : districtCmp.rows.length
+      ? "subnational"
+      : fig && fig.points.length >= 3
+        ? "series"
+        : "single";
+
+  const sourceLine = fig?.source
+    ? `${fig.source.publisher}, ${licenceText(fig.source.licence)}`
+    : (sources[0]?.publisher ?? "Source not stated");
+
+  /* -------------------------------------------------- related measures */
+  const siblings = (await indicatorsOfTopic(ind.topic_id)).filter(
+    (i) => i.indicator_id !== id,
+  );
+  const related: MeasureItem[] = await Promise.all(
+    siblings.map(async (s) => {
+      const h = await headlineOf(s.indicator_id);
+      const status = h?.status ? (STATUS_WORD[h.status] ?? "") : "";
+      return {
+        id: s.indicator_id,
+        name: s.name_en,
+        nameNe: s.name_ne,
+        href: `/indicators/${indicatorSlug(s.indicator_id)}/`,
+        value: h ? exactValue(h.value, h.unit) : undefined,
+        when: h
+          ? h.leading
+            ? `Largest ${h.leading.dimensionName.toLowerCase()}, ${h.period}`
+            : `${h.period}${status ? ` ${status}` : h.points.length < 3 ? " census" : ""}`
+          : undefined,
+        points: h?.points,
+      };
+    }),
+  );
+
+  /* --------------------------------------------------------- the answer */
+  const answer = (() => {
+    if (kind === "distribution" && parties[0] && headline?.leading) {
+      const total = parties.reduce((s, p) => s + p.value, 0);
+      return id === "hor_pr_vote_share_pct"
+        ? `${parties[0].name} took the largest share of the proportional vote, ${formatWithUnit(parties[0].value, unit)}, in ${headline.period}.`
+        : id === "hor_fptp_seats_won"
+          ? `${parties[0].name} won ${formatNumber(parties[0].value)} of the ${formatNumber(total)} directly elected seats in ${headline.period}.`
+          : `${parties[0].name} received ${formatNumber(parties[0].value)} of ${formatNumber(total)} proportional votes in ${headline.period}.`;
+    }
+    if (!fig) return null;
+    const when =
+      fig.rawStatus === "projection"
+        ? `${fig.period} projection`
+        : fig.points.length
+          ? fig.period
+          : `the ${fig.period} census`;
+    return `Nepal: ${exactValue(fig.value, fig.unit)} in ${when}.`;
+  })();
+
+  /* ------------------------------------------------------ series facts */
+  const base = fig && fig.points.length >= 3 ? tenYearBase(fig.points) : undefined;
+  const last = fig?.points.at(-1);
+
+  /* ------------------------------------------------- subnational facts */
+  const districtsHigh = districtCmp.rows[0];
+  const districtsLow = districtCmp.rows.at(-1);
+  const districts = all.filter((p) => p.place_type === "district");
+  const map =
+    kind === "subnational"
+      ? await metricMapFor(districts, [id], { maxWidth: 840, maxHeight: 560 })
+      : null;
+  const local = kind === "subnational" ? await localGroupsOf(id) : null;
+  const provValue = new Map(provinceCmp.rows.map((r) => [r.place.place_id, r.value]));
+  const groups = (local?.groups ?? [])
+    .map((g) => ({ ...g, value: provValue.get(g.province.place_id) }))
+    .sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
+  const allLocal = groups.flatMap((g) => g.points.map((p) => p.value));
+  const domain: [number, number] | undefined = allLocal.length
+    ? [Math.min(...allLocal), Math.max(...allLocal)]
+    : undefined;
+  const levelNoun = local?.level === "district" ? "districts" : "local governments";
+  // Counts of people are heavy-tailed: one metropolis against hundreds of
+  // rural municipalities. A log scale keeps the hundreds from piling into
+  // the first few pixels. Rates are read on their own linear scale.
+  const logScale = unit?.unit_kind === "count";
+  const median = (vs: number[]) => {
+    const s = [...vs].sort((a, b) => a - b);
+    const m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  };
+
+  const censusWhen = `${districtCmp.period} census`;
+  const statusWord = fig ? STATUS_WORD[fig.rawStatus] : "";
+
+  return (
+    <div className="space-y-16">
+      <PageHead
+        crumbs={[
+          { name: "Nepal", href: "/" },
+          { name: "Indicators", href: "/indicators/" },
+          ...(topic ? [{ name: topic.name_en, href: `/topics/${topic.slug}/` }] : []),
+        ]}
+        eyebrow={
+          topic
+            ? { label: topic.name_en, href: `/topics/${topic.slug}/`, accent }
+            : undefined
+        }
+        title={ind.name_en}
+        titleNe={ind.name_ne}
+        lede={ind.definition}
+      />
+
+      {/* ------------------------------------------------------- answer */}
+      <section aria-labelledby="answer">
+        <h2 id="answer" className="sr-only">
+          Latest figure
+        </h2>
+        {answer && (
+          <p className="text-ink mb-8 max-w-prose text-[clamp(1.15rem,1rem+0.5vw,1.4rem)] leading-snug">
+            {answer}
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4">
+          {kind === "distribution" && headline?.leading && parties[0] && (
+            <>
+              <QuickStat
+                label={`Largest ${headline.leading.dimensionName.toLowerCase()}`}
+                value={parties[0].value}
+                unit={unit}
+                when={`${headline.period} election`}
+                accent={accent}
+                extra={<span className="text-ink-soft">{parties[0].name}</span>}
+              />
+              {id !== "hor_pr_vote_share_pct" && (
+                <QuickStat
+                  label={id === "hor_fptp_seats_won" ? "Total seats" : "Total votes"}
+                  value={parties.reduce((s, p) => s + p.value, 0)}
+                  unit={unit}
+                  when={`${headline.period} election`}
+                />
+              )}
+              <QuickStat
+                label="Parties"
+                value={parties.length}
+                when="with a published result"
+                text={String(parties.length)}
+              />
+            </>
+          )}
+
+          {kind !== "distribution" && fig && (
+            <QuickStat
+              label="Nepal"
+              value={fig.value}
+              unit={fig.unit}
+              text={exactValue(fig.value, fig.unit)}
+              when={
+                fig.points.length
+                  ? `${fig.period}${statusWord ? ` ${statusWord}` : ""}`
+                  : `${fig.period} ${fig.rawStatus === "projection" ? "projection" : "census"}`
+              }
+              accent={accent}
+            />
+          )}
+
+          {kind === "series" && base && last && (
+            <>
+              <QuickStat
+                label={`Change since ${base.year}`}
+                value={last.value - base.value}
+                text={movement(base.value, last.value, fig!.unit).replace(
+                  /^(up|down) /,
+                  (m) => (m.startsWith("up") ? "+" : "−"),
+                )}
+                when={`from ${exactValue(base.value, fig!.unit)}`}
+              />
+              <QuickStat
+                label="Years published"
+                value={fig!.points.length}
+                text={String(fig!.points.length)}
+                when={`${fig!.points[0].year} to ${last.year}`}
+              />
+            </>
+          )}
+
+          {kind === "subnational" && districtsHigh && districtsLow && (
+            <>
+              <QuickStat
+                label="Highest district"
+                value={districtsHigh.value}
+                unit={districtCmp.unit}
+                text={exactValue(districtsHigh.value, districtCmp.unit)}
+                when={districtsHigh.place.name_en}
+              />
+              <QuickStat
+                label="Lowest district"
+                value={districtsLow.value}
+                unit={districtCmp.unit}
+                text={exactValue(districtsLow.value, districtCmp.unit)}
+                when={districtsLow.place.name_en}
+              />
+            </>
+          )}
+
+          <div className="min-w-0 text-[13px]">
+            <div className="text-ink-soft">Source</div>
+            <div className="text-ink mt-1.5 text-[15px] font-medium">
+              {fig?.source?.publisher ?? sources[0]?.publisher ?? "Not stated"}
+            </div>
+            <div className="text-ink-faint mt-1 text-[12px]">
+              {fig?.source
+                ? `${licenceText(fig.source.licence)} · retrieved ${fig.source.retrieved.slice(0, 10)}`
+                : sources[0]
+                  ? licenceText(sources[0].licence)
+                  : null}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------- series */}
+      {kind === "series" && fig && (
+        <Section id="trend" title="Over time">
+          <ChartFrame
+            title={`${ind.name_en}, ${fig.points[0].year} to ${last!.year}`}
+            finding={trendFinding(id, fig.points, fig.unit)}
+            accent={accent}
+            source={sourceLine}
+            status={fig.rawStatus === "estimate" ? "Estimate" : "Annual series"}
+            about={aboutText(ind, unit)}
+            csv={{
+              filename: `nepal-${slug}`,
+              header: ["year", fig.unit?.unit_id ?? "value"],
+              rows: fig.points.map((p) => [p.year, p.value]),
+            }}
+            table={
+              <KitTable
+                caption={ind.name_en}
+                columns={[{ label: "Year" }, { label: ind.name_en, numeric: true }]}
+                rows={[...fig.points].reverse().map((p) => ({
+                  key: String(p.year),
+                  cells: [p.year, exactValue(p.value, fig.unit)],
+                }))}
+              />
+            }
+          >
+            {id === "cpi_inflation_annual" ? (
+              <Columns
+                points={fig.points}
+                unit={fig.unit}
+                label={ind.name_en}
+                color={accent}
+                height={260}
+              />
+            ) : (
+              <LineCard
+                points={fig.points}
+                unit={fig.unit}
+                label={ind.name_en}
+                color={accent}
+                height={260}
+              />
+            )}
+          </ChartFrame>
+        </Section>
+      )}
+
+      {/* -------------------------------------------------- subnational */}
+      {kind === "subnational" && map && (
+        <Section
+          id="districts"
+          title="By district"
+          sub={
+            districtsHigh && districtsLow
+              ? `From ${exactValue(districtsLow.value, districtCmp.unit)} in ${districtsLow.place.name_en} to ${exactValue(districtsHigh.value, districtCmp.unit)} in ${districtsHigh.place.name_en}. ${censusWhen}.`
+              : undefined
+          }
+        >
+          <ProvinceExplorer
+            features={map.features}
+            metrics={map.metrics}
+            rows={districts.map((d) => ({
+              placeId: d.place_id,
+              name: d.name_en,
+              nameNe: d.name_ne,
+              href: hrefOf(d, byId),
+            }))}
+            width={map.width}
+            height={map.height}
+            noun="districts"
+            bins="quantile"
+            listHeight={520}
+            source={`National Statistics Office, ${censusWhen}`}
+            styles={Object.fromEntries(
+              map.metrics.map((m) => [
+                m.id,
+                { accent, ramp: topicRamp(topic?.slug), topic: topic?.slug ?? "" },
+              ]),
+            )}
+          />
+        </Section>
+      )}
+
+      {kind === "subnational" && groups.length > 0 && domain && (
+        <Section
+          id="within"
+          title="Within each province"
+          sub={`Each dot is one of ${allLocal.length} ${levelNoun}, on one scale. Provinces are ordered by their own figure.`}
+        >
+          <ChartFrame
+            title={`${ind.name_en}, every ${levelNoun === "districts" ? "district" : "local government"}`}
+            accent={accent}
+            source={`National Statistics Office, ${censusWhen}`}
+            status="Census count"
+            about={aboutText(ind, unit)}
+            csv={{
+              filename: `${slug}-${local?.level === "district" ? "districts" : "local-governments"}`,
+              header: ["province", "place", id],
+              rows: groups.flatMap((g) =>
+                [...g.points]
+                  .sort((a, b) => b.value - a.value)
+                  .map((p) => [g.province.name_en, p.name, p.value]),
+              ),
+            }}
+            table={
+              <KitTable
+                caption={`${ind.name_en} across the ${levelNoun} of each province`}
+                columns={[
+                  { label: "Province" },
+                  { label: "Province figure", numeric: true },
+                  { label: "Lowest", numeric: true },
+                  { label: "Median", numeric: true },
+                  { label: "Highest", numeric: true },
+                ]}
+                rows={groups.map((g) => {
+                  const vs = g.points.map((p) => p.value);
+                  return {
+                    key: g.province.place_id,
+                    cells: [
+                      g.province.name_en,
+                      g.value !== undefined
+                        ? exactValue(g.value, districtCmp.unit)
+                        : "–",
+                      exactValue(Math.min(...vs), districtCmp.unit),
+                      exactValue(median(vs), districtCmp.unit),
+                      exactValue(Math.max(...vs), districtCmp.unit),
+                    ],
+                  };
+                })}
+              />
+            }
+          >
+            <ul className="m-0 list-none space-y-2 p-0">
+              {groups.map((g, gi) => (
+                <li
+                  key={g.province.place_id}
+                  className="border-line grid items-center gap-x-6 border-b pb-2 last:border-0 md:grid-cols-[14rem_minmax(0,1fr)]"
+                >
+                  <div className="flex items-baseline justify-between gap-3 md:block">
+                    <a href={g.href} className="text-ink text-[14px] font-medium">
+                      {g.province.name_en}
+                    </a>
+                    <div className="text-ink-faint text-[12px]">
+                      {g.value !== undefined && (
+                        <span className="text-ink-soft tabular font-semibold">
+                          {exactValue(g.value, districtCmp.unit)}
+                        </span>
+                      )}{" "}
+                      · {g.points.length} {levelNoun}
+                    </div>
+                  </div>
+                  <DotStrip
+                    points={g.points}
+                    unit={districtCmp.unit}
+                    accent={accent}
+                    label={`${ind.name_en}, ${g.province.name_en}`}
+                    noun={levelNoun}
+                    scale={logScale ? "log" : "linear"}
+                    domain={domain}
+                    showMarkLabels={gi === 0}
+                    showAxis={gi === groups.length - 1}
+                    height={30}
+                    marks={
+                      !ind.is_additive && fig
+                        ? [{ label: "Nepal", value: fig.value }]
+                        : []
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          </ChartFrame>
+        </Section>
+      )}
+
+      {/* ------------------------------------------------- distribution */}
+      {kind === "distribution" && parties.length > 0 && (
+        <Section id="parties" title="By party">
+          <ChartFrame
+            title={`${ind.name_en}, by party`}
+            finding={answer ?? undefined}
+            accent={accent}
+            source="Election Commission Nepal"
+            status="Election result"
+            about={`${aboutText(ind, unit)} These are parts, not a total: each party's figure is its own result.`}
+            csv={{
+              filename: slug,
+              header: ["party", id],
+              rows: parties.map((p) => [p.name, p.value]),
+            }}
+            table={
+              <KitTable
+                caption={`${ind.name_en}, by party`}
+                columns={[{ label: "Party" }, { label: ind.name_en, numeric: true }]}
+                rows={parties.map((p) => ({
+                  key: p.partyId,
+                  cells: [
+                    <span key="n" {...scriptAttrs(p.name)}>
+                      {p.name}
+                    </span>,
+                    formatWithUnit(p.value, unit),
+                  ],
+                }))}
+              />
+            }
+          >
+            {id === "hor_fptp_seats_won" ? (
+              <SeatGrid
+                caption={`${ind.name_en}, by party`}
+                color={accent}
+                parties={parties.map((p) => ({
+                  id: p.partyId,
+                  name: p.name,
+                  seats: p.value,
+                }))}
+              />
+            ) : (
+              <div className="max-w-2xl">
+                <RankList
+                  rows={parties.map((p) => ({
+                    id: p.partyId,
+                    name: p.name,
+                    value: p.value,
+                  }))}
+                  unit={unit}
+                  accent={accent}
+                  focusId={parties[0].partyId}
+                  label={`${ind.name_en}, by party`}
+                  limit={10}
+                />
+              </div>
+            )}
+          </ChartFrame>
+        </Section>
+      )}
+
+      {/* ---------------------------------------------- about the measure */}
+      <Section id="about" title="About this measure">
+        <dl className="grid max-w-3xl gap-x-10 gap-y-5 text-[14px] sm:grid-cols-[10rem_minmax(0,1fr)]">
+          <dt className="text-ink-faint">Unit</dt>
+          <dd className="text-ink m-0">{unit?.name_en ?? "Not stated"}</dd>
+          <dt className="text-ink-faint">Adding up</dt>
+          <dd className="text-ink m-0">
+            {ind.is_additive
+              ? "Values add up: districts sum to their province, provinces to Nepal."
+              : "A rate or ratio. Summing it, or averaging it without weights, gives a wrong answer."}
+          </dd>
+          <dt className="text-ink-faint">Geography</dt>
+          <dd className="text-ink m-0">
+            {kind === "subnational"
+              ? `Nepal, 7 provinces, ${districtCmp.rows.length} districts${local?.level === "local" ? `, ${allLocal.length} local governments` : ""}.`
+              : kind === "distribution"
+                ? "Nepal, by party."
+                : "Nepal as a whole. The source publishes no provincial or district breakdown."}
+          </dd>
+          {ind.notes && (
+            <>
+              <dt className="text-ink-faint">Notes</dt>
+              <dd className="text-ink-soft m-0 max-w-prose">{ind.notes}</dd>
+            </>
+          )}
+          {fig?.source && (
+            <>
+              <dt className="text-ink-faint">Source</dt>
+              <dd className="text-ink m-0">
+                <a href={fig.source.url} rel="noopener noreferrer" target="_blank">
+                  {fig.source.publisher}
+                </a>
+                {fig.source.acquiredIndirectly && ` (via ${fig.source.acquiredFrom})`}
+              </dd>
+            </>
+          )}
+        </dl>
+      </Section>
+
+      {/* ------------------------------------------------------ related */}
+      {related.length > 0 && topic && (
+        <Section
+          id="related"
+          title={`More in ${topic.name_en}`}
+          link={{ href: `/topics/${topic.slug}/`, label: topic.name_en }}
+        >
+          <MeasureList
+            items={related}
+            accent={accent}
+            label={`Other indicators in ${topic.name_en}`}
+          />
+        </Section>
+      )}
+
+      <SourceNote tables={tables} sources={sources} />
+    </div>
+  );
+}
+
+function aboutText(ind: Indicator, unit?: { name_en: string }) {
+  const parts = [ind.definition, unit ? `Unit: ${unit.name_en}.` : null];
+  return parts.filter(Boolean).join(" ");
+}
+
+/**
+ * A licence id as a short reader-facing name. Creative Commons ids read as
+ * their badge ("CC BY 4.0"); the rest are the names in licences.json, cut
+ * before their parenthetical.
+ */
+const LICENCE_NAME: Record<string, string> = {
+  "gov-open": "Government open data",
+  unknown: "Reuse terms unknown",
+  "nso-official-statistics": "NSO official statistics",
+  "odbl-1.0": "ODbL 1.0",
+};
+function licenceText(id: string) {
+  if (LICENCE_NAME[id]) return LICENCE_NAME[id];
+  if (/^cc/i.test(id)) return id.toUpperCase().replace(/-/g, " ");
+  return id;
+}

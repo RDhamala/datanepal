@@ -59,6 +59,35 @@ export function useSeen<T extends Element>(threshold = 0.25) {
  * aria-hidden: every chart that uses it also exposes the same value to
  * assistive technology another way (slider valuetext or a link label).
  */
+/**
+ * A drawing's viewBox width, following the width of the box it sits in.
+ *
+ * A chart with a fixed 560-unit viewBox scales its text with the drawing:
+ * at full page width its axis labels came out at 25px, on a phone at 7px.
+ * Matching the viewBox to the box keeps text at its stated size. It starts
+ * at `initial` on the server and in the first client render, so hydration
+ * matches, then settles on the measured width.
+ */
+export function useViewWidth(
+  ref: React.RefObject<Element | null>,
+  initial = 560,
+  min = 320,
+  max = 1200,
+) {
+  const [w, setW] = useState(initial);
+  useEffect(() => {
+    const el = ref.current?.parentElement;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      const width = e.contentRect.width;
+      if (width) setW(Math.round(Math.max(min, Math.min(max, width))));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref, min, max]);
+  return w;
+}
+
 export function Tooltip({
   x,
   y,

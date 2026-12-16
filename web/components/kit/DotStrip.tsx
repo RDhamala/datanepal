@@ -36,6 +36,9 @@ export function DotStrip({
   noun,
   scale = "linear",
   height: heightProp = 46,
+  domain,
+  showMarkLabels = true,
+  showAxis = true,
 }: {
   points: StripPoint[];
   focusId?: string;
@@ -49,6 +52,12 @@ export function DotStrip({
   /** Log for heavy-tailed counts such as population. */
   scale?: "linear" | "log";
   height?: number;
+  /** A shared range, so several strips stacked together read on one scale. */
+  domain?: [number, number];
+  /** In a stack of strips, label the marks on the first row only. */
+  showMarkLabels?: boolean;
+  /** In a stack of strips, print the range on the last row only. */
+  showAxis?: boolean;
 }) {
   // A handful of peers (seven provinces) reads as a few marks, not a swarm:
   // bigger, darker dots on a shorter strip.
@@ -82,7 +91,11 @@ export function DotStrip({
   const rank = new Map(ranked.map((p, i) => [p.id, i + 1]));
   const focus = points.find((p) => p.id === focusId);
 
-  const all = [...points.map((p) => p.value), ...marks.map((m) => m.value)];
+  const all = [
+    ...points.map((p) => p.value),
+    ...marks.map((m) => m.value),
+    ...(domain ?? []),
+  ];
   const t = (v: number) => (scale === "log" ? Math.log10(Math.max(v, 1)) : v);
   const lo = Math.min(...all.map(t));
   const hi = Math.max(...all.map(t));
@@ -111,9 +124,15 @@ export function DotStrip({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [marks, unit, lo, hi, k]);
-  const labelLines = placedMarks.some((m) => m.line === 1) ? 2 : marks.length ? 1 : 0;
+  const labelLines = !showMarkLabels
+    ? 0
+    : placedMarks.some((m) => m.line === 1)
+      ? 2
+      : marks.length
+        ? 1
+        : 0;
   const top = labelLines * LABEL_ROW + (labelLines ? 4 : 0);
-  const H = top + height + 8 + FS;
+  const H = top + height + (showAxis ? 8 + FS : 4);
   const mid = top + height / 2;
 
   // Stack dots that share a column, alternating above and below the centre.
@@ -195,13 +214,13 @@ export function DotStrip({
             key={m.label}
             x1={m.x}
             x2={m.x}
-            y1={(m.line + 1) * LABEL_ROW + 1}
+            y1={showMarkLabels ? (m.line + 1) * LABEL_ROW + 1 : 0}
             y2={top + height}
             className="stroke-ink"
             strokeWidth={1.25}
           />
         ))}
-        {placedMarks.map((m) => (
+        {(showMarkLabels ? placedMarks : []).map((m) => (
           <text
             key={m.label}
             x={m.x}
@@ -227,24 +246,28 @@ export function DotStrip({
           />
         )}
 
-        <text
-          x={PAD_X}
-          y={H - 3}
-          className="fill-ink-faint tabular"
-          style={{ fontSize: FS }}
-        >
-          {formatCompact(ranked[ranked.length - 1].value)}
-          {scale === "log" ? " (log scale)" : ""}
-        </text>
-        <text
-          x={W - PAD_X}
-          y={H - 3}
-          textAnchor="end"
-          className="fill-ink-faint tabular"
-          style={{ fontSize: FS }}
-        >
-          {formatCompact(ranked[0].value)}
-        </text>
+        {showAxis && (
+          <>
+            <text
+              x={PAD_X}
+              y={H - 3}
+              className="fill-ink-faint tabular"
+              style={{ fontSize: FS }}
+            >
+              {formatCompact(domain ? domain[0] : ranked[ranked.length - 1].value)}
+              {scale === "log" ? " (log scale)" : ""}
+            </text>
+            <text
+              x={W - PAD_X}
+              y={H - 3}
+              textAnchor="end"
+              className="fill-ink-faint tabular"
+              style={{ fontSize: FS }}
+            >
+              {formatCompact(domain ? domain[1] : ranked[0].value)}
+            </text>
+          </>
+        )}
       </svg>
 
       {hover && (

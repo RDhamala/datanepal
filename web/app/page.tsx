@@ -18,11 +18,13 @@ import {
   type Place,
 } from "@/lib/data";
 import { formatChange, formatNumber, formatWithUnit } from "@/lib/format";
-import type { Unit } from "@/lib/types";
+import { exactValue, trendFinding } from "@/lib/findings";
 import { figureText } from "@/components/editorial/format";
 import { ROLE } from "@/components/editorial/system";
 import { Search } from "@/components/Search";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
+import { Section } from "@/components/kit/Section";
+import { topicColor as topic, topicRamp as RAMP } from "@/components/kit/topic";
 import { QuickStat } from "@/components/kit/Stats";
 import { LineCard } from "@/components/prototype/LineCard";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
@@ -39,21 +41,6 @@ import { SeatGrid } from "@/components/prototype/SeatGrid";
   the labelled district map, five charts in the shared frame, and the topics.
   Every finding line is computed from the data it sits above.
 */
-
-const topic = (slug: string) => `var(--color-topic-${slug})`;
-const RAMP = (slug?: string) =>
-  [1, 2, 3, 4, 5].map((i) =>
-    slug ? `var(--color-seq-${slug}-${i})` : `var(--color-seq-${i})`,
-  );
-
-/** Full figures for a headline: US$1,536, not the axis's US$1.5k. */
-function exact(v: number, unit?: Unit) {
-  if (unit?.unit_kind === "currency") {
-    const sym = unit.symbol ?? "";
-    return v >= 100 ? `${sym}${formatNumber(Math.round(v))}` : `${sym}${v.toFixed(2)}`;
-  }
-  return formatWithUnit(v, unit);
-}
 
 /** What kind of number this is, for the figure footer. */
 function statusText(f: Figure) {
@@ -135,32 +122,6 @@ export default async function Home() {
     litRanked.length > 1
       ? `Literacy runs from ${formatWithUnit(litRanked.at(-1)![1], lit!.unit)} in ${byId.get(litRanked.at(-1)![0])?.name_en} to ${formatWithUnit(litRanked[0][1], lit!.unit)} in ${byId.get(litRanked[0][0])?.name_en}.`
       : undefined;
-
-  const trendFinding = (f: Figure) => {
-    const last = f.points.at(-1);
-    if (!last) return undefined;
-    if (f.indicatorId === "cpi_inflation_annual") {
-      const recent = f.points.slice(-10);
-      const avg = recent.reduce((s, p) => s + p.value, 0) / recent.length;
-      return `Prices rose ${last.value.toFixed(1)}% in ${last.year}, against an average of ${avg.toFixed(1)}% over the ${recent.length} years to then.`;
-    }
-    const base = f.points.find((p) => p.year === last.year - 10) ?? f.points[0];
-    const change = formatChange(base.value, last.value, f.unit);
-    const diff = last.value - base.value;
-    const moved =
-      f.unit?.unit_kind === "duration"
-        ? `${diff < 0 ? "down" : "up"} ${Math.abs(diff).toFixed(1)} years`
-        : change
-          ? `${change.direction === "down" ? "down" : "up"} ${change.text.replace(/^[+-]/, "").replace(" pp", " points")}`
-          : "unchanged";
-    if (f.unit?.unit_kind === "currency") {
-      const times = last.value / base.value;
-      return `${exact(last.value, f.unit)} in ${last.year}, ${
-        times >= 1.95 ? `${times.toFixed(1)} times` : `${moved} on`
-      } the ${base.year} figure of ${exact(base.value, f.unit)}.`;
-    }
-    return `${formatWithUnit(last.value, f.unit)} in ${last.year}, ${moved} on ${base.year}.`;
-  };
 
   const totalSeats = seats.reduce((s, p) => s + p.value, 0);
   const winner = seats[0];
@@ -255,7 +216,7 @@ export default async function Home() {
                 label={f.label}
                 value={f.value}
                 unit={f.unit}
-                text={exact(f.value, f.unit)}
+                text={exactValue(f.value, f.unit)}
                 when={when(f)}
                 accent={topic(topicOf(f.indicatorId))}
                 extra={
@@ -338,7 +299,7 @@ export default async function Home() {
               <div key={f.indicatorId}>
                 <ChartFrame
                   title={`${f.label}, ${f.points[0]?.year} to ${f.points.at(-1)?.year}`}
-                  finding={trendFinding(f)}
+                  finding={trendFinding(f.indicatorId, f.points, f.unit)}
                   accent={topic(t)}
                   source={
                     f.source
@@ -358,7 +319,7 @@ export default async function Home() {
                       columns={[{ label: "Year" }, { label: f.label, numeric: true }]}
                       rows={[...f.points].reverse().map((p) => ({
                         key: String(p.year),
-                        cells: [p.year, exact(p.value, f.unit)],
+                        cells: [p.year, exactValue(p.value, f.unit)],
                       }))}
                     />
                   }
@@ -519,7 +480,7 @@ export default async function Home() {
       </Section>
 
       {/* --------------------------------------------------------- topics */}
-      <Section title="Topics" link={{ href: "/topics/", label: "All topics" }}>
+      <Section title="Topics" link={{ href: "/indicators/", label: "All indicators" }}>
         <ul className="m-0 grid list-none gap-x-12 p-0 md:grid-cols-2">
           {topics.map((t) => (
             <li key={t.id} className="border-line border-b">
@@ -573,43 +534,5 @@ export default async function Home() {
         </ul>
       </Section>
     </div>
-  );
-}
-
-/** A section opens on a heavy rule, with its heading, a finding and one link. */
-function Section({
-  title,
-  sub,
-  link,
-  children,
-}: {
-  title: string;
-  sub?: string;
-  link?: { href: string; label: string };
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="border-ink border-t-2 pt-4">
-      <div className="mb-8 flex items-baseline justify-between gap-6">
-        <div>
-          <h2
-            className="text-ink text-[clamp(1.5rem,1.25rem+0.8vw,1.9rem)] leading-tight font-semibold tracking-[-0.015em]"
-            style={ROLE.section}
-          >
-            {title}
-          </h2>
-          {sub && <p className="text-ink-soft mt-1 text-[14px]">{sub}</p>}
-        </div>
-        {link && (
-          <Link
-            href={link.href}
-            className="shrink-0 text-[13px] no-underline hover:underline"
-          >
-            {link.label} <span aria-hidden="true">→</span>
-          </Link>
-        )}
-      </div>
-      {children}
-    </section>
   );
 }
