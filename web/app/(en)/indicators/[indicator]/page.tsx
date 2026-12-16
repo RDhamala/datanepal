@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { indicatorBySlug, indicatorSlug, indicators } from "@/lib/data";
+import {
+  BUDGET_INDICATOR,
+  indicatorBySlug,
+  indicatorSlug,
+  indicators,
+} from "@/lib/data";
+import { BudgetIndicatorProfile } from "@/components/indicator/BudgetIndicatorProfile";
 import { IndicatorProfile } from "@/components/indicator/IndicatorProfile";
 
 /*
   Indicator page. The template lives in components/indicator/IndicatorProfile,
   which picks one of its layouts from the shape of the data: a national
   annual series, a census measure published below the national level, or a
-  result by party.
+  result by party. Federal grants to local governments have a template of
+  their own, BudgetIndicatorProfile, because their periods are fiscal years.
 */
 
 type Params = { indicator: string };
@@ -36,5 +43,9 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
   const { indicator } = await params;
   const ind = await indicatorBySlug(indicator);
   if (!ind) notFound();
-  return <IndicatorProfile indicator={ind} />;
+  return ind.indicator_id === BUDGET_INDICATOR ? (
+    <BudgetIndicatorProfile indicator={ind} />
+  ) : (
+    <IndicatorProfile indicator={ind} />
+  );
 }

@@ -532,6 +532,103 @@
 }
 
 /*
+  Section headings, headline figures and QuickStat tiles (components/kit).
+  Every place page has seven or eight of each, written into the HTML and the
+  payload alike, so they are named rather than spelled out in utilities.
+*/
+.sec {
+  @apply border-ink scroll-mt-32 border-t-2 pt-4;
+}
+.sec-head {
+  @apply mb-8 flex items-baseline justify-between gap-6;
+}
+.sec-title {
+  @apply text-ink text-[clamp(1.5rem,1.25rem+0.8vw,1.9rem)] leading-tight font-semibold tracking-[-0.015em];
+}
+.sec-link {
+  @apply shrink-0 text-[13px] no-underline hover:underline;
+}
+.fig-num {
+  @apply text-ink font-semibold tracking-[-0.02em] tabular-nums;
+}
+.fig-unit {
+  @apply text-ink-soft ml-0.5 text-[0.5em] font-medium;
+}
+.qs-label {
+  @apply text-ink-soft flex items-center gap-2 text-[13px];
+}
+.qs-size {
+  @apply text-[clamp(1.75rem,1.4rem+1vw,2.25rem)];
+}
+.qs-when {
+  @apply text-ink-faint mt-1.5 text-[12px];
+}
+.qs-rule {
+  @apply border-line mt-3 border-t pt-2 text-[12px];
+}
+
+/*
+  ChartFrame's chrome and PartsBar's legend keys (components/kit). Named
+  because a place page repeats them a dozen and forty times over, in the HTML
+  and again in the payload; see the note in ChartFrame.
+*/
+.cf-head {
+  @apply flex flex-wrap items-start justify-between gap-x-6 gap-y-3;
+}
+.cf-title {
+  @apply text-ink text-[17px] leading-snug font-semibold tracking-[-0.01em];
+}
+.cf-finding {
+  @apply text-ink-soft mt-1 max-w-prose text-[14px] leading-snug;
+}
+.cf-tab {
+  @apply text-ink-faint hover:text-ink border-b-2 border-transparent pb-0.5 transition-colors;
+}
+.cf-tab-on {
+  @apply text-ink border-ink hover:text-ink font-semibold;
+}
+.cf-foot {
+  @apply border-line text-ink-faint mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t pt-2 text-[12px];
+}
+.cf-about {
+  @apply text-ink-soft mt-2 max-w-prose text-[13px] leading-relaxed;
+}
+.pk-key {
+  @apply flex items-center gap-1.5 text-[12px];
+}
+.pk-swatch {
+  @apply h-2.5 w-2.5 shrink-0;
+}
+.pk-share {
+  @apply text-ink font-medium tabular-nums;
+}
+
+/*
+  A row of RankList (components/kit/RankList.tsx): sibling and peer rankings
+  on place and indicator pages. Named here for the same reason as the
+  explorer's rows below: the utilities were repeated on every row.
+*/
+.rl-row {
+  @apply -mx-2 grid grid-cols-[1.75rem_minmax(0,1fr)_5.5rem] items-center gap-x-3 px-2 py-1.5 text-[13px] no-underline;
+}
+.rl-link {
+  @apply hover:bg-surface-sunken;
+}
+.rl-n {
+  @apply text-ink-faint text-right tabular-nums;
+}
+.rl-track {
+  @apply bg-surface-sunken mt-1 block h-1.5;
+}
+.rl-bar {
+  @apply block h-full;
+}
+.rl-bar-off {
+  background: var(--color-ink-faint);
+  opacity: 0.45;
+}
+
+/*
   A row of the place explorer's ranked list (ProvinceExplorer). Named once
   here because a district page writes the row up to 22 times and a province
   page up to 125: spelled out as utilities on each element, the same four
@@ -544,7 +641,7 @@
   @apply flex items-baseline justify-between gap-3 text-[13px];
 }
 .rank-n {
-  @apply text-ink-faint tabular-nums mr-2 inline-block w-5 text-right;
+  @apply text-ink-faint mr-2 inline-block w-5 text-right tabular-nums;
 }
 .rank-track {
   @apply bg-surface-sunken mt-1 ml-7 block h-1.5 overflow-hidden;

@@ -204,7 +204,7 @@ export function SiteFooter({ locale = "en" }: { locale?: Locale }) {
             <h2 className="text-label text-ink-faint mb-2 uppercase">Data</h2>
             <ul className="space-y-1 text-[13px]">
               <li>
-                <Link href="/datasets/">Data downloads</Link>
+                <Link href="/datasets/">Data catalogue</Link>
               </li>
             </ul>
           </div>
@@ -264,11 +264,9 @@ function NeFooter() {
             <h2 className="text-label text-ink-faint mb-2">{t("ne", "footer.data")}</h2>
             <ul className="space-y-1 text-[13px]">
               <li>
-                {/* Files live on the datasets page only, as on the English
-                    edition, and are the same files in both (ADR-0012). That
-                    page is English for now, so the link says so. */}
+                {/* The catalogue is English for now, so the link says so. */}
                 <a href="/datasets/" hrefLang="en" lang="en">
-                  Data downloads
+                  Data catalogue
                 </a>
               </li>
             </ul>

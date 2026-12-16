@@ -38,6 +38,8 @@ import {
   HouseholdsSection,
   WorkSection,
 } from "./CensusSections";
+import { BudgetSection } from "./BudgetSection";
+import { budgetFor } from "@/lib/data";
 
 /*
   One template for all 838 place pages, Phase 2 of
@@ -144,6 +146,8 @@ export async function PlaceProfile({
   } = data;
 
   const isNepal = place.place_type === "country";
+  /* Budgets: English only until the section has a reviewed Nepali form. */
+  const hasBudget = !ne && (await budgetFor(place.place_id)) != null;
   const all = await places();
   const byId = new Map(all.map((p) => [p.place_id, p]));
   const hrefEn = (p: Place): string =>
@@ -409,6 +413,7 @@ export async function PlaceProfile({
     literacy && { id: "education", label: L.t("section.education") },
     !ne && amenities.length > 0 && { id: "households", label: "Households" },
     !ne && economicActivity && { id: "work", label: "Work" },
+    hasBudget && { id: "budget", label: "Budget" },
     explorer?.map && {
       id: "places",
       label: children
@@ -677,11 +682,6 @@ export async function PlaceProfile({
                       ? L.say("ageAboutProjection", yr(bandYear ?? ""), yr(pop.period))
                       : L.t("label.ageBands")
                   }
-                  csv={{
-                    filename: `age-sex-${place.slug}`,
-                    header: ["age_band", "women", "men"],
-                    rows: pop.bands.map((b) => [b.band, b.female, b.male]),
-                  }}
                   table={
                     <KitTable
                       caption={mk(
@@ -778,11 +778,6 @@ export async function PlaceProfile({
                   source={L.t("org.nso")}
                   status={L.say("when", yr(literacy.period), L.t("status.census"))}
                   about={L.t("about.literacy")}
-                  csv={{
-                    filename: `literacy-by-sex-${place.slug}`,
-                    header: ["place", "women_pct", "men_pct"],
-                    rows: sexRows.map((r) => [r.name, r.women, r.men]),
-                  }}
                   table={
                     <KitTable
                       caption={mk(L.say("sexTableCaption", nm(place)))}
@@ -824,16 +819,6 @@ export async function PlaceProfile({
                   accent={topic("education")}
                   source={L.t("org.nso")}
                   status={L.say("when", yr(literacy.period), L.t("status.census"))}
-                  csv={{
-                    filename: `literacy-status-${place.slug}`,
-                    header: ["status", "all", "women", "men"],
-                    rows: literacyBreakdown.map((r) => [
-                      r.label,
-                      r.all,
-                      r.female,
-                      r.male,
-                    ]),
-                  }}
                   table={
                     <KitTable
                       caption={mk(L.say("statusTableCaption", nm(place)))}
@@ -896,6 +881,16 @@ export async function PlaceProfile({
             place={place}
             economicActivity={economicActivity}
             period={literacy?.period ?? "2021"}
+          />
+        )}
+        {hasBudget && (
+          <BudgetSection
+            place={place}
+            ancestors={ancestors}
+            peers={(children ?? siblings)?.rows ?? null}
+            peerNoun={(children ?? siblings)?.noun ?? "places"}
+            parentName={parent?.place_type === "country" ? "Nepal" : parent?.name_en}
+            isLocal={!children}
           />
         )}
 
@@ -1096,11 +1091,6 @@ export async function PlaceProfile({
                   source={L.t("org.ecn")}
                   status={L.t("status.election")}
                   about={L.t("about.elections")}
-                  csv={{
-                    filename: "election-results",
-                    header: [distributions[0].dimensionName.toLowerCase(), "value"],
-                    rows: distributions[0].members.map((m) => [m.name, m.value]),
-                  }}
                   table={
                     <KitTable
                       caption={L.t("title.electionResults")}

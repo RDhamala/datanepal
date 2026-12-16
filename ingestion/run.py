@@ -17,6 +17,7 @@ from pathlib import Path
 import dlt
 
 from ingestion.sources.ecn_hor import ecn_hor_source
+from ingestion.sources.fcgo_statements import fcgo_statements_source
 from ingestion.sources.hdx_admin import hdx_admin_source
 from ingestion.sources.hdx_boundaries import hdx_boundaries_source
 from ingestion.sources.hdx_population import hdx_population_source
@@ -37,6 +38,7 @@ SOURCES = {
     "hdx_boundaries": hdx_boundaries_source,
     "hdx_population": hdx_population_source,
     "mof_transfers": mof_transfers_source,
+    "fcgo_statements": fcgo_statements_source,
     "nso_census": nso_census_source,
     "wikidata_names": wikidata_names_source,
     "worldbank": worldbank_source,

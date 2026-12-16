@@ -16,6 +16,8 @@ import { describe, expect, it } from "vitest";
 import { fiscalYearLabel, formatPeriod } from "./format";
 import {
   HELD_PERIOD_TYPES,
+  OWN_VIEW_INDICATORS,
+  BUDGET_INDICATOR,
   AGE_BANDS,
   allPlaces,
   asPercentValue,
@@ -44,6 +46,8 @@ import {
   indicatorSlug,
   indicatorBySlug,
   comparisonFor,
+  budgetFor,
+  GRANT_TYPES,
 } from "./data";
 
 const LOCAL_TYPES = new Set([
@@ -733,28 +737,72 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect(statusLabel("allocation")).toBe("allocation");
   });
 
-  it("publishes the transfers but holds fiscal years off every reader page", async () => {
+  it("publishes the transfers but holds fiscal years off every generic accessor", async () => {
     const dist = path.join(__dirname, "..", "..", "publish", "dist");
     const raw = (await parquetReadObjects({
       file: await asyncBufferFromFile(path.join(dist, "observations.parquet")),
       columns: ["indicator_id", "period_type", "status"],
     })) as { indicator_id: string; period_type: string; status: string }[];
     const fiscal = raw.filter((o) => o.period_type === "fiscal_year");
-    // 838 places x 7 figures x 2 years: in the export, with its status.
-    expect(fiscal.length).toBe(11_732);
-    expect(new Set(fiscal.map((o) => o.status))).toEqual(new Set(["allocation"]));
+    // Allocations: 838 places x 7 figures x 2 years. Releases (FCGO): 838
+    // places x 1 total x 1 year. In the export, each with its status.
+    const count = (status: string) => fiscal.filter((o) => o.status === status).length;
+    expect(count("allocation")).toBe(11_732);
+    expect(count("actual")).toBe(838);
+    expect(fiscal.length).toBe(11_732 + 838);
 
     const shown = await observations();
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
     expect(shown.length).toBe(raw.length - fiscal.length);
+    // The budget indicator is held from the generic accessors, but it has a
+    // renderer of its own, so it is listed and gets a page.
     const ids = new Set((await indicators()).map((i) => i.indicator_id));
-    expect(ids.has("federal_transfers_to_local_governments")).toBe(false);
+    expect(ids.has(BUDGET_INDICATOR)).toBe(true);
+    expect([...OWN_VIEW_INDICATORS]).toEqual([BUDGET_INDICATOR]);
     // Cached as one array, so the observation indexes are built once.
     expect(await observations()).toBe(shown);
-    // And no topic card counts what its pages do not show.
+    // The Government card counts the budget, which its pages now show.
     const government = (await topics()).find((t) => t.topic_id === "government")!;
-    expect(government.indicator_count).toBe(4);
-    expect(government.observation_count).toBe(140);
+    expect(government.indicator_count).toBe(5);
+    expect(government.observation_count).toBe(140 + 11_732 + 838);
+    // And the pages that show it cite both publishers.
+    expect((await datasetsOf([BUDGET_INDICATOR])).sort()).toEqual([
+      "fcgo-consolidated-financial-statements",
+      "mof-intergovernmental-transfers",
+    ]);
+  });
+
+  it("budgetFor labels fiscal years and keeps allocation and release apart", async () => {
+    const nepal = (await places()).find((p) => p.place_type === "country")!;
+    const b = (await budgetFor(nepal.place_id))!;
+    expect(b.years.map((y) => y.label)).toEqual(["FY 2081/82", "FY 2082/83"]);
+    // The MoF books' grand totals, and FCGO's annex 3.5 release.
+    expect(b.years[0].allocated).toBe(312_426_100_000);
+    expect(b.years[1].allocated).toBe(320_264_600_000);
+    expect(b.years[0].released).toBeCloseTo(272_607_525_832.37, 0);
+    expect(b.years[1].released).toBeNull();
+    expect(b.releasedYear?.label).toBe("FY 2081/82");
+    for (const y of b.years) {
+      const grants = GRANT_TYPES.reduce((a, g) => a + y.byGrant[g], 0);
+      expect(grants).toBe(y.allocated);
+      expect(y.current + y.capital).toBe(y.allocated);
+    }
+  });
+
+  it("budgetFor covers every local government, and nothing above them double-counts", async () => {
+    const all = await places();
+    const locals = all.filter((p) =>
+      [
+        "metropolitan",
+        "sub_metropolitan",
+        "municipality",
+        "rural_municipality",
+      ].includes(p.place_type),
+    );
+    const budgets = await Promise.all(locals.map((p) => budgetFor(p.place_id)));
+    expect(budgets.filter((b) => b?.releasedYear).length).toBe(753);
+    const sum = budgets.reduce((a, b) => a + (b?.years[1].allocated ?? 0), 0);
+    expect(sum).toBe(320_264_600_000);
   });
 
   it("holds the same period types in data.ts and both index scripts", () => {
@@ -769,5 +817,13 @@ describe("fiscal years and allocations (ADR-0011)", () => {
       const types = [...block.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort();
       expect(types, file).toEqual([...HELD_PERIOD_TYPES].sort());
     }
+    const search = fs.readFileSync(
+      path.join(__dirname, "..", "scripts", "build-search-index.mjs"),
+      "utf8",
+    );
+    const own = search.match(/const OWN_VIEW_INDICATORS = new Set\(\[([^\]]*)\]\)/)![1];
+    expect([...own.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual(
+      [...OWN_VIEW_INDICATORS].sort(),
+    );
   });
 });

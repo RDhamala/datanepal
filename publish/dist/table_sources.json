@@ -10,6 +10,7 @@
 	{"table_name":"observation_dimensions","dataset_id":"worldbank-npl"},
 	{"table_name":"observations","dataset_id":"cod-ps-npl"},
 	{"table_name":"observations","dataset_id":"ecn-hor-2026"},
+	{"table_name":"observations","dataset_id":"fcgo-consolidated-financial-statements"},
 	{"table_name":"observations","dataset_id":"mof-intergovernmental-transfers"},
 	{"table_name":"observations","dataset_id":"nso-nphc-2021"},
 	{"table_name":"observations","dataset_id":"worldbank-npl"},

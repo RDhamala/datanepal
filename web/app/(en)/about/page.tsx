@@ -83,8 +83,8 @@ export default function About() {
             <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
               Each source keeps its own licence; nothing upstream is relicensed. A
               published table&rsquo;s licence is the most restrictive of its inputs, and
-              it is stated beside every download in the{" "}
-              <Link href="/datasets/">dataset catalogue</Link>. The code that builds the
+              it is stated beside every table in the{" "}
+              <Link href="/datasets/">data catalogue</Link>. The code that builds the
               site is MIT-licensed.
             </p>
             <p className="text-ink-faint mt-3 text-[13px]">
@@ -118,7 +118,7 @@ export default function About() {
           </dl>
           <ul className="border-line m-0 mt-6 list-none space-y-2 border-t p-0 pt-4 text-[13px]">
             <li>
-              <Link href="/datasets/">Dataset catalogue</Link>
+              <Link href="/datasets/">Data catalogue</Link>
             </li>
             <li>
               <a
@@ -127,11 +127,6 @@ export default function About() {
                 target="_blank"
               >
                 Source code
-              </a>
-            </li>
-            <li>
-              <a href="/data/observation_history.parquet" download>
-                Revision history
               </a>
             </li>
           </ul>

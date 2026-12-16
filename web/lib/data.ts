@@ -15,6 +15,7 @@ import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import {
   AGE_BANDS,
   dimensionKey,
+  formatPeriod,
   pickAggregate,
   pickHeadline,
   pickLaterEstimate,
@@ -348,19 +349,33 @@ export const places = (): Promise<Place[]> => {
   return currentPlacesCache;
 };
 /*
-  Period types the reader pages cannot yet show honestly, held back from them
-  (not from publish/dist, which carries them with full provenance).
+  Period types the generic accessors hold back from reader pages (not from
+  publish/dist, which carries them with full provenance).
 
-  Fiscal years arrived with MoF's transfers (ADR-0011). Every page here reads
-  a figure's period as the first four characters of period_start, which would
-  caption FY 2082/83 as "2025". formatPeriod in format.ts is the fix, and the
-  pages are being rebuilt on shared parts that should carry it; until they do,
-  a fiscal-year figure reaches no reader page rather than a wrongly dated one.
+  Fiscal years arrived with the budget datasets (ADR-0011). The generic page
+  code reads a figure's period as the first four characters of period_start,
+  which would caption FY 2082/83 as "2025", and much of it would also compare
+  across statuses that budgets mix on purpose (allocation beside actual). So a
+  fiscal-year figure reaches a page only through budgetFor() below, which
+  labels every period with formatPeriod and every value with its status.
   Remove the entry, and the same entry in scripts/build-compare-index.mjs and
-  scripts/build-search-index.mjs, once every displayed period goes through
-  formatPeriod. data.test.ts keeps the three in step.
+  scripts/build-search-index.mjs, only once every generic path does the same.
+  data.test.ts keeps the three in step.
 */
 export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set(["fiscal_year"]);
+
+/*
+  Indicators whose held observations have a renderer of their own, and so are
+  listed, searched and given a page even though no generic accessor shows
+  their figures. The budget indicator is drawn from budgetFor() on place
+  pages, on its indicator page and on the Government topic hub. Listing an
+  indicator here without such a renderer would publish an empty page; the
+  same set is in scripts/build-search-index.mjs, and data.test.ts keeps the
+  two in step.
+*/
+export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
+  "federal_transfers_to_local_governments",
+]);
 
 // Filtered once and cached as one array: the observation indexes are keyed on
 // the array itself, and a fresh filter per call would rebuild them per call.
@@ -382,7 +397,12 @@ export const indicators = (): Promise<Indicator[]> =>
     const shown = new Set<string>();
     for (const o of obs)
       (HELD_PERIOD_TYPES.has(o.period_type) ? held : shown).add(o.indicator_id);
-    return all.filter((i) => shown.has(i.indicator_id) || !held.has(i.indicator_id));
+    return all.filter(
+      (i) =>
+        shown.has(i.indicator_id) ||
+        !held.has(i.indicator_id) ||
+        OWN_VIEW_INDICATORS.has(i.indicator_id),
+    );
   }));
 export const units = () => table<Unit>("units.parquet");
 export const dimensionMembers = () =>
@@ -406,6 +426,7 @@ export const topics = (): Promise<Topic[]> =>
     const heldObs = new Map<string, number>();
     for (const o of obs) {
       if (!HELD_PERIOD_TYPES.has(o.period_type)) continue;
+      if (OWN_VIEW_INDICATORS.has(o.indicator_id)) continue;
       const t = topicOf.get(o.indicator_id);
       if (t) heldObs.set(t, (heldObs.get(t) ?? 0) + 1);
     }
@@ -421,6 +442,92 @@ export const topics = (): Promise<Topic[]> =>
       observation_count: t.observation_count - (heldObs.get(t.topic_id) ?? 0),
     }));
   }));
+
+/* ------------------------------------------------------------ budgets */
+
+export const BUDGET_INDICATOR = "federal_transfers_to_local_governments";
+
+/** Every budget observation, held period types included. */
+export const budgetObservations = async (): Promise<Observation[]> =>
+  [...(await budgetRows()).values()].flat();
+export const GRANT_TYPES = [
+  "equalization",
+  "conditional",
+  "special",
+  "complementary",
+] as const;
+export type GrantType = (typeof GRANT_TYPES)[number];
+
+export type BudgetYear = {
+  /** "FY 2082/83", from formatPeriod: never the calendar year. */
+  label: string;
+  periodStart: string;
+  allocated: number;
+  byGrant: Record<GrantType, number>;
+  current: number;
+  capital: number;
+  /** FCGO's release for the same year, where the statement is ingested. */
+  released: number | null;
+};
+
+export type Budget = {
+  /** Oldest first. */
+  years: BudgetYear[];
+  /** The latest year with both an allocation and a release. */
+  releasedYear: BudgetYear | null;
+};
+
+/*
+  Federal grants to the local governments of a place: MoF's allocation for
+  each fiscal year, and FCGO's release where one is published.
+
+  The one route by which fiscal-year observations reach a page (see
+  HELD_PERIOD_TYPES). An allocation and a release are the same indicator told
+  apart by status (ADR-0011), so they are read here by status and dataset and
+  never added together. A district's or province's figure is the sum over its
+  local governments, as the pipeline publishes it: grants to the provincial
+  government itself are not in these datasets.
+*/
+let budgetIndex: Promise<Map<string, Observation[]>> | undefined;
+const budgetRows = () =>
+  (budgetIndex ??= table<Observation>("observations.parquet").then((rows) => {
+    const byPlace = new Map<string, Observation[]>();
+    for (const o of rows) {
+      if (o.indicator_id !== BUDGET_INDICATOR || !o.place_id) continue;
+      const list = byPlace.get(o.place_id) ?? [];
+      list.push(o);
+      byPlace.set(o.place_id, list);
+    }
+    return byPlace;
+  }));
+
+export async function budgetFor(placeId: string): Promise<Budget | null> {
+  const rows = (await budgetRows()).get(placeId) ?? [];
+  const allocations = rows.filter((o) => o.status === "allocation");
+  if (!allocations.length) return null;
+  const member = (status: string, key: string, start: string) =>
+    rows.find(
+      (o) => o.status === status && o.dimension_key === key && o.period_start === start,
+    )?.value_numeric ?? null;
+  const starts = [...new Set(allocations.map((o) => o.period_start))].sort();
+  const years: BudgetYear[] = starts.map((start) => {
+    const v = (key: string) => member("allocation", key, start) ?? 0;
+    const sample = allocations.find((o) => o.period_start === start)!;
+    return {
+      label: formatPeriod(sample),
+      periodStart: start,
+      allocated: v("expenditure_class=all|grant_type=all"),
+      byGrant: Object.fromEntries(
+        GRANT_TYPES.map((g) => [g, v(`expenditure_class=all|grant_type=${g}`)]),
+      ) as Record<GrantType, number>,
+      current: v("expenditure_class=current|grant_type=all"),
+      capital: v("expenditure_class=capital|grant_type=all"),
+      released: member("actual", "expenditure_class=all|grant_type=all", start),
+    };
+  });
+  const withRelease = years.filter((y) => y.released != null && y.allocated > 0);
+  return { years, releasedYear: withRelease.at(-1) ?? null };
+}
 export const boundaries = () => table<PlaceBoundary>("place_boundaries.parquet");
 
 /** Boundary geometry for one admin level, joined to values for an indicator. */
@@ -869,11 +976,15 @@ export function sourcesFor(
   return manifest().sources.filter((s) => ids.has(s.dataset_id));
 }
 
-/** Datasets that published figures for any of these indicators. */
+/**
+ * Datasets that published figures for any of these indicators. Reads every
+ * observation, held ones included: a held figure still reaches the page that
+ * asks this (through budgetFor), and its publisher must be cited there.
+ */
 export async function datasetsOf(indicatorIds: Iterable<string>): Promise<string[]> {
   const wanted = new Set(indicatorIds);
   const ids = new Set<string>();
-  for (const o of await observations()) {
+  for (const o of await table<Observation>("observations.parquet")) {
     if (wanted.has(o.indicator_id)) ids.add(o.dataset_id);
   }
   return [...ids];
@@ -1428,8 +1539,30 @@ export function nationalHeadline(
     profile: ProfileTopic[];
     units: Unit[];
     distributions?: Distribution[];
+    /** Nepal's budgetFor(), for the one indicator generic paths hold back. */
+    budget?: Budget | null;
   },
 ): NationalHeadline | null {
+  /*
+    The budget's figures are fiscal years, held from every generic accessor
+    (HELD_PERIOD_TYPES), so they come from budgetFor: the latest allocation,
+    labelled "FY 2082/83" and as an allocation, never as a calendar year or a
+    count. "Rs" rather than the unit's own symbol, which is Nepali script, as
+    BudgetSection writes it on the same English pages.
+  */
+  if (indicatorId === BUDGET_INDICATOR) {
+    const latest = ctx.budget?.years.at(-1);
+    const unit = ctx.units.find((u) => u.unit_id === "npr_current");
+    return latest
+      ? {
+          value: latest.allocated,
+          unit: unit && { ...unit, symbol: "Rs " },
+          period: latest.label,
+          status: "allocation",
+          points: [],
+        }
+      : null;
+  }
   if (indicatorId === "population" && ctx.pop) {
     return {
       value: ctx.pop.total,

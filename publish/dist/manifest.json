@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T15:39:09.748940+00:00",
+  "generated_at": "2026-12-16T17:35:46.997345+00:00",
   "table_count": 18,
   "tables": [
     {
@@ -19,10 +19,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 8,
+      "row_count": 9,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 7830
+      "bytes": 8140
     },
     {
       "table": "dimension_members",
@@ -118,7 +118,7 @@
       "row_count": 47,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 11830
+      "bytes": 11932
     },
     {
       "table": "licences",
@@ -166,10 +166,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 262967,
+      "row_count": 264643,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 2977938
+      "bytes": 2995260
     },
     {
       "table": "observations",
@@ -183,7 +183,8 @@
         "worldbank-npl",
         "nso-nphc-2021",
         "ecn-hor-2026",
-        "mof-intergovernmental-transfers"
+        "mof-intergovernmental-transfers",
+        "fcgo-consolidated-financial-statements"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -198,7 +199,8 @@
         "World Bank",
         "National Statistics Office",
         "Election Commission Nepal",
-        "Ministry of Finance"
+        "Ministry of Finance",
+        "Financial Comptroller General Office"
       ],
       "caveats": [
         "Dimensions are not columns. They live in observation_dimensions, keyed by dimension_key, so a new dataset introduces dimension members rather than schema changes.\n",
@@ -206,10 +208,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 152103,
+      "row_count": 152941,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 3237709
+      "bytes": 3260091
     },
     {
       "table": "organisations",
@@ -452,10 +454,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 34,
+      "row_count": 35,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 836
+      "bytes": 880
     },
     {
       "table": "topics",
@@ -508,9 +510,9 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 152400,
+    "row_count": 153238,
     "parquet": "observation_history.parquet",
-    "bytes": 3255664
+    "bytes": 3272319
   },
   "sources": [
     {
@@ -613,6 +615,41 @@
         "ECN's constituency files report zero registered voters and zero votes cast, so turnout and invalid votes are not available; vote totals are the valid votes per party only.\n",
         "Scoped to one election. A future election's results would be a new dataset_id (e.g. ecn-hor-2031), not a revision of this one -- an election result is a historical fact, not a series that gets restated.\n",
         "The Election Commission publishes no explicit reuse licence. `gov-open` on this source is the same standing project decision already recorded against the `ecn` organisation (see transform/seeds/seed_organisations.csv): official state election results, republished as aggregates with attribution, not a term ECN has offered in writing.\n"
+      ]
+    },
+    {
+      "dataset_id": "fcgo-consolidated-financial-statements",
+      "title": "Nepal — Federal Transfers Released to Local Governments (FCGO Consolidated Financial Statement)",
+      "publisher": "Financial Comptroller General Office",
+      "publisher_org_id": "fcgo",
+      "publisher_name_ne": "महालेखा नियन्त्रक कार्यालय",
+      "publisher_homepage": "https://www.fcgo.gov.np",
+      "source_tier": "A",
+      "acquired_from": "Financial Comptroller General Office",
+      "acquired_from_org_id": "fcgo",
+      "acquisition_method": "pdf_extraction",
+      "acquisition_url": null,
+      "acquired_indirectly": false,
+      "url": "https://fcgo.gov.np/category/con-fin-statements/",
+      "licence": "gov-open",
+      "licence_statement_url": null,
+      "commercial_reuse": "permitted_with_attribution",
+      "rights_review_status": "reviewed_ok",
+      "retrieved": "2026-12-16",
+      "vintage": "2024-2025",
+      "time_coverage": "2024-2025",
+      "geographic_granularity": "municipality",
+      "methodology_url": null,
+      "update_frequency": "annual",
+      "revises_published_values": false,
+      "caveats": [
+        "Actual releases, not allocations (ADR-0011). Each figure carries status 'actual'; the Ministry of Finance's allocation for the same local government and year is a separate observation with status 'allocation'. Never sum the two. Nationally, Rs 272.6bn was released in 2081/82 against a net budget of Rs 313.3bn.\n",
+        "This is federal money released to local governments, not what local governments themselves spent. Their own expenditure, which also draws on own revenue, revenue sharing and province grants, is in another table of the same statement and is not yet ingested.\n",
+        "The ledger has one amount per local government, with no split by grant type or by current and capital spending, so releases are published only as the total.\n",
+        "FCGO's original budget for a local government usually sits within 1% of the MoF transfer book's allocation, but not always: for Phungling the book allocates Rs 1,003.8M and the ledger starts from Rs 480.3M, with the difference in conditional grants. Five Koshi local governments differ by more than 3%. This is a disagreement between two official sources and is published as each states it.\n",
+        "Only 2081/82 is ingested. In the 2080/81 statement the ledger pages are scanned images with no text, and 2079/80 awaits a cited fiscal-year date in transform/seeds/np_fiscal_years.csv.\n",
+        "Read from the PDF by each local government's MoF code, which reaches the spine through the same committed crosswalk as the allocations. FCGO's ledger prints a name beside every code; spot checks against it agree with the crosswalk.\n",
+        "FCGO states no reuse licence. `gov-open` and attribution are the standing project decision recorded against the `fcgo` organisation in transform/seeds/seed_organisations.csv, as for the Ministry of Finance: official public accounts, republished as aggregates with attribution.\n"
       ]
     },
     {

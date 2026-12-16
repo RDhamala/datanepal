@@ -52,10 +52,10 @@ export function PartsBar({
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5" aria-hidden="true">
         {parts.map((p, i) => (
-          <li key={p.label} className="flex items-center gap-1.5 text-[12px]">
-            <span className="h-2.5 w-2.5 shrink-0" style={{ background: tone(i) }} />
+          <li key={p.label} className="pk-key">
+            <span className="pk-swatch" style={{ background: tone(i) }} />
             <span className="text-ink-soft">{p.label}</span>
-            <span className="text-ink tabular font-medium">{share(p.value)}</span>
+            <span className="pk-share">{share(p.value)}</span>
           </li>
         ))}
       </ul>

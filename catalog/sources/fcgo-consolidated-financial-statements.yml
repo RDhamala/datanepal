@@ -1,0 +1,61 @@
+dataset_id: fcgo-consolidated-financial-statements
+title: Nepal — Federal Transfers Released to Local Governments (FCGO Consolidated Financial Statement)
+title_ne: एकीकृत वित्तीय विवरण (संघ, प्रदेश र स्थानीय तहको)
+description: >
+  The Financial Comptroller General Office's annual consolidated financial
+  statement for the federal, province and local governments. From its federal
+  ledger (annex 2.12), the amount of federal grant actually released to each
+  of Nepal's 753 local governments in fiscal year 2081/82. These are actuals,
+  published beside the Ministry of Finance's allocations for the same flow
+  and told apart from them by status. District, province and national figures
+  are the sum of their local governments.
+publisher_org_id: fcgo
+acquired_from_org_id: fcgo
+acquisition_method: pdf_extraction
+source_tier: A
+url: https://fcgo.gov.np/category/con-fin-statements/
+licence_id: gov-open
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+geographic_granularity: municipality
+update_frequency: annual
+revises_published_values: false
+ingestion_difficulty: moderate
+contains_personal_data: false
+caveats:
+  - >
+    Actual releases, not allocations (ADR-0011). Each figure carries
+    status 'actual'; the Ministry of Finance's allocation for the same local
+    government and year is a separate observation with status 'allocation'.
+    Never sum the two. Nationally, Rs 272.6bn was released in 2081/82 against
+    a net budget of Rs 313.3bn.
+  - >
+    This is federal money released to local governments, not what local
+    governments themselves spent. Their own expenditure, which also draws on
+    own revenue, revenue sharing and province grants, is in another table of
+    the same statement and is not yet ingested.
+  - >
+    The ledger has one amount per local government, with no split by grant
+    type or by current and capital spending, so releases are published only
+    as the total.
+  - >
+    FCGO's original budget for a local government usually sits within 1% of
+    the MoF transfer book's allocation, but not always: for Phungling the book
+    allocates Rs 1,003.8M and the ledger starts from Rs 480.3M, with the
+    difference in conditional grants. Five Koshi local governments differ by
+    more than 3%. This is a disagreement between two official sources and is
+    published as each states it.
+  - >
+    Only 2081/82 is ingested. In the 2080/81 statement the ledger pages are
+    scanned images with no text, and 2079/80 awaits a cited fiscal-year date
+    in transform/seeds/np_fiscal_years.csv.
+  - >
+    Read from the PDF by each local government's MoF code, which reaches the
+    spine through the same committed crosswalk as the allocations. FCGO's
+    ledger prints a name beside every code; spot checks against it agree with
+    the crosswalk.
+  - >
+    FCGO states no reuse licence. `gov-open` and attribution are the standing
+    project decision recorded against the `fcgo` organisation in
+    transform/seeds/seed_organisations.csv, as for the Ministry of Finance:
+    official public accounts, republished as aggregates with attribution.

@@ -22,7 +22,9 @@ describe("design-reset data", () => {
     // Twelve of 43 go below the national level -- ten census measures to
     // administrative places, and the two constituency results (votes,
     // elected member) to the 165 seats. The homepages say so in words.
-    expect(s.subNationalIndicators).toBe(15);
+    // The federal-grants budget makes 16: held from observations() as a
+    // fiscal year, but published for every local government.
+    expect(s.subNationalIndicators).toBe(16);
   });
 
   it("leads with the census, not the later projection", async () => {

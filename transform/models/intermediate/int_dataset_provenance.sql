@@ -29,6 +29,7 @@
     'raw_hdx_boundaries': 'cod-ab-npl',
     'raw_hdx_population': 'cod-ps-npl',
     'raw_mof_transfers':  'mof-intergovernmental-transfers',
+    'raw_fcgo_statements': 'fcgo-consolidated-financial-statements',
     'raw_nso_census':     'nso-nphc-2021',
     'raw_wikidata_names': 'wikidata-np-places',
     'raw_worldbank':      'worldbank-npl',
