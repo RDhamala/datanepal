@@ -241,6 +241,35 @@ models:
       - dbt_utils.unique_combination_of_columns:
           combination_of_columns: [id_system, id_value]
 
+  - name: place_names
+    description: >
+      Every spelling of every place, by the source that uses it, beside the
+      one the platform displays. The companion to place_identifiers: that
+      table maps codes, this one maps the names sources actually print. See
+      the model for why each spelling is recorded rather than normalised away.
+    columns:
+      - name: place_id
+        tests:
+          - not_null
+          - relationships: {to: ref('places'), field: place_id}
+      - name: lang
+        tests:
+          - not_null
+          - accepted_values: {values: [en, ne]}
+      - name: name
+        tests: [not_null]
+      - name: name_kind
+        tests:
+          - not_null
+          - accepted_values: {values: [display, source]}
+      - name: dataset_id
+        tests:
+          - not_null
+          - relationships: {to: ref('datasets'), field: dataset_id}
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [place_id, lang, name, name_kind, dataset_id]
+
   # ------------------------------------------------------------- reference
 
   - name: topics

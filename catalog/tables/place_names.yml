@@ -1,0 +1,31 @@
+table: place_names
+title: Place names by source
+title_ne: स्रोत अनुसार स्थानका नामहरू
+description: >
+  Every spelling of every place, as each source writes it, beside the name
+  DataNepal displays. The companion to place_identifiers: that table maps the
+  codes sources use, this one maps the names they print -- "Nawalparasi (East)"
+  in the census, "Nawalparasi East" in COD-AB, मोरङ्ग at the Election
+  Commission and मोरङ जिल्ला on Wikidata are all one place_id here.
+sources: [cod-ab-npl, wikidata-np-places, nso-nphc-2021, ecn-hor-2026, datanepal-internal]
+grain: One row per (place, language, spelling, kind, source).
+geography_level: mixed
+caveats:
+  - >
+    name_kind = 'display' is the one name per language the platform shows,
+    identical to places.name_en and places.name_ne. name_kind = 'source' is a
+    string a source itself uses, exactly as printed -- including suffixes such
+    as जिल्ला (district) where the source writes them. Nothing is generated or
+    romanised; a place with no Nepali display name has none here.
+  - >
+    A source spelling identifies one current place within its source's scope:
+    nationally for provinces, districts and constituencies, and within the
+    district and unit type for local units, since 22 local-unit names repeat
+    across districts. Protected areas are scoped by district as well: COD-AB
+    splits a park that crosses districts into one place per district, so
+    "Chitawan" names four protected-area places. Look local units and
+    protected areas up by (district, name, type), never by name alone.
+  - >
+    Electoral constituencies carry display names only. ECN identifies seats by
+    number, not by name; their names here are composed from the district and
+    the seat number.

@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-16T02:41:52.559080+00:00",
-  "table_count": 17,
+  "generated_at": "2026-12-16T02:48:09.892658+00:00",
+  "table_count": 18,
   "tables": [
     {
       "table": "datasets",
@@ -169,7 +169,7 @@
       "row_count": 45925,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 551838
+      "bytes": 551985
     },
     {
       "table": "observations",
@@ -298,6 +298,44 @@
       "bytes": 25643
     },
     {
+      "table": "place_names",
+      "title": "Place names by source",
+      "title_ne": "स्रोत अनुसार स्थानका नामहरू",
+      "description": "Every spelling of every place, as each source writes it, beside the name DataNepal displays. The companion to place_identifiers: that table maps the codes sources use, this one maps the names they print -- \"Nawalparasi (East)\" in the census, \"Nawalparasi East\" in COD-AB, मोरङ्ग at the Election Commission and मोरङ जिल्ला on Wikidata are all one place_id here.",
+      "grain": "One row per (place, language, spelling, kind, source).",
+      "geography_level": "mixed",
+      "sources": [
+        "cod-ab-npl",
+        "wikidata-np-places",
+        "nso-nphc-2021",
+        "ecn-hor-2026",
+        "datanepal-internal"
+      ],
+      "effective_licence": "nso-official-statistics",
+      "share_alike": false,
+      "contributing_licences": [
+        "cc-by-igo-3.0",
+        "cc0-1.0",
+        "gov-open",
+        "nso-official-statistics"
+      ],
+      "attribution": [
+        "UN Office for the Coordination of Humanitarian Affairs",
+        "Wikidata",
+        "National Statistics Office",
+        "Election Commission Nepal"
+      ],
+      "caveats": [
+        "name_kind = 'display' is the one name per language the platform shows, identical to places.name_en and places.name_ne. name_kind = 'source' is a string a source itself uses, exactly as printed -- including suffixes such as जिल्ला (district) where the source writes them. Nothing is generated or romanised; a place with no Nepali display name has none here.\n",
+        "A source spelling identifies one current place within its source's scope: nationally for provinces, districts and constituencies, and within the district and unit type for local units, since 22 local-unit names repeat across districts. Protected areas are scoped by district as well: COD-AB splits a park that crosses districts into one place per district, so \"Chitawan\" names four protected-area places. Look local units and protected areas up by (district, name, type), never by name alone.\n",
+        "Electoral constituencies carry display names only. ECN identifies seats by number, not by name; their names here are composed from the district and the seat number.\n"
+      ],
+      "row_count": 5678,
+      "parquet": "place_names.parquet",
+      "json": "place_names.json",
+      "bytes": 98823
+    },
+    {
       "table": "place_successions",
       "title": "Place successions",
       "title_ne": "स्थान उत्तराधिकार",
@@ -407,10 +445,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 27,
+      "row_count": 32,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 764
+      "bytes": 805
     },
     {
       "table": "topics",
