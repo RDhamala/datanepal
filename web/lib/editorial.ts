@@ -118,7 +118,7 @@ const TREND_IDS = [
   "cpi_inflation_annual",
 ] as const;
 
-async function nationalFigures(ids: readonly string[]): Promise<Figure[]> {
+export async function nationalFigures(ids: readonly string[]): Promise<Figure[]> {
   const nepal = await country();
   if (!nepal) return [];
   const [obs, inds, us, m] = await Promise.all([

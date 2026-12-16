@@ -130,7 +130,7 @@ export function SiteFooter() {
               </span>
             </div>
             <p className="text-ink-faint mt-2 max-w-xs text-[13px]">
-              Open, documented public data for Nepal. Aggregates only — this platform
+              Open, documented public data for Nepal. Aggregates only: this platform
               does not publish personal data.
             </p>
           </div>
