@@ -44,6 +44,8 @@ import {
   indicatorSlug,
   indicatorBySlug,
   comparisonFor,
+  budgetFor,
+  GRANT_TYPES,
 } from "./data";
 
 const LOCAL_TYPES = new Set([
@@ -758,6 +760,39 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const government = (await topics()).find((t) => t.topic_id === "government")!;
     expect(government.indicator_count).toBe(4);
     expect(government.observation_count).toBe(140);
+  });
+
+  it("budgetFor labels fiscal years and keeps allocation and release apart", async () => {
+    const nepal = (await places()).find((p) => p.place_type === "country")!;
+    const b = (await budgetFor(nepal.place_id))!;
+    expect(b.years.map((y) => y.label)).toEqual(["FY 2081/82", "FY 2082/83"]);
+    // The MoF books' grand totals, and FCGO's annex 3.5 release.
+    expect(b.years[0].allocated).toBe(312_426_100_000);
+    expect(b.years[1].allocated).toBe(320_264_600_000);
+    expect(b.years[0].released).toBeCloseTo(272_607_525_832.37, 0);
+    expect(b.years[1].released).toBeNull();
+    expect(b.releasedYear?.label).toBe("FY 2081/82");
+    for (const y of b.years) {
+      const grants = GRANT_TYPES.reduce((a, g) => a + y.byGrant[g], 0);
+      expect(grants).toBe(y.allocated);
+      expect(y.current + y.capital).toBe(y.allocated);
+    }
+  });
+
+  it("budgetFor covers every local government, and nothing above them double-counts", async () => {
+    const all = await places();
+    const locals = all.filter((p) =>
+      [
+        "metropolitan",
+        "sub_metropolitan",
+        "municipality",
+        "rural_municipality",
+      ].includes(p.place_type),
+    );
+    const budgets = await Promise.all(locals.map((p) => budgetFor(p.place_id)));
+    expect(budgets.filter((b) => b?.releasedYear).length).toBe(753);
+    const sum = budgets.reduce((a, b) => a + (b?.years[1].allocated ?? 0), 0);
+    expect(sum).toBe(320_264_600_000);
   });
 
   it("holds the same period types in data.ts and both index scripts", () => {
