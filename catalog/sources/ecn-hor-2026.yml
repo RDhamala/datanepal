@@ -14,9 +14,7 @@ url: https://result.election.gov.np/
 licence_id: gov-open
 commercial_reuse: permitted_with_attribution
 rights_review_status: reviewed_ok
-retrieved: '2026-08-24'
 vintage: '2026'
-time_coverage: '2026'
 geographic_granularity: country
 update_frequency: one-off
 revises_published_values: false

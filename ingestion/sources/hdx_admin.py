@@ -43,6 +43,7 @@ than 775.
 
 from __future__ import annotations
 
+import functools
 import io
 import logging
 import re
@@ -58,7 +59,9 @@ logger = logging.getLogger(__name__)
 
 HDX_PACKAGE_API = "https://data.humdata.org/api/3/action/package_show?id=cod-ab-npl"
 
-
+# HDX states a release's reference period as a Solr range,
+# "[2024-03-14T00:00:00 TO 2026-09-30T23:59:59]", with "*" for an open end.
+DATASET_DATE = re.compile(r"\[(\d{4}-\d{2}-\d{2})T\S* TO (\d{4}-\d{2}-\d{2}|\*)")
 
 UNIT_TYPES = {
     "1": "metropolitan",
@@ -95,17 +98,22 @@ def legacy_pcode(value: Any, level: int) -> str:
     return code
 
 
+@functools.cache
+def _package() -> dict[str, Any]:
+    """HDX's metadata for the COD-AB package, fetched once per run."""
+    payload = http.get_json(HDX_PACKAGE_API, what="HDX admin package_show", timeout=30)
+    if not payload.get("success"):
+        raise RuntimeError("HDX package_show returned success=false")
+    return payload["result"]
+
+
 def _resource_url(fmt: str = "XLSX") -> str:
     """Resolve the current download URL from HDX's API.
 
     Resource URLs embed revision IDs and change when OCHA republishes, so
     hardcoding one guarantees a stale or broken fetch later.
     """
-    payload = http.get_json(HDX_PACKAGE_API, what="HDX admin package_show", timeout=30)
-    if not payload.get("success"):
-        raise RuntimeError("HDX package_show returned success=false")
-
-    for resource in payload["result"]["resources"]:
+    for resource in _package()["resources"]:
         if resource.get("format") == fmt:
             return resource["url"]
     raise RuntimeError(f"No {fmt} resource found in the HDX package")
@@ -222,6 +230,30 @@ def admin_units() -> Iterator[dict[str, Any]]:
     )
 
 
+@dlt.resource(name="package", write_disposition="replace")
+def package() -> Iterator[dict[str, Any]]:
+    """OCHA's own statement of what this release covers and when it was issued.
+
+    The boundaries carry no observations to read a time span from, so without
+    this the catalog's coverage for COD-AB is whatever someone last typed. It
+    said "2024" through the 2026-12-08 release, whose stated reference period
+    runs to 2026-09-30.
+    """
+    result = _package()
+    match = DATASET_DATE.match(result.get("dataset_date") or "")
+    if not match:
+        raise ValueError(
+            f"HDX dataset_date {result.get('dataset_date')!r} is not the expected "
+            "'[start TO end]' range; check the package metadata format."
+        )
+    start, end = match.groups()
+    yield {
+        "reference_start": start,
+        "reference_end": None if end == "*" else end,
+        "last_modified": str(result.get("last_modified") or "")[:10] or None,
+    }
+
+
 @dlt.source(name="hdx_admin")
 def hdx_admin_source():
-    return [admin_units()]
+    return [admin_units(), package()]

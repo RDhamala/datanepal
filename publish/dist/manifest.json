@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T23:11:32.867096+00:00",
+  "generated_at": "2026-12-16T01:47:29.716322+00:00",
   "table_count": 17,
   "tables": [
     {
@@ -22,7 +22,7 @@
       "row_count": 7,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 7537
+      "bytes": 7596
     },
     {
       "table": "dimension_members",
@@ -44,7 +44,7 @@
       "row_count": 87,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 5202
+      "bytes": 5217
     },
     {
       "table": "dimensions",
@@ -96,7 +96,7 @@
       "row_count": 753,
       "parquet": "geography.parquet",
       "json": "geography.json",
-      "bytes": 57429
+      "bytes": 57417
     },
     {
       "table": "indicators",
@@ -118,7 +118,7 @@
       "row_count": 36,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 8560
+      "bytes": 8589
     },
     {
       "table": "licences",
@@ -140,7 +140,7 @@
       "row_count": 8,
       "parquet": "licences.parquet",
       "json": "licences.json",
-      "bytes": 3019
+      "bytes": 3016
     },
     {
       "table": "observation_dimensions",
@@ -169,7 +169,7 @@
       "row_count": 43360,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 509153
+      "bytes": 506635
     },
     {
       "table": "observations",
@@ -207,7 +207,7 @@
       "row_count": 27190,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 632132
+      "bytes": 627380
     },
     {
       "table": "organisations",
@@ -232,7 +232,7 @@
       "row_count": 24,
       "parquet": "organisations.parquet",
       "json": "organisations.json",
-      "bytes": 5510
+      "bytes": 5522
     },
     {
       "table": "place_boundaries",
@@ -262,7 +262,7 @@
       "row_count": 859,
       "parquet": "place_boundaries.parquet",
       "json": "place_boundaries.json",
-      "bytes": 656004
+      "bytes": 644895
     },
     {
       "table": "place_identifiers",
@@ -291,7 +291,7 @@
       "row_count": 1432,
       "parquet": "place_identifiers.parquet",
       "json": "place_identifiers.json",
-      "bytes": 22477
+      "bytes": 22171
     },
     {
       "table": "place_successions",
@@ -317,7 +317,7 @@
       "row_count": 4,
       "parquet": "place_successions.parquet",
       "json": "place_successions.json",
-      "bytes": 3968
+      "bytes": 3970
     },
     {
       "table": "places",
@@ -353,7 +353,7 @@
       "row_count": 862,
       "parquet": "places.parquet",
       "json": "places.json",
-      "bytes": 72153
+      "bytes": 72189
     },
     {
       "table": "protected_areas",
@@ -380,7 +380,7 @@
       "row_count": 22,
       "parquet": "protected_areas.parquet",
       "json": "protected_areas.json",
-      "bytes": 2879
+      "bytes": 2873
     },
     {
       "table": "table_sources",
@@ -402,7 +402,7 @@
       "row_count": 25,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 761
+      "bytes": 759
     },
     {
       "table": "topics",
@@ -426,7 +426,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3096
+      "bytes": 3102
     },
     {
       "table": "units",
@@ -448,7 +448,7 @@
       "row_count": 20,
       "parquet": "units.parquet",
       "json": "units.json",
-      "bytes": 2553
+      "bytes": 2561
     }
   ],
   "history": {
@@ -478,9 +478,9 @@
       "licence_statement_url": "https://data.humdata.org/dataset/cod-ab-npl",
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-08-23",
-      "vintage": "2024",
-      "time_coverage": "2024",
+      "retrieved": "2026-12-15",
+      "vintage": "2024-2026",
+      "time_coverage": "2024-2026",
       "geographic_granularity": "mixed",
       "methodology_url": null,
       "update_frequency": "irregular",
@@ -510,7 +510,7 @@
       "licence_statement_url": "https://data.humdata.org/dataset/cod-ps-npl",
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-08-23",
+      "retrieved": "2026-12-15",
       "vintage": "2023",
       "time_coverage": "2023",
       "geographic_granularity": "district",
@@ -542,7 +542,7 @@
       "licence_statement_url": null,
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-08-24",
+      "retrieved": "2026-12-15",
       "vintage": "2026",
       "time_coverage": "2026",
       "geographic_granularity": "country",
@@ -576,7 +576,7 @@
       "licence_statement_url": "https://censusresults.nsonepal.gov.np/how-to-use",
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-08-23",
+      "retrieved": "2026-12-15",
       "vintage": "2021",
       "time_coverage": "2021",
       "geographic_granularity": "municipality",
@@ -611,7 +611,7 @@
       "licence_statement_url": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "commercial_reuse": "permitted",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-08-23",
+      "retrieved": "2026-12-15",
       "vintage": "2026",
       "time_coverage": "2026",
       "geographic_granularity": "municipality",
@@ -643,9 +643,9 @@
       "licence_statement_url": "https://datacatalog.worldbank.org/public-licenses",
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-08-23",
-      "vintage": "1960-2024",
-      "time_coverage": "1960-2024",
+      "retrieved": "2026-12-15",
+      "vintage": "1960-2025",
+      "time_coverage": "1960-2025",
       "geographic_granularity": "country",
       "methodology_url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392",
       "update_frequency": "quarterly",

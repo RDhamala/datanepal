@@ -215,6 +215,26 @@ def export(out_dir: Path, warehouse: Path = WAREHOUSE) -> dict:
             f"{hist_rows:,}",
         )
 
+    # Retrieval date and coverage are derived in the warehouse, not read from
+    # the catalog YAML -- see int_dataset_provenance. Reading them from the
+    # datasets mart keeps the manifest and datasets.parquet saying the same
+    # thing, which two independent paths to one date would not.
+    dated = {
+        row[0]: {"retrieved": row[1], "vintage": row[2], "time_coverage": row[3]}
+        for row in con.execute(
+            f"select dataset_id, cast(retrieved as varchar), vintage, time_coverage "
+            f"from {MARTS_SCHEMA}.datasets"
+        ).fetchall()
+    }
+    undated = sorted(
+        sid for sid in sources if not (dated.get(sid) or {}).get("retrieved")
+    )
+    if undated:
+        raise SystemExit(
+            f"No retrieval date for {', '.join(undated)}: the warehouse has no "
+            "successful load of the source. Ingest it before publishing."
+        )
+
     con.close()
 
     def org_name(org_id: str) -> str:
@@ -245,9 +265,9 @@ def export(out_dir: Path, warehouse: Path = WAREHOUSE) -> dict:
                 "licence_statement_url": s.get("licence_statement_url"),
                 "commercial_reuse": s.get("commercial_reuse"),
                 "rights_review_status": s.get("rights_review_status"),
-                "retrieved": str(s["retrieved"]),
-                "vintage": str(s["vintage"]),
-                "time_coverage": s.get("time_coverage"),
+                "retrieved": dated[s["dataset_id"]]["retrieved"],
+                "vintage": dated[s["dataset_id"]]["vintage"],
+                "time_coverage": dated[s["dataset_id"]]["time_coverage"],
                 "geographic_granularity": s.get("geographic_granularity"),
                 "methodology_url": s.get("methodology_url"),
                 "update_frequency": s.get("update_frequency"),

@@ -218,9 +218,16 @@ The chain is technically enforced end to end:
 ```
 published observation
   → dataset_id            (FK, tested)
-  → catalog/sources/*.yml (publisher, URL, licence, retrieved, methodology)
+  → catalog/sources/*.yml (publisher, URL, licence, methodology, edition)
+  → int_dataset_provenance (retrieved, time coverage -- derived, not typed)
   → licence_id            (FK to licences, with share_alike as a boolean)
 ```
+
+The dates are derived because hand-typed ones were never updated: after the
+2026-12-15 refresh every source still claimed a retrieval date of 2026-08-23.
+`retrieved` is the dataset's latest successful dlt load; time coverage is the
+span of its observations, or the publisher's stated reference period where it
+has none.
 
 Provenance attaches to the **source dataset**, not the published table. One
 source can feed several tables, and a table can draw on several sources.
