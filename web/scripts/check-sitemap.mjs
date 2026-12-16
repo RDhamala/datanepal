@@ -47,7 +47,7 @@ const PROTOTYPE_PREFIXES = ["/design-lab/", "/design-reset/"];
 const isPrototype = (p) => PROTOTYPE_PREFIXES.some((x) => p.startsWith(x));
 
 /**
- * The Nepali edition, while it is a preview (ADR-0010).
+ * The Nepali edition, while it is a preview (ADR-0012).
  *
  * Built and deployed, deliberately not advertised: until a fluent reader has
  * reviewed every string, its pages are noindex and absent from the sitemap.

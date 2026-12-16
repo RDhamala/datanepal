@@ -13,6 +13,8 @@ export type MeasureItem = {
   /** "+4.1 points on 2013". */
   change?: string;
   points?: { year: number; value: number }[];
+  /** A line under the name explaining how to read the value. */
+  note?: string;
 };
 
 /**
@@ -53,6 +55,11 @@ export function MeasureList({
                       {m.nameNe}
                     </span>
                   )}
+                </span>
+              )}
+              {m.note && (
+                <span className="text-ink-faint mt-0.5 block text-[12px]">
+                  {m.note}
                 </span>
               )}
             </span>

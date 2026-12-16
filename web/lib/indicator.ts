@@ -9,9 +9,9 @@
 
 import {
   country,
+  datasetsOf,
   distributionsFor,
   nationalHeadline,
-  observations,
   placeProfile,
   places,
   populationOf,
@@ -52,17 +52,18 @@ export async function headlineOf(indicatorId: string) {
  * The sources behind one indicator, not every source behind the
  * observations table. The footer of a page about inflation should name the
  * World Bank, not the Election Commission.
+ *
+ * Only observations is narrowed. Geography stays whole because every one of
+ * these pages names or maps places, and citing the population publisher but
+ * not the boundary publisher would be an attribution gap. `extra` adds tables
+ * a page reads beyond those, such as place_boundaries for a drawn map.
  */
-export async function sourcesOfIndicator(indicatorIds: string[]) {
-  const ids = new Set(indicatorIds);
-  const obs = await observations();
-  const datasets = new Set(
-    obs.filter((o) => ids.has(o.indicator_id)).map((o) => o.dataset_id),
-  );
-  const tables = tablesFor(["observations", "indicators", "units"]);
+export async function sourcesOfIndicator(indicatorIds: string[], extra: string[] = []) {
   return {
-    tables,
-    sources: sourcesFor(tables).filter((s) => datasets.has(s.dataset_id)),
+    sources: sourcesFor(
+      tablesFor(["observations", "geography", "indicators", "units", ...extra]),
+      await datasetsOf(indicatorIds),
+    ),
   };
 }
 

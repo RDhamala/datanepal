@@ -1,6 +1,6 @@
 /**
  * Lookups for the two editions. See lib/i18n/dict.ts for the strings and the
- * rules, and ADR-0010 for why there is no fallback to English.
+ * rules, and ADR-0012 for why there is no fallback to English.
  */
 
 import { PHRASES, STRINGS, type PhraseKey, type StringKey } from "./dict";
@@ -41,7 +41,7 @@ export function i18n(locale: Locale) {
 }
 
 /**
- * How far the Nepali edition is from launch. ADR-0010: until every entry is
+ * How far the Nepali edition is from launch. ADR-0012: until every entry is
  * reviewed, the Nepali tree is noindex, out of the sitemap and unlinked.
  */
 export function reviewStatus() {

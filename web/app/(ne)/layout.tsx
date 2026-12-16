@@ -5,7 +5,7 @@ import { t } from "@/lib/i18n";
 import { SITE_ORIGIN } from "@/lib/site";
 
 /*
-  The Nepali edition's root layout (ADR-0010).
+  The Nepali edition's root layout (ADR-0012).
 
   A second root layout rather than a flag on the first, because <html lang>
   belongs to the root layout and a static export has no request to read a

@@ -11,7 +11,7 @@ export function otherEdition(path: string, locale: Locale): string {
 }
 
 /**
- * A name in the edition's language. ADR-0010: where no Nepali name is
+ * A name in the edition's language. ADR-0012: where no Nepali name is
  * published, the English one is shown and marked, never transliterated.
  */
 export function nameIn(

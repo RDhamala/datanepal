@@ -1,8 +1,10 @@
+import Link from "next/link";
 import {
   comparisonFor,
   indicatorSlug,
   indicatorsOfTopic,
   metricMapFor,
+  observations,
   partyResultsFor,
   places,
   topics,
@@ -71,14 +73,24 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   const id = ind.indicator_id;
   const slug = indicatorSlug(id);
 
-  const [[fig], headline, provinceCmp, districtCmp, { tables, sources }] =
-    await Promise.all([
-      nationalFigures([id]),
-      headlineOf(id),
-      comparisonFor(id, "province"),
-      comparisonFor(id, "district"),
-      sourcesOfIndicator([id]),
-    ]);
+  const [[fig], headline, provinceCmp, districtCmp, { sources }] = await Promise.all([
+    nationalFigures([id]),
+    headlineOf(id),
+    comparisonFor(id, "province"),
+    comparisonFor(id, "district"),
+    sourcesOfIndicator([id]),
+  ]);
+
+  // Constituency results sit on seats, not on the administrative ladder, so
+  // neither comparison above finds them. Without this check the page told a
+  // reader that a 165-seat breakdown was "published for Nepal as a whole".
+  const constituencyIds = new Set(
+    all.filter((p) => p.place_type === "electoral_constituency").map((p) => p.place_id),
+  );
+  const byConstituency = (await observations()).some(
+    (o) =>
+      o.indicator_id === id && o.place_id !== null && constituencyIds.has(o.place_id),
+  );
 
   const distribution = ctx.distributions.find((d) => d.indicatorId === id);
   const parties = distribution ? await partyResultsFor(id) : [];
@@ -552,8 +564,19 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
               ? `Nepal, 7 provinces, ${districtCmp.rows.length} districts${local?.level === "local" ? `, ${allLocal.length} local governments` : ""}.`
               : kind === "distribution"
                 ? "Nepal, by party."
-                : "Nepal as a whole. The source publishes no provincial or district breakdown."}
+                : byConstituency
+                  ? "Each of the 165 House of Representatives constituencies. Constituencies are drawn from wards and do not line up with provinces, districts or local governments, so they are not shown on place pages or maps here."
+                  : "Nepal as a whole. The source publishes no provincial or district breakdown."}
           </dd>
+          {byConstituency && (
+            <>
+              <dt className="text-ink-faint">Seat results</dt>
+              <dd className="text-ink m-0">
+                Every seat&rsquo;s result is in the published data, on the{" "}
+                <Link href="/datasets/">datasets page</Link>.
+              </dd>
+            </>
+          )}
           {ind.notes && (
             <>
               <dt className="text-ink-faint">Notes</dt>
@@ -589,7 +612,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         </Section>
       )}
 
-      <SourceNote tables={tables} sources={sources} />
+      <SourceNote sources={sources} />
     </div>
   );
 }

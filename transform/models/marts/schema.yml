@@ -356,7 +356,7 @@ models:
         tests: [not_null]
       - name: name_ne
         description: >
-          Nepali name of the unit, drafted and awaiting review (ADR-0010).
+          Nepali name of the unit, drafted and awaiting review (ADR-0012).
         tests: [not_null]
       - name: symbol_ne
         description: >

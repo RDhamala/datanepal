@@ -39,7 +39,7 @@ export default async function PlacesIndex() {
       .filter((p) => p.parent_place_id === id)
       .sort((a, b) => a.name_en.localeCompare(b.name_en));
 
-  const [pop, lit, hhSize, map, { tables, sources }] = await Promise.all([
+  const [pop, lit, hhSize, map, { sources }] = await Promise.all([
     peersOf("population", "province"),
     peersOf("literacy_rate", "province"),
     householdSizeOf("province"),
@@ -47,7 +47,10 @@ export default async function PlacesIndex() {
       maxWidth: 840,
       maxHeight: 560,
     }),
-    sourcesOfIndicator(["population", "households", "literacy_rate"]),
+    sourcesOfIndicator(
+      ["population", "households", "literacy_rate"],
+      ["place_boundaries"],
+    ),
   ]);
 
   const ranked = [...provs].sort(
@@ -300,7 +303,7 @@ export default async function PlacesIndex() {
         </p>
       </Section>
 
-      <SourceNote tables={tables} sources={sources} />
+      <SourceNote sources={sources} />
     </div>
   );
 }

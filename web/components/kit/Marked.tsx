@@ -7,7 +7,7 @@ const RUN = /[A-Za-z][A-Za-z'’.-]*(?:\s+[A-Za-z][A-Za-z'’.-]*)*/g;
 /**
  * A Nepali sentence with any English inside it marked `lang="en"`.
  *
- * ADR-0010 shows a place with no published Nepali name in English rather
+ * ADR-0012 shows a place with no published Nepali name in English rather
  * than transliterating it, and that name then lands mid-sentence: "रोल्पा
  * जिल्लाका १० स्थानीय तहमध्ये Pariwartan कहाँ छ।" Without the span a screen
  * reader reads the English word with a Nepali voice. On the English edition

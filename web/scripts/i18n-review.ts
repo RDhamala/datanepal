@@ -1,7 +1,7 @@
 /**
  * Write the Nepali dictionary as a review sheet: docs/i18n/ne-review.md.
  *
- * For the fluent reader ADR-0010 requires before launch. Every string, every
+ * For the fluent reader ADR-0012 requires before launch. Every string, every
  * phrase rendered with sample values, the drafter's notes, and whether it is
  * reviewed. Run with `npm run i18n:review`; the sheet is regenerated, not
  * edited. Mark an entry reviewed by setting `reviewed: true` in
@@ -41,7 +41,7 @@ const lines = [
   "",
   `**${s.reviewed} of ${s.total} entries and ${unitsReviewed} of ${units.length} units reviewed.** The Nepali edition stays a`,
   "preview (noindex, out of the sitemap, unlinked) until all of them are. See",
-  "[ADR-0010](../adr/0010-nepali-mode.md).",
+  "[ADR-0012](../adr/0012-nepali-mode.md).",
   "",
   "## Strings",
   "",

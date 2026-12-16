@@ -1,5 +1,5 @@
 /**
- * Every interface string on the site, in both editions (ADR-0010).
+ * Every interface string on the site, in both editions (ADR-0012).
  *
  * The Nepali was drafted by Claude and has not been read by a fluent reader.
  * Each entry says so with `reviewed: false`. The Nepali edition stays a
@@ -57,7 +57,6 @@ export const STRINGS = {
   "nav.about": { en: "About", ne: "बारेमा", reviewed: false },
   "nav.compare": { en: "Compare places", ne: "स्थानहरूको तुलना", reviewed: false },
   "nav.datasets": { en: "Dataset catalogue", ne: "डेटासेट सूची", reviewed: false },
-  "nav.allObservations": { en: "All observations", ne: "सबै अवलोकन", reviewed: false },
   "nav.aboutSite": {
     en: "About DataNepal",
     ne: "तथ्याङ्क नेपालको बारेमा",
@@ -724,7 +723,7 @@ export const PHRASES = {
     en: (y, s) => `${y} ${s}`,
     ne: (y, s) => `${s} ${y}`,
     reviewed: false,
-    note: "NSO itself calls this census राष्ट्रिय जनगणना २०७८. ADR-0010 keeps Gregorian years on both editions and allows Bikram Sambat only where the source states it, which NSO does. Should the census be named by its BS year?",
+    note: "NSO itself calls this census राष्ट्रिय जनगणना २०७८. ADR-0012 keeps Gregorian years on both editions and allows Bikram Sambat only where the source states it, which NSO does. Should the census be named by its BS year?",
     samples: [
       { en: ["2021", "census"], ne: ["२०२१", "जनगणना"] },
       { en: ["2023", "projection"], ne: ["२०२३", "प्रक्षेपण"] },

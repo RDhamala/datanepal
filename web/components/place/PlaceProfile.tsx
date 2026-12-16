@@ -31,6 +31,12 @@ import { Waffle } from "@/components/prototype/Waffle";
 import { i18n, numbersFor, toDevanagariDigits, type Locale } from "@/lib/i18n";
 import { localeHref, nameIn } from "@/lib/i18n/paths";
 import { marked } from "@/components/kit/Marked";
+import {
+  AttainmentFrame,
+  DisabilityFrame,
+  HouseholdsSection,
+  WorkSection,
+} from "./CensusSections";
 
 /*
   One template for all 838 place pages, Phase 2 of
@@ -97,7 +103,7 @@ export async function PlaceProfile({
   locale = "en",
 }: {
   data: EditorialPlace;
-  /** ADR-0010: the same page in either edition, every string from lib/i18n. */
+  /** ADR-0012: the same page in either edition, every string from lib/i18n. */
   locale?: Locale;
 }) {
   const L = i18n(locale);
@@ -120,6 +126,11 @@ export async function PlaceProfile({
     literacy,
     literacyBenchmarks,
     literacyBreakdown,
+    amenities,
+    absentAbroad,
+    educationLevels,
+    economicActivity,
+    disability,
     areaSqKm,
     density,
     shareOfParent,
@@ -369,6 +380,8 @@ export async function PlaceProfile({
     { id: "overview", label: L.t("section.overview") },
     pop && { id: "population", label: L.t("section.population") },
     literacy && { id: "education", label: L.t("section.education") },
+    !ne && amenities.length > 0 && { id: "households", label: "Households" },
+    !ne && economicActivity && { id: "work", label: "Work" },
     explorer?.map && {
       id: "places",
       label: children
@@ -672,6 +685,16 @@ export async function PlaceProfile({
                 </ChartFrame>
               </div>
             )}
+
+            {!ne && disability && (
+              <div className="mt-14 max-w-3xl">
+                <DisabilityFrame
+                  place={place}
+                  disability={disability}
+                  period={String(pop.period)}
+                />
+              </div>
+            )}
           </Section>
         )}
 
@@ -826,8 +849,32 @@ export async function PlaceProfile({
                   />
                 </ChartFrame>
               )}
+              {!ne && educationLevels && (
+                <AttainmentFrame
+                  place={place}
+                  educationLevels={educationLevels}
+                  period={literacy.period}
+                />
+              )}
             </div>
           </Section>
+        )}
+
+        {/* ------------------------------------ households and work */}
+        {!ne && (
+          <HouseholdsSection
+            place={place}
+            amenities={amenities}
+            absentAbroad={absentAbroad}
+            period={literacy?.period ?? "2021"}
+          />
+        )}
+        {!ne && economicActivity && (
+          <WorkSection
+            place={place}
+            economicActivity={economicActivity}
+            period={literacy?.period ?? "2021"}
+          />
         )}
 
         {/* ------------------------------ the level below, or the peers */}

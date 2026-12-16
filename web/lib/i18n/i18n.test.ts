@@ -143,7 +143,7 @@ describe("Nepali numbers", () => {
 describe("published units", () => {
   it("every one formats on the Nepali edition, in Devanagari digits", async () => {
     const all = await units();
-    expect(all.length).toBe(20);
+    expect(all.length).toBe(21);
     for (const u of all) {
       expect(u.name_ne, u.unit_id).toMatch(DEVANAGARI);
       const out = ne.withUnit(1234.5, u);

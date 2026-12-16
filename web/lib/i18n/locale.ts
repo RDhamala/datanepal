@@ -1,5 +1,5 @@
 /**
- * The two editions of the site (ADR-0010). English is the root; Nepali is the
+ * The two editions of the site (ADR-0012). English is the root; Nepali is the
  * same tree under /ne/. There is no negotiation: a page knows its locale from
  * the route it was built for.
  */

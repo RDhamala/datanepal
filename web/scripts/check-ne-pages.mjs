@@ -1,5 +1,5 @@
 /**
- * The Nepali edition, checked page by page (ADR-0010).
+ * The Nepali edition, checked page by page (ADR-0012).
  *
  * The same rule as check-place-pages: exactly 753 local governments, not "at
  * least some", because a partial geography load is the failure this platform
@@ -98,11 +98,16 @@ for (const file of globSync(path.join(NE, "**", "index.html"))) {
   for (const bad of ["undefined", "NaN", "Infinity", "[object Object]"]) {
     if (body.includes(`>${bad}<`)) fail(rel, `renders "${bad}"`);
   }
-  // The one English page a Nepali page may link to is its own English pair.
+  // English pages a Nepali page may link to: its own English pair, and the
+  // datasets page, which is where files are offered on either edition. Data
+  // files themselves stay off reader pages here as on the English site.
   const pair = "/" + rel.replace(/^ne\//, "") + "/";
-  const english = [...body.matchAll(/<a\b[^>]*\bhref="(\/[^"]*)"/g)]
-    .map((m) => m[1])
-    .filter((h) => !/^\/(ne|data|fonts)\//.test(h) && h !== pair);
+  const hrefs = [...body.matchAll(/<a\b[^>]*\bhref="(\/[^"]*)"/g)].map((m) => m[1]);
+  const files = hrefs.filter((h) => h.startsWith("/data/"));
+  if (files.length) fail(rel, `links data files on a reader page: ${files[0]}`);
+  const english = hrefs.filter(
+    (h) => !/^\/(ne|data)\//.test(h) && h !== pair && h !== "/datasets/",
+  );
   if (english.length)
     fail(
       rel,

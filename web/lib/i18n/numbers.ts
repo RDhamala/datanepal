@@ -110,7 +110,7 @@ export function toDevanagariDigits(s: string): string {
   Symbols that read the same in both scripts. Anything else, "yr" or
   "/1000 live births", is a word, and a word needs a reviewed Nepali form in
   the catalog's units table. Without one the formatter throws rather than
-  printing English into a Nepali sentence, which is ADR-0010's rule for every
+  printing English into a Nepali sentence, which is ADR-0012's rule for every
   string: a build that stops beats a page that switches language mid-figure.
 */
 const NEUTRAL_SYMBOLS = new Set(["%", "US$", "रू"]);

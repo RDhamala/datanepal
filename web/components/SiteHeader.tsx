@@ -61,7 +61,7 @@ const NAV = [
 ];
 
 /*
-  The Nepali edition's header (ADR-0010, preview). It links only to pages the
+  The Nepali edition's header (ADR-0012, preview). It links only to pages the
   edition has, which today are the place pages, plus the same page in
   English. Search is left out until its index carries Nepali names: an
   English-only search box on a Nepali page is the half-translated experience
@@ -264,14 +264,11 @@ function NeFooter() {
             <h2 className="text-label text-ink-faint mb-2">{t("ne", "footer.data")}</h2>
             <ul className="space-y-1 text-[13px]">
               <li>
-                {/* Downloads are the same files in both editions (ADR-0010). */}
-                <a href="/data/observations.parquet" download>
-                  {t("ne", "nav.allObservations")}
-                </a>
-              </li>
-              <li>
-                <a href="/data/manifest.json" download lang="en">
-                  manifest.json
+                {/* Files live on the datasets page only, as on the English
+                    edition, and are the same files in both (ADR-0012). That
+                    page is English for now, so the link says so. */}
+                <a href="/datasets/" hrefLang="en" lang="en">
+                  Data downloads
                 </a>
               </li>
             </ul>

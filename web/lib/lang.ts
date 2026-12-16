@@ -11,7 +11,7 @@ const LATIN = /[A-Za-z]/;
  *
  * Returns undefined for text in the document's own language so it inherits.
  * On a Nepali page (`docLang` "ne") that flips: Latin text is the exception,
- * and is a place with no published Nepali name shown in English (ADR-0010).
+ * and is a place with no published Nepali name shown in English (ADR-0012).
  */
 export function langOf(
   text: unknown,

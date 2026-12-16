@@ -3,6 +3,7 @@ import {
   indicatorsOfTopic,
   metricMapFor,
   partyResultsFor,
+  PARTITION_INDICATORS,
   placeProfile,
   places,
   provinces,
@@ -78,7 +79,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
     ...ids.filter((id) => id !== view.headline),
   ];
 
-  const [figures, { tables, sources }] = await Promise.all([
+  const [figures, { sources }] = await Promise.all([
     nationalFigures(ordered),
     sourcesOfIndicator(ids),
   ]);
@@ -97,6 +98,9 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
         id,
         name: ind.name_en,
         nameNe: ind.name_ne,
+        note: PARTITION_INDICATORS.has(id)
+          ? "A breakdown: the figure is the table's total. Every place page shows the parts."
+          : undefined,
         href: `/indicators/${indicatorSlug(id)}/`,
         value: h ? exactValue(h.value, h.unit) : undefined,
         when: h
@@ -421,7 +425,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
         />
       </Section>
 
-      <SourceNote tables={tables} sources={sources} />
+      <SourceNote sources={sources} />
     </div>
   );
 }
