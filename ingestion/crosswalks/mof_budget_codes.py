@@ -41,17 +41,15 @@ from __future__ import annotations
 
 import argparse
 import csv
-import io
 import itertools
-import re
 import sys
 from collections import Counter, defaultdict
-from dataclasses import dataclass
 from pathlib import Path
 
 import duckdb
 
 from ingestion import http
+from ingestion.sources.mof_transfers import BOOKS, Row, read_book, skeleton
 
 ROOT = Path(__file__).resolve().parents[2]
 WAREHOUSE = ROOT / "warehouse" / "datanepal.duckdb"
@@ -59,30 +57,7 @@ SEED = ROOT / "transform" / "seeds" / "mof_budget_code_crosswalk.csv"
 
 # 2082/83. The 2081/82 book carries the same 753 codes and yields the same
 # mapping; 2083/84's font has no text mapping and cannot be read.
-BOOK_URL = (
-    "https://giwmscdnone.gov.np/media/pdf_upload/"
-    "%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%AF%20"
-    "%E0%A4%B9%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A4%BE%E0%A4%A8%E0%A5%8D%E0%A4%A4"
-    "%E0%A4%B0%E0%A4%A3_s19ud4v.pdf"
-)
-EXPECTED_UNITS = 753
-AMOUNTS = 14
-
-CODE = re.compile(r"801\d{5}")
-NUMBER = re.compile(r"-?[\d,]+")
-SUFFIX = re.compile(
-    r"(उप ?-? ?)?(महा)?नगरपा ?ि?लि?का|गाउँ?ं?पा ?ि?लि?का|जिल्ला"
-)
-
-
-def skeleton(name: str) -> str:
-    """Devanagari consonants only, type suffix removed.
-
-    Not a similarity measure: two names either have the same skeleton or not.
-    It survives the font's damage to vowel signs and conjuncts, and is used
-    only where it picks out exactly one unit.
-    """
-    return "".join(ch for ch in SUFFIX.sub("", name) if "क" <= ch <= "ह")
+BOOK_URL = BOOKS["2082/83"]
 
 
 def kind(code: str) -> str:
@@ -94,66 +69,6 @@ def spine_kind(place_type: str) -> str:
     return {"metropolitan": "0", "sub_metropolitan": "0", "municipality": "1"}.get(
         place_type, "3"
     )
-
-
-@dataclass
-class Row:
-    code: str
-    header: str | None
-    name: str
-    amounts: list[int]
-
-
-def parse(pages: list[str], expected: int = EXPECTED_UNITS) -> list[Row]:
-    """Rows of the book, in book order, each with the district subtotal above it."""
-    toks = [t.strip() for page in pages for t in page.split("\n") if t.strip()]
-    rows: dict[str, Row] = {}
-    header = None
-    for i, t in enumerate(toks):
-        if CODE.fullmatch(t):
-            name, amounts, j = [], [], i + 1
-            while j < len(toks) and not NUMBER.fullmatch(toks[j]):
-                name.append(toks[j])
-                j += 1
-            while j < len(toks) and len(amounts) < AMOUNTS and NUMBER.fullmatch(toks[j]):
-                amounts.append(int(toks[j].replace(",", "")))
-                j += 1
-            rows.setdefault(t, Row(t, header, " ".join(name), amounts))
-        elif (
-            # A subtotal row is rendered bold, which extracts as the label
-            # twice, followed by its figures. Unit-type subtotals and the
-            # province total (जम्मा, garbled to a two-consonant skeleton) are
-            # not districts.
-            i + 2 < len(toks)
-            and toks[i + 1] == t
-            and NUMBER.fullmatch(toks[i + 2])
-            and not NUMBER.fullmatch(t)
-            and not re.search(r"नगरपा|गाउँपा|^उप", t)
-            and len(skeleton(t)) >= 2
-            and skeleton(t) != "जम"
-        ):
-            header = t
-    out = list(rows.values())
-    _check_identities(out, expected)
-    return out
-
-
-def _check_identities(rows: list[Row], expected: int) -> None:
-    if len(rows) != expected:
-        raise ValueError(f"book has {len(rows)} codes, expected {expected}")
-    for r in rows:
-        a = r.amounts
-        ok = (
-            len(a) == AMOUNTS
-            and a[0] + a[1] + a[2] == a[3]          # equalization
-            and a[4] + a[5] == a[6]                 # conditional
-            and a[7] + a[8] == a[9]                 # special
-            and a[3] + a[4] + a[7] == a[11]         # all current
-            and a[5] + a[8] + a[10] == a[12]        # all capital
-            and a[11] + a[12] == a[13]              # grand total
-        )
-        if not ok:
-            raise ValueError(f"{r.code}: amounts {a} break the book's identities")
 
 
 Spine = dict[str, tuple[str, str, str]]  # pcode -> (place_type, name_ne, district pcode)
@@ -293,8 +208,6 @@ def _spine() -> Spine:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from pypdf import PdfReader
-
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--pdf", type=Path, help="a local copy of the 2081/82 or 2082/83 book")
     ap.add_argument("--show-reviewed", action="store_true")
@@ -304,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
         data = args.pdf.read_bytes()
     else:
         data = http.get(BOOK_URL, what="MoF transfer book").content
-    rows = parse([p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages])
+    rows = read_book(data)
     spine = _spine()
     with SEED.open(newline="", encoding="utf-8") as f:
         seed = {r["budget_code"]: (r["ocha_pcode"], r["method"]) for r in csv.DictReader(f)}

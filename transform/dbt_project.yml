@@ -43,6 +43,14 @@ seeds:
 
     # The code is an identifier, not a number: read as INTEGER it would still
     # round-trip, but a join against MoF's own text would not.
+    np_fiscal_years:
+      +column_types:
+        fiscal_year: VARCHAR
+        period_start: DATE
+        period_end: DATE
+        source_url: VARCHAR
+        note: VARCHAR
+
     mof_budget_code_crosswalk:
       +column_types:
         budget_code: VARCHAR

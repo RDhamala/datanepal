@@ -1,0 +1,230 @@
+"""Federal grants to Nepal's 753 local governments, from MoF's transfer book.
+
+The Ministry of Finance publishes an annual intergovernmental fiscal transfer
+book (अन्तर सरकारी वित्तीय हस्तान्तरण) with the budget speech. For every local
+government it gives the equalization grant in its minimum, formula and
+performance parts, and the conditional, special and complementary grants,
+split into current and capital: fourteen amounts in Rs lakh, keyed by MoF's
+eight-digit code.
+
+These are ALLOCATIONS, not spending (ADR-0011). What a local government
+actually receives is reported later by FCGO and differs by design.
+
+The books are PDFs set in a legacy font that garbles Devanagari names, so rows
+are read by their code, which survives intact, and reach the spine through
+transform/seeds/mof_budget_code_crosswalk.csv. Nothing here reads a name.
+
+Shape guards, each a raise rather than a warning, because a partial book would
+under-report every local government's grant without any error:
+
+- exactly 753 codes in each book, and the same 753 in every book;
+- every row's fourteen amounts satisfy the book's own identities;
+- each book's grant totals equal the figures stated independently of the
+  book (EXPECTED_TOTALS_LAKH), so a book that agrees with itself but has lost
+  a page still fails.
+
+The 2083/84 book is not ingested: its PDF's font carries no text mapping and
+it cannot be read at all.
+"""
+
+from __future__ import annotations
+
+import io
+import logging
+import re
+import time
+from collections.abc import Iterator
+from dataclasses import dataclass
+from typing import Any
+
+import dlt
+
+from ingestion import http
+
+logger = logging.getLogger(__name__)
+
+CDN = "https://giwmscdnone.gov.np/media/pdf_upload/"
+
+# Listed on https://mof.gov.np/category/inter-government-financial-transfer/
+BOOKS = {
+    "2081/82": CDN
+    + "1717162262_%E0%A4%85%E0%A4%A8%E0%A5%8D%E0%A4%A4%E0%A4%B0%20%E0%A4%B8%E0%A4%B0"
+    "%E0%A4%95%E0%A4%BE%E0%A4%B0%E0%A5%80%20%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4"
+    "%A4%E0%A5%80%E0%A4%AF%20%E0%A4%B9%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A4%BE%E0%A4%A8%E0"
+    "%A5%8D%E0%A4%A4%E0%A4%B0%E0%A4%A3%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A7-%E0%A5"
+    "%AE%E0%A5%A8_nbaja9d.pdf",
+    "2082/83": CDN
+    + "%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%AF%20%E0%A4%B9%E0%A4"
+    "%B8%E0%A5%8D%E0%A4%A4%E0%A4%BE%E0%A4%A8%E0%A5%8D%E0%A4%A4%E0%A4%B0%E0%A4%A3_s19ud4v.pdf",
+}
+
+# mof.gov.np asks for Crawl-delay: 10. The CDN states no robots.txt; it is
+# MoF's, so the same pace applies.
+REQUEST_PAUSE_SECONDS = 10
+
+EXPECTED_UNITS = 753
+AMOUNTS = 14
+LAKH = 100_000
+
+# Totals stated outside the book, in Rs lakh, to the precision they were
+# stated. Each is checked against the sum of the book's rows.
+#   2082/83: the budget speech of 29 May 2025, as reported by the Kathmandu
+#     Post that day ("Provinces and local governments to receive Rs582.83
+#     billion in fiscal transfers"): equalization Rs88.97bn, conditional
+#     Rs211.46bn, complementary Rs10.06bn to local levels.
+#   2081/82: the National Natural Resources and Fiscal Commission's
+#     recommendation of Rs88bn equalization to local governments
+#     (nnrfc.gov.np, fiscal_equalization_grant_081_82_NNRFC.pdf). No
+#     independent conditional, special or complementary figure was found.
+EXPECTED_TOTALS_LAKH: dict[str, dict[str, tuple[int, int]]] = {
+    # column -> (stated total, tolerance from rounding the statement)
+    "2082/83": {
+        "equalization_total": (889_700, 500),
+        "conditional_total": (2_114_600, 500),
+        "complementary_capital": (100_600, 500),
+    },
+    "2081/82": {
+        "equalization_total": (880_000, 5_000),
+    },
+}
+
+COLUMNS = (
+    "equalization_minimum",
+    "equalization_formula",
+    "equalization_performance",
+    "equalization_total",
+    "conditional_current",
+    "conditional_capital",
+    "conditional_total",
+    "special_current",
+    "special_capital",
+    "special_total",
+    "complementary_capital",
+    "total_current",
+    "total_capital",
+    "total",
+)
+
+CODE = re.compile(r"801\d{5}")
+NUMBER = re.compile(r"-?[\d,]+")
+SUFFIX = re.compile(r"(उप ?-? ?)?(महा)?नगरपा ?ि?लि?का|गाउँ?ं?पा ?ि?लि?का|जिल्ला")
+
+
+def skeleton(name: str) -> str:
+    """Devanagari consonants only, type suffix removed.
+
+    Used only by the crosswalk check, never to join: two names either have the
+    same skeleton or not.
+    """
+    return "".join(ch for ch in SUFFIX.sub("", name) if "क" <= ch <= "ह")
+
+
+@dataclass
+class Row:
+    code: str
+    header: str | None
+    name: str
+    amounts: list[int]
+
+
+def parse(pages: list[str], expected: int = EXPECTED_UNITS) -> list[Row]:
+    """Rows of a book, in book order, each with the district subtotal above it."""
+    toks = [t.strip() for page in pages for t in page.split("\n") if t.strip()]
+    rows: dict[str, Row] = {}
+    header = None
+    for i, t in enumerate(toks):
+        if CODE.fullmatch(t):
+            name, amounts, j = [], [], i + 1
+            while j < len(toks) and not NUMBER.fullmatch(toks[j]):
+                name.append(toks[j])
+                j += 1
+            while j < len(toks) and len(amounts) < AMOUNTS and NUMBER.fullmatch(toks[j]):
+                amounts.append(int(toks[j].replace(",", "")))
+                j += 1
+            rows.setdefault(t, Row(t, header, " ".join(name), amounts))
+        elif (
+            # A subtotal row is rendered bold, which extracts as the label
+            # twice, followed by its figures. Unit-type subtotals and the
+            # province total (जम्मा, garbled to a two-consonant skeleton) are
+            # not districts.
+            i + 2 < len(toks)
+            and toks[i + 1] == t
+            and NUMBER.fullmatch(toks[i + 2])
+            and not NUMBER.fullmatch(t)
+            and not re.search(r"नगरपा|गाउँपा|^उप", t)
+            and len(skeleton(t)) >= 2
+            and skeleton(t) != "जम"
+        ):
+            header = t
+    out = list(rows.values())
+    check_identities(out, expected)
+    return out
+
+
+def check_identities(rows: list[Row], expected: int = EXPECTED_UNITS) -> None:
+    if len(rows) != expected:
+        raise ValueError(f"book has {len(rows)} codes, expected {expected}")
+    for r in rows:
+        a = r.amounts
+        ok = (
+            len(a) == AMOUNTS
+            and a[0] + a[1] + a[2] == a[3]          # equalization
+            and a[4] + a[5] == a[6]                 # conditional
+            and a[7] + a[8] == a[9]                 # special
+            and a[3] + a[4] + a[7] == a[11]         # all current
+            and a[5] + a[8] + a[10] == a[12]        # all capital
+            and a[11] + a[12] == a[13]              # grand total
+        )
+        if not ok:
+            raise ValueError(f"{r.code}: amounts {a} break the book's identities")
+
+
+def check_totals(fiscal_year: str, rows: list[Row]) -> None:
+    for column, (stated, tolerance) in EXPECTED_TOTALS_LAKH.get(fiscal_year, {}).items():
+        k = COLUMNS.index(column)
+        got = sum(r.amounts[k] for r in rows)
+        if abs(got - stated) > tolerance:
+            raise ValueError(
+                f"{fiscal_year} {column}: book sums to {got:,} lakh, the stated total is "
+                f"{stated:,} (±{tolerance:,}). A page may be missing."
+            )
+
+
+def read_book(data: bytes) -> list[Row]:
+    from pypdf import PdfReader
+
+    return parse([p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages])
+
+
+@dlt.resource(name="local_transfers", write_disposition="replace")
+def local_transfers() -> Iterator[dict[str, Any]]:
+    """One row per (fiscal year, local government), amounts in rupees."""
+    books: dict[str, list[Row]] = {}
+    for n, (fiscal_year, url) in enumerate(BOOKS.items()):
+        if n:
+            time.sleep(REQUEST_PAUSE_SECONDS)
+        data = http.get(url, what=f"MoF transfer book {fiscal_year}", timeout=120).content
+        rows = read_book(data)
+        check_totals(fiscal_year, rows)
+        books[fiscal_year] = rows
+        logger.info("MoF %s: %d local governments", fiscal_year, len(rows))
+
+    codes = {fy: {r.code for r in rows} for fy, rows in books.items()}
+    first = next(iter(codes.values()))
+    if any(c != first for c in codes.values()):
+        raise ValueError("the books disagree on the set of local-government codes")
+
+    # Only after every book has passed: a failure part-way yields nothing.
+    for fiscal_year, rows in books.items():
+        for r in rows:
+            yield {
+                "fiscal_year": fiscal_year,
+                "budget_code": r.code,
+                "source_url": BOOKS[fiscal_year],
+                **{c: a * LAKH for c, a in zip(COLUMNS, r.amounts, strict=True)},
+            }
+
+
+@dlt.source(name="mof_transfers")
+def mof_transfers_source():
+    return [local_transfers()]

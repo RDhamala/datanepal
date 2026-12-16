@@ -2,14 +2,8 @@
 
 import pytest
 
-from ingestion.crosswalks.mof_budget_codes import (
-    Row,
-    assign_districts,
-    kind,
-    mechanical_pairs,
-    parse,
-    skeleton,
-)
+from ingestion.crosswalks.mof_budget_codes import assign_districts, kind, mechanical_pairs
+from ingestion.sources.mof_transfers import Row, check_totals, parse, skeleton
 
 # Fourteen amounts that satisfy the book's identities: equalization 1+2+3=6,
 # conditional 4+5=9, special 0+1=1, complementary 2, current 6+4+0=10,
@@ -91,3 +85,10 @@ def test_no_fit_is_an_error_not_a_guess():
     rows = [Row("80101101", "A", "क", []), Row("80101102", "A", "x", [])]
     with pytest.raises(ValueError, match="no district fits"):
         assign_districts(rows, SPINE)
+
+
+def test_a_book_that_lost_a_page_fails_the_stated_total():
+    rows = [Row("80101101", None, "", [0, 0, 0, 800_000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])]
+    with pytest.raises(ValueError, match="A page may be missing"):
+        check_totals("2081/82", rows)
+    check_totals("2081/82", [Row("x", None, "", [0, 0, 0, 880_000] + [0] * 10)])

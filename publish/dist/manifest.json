@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T04:33:29.885474+00:00",
+  "generated_at": "2026-12-16T15:39:09.748940+00:00",
   "table_count": 18,
   "tables": [
     {
@@ -19,10 +19,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 7,
+      "row_count": 8,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 7561
+      "bytes": 7830
     },
     {
       "table": "dimension_members",
@@ -41,10 +41,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 160,
+      "row_count": 168,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 8099
+      "bytes": 8417
     },
     {
       "table": "dimensions",
@@ -63,10 +63,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 12,
+      "row_count": 14,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 3483
+      "bytes": 3808
     },
     {
       "table": "geography",
@@ -115,10 +115,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 46,
+      "row_count": 47,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 11298
+      "bytes": 11830
     },
     {
       "table": "licences",
@@ -166,10 +166,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 239503,
+      "row_count": 262967,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 2734199
+      "bytes": 2977938
     },
     {
       "table": "observations",
@@ -182,7 +182,8 @@
         "cod-ps-npl",
         "worldbank-npl",
         "nso-nphc-2021",
-        "ecn-hor-2026"
+        "ecn-hor-2026",
+        "mof-intergovernmental-transfers"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -196,7 +197,8 @@
         "United Nations Population Fund",
         "World Bank",
         "National Statistics Office",
-        "Election Commission Nepal"
+        "Election Commission Nepal",
+        "Ministry of Finance"
       ],
       "caveats": [
         "Dimensions are not columns. They live in observation_dimensions, keyed by dimension_key, so a new dataset introduces dimension members rather than schema changes.\n",
@@ -204,10 +206,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 140371,
+      "row_count": 152103,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 2977481
+      "bytes": 3237709
     },
     {
       "table": "organisations",
@@ -274,7 +276,8 @@
       "sources": [
         "cod-ab-npl",
         "wikidata-np-places",
-        "ecn-hor-2026"
+        "ecn-hor-2026",
+        "mof-intergovernmental-transfers"
       ],
       "effective_licence": "gov-open",
       "share_alike": false,
@@ -286,16 +289,18 @@
       "attribution": [
         "UN Office for the Coordination of Humanitarian Affairs",
         "Wikidata",
-        "Election Commission Nepal"
+        "Election Commission Nepal",
+        "Ministry of Finance"
       ],
       "caveats": [
         "Identifier values are unique within their system, not globally. Always qualify a lookup by id_system.\n",
-        "ecn_district and ecn_constituency are the Election Commission's own keys: its district numbering (which is not P-code order) and \"{district}-{seat}\" as its result file names use it, e.g. 27-1. Use them to join an ECN file without going through DataNepal's names.\n"
+        "ecn_district and ecn_constituency are the Election Commission's own keys: its district numbering (which is not P-code order) and \"{district}-{seat}\" as its result file names use it, e.g. 27-1. Use them to join an ECN file without going through DataNepal's names.\n",
+        "mof_budget_code is the Ministry of Finance's eight-digit local-government code (e.g. 80103011, Kathmandu), the key its fiscal-transfer tables use, for all 753 local units. 331 of the 753 pairings rest on a reviewed reading of names MoF's PDFs garble; see the mof-intergovernmental-transfers source.\n"
       ],
-      "row_count": 1674,
+      "row_count": 2427,
       "parquet": "place_identifiers.parquet",
       "json": "place_identifiers.json",
-      "bytes": 25643
+      "bytes": 31031
     },
     {
       "table": "place_names",
@@ -447,10 +452,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 32,
+      "row_count": 34,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 805
+      "bytes": 836
     },
     {
       "table": "topics",
@@ -474,7 +479,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3119
+      "bytes": 3123
     },
     {
       "table": "units",
@@ -503,9 +508,9 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 140668,
+    "row_count": 152400,
     "parquet": "observation_history.parquet",
-    "bytes": 2994173
+    "bytes": 3255664
   },
   "sources": [
     {
@@ -608,6 +613,41 @@
         "ECN's constituency files report zero registered voters and zero votes cast, so turnout and invalid votes are not available; vote totals are the valid votes per party only.\n",
         "Scoped to one election. A future election's results would be a new dataset_id (e.g. ecn-hor-2031), not a revision of this one -- an election result is a historical fact, not a series that gets restated.\n",
         "The Election Commission publishes no explicit reuse licence. `gov-open` on this source is the same standing project decision already recorded against the `ecn` organisation (see transform/seeds/seed_organisations.csv): official state election results, republished as aggregates with attribution, not a term ECN has offered in writing.\n"
+      ]
+    },
+    {
+      "dataset_id": "mof-intergovernmental-transfers",
+      "title": "Nepal — Intergovernmental Fiscal Transfers to Local Governments",
+      "publisher": "Ministry of Finance",
+      "publisher_org_id": "mof",
+      "publisher_name_ne": "अर्थ मन्त्रालय",
+      "publisher_homepage": "https://www.mof.gov.np",
+      "source_tier": "A",
+      "acquired_from": "Ministry of Finance",
+      "acquired_from_org_id": "mof",
+      "acquisition_method": "pdf_extraction",
+      "acquisition_url": null,
+      "acquired_indirectly": false,
+      "url": "https://mof.gov.np/category/inter-government-financial-transfer/",
+      "licence": "gov-open",
+      "licence_statement_url": null,
+      "commercial_reuse": "permitted_with_attribution",
+      "rights_review_status": "reviewed_ok",
+      "retrieved": "2026-12-16",
+      "vintage": "2024-2026",
+      "time_coverage": "2024-2026",
+      "geographic_granularity": "municipality",
+      "methodology_url": null,
+      "update_frequency": "annual",
+      "revises_published_values": false,
+      "caveats": [
+        "Allocations, not spending (ADR-0011). What a local government actually receives is reported later by the Financial Comptroller General Office and differs by design: capital spending in particular runs well below its allocation. Every figure carries status 'allocation'.\n",
+        "Nepal's fiscal year runs from Shrawan 1 to the last day of Ashadh, mid-July to mid-July. Its exact Gregorian dates are taken from government notices (transform/seeds/np_fiscal_years.csv), not computed.\n",
+        "Read from PDFs by each local government's MoF code, which reaches the spine through a committed crosswalk. The books set names in a legacy font that garbles them, so 331 of the 753 code-to-place pairings rest on a reviewed reading of the garbled name rather than a mechanical match. See transform/seeds/schema.yml, mof_budget_code_crosswalk.\n",
+        "The equalization grant's minimum, formula-based and performance-based parts are in the book and the raw table, but are not published: they nest inside the equalization grant rather than standing beside the other grants.\n",
+        "Federal grants to the seven provincial governments themselves, also in the book, are not ingested. A province's figure here is the sum of its local governments' grants.\n",
+        "The 2083/84 book (published 2026-05-29) is a PDF whose font carries no text mapping, so it cannot be read; it is not ingested.\n",
+        "MoF states no reuse licence. `gov-open` and attribution are the standing project decision already recorded against the `mof` organisation in transform/seeds/seed_organisations.csv: official budget allocations, republished as aggregates with attribution, not a term MoF has offered.\n"
       ]
     },
     {

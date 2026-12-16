@@ -56,14 +56,28 @@ const TYPE_LABEL = {
   protected_area: "Protected area",
 };
 
-const [places, topics, indicators, manifest] = await Promise.all([
+// Held from reader pages until every displayed period goes through
+// formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts. An
+// indicator whose every observation is held has no page, so no entry either.
+const HELD_PERIOD_TYPES = new Set(["fiscal_year"]);
+
+const [places, topics, allIndicators, observations, manifest] = await Promise.all([
   read("places.parquet"),
   read("topics.parquet"),
   read("indicators.parquet"),
+  read("observations.parquet"),
   Promise.resolve(
     JSON.parse(fs.readFileSync(path.join(DIST, "manifest.json"), "utf8")),
   ),
 ]);
+const heldOnly = new Set();
+const shownIds = new Set();
+for (const o of observations) {
+  (HELD_PERIOD_TYPES.has(o.period_type) ? heldOnly : shownIds).add(o.indicator_id);
+}
+const indicators = allIndicators.filter(
+  (i) => shownIds.has(i.indicator_id) || !heldOnly.has(i.indicator_id),
+);
 
 const byId = new Map(places.map((p) => [p.place_id, p]));
 const entries = [];
