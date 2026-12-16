@@ -18,6 +18,7 @@ import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
 import { topicColor, topicRamp } from "@/components/kit/topic";
+import { ElectionDashboard } from "@/components/topic/ElectionDashboard";
 import { Columns } from "@/components/prototype/Columns";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
 import { LineCard } from "@/components/prototype/LineCard";
@@ -45,6 +46,8 @@ type View = {
   pyramid?: boolean;
   literacyBySex?: boolean;
   seats?: string;
+  /** The full national result below the seat grid: parties, provinces, constituencies. */
+  election?: boolean;
 };
 
 const VIEW: Record<string, View> = {
@@ -61,7 +64,11 @@ const VIEW: Record<string, View> = {
   labour: { headline: "unemployment_rate" },
   government: { headline: "government_revenue_pct_gdp" },
   economy: { headline: "gdp_per_capita_usd" },
-  elections: { headline: "hor_fptp_seats_won", seats: "hor_fptp_seats_won" },
+  elections: {
+    headline: "hor_fptp_seats_won",
+    seats: "hor_fptp_seats_won",
+    election: true,
+  },
 };
 
 export async function TopicHub({ topic: t }: { topic: Topic }) {
@@ -253,6 +260,9 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           </ChartFrame>
         </Section>
       )}
+
+      {/* --------------------------------------- the full national result */}
+      {view.election && <ElectionDashboard accent={accent} />}
 
       {/* ---------------------------------------------- lead: national line */}
       {seriesLead && (

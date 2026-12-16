@@ -2127,6 +2127,175 @@ export async function partyResultsFor(
     .sort((a, b) => b.value - a.value);
 }
 
+export type ConstituencyParty = {
+  partyId: string;
+  party: string;
+  partyNe: string | null;
+  votes: number;
+};
+
+export type ConstituencyResult = {
+  placeId: string;
+  /** "Gulmi 2": the district's name with the constituency number. */
+  name: string;
+  nameNe: string | null;
+  provinceId: string;
+  province: string;
+  /** The winner's name as ECN publishes it, Devanagari, never transliterated. */
+  member: string | null;
+  winner: ConstituencyParty;
+  runnerUp: ConstituencyParty | null;
+  /** Votes counted across every party in the constituency. */
+  totalVotes: number;
+  /** Winner's votes over the runner-up's. */
+  margin: number;
+  /** Margin as a share of the constituency's counted votes, 0..100. */
+  marginPct: number;
+};
+
+/**
+ * Every House constituency's first-past-the-post result: per-party votes,
+ * the winner, and the margin.
+ *
+ * Party-level, because that is what ECN's result feed carries here — losing
+ * candidates' names were not ingested, so the runner-up is a party, not a
+ * person. The winner's name comes from `hor_fptp_elected_member`, whose
+ * `value_text` is the name exactly as ECN prints it (see "never
+ * transliterate" in CLAUDE.md). A constituency with votes but no elected
+ * member row is returned with `member: null` rather than dropped: a missing
+ * name must read as a gap, not shrink the house.
+ */
+export async function constituencyResults(): Promise<ConstituencyResult[]> {
+  const [obs, all, members] = await Promise.all([
+    observations(),
+    places(),
+    table<{
+      dimension_id: string;
+      member_id: string;
+      name_en: string;
+      name_ne: string | null;
+    }>("dimension_members.parquet"),
+  ]);
+  const byId = new Map(all.map((p) => [p.place_id, p]));
+  const partyInfo = new Map(
+    members.filter((m) => m.dimension_id === "party").map((m) => [m.member_id, m]),
+  );
+  const partyOf = (key: string) => {
+    const m = /^party=([^|]+)$/.exec(key);
+    return m ? m[1] : null;
+  };
+  const asParty = (partyId: string, votes: number): ConstituencyParty => {
+    const info = partyInfo.get(partyId);
+    return {
+      partyId,
+      party: info?.name_en || info?.name_ne || partyId,
+      partyNe: info?.name_ne ?? null,
+      votes,
+    };
+  };
+
+  const votesByPlace = new Map<string, Map<string, number>>();
+  const memberByPlace = new Map<string, string>();
+  for (const o of obs) {
+    if (!o.place_id) continue;
+    if (o.indicator_id === "hor_fptp_votes_received" && o.value_numeric !== null) {
+      const partyId = partyOf(o.dimension_key);
+      if (!partyId) continue;
+      const per = votesByPlace.get(o.place_id) ?? new Map<string, number>();
+      per.set(partyId, (per.get(partyId) ?? 0) + o.value_numeric);
+      votesByPlace.set(o.place_id, per);
+    }
+    if (o.indicator_id === "hor_fptp_elected_member" && o.value_text) {
+      memberByPlace.set(o.place_id, o.value_text);
+    }
+  }
+
+  const out: ConstituencyResult[] = [];
+  for (const [placeId, per] of votesByPlace) {
+    const place = byId.get(placeId);
+    if (!place || place.place_type !== "electoral_constituency") continue;
+    const district = place.parent_place_id ? byId.get(place.parent_place_id) : null;
+    const province = district?.parent_place_id
+      ? byId.get(district.parent_place_id)
+      : null;
+    const ranked = [...per.entries()].sort((a, b) => b[1] - a[1]);
+    if (ranked.length === 0) continue;
+    const winner = asParty(ranked[0][0], ranked[0][1]);
+    const runnerUp = ranked[1] ? asParty(ranked[1][0], ranked[1][1]) : null;
+    const totalVotes = ranked.reduce((s, [, v]) => s + v, 0);
+    const margin = winner.votes - (runnerUp?.votes ?? 0);
+    out.push({
+      placeId,
+      name: place.name_en,
+      nameNe: place.name_ne,
+      provinceId: province?.place_id ?? "",
+      province: province?.name_en ?? "",
+      member: memberByPlace.get(placeId) ?? null,
+      winner,
+      runnerUp,
+      totalVotes,
+      margin,
+      marginPct: totalVotes > 0 ? (margin / totalVotes) * 100 : 0,
+    });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * National proportional-representation votes by party, with each party's
+ * FPTP seat count beside them. PR *seats* are deliberately absent: the data
+ * holds PR votes, and presenting a computed allocation as a result would
+ * put a fabricated figure on the page.
+ */
+export async function partyNationalResults(): Promise<
+  {
+    partyId: string;
+    name: string;
+    nameNe: string | null;
+    fptpSeats: number;
+    prVotes: number | null;
+    prSharePct: number | null;
+  }[]
+> {
+  const [seats, prVotes, prShare] = await Promise.all([
+    partyResultsFor("hor_fptp_seats_won"),
+    partyResultsFor("hor_pr_votes_received"),
+    partyResultsFor("hor_pr_vote_share_pct"),
+  ]);
+  const rows = new Map<
+    string,
+    {
+      partyId: string;
+      name: string;
+      nameNe: string | null;
+      fptpSeats: number;
+      prVotes: number | null;
+      prSharePct: number | null;
+    }
+  >();
+  const row = (p: { partyId: string; name: string; nameNe: string | null }) => {
+    let r = rows.get(p.partyId);
+    if (!r) {
+      r = {
+        partyId: p.partyId,
+        name: p.name,
+        nameNe: p.nameNe,
+        fptpSeats: 0,
+        prVotes: null,
+        prSharePct: null,
+      };
+      rows.set(p.partyId, r);
+    }
+    return r;
+  };
+  for (const p of seats) row(p).fptpSeats = p.value;
+  for (const p of prVotes) row(p).prVotes = p.value;
+  for (const p of prShare) row(p).prSharePct = p.value;
+  return [...rows.values()].sort(
+    (a, b) => b.fptpSeats - a.fptpSeats || (b.prVotes ?? 0) - (a.prVotes ?? 0),
+  );
+}
+
 /** Every peer value for an indicator, for locating one place in a distribution. */
 export async function spreadFor(
   placeType: string,
