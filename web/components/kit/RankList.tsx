@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import type { Unit } from "@/lib/types";
 import { formatWithUnit } from "@/lib/format";
@@ -15,6 +18,13 @@ export type RankRow = { id: string; name: string; href?: string; value: number }
  *
  * Plain list markup, not a drawing: names and values are real text. Rows
  * without an href (parties) render as text rather than links.
+ *
+ * A client component although it holds no state, and its row styling lives
+ * in four classes in globals.css (.rl-*). The budget section on every place
+ * page ranks its siblings with this; rendered on the server it was written
+ * twice -- as HTML and again as the tree React hydrates from -- with the same
+ * six utility strings on every row, about 24 KB on a district of 16. As a
+ * client component the second copy is only the rows' data.
  */
 export function RankList({
   rows,
@@ -23,6 +33,7 @@ export function RankList({
   accent,
   label,
   limit = 8,
+  restOnOpen = false,
 }: {
   rows: RankRow[];
   focusId?: string;
@@ -30,7 +41,16 @@ export function RankList({
   accent: string;
   label: string;
   limit?: number;
+  /**
+   * Mount the rows past `limit` only when the reader opens them. Only for a
+   * list whose places are linked elsewhere on the same page -- the budget
+   * section's sibling ranking, whose every sibling the place explorer above
+   * already links -- because otherwise these rows are how a sibling page
+   * gets its link, and a crawler never opens the disclosure.
+   */
+  restOnOpen?: boolean;
 }) {
+  const [restShown, setRestShown] = useState(!restOnOpen);
   const ranked = [...rows].sort((a, b) => b.value - a.value);
   const max = ranked[0]?.value || 1;
   const focusIdx = ranked.findIndex((r) => r.id === focusId);
@@ -46,9 +66,9 @@ export function RankList({
         <Row
           href={r.href}
           aria-current={on ? "page" : undefined}
-          className={`${r.href ? "hover:bg-surface-sunken" : ""} -mx-2 grid grid-cols-[1.75rem_minmax(0,1fr)_5.5rem] items-center gap-x-3 px-2 py-1.5 text-[13px] no-underline`}
+          className={r.href ? "rl-row rl-link" : "rl-row"}
         >
-          <span className="text-ink-faint tabular text-right">{i + 1}</span>
+          <span className="rl-n">{i + 1}</span>
           <span className="min-w-0">
             <span
               {...scriptAttrs(
@@ -58,13 +78,12 @@ export function RankList({
             >
               {r.name}
             </span>
-            <span className="bg-surface-sunken mt-1 block h-1.5">
+            <span className="rl-track">
               <span
-                className="block h-full"
+                className={on ? "rl-bar" : "rl-bar rl-bar-off"}
                 style={{
-                  width: `${Math.max((r.value / max) * 100, 1)}%`,
-                  background: on ? accent : "var(--color-ink-faint)",
-                  opacity: on ? 1 : 0.45,
+                  width: `${Math.max((r.value / max) * 100, 1).toFixed(1)}%`,
+                  ...(on && { background: accent, opacity: 1 }),
                 }}
               />
             </span>
@@ -93,13 +112,18 @@ export function RankList({
         )}
       </ol>
       {rest.length > 0 && (
-        <details className="group mt-2">
+        <details
+          className="group mt-2"
+          onToggle={(e) => e.currentTarget.open && setRestShown(true)}
+        >
           <summary className="text-ink-faint hover:text-ink cursor-pointer list-none text-[13px]">
             <span className="border-line-strong border-b">{rest.length} more</span>
           </summary>
-          <ol className="m-0 mt-2 list-none p-0" aria-label={`${label}, continued`}>
-            {rest.map((r) => row(r, ranked.indexOf(r)))}
-          </ol>
+          {restShown && (
+            <ol className="m-0 mt-2 list-none p-0" aria-label={`${label}, continued`}>
+              {rest.map((r) => row(r, ranked.indexOf(r)))}
+            </ol>
+          )}
         </details>
       )}
     </div>

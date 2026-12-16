@@ -111,8 +111,12 @@ export function projector(
  *   pixel at the largest size a map is drawn. Neighbouring shapes are
  *   simplified separately and can disagree along a shared border by that
  *   much, which no screen shows.
- * - One M per ring and no L: SVG reads further coordinate pairs after an M as
- *   line-tos.
+ * - One absolute M per ring, then relative steps: "M45 116l-3-2 1-2" rather
+ *   than "M45,116 42,114 43,112". Steps between neighbouring points are one
+ *   or two digits where absolutes are three. Each step is taken between the
+ *   rounded points, so rounding never accumulates and the shape is exactly
+ *   the one the absolute form drew. A minus sign separates numbers on its
+ *   own, so a space is written only before a non-negative one.
  */
 export function toPath(polygons: Ring[][], project: Project): string {
   const out: string[] = [];
@@ -133,14 +137,37 @@ export function toPath(polygons: Ring[][], project: Project): string {
       const fine = Math.max(maxX - minX, maxY - minY) < 20;
       const r = fine ? (v: number) => Math.round(v * 10) / 10 : Math.round;
       const kept = fine ? pts : simplify(pts, 0.5);
-      const coords: string[] = [];
-      let last = "";
-      for (const [x, y] of kept) {
-        const c = `${r(x)},${r(y)}`;
-        if (c !== last) coords.push(c);
-        last = c;
+      /* Tenths are carried as integers so a step is exact arithmetic. */
+      const k = fine ? 10 : 1;
+      const num = (v: number) =>
+        (fine ? String(v / 10) : String(v)).replace(/^(-?)0\./, "$1.");
+      const sep = (v: number, first: boolean) =>
+        first || v < 0 ? num(v) : ` ${num(v)}`;
+      let d = "";
+      let px = 0;
+      let py = 0;
+      /* A ring ends where it starts, and z already draws that last edge. */
+      const [fx, fy] = kept[0];
+      const [lx, ly] = kept[kept.length - 1];
+      const open =
+        kept.length > 1 && r(fx) === r(lx) && r(fy) === r(ly)
+          ? kept.slice(0, -1)
+          : kept;
+      for (const [i, [x, y]] of open.entries()) {
+        const ix = Math.round(r(x) * k);
+        const iy = Math.round(r(y) * k);
+        if (i === 0) {
+          d = `M${num(ix)}${sep(iy, false)}l`;
+        } else {
+          const dx = ix - px;
+          const dy = iy - py;
+          if (dx === 0 && dy === 0) continue;
+          d += `${sep(dx, d.endsWith("l"))}${sep(dy, false)}`;
+        }
+        px = ix;
+        py = iy;
       }
-      out.push(`M${coords.join(" ")}Z`);
+      out.push(`${d.endsWith("l") ? d.slice(0, -1) : d}z`);
     }
   }
   return out.join("");
