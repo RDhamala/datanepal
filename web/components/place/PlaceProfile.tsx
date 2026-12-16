@@ -156,6 +156,26 @@ export async function PlaceProfile({
   const nepal = all.find((p) => p.place_type === "country");
   const grandparent = ancestors[1];
 
+  /*
+    An ancestor's name, qualified by its type when it collides with this
+    place's own. Fourteen local units are named after their district, and on
+    those pages a bare "Kathmandu" benchmark or dumbbell row reads as the
+    city when it is in fact the district. Nepali names carry their type word
+    already (काठमाडौं जिल्ला), so this only ever fires on the English edition.
+  */
+  const TYPE_KEY = {
+    country: "type.country",
+    province: "type.province",
+    district: "type.district",
+  } as const;
+  const nmq = (p: Place) => {
+    const n = nm(p);
+    const key = TYPE_KEY[p.place_type as keyof typeof TYPE_KEY];
+    return key && p.place_id !== place.place_id && n === nm(place)
+      ? `${n} ${L.t(key)}`
+      : n;
+  };
+
   /* ------------------------------------------------------- identity */
 
   const suffix =
@@ -333,27 +353,30 @@ export async function PlaceProfile({
       (isNepal ? [place, ...provs] : [place, ...ancestors]).map(async (p) => {
         const s = await literacyBySex(p);
         return s.women !== undefined && s.men !== undefined
-          ? { id: p.place_id, name: nm(p), women: s.women, men: s.men }
+          ? { id: p.place_id, name: nmq(p), women: s.women, men: s.men }
           : null;
       }),
     ),
   );
   const mySex = sexRows[0];
   const nepalSex = sexRows.find((r) => r.id === nepal?.place_id && r !== mySex);
-  const sexFinding =
+  const sexFindingText =
     mySex && mySex.men > mySex.women
-      ? mk(
-          L.say(
-            "sexGap",
-            N.fixed(mySex.men - mySex.women, 1),
-            nm(place),
-            nepalSex ? N.fixed(nepalSex.men - nepalSex.women, 1) : null,
-          ),
+      ? L.say(
+          "sexGap",
+          N.fixed(mySex.men - mySex.women, 1),
+          nm(place),
+          nepalSex ? N.fixed(nepalSex.men - nepalSex.women, 1) : null,
         )
       : undefined;
+  const sexFinding = sexFindingText ? mk(sexFindingText) : undefined;
 
   const p5Total = literacyBreakdown.reduce((n, r) => n + r.all, 0);
   const canWrite = literacyBreakdown.find((r) => r.status === "can_read_and_write");
+  const canReadWriteText =
+    canWrite && p5Total
+      ? L.say("canReadWrite", N.int(Math.round((canWrite.all / p5Total) * 100)))
+      : undefined;
 
   /* Age bands: their own reference period, often a projection. */
   const bandYear = pop ? (pop.bandPeriod ?? pop.period) : null;
@@ -364,6 +387,11 @@ export async function PlaceProfile({
         .filter((b) => /^(0|5|10)-/.test(b.band))
         .reduce((s, b) => s + b.female + b.male, 0)
     : 0;
+  /* Finding sentences are plain strings so the drawing's aria-label can carry
+     them too: a label that names only the topic withholds what the chart shows. */
+  const under15Text = bandTotal
+    ? L.say("under15", N.int(Math.round((under15 / bandTotal) * 100)))
+    : undefined;
 
   const explorer = children ?? siblings;
   const childNoun =
@@ -565,7 +593,10 @@ export async function PlaceProfile({
                 accent={topic("education")}
                 compare={literacyBenchmarks
                   .filter((b) => !b.isSelf)
-                  .map((b) => ({ label: b.label, value: b.value }))}
+                  .map((b) => {
+                    const p = b.placeId ? byId.get(b.placeId) : undefined;
+                    return { label: p ? nmq(p) : b.label, value: b.value };
+                  })}
                 extra={gapText && <p className="text-ink-soft m-0">{gapText}</p>}
               />
             )}
@@ -609,7 +640,7 @@ export async function PlaceProfile({
                     focusId={place.place_id}
                     marks={known([
                       parentSize !== undefined &&
-                        parent && { label: nm(parent), value: parentSize },
+                        parent && { label: nmq(parent), value: parentSize },
                       nepalSize !== undefined && {
                         label: L.t("place.nepal"),
                         value: nepalSize,
@@ -633,11 +664,7 @@ export async function PlaceProfile({
                 <ChartFrame
                   locale={locale}
                   title={L.t("title.ageSex")}
-                  finding={
-                    bandTotal
-                      ? L.say("under15", N.int(Math.round((under15 / bandTotal) * 100)))
-                      : undefined
-                  }
+                  finding={under15Text}
                   accent={topic("population")}
                   source={L.t(bandIsProjection ? "org.unfpa" : "org.nso")}
                   status={L.say(
@@ -680,6 +707,7 @@ export async function PlaceProfile({
                     locale={locale}
                     bands={pop.bands}
                     caption={L.say("pyramidCaption", nm(place), yr(bandYear ?? ""))}
+                    finding={under15Text}
                   />
                 </ChartFrame>
               </div>
@@ -718,9 +746,10 @@ export async function PlaceProfile({
                   {...peersFor(litPeers, "literacy_rate")}
                   focusId={place.place_id}
                   marks={known([
-                    parentLit &&
-                      parent?.place_type !== "country" && {
-                        label: parentLit.label,
+                    parent &&
+                      parentLit &&
+                      parent.place_type !== "country" && {
+                        label: nmq(parent),
                         value: parentLit.value,
                       },
                     nation && { label: L.t("place.nepal"), value: nation.value },
@@ -782,6 +811,7 @@ export async function PlaceProfile({
                     order={isNepal ? "gap" : "given"}
                     focus={nm(place)}
                     caption={L.say("dumbbellCaption", nm(place), yr(literacy.period))}
+                    finding={sexFindingText}
                   />
                 </ChartFrame>
               )}
@@ -790,14 +820,7 @@ export async function PlaceProfile({
                 <ChartFrame
                   locale={locale}
                   title={L.t("title.literacyPer100")}
-                  finding={
-                    canWrite && p5Total
-                      ? L.say(
-                          "canReadWrite",
-                          N.int(Math.round((canWrite.all / p5Total) * 100)),
-                        )
-                      : undefined
-                  }
+                  finding={canReadWriteText}
                   accent={topic("education")}
                   source={L.t("org.nso")}
                   status={L.say("when", yr(literacy.period), L.t("status.census"))}
@@ -830,6 +853,7 @@ export async function PlaceProfile({
                   <Waffle
                     locale={locale}
                     caption={L.say("waffleCaption", nm(place), yr(literacy.period))}
+                    finding={canReadWriteText}
                     parts={literacyBreakdown.map((r) => ({
                       id: r.label,
                       label: r.label,

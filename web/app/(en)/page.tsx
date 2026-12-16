@@ -138,6 +138,14 @@ export default async function Home() {
         .reduce((s, b) => s + b.female + b.male, 0)
     : 0;
   const bandTotal = pop ? pop.bands.reduce((s, b) => s + b.female + b.male, 0) : 0;
+  /* Plain strings, so each drawing's aria-label can carry its finding too. */
+  const under15Finding = bandTotal
+    ? `${Math.round((under15 / bandTotal) * 100)} in every 100 people are under 15.`
+    : undefined;
+  const sexGapFinding =
+    menAheadEverywhere && widest
+      ? `Men are more literate than women in all ${literacyGap.length} provinces. The gap is widest in ${widest.name}, at ${(widest.men - widest.women).toFixed(1)} points.`
+      : undefined;
 
   return (
     <div className="space-y-20">
@@ -352,11 +360,7 @@ export default async function Home() {
           {pop && pop.bands.length > 0 && (
             <ChartFrame
               title="Population by age and sex"
-              finding={
-                bandTotal
-                  ? `${Math.round((under15 / bandTotal) * 100)} in every 100 people are under 15.`
-                  : undefined
-              }
+              finding={under15Finding}
               accent={topic("population")}
               source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
               status={
@@ -390,6 +394,7 @@ export default async function Home() {
               <Pyramid
                 bands={pop.bands}
                 caption={`Nepal's population by five-year age group and sex, ${bandYear}`}
+                finding={under15Finding}
               />
             </ChartFrame>
           )}
@@ -397,11 +402,7 @@ export default async function Home() {
           {literacyGap.length > 0 && (
             <ChartFrame
               title="Literacy of women and men, by province"
-              finding={
-                menAheadEverywhere && widest
-                  ? `Men are more literate than women in all ${literacyGap.length} provinces. The gap is widest in ${widest.name}, at ${(widest.men - widest.women).toFixed(1)} points.`
-                  : undefined
-              }
+              finding={sexGapFinding}
               accent={topic("education")}
               source="National Statistics Office"
               status="2021 census"
@@ -435,6 +436,7 @@ export default async function Home() {
               <Dumbbell
                 items={literacyGap}
                 caption="Literacy rate of women and men in each province, 2021 census"
+                finding={sexGapFinding}
               />
             </ChartFrame>
           )}
