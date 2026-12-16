@@ -11,7 +11,10 @@ dependencies = [
     "beautifulsoup4>=4.12",
     "tenacity>=9.0",           # retry policy for flaky government endpoints
     "openpyxl>=3.1",           # government sources publish XLSX far more than CSV
-    "pypdf>=5.0",              # and PDF more than either: MoF's fiscal-transfer books
+    "pypdf>=6.16,<7",          # and PDF more than either: MoF's fiscal-transfer books.
+                               # <7: the books draw every glyph twice; 6.x puts the
+                               # copies on separate lines, 7.x runs them together and
+                               # the parser finds no codes. Re-test before lifting.
 
     # Transformation. DuckDB is the engine; dbt provides lineage, tests, docs.
     # Upper-bounded for the same reason as dbt below. Unbounded, the monthly
