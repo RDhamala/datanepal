@@ -115,7 +115,7 @@ def main() -> int:
     # Organisations referenced by datasets must exist in the registry, or
     # provenance points at nothing.
     orgs = set()
-    org_csv = SEEDS_DIR / "organisations.csv"
+    org_csv = SEEDS_DIR / "seed_organisations.csv"
     if org_csv.exists():
         with org_csv.open() as handle:
             orgs = {row["org_id"] for row in csv.DictReader(handle)}
@@ -124,7 +124,7 @@ def main() -> int:
             org = row.get(field)
             if org and orgs and org not in orgs:
                 problems.append(
-                    f"{row['dataset_id']}: {field} '{org}' is not in organisations.csv"
+                    f"{row['dataset_id']}: {field} '{org}' is not in seed_organisations.csv"
                 )
 
     known = {r["dataset_id"] for r in dataset_rows}
@@ -143,8 +143,8 @@ def main() -> int:
         raise SystemExit("Catalog references unknown sources.")
 
     SEEDS_DIR.mkdir(parents=True, exist_ok=True)
-    write_csv(SEEDS_DIR / "datasets.csv", DATASET_COLUMNS, dataset_rows)
-    write_csv(SEEDS_DIR / "table_sources.csv", TABLE_SOURCE_COLUMNS, link_rows)
+    write_csv(SEEDS_DIR / "seed_datasets.csv", DATASET_COLUMNS, dataset_rows)
+    write_csv(SEEDS_DIR / "seed_table_sources.csv", TABLE_SOURCE_COLUMNS, link_rows)
 
     print(
         f"Wrote {len(dataset_rows)} datasets and {len(link_rows)} table-source links."

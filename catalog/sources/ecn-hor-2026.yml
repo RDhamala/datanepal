@@ -54,6 +54,6 @@ caveats:
   - >
     The Election Commission publishes no explicit reuse licence. `gov-open` on
     this source is the same standing project decision already recorded against
-    the `ecn` organisation (see transform/seeds/organisations.csv): official
+    the `ecn` organisation (see transform/seeds/seed_organisations.csv): official
     state election results, republished as aggregates with attribution, not a
     term ECN has offered in writing.

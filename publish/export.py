@@ -36,7 +36,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
-ORGANISATIONS_CSV = ROOT / "transform" / "seeds" / "organisations.csv"
+ORGANISATIONS_CSV = ROOT / "transform" / "seeds" / "seed_organisations.csv"
 WAREHOUSE = ROOT / "warehouse" / "datanepal.duckdb"
 TABLES_DIR = ROOT / "catalog" / "tables"
 SOURCES_DIR = ROOT / "catalog" / "sources"

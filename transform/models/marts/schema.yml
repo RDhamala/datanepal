@@ -367,6 +367,21 @@ models:
       - name: title
         tests: [not_null]
 
+      # Derived (int_dataset_provenance) and, for vintage, defaulted in this
+      # mart. NULL here means a source the derivation does not know about.
+      - name: retrieved
+        tests:
+          - not_null:
+              config: {where: "dataset_id <> 'datanepal-internal'"}
+      - name: vintage
+        tests:
+          - not_null:
+              config: {where: "dataset_id <> 'datanepal-internal'"}
+      - name: time_coverage
+        tests:
+          - not_null:
+              config: {where: "dataset_id <> 'datanepal-internal'"}
+
       # Who produced it, and where this copy came from. Both must resolve to the
       # registry: provenance pointing at a free-text string is provenance that
       # cannot be checked.

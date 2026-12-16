@@ -5,10 +5,6 @@
   to fear is a source that int_dataset_provenance does not know about: a new
   connector whose raw schema is missing from its raw_schemas map, or a dataset
   with no successful dlt load. Either would publish with no retrieval date.
-
-  Written against the intermediate model, not the `datasets` mart, on purpose:
-  that mart shares its name with a seed, and a generic test declared on it
-  compiles to the seed instead (checked 2026-12-16; dbt 1.9).
 */
 
 select

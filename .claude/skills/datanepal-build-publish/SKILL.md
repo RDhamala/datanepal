@@ -27,7 +27,8 @@ catalog ──► ingest ──► build ──► revisions ──► publish
 
 Everything is a Make target; read the `Makefile` rather than reconstructing the
 commands. `make all` is the whole chain and is what the monthly GitHub Action
-runs.
+runs; when that Action fails, or its pull request needs reviewing, see
+`datanepal-refresh`.
 
 ## What to run, given what you changed
 
@@ -69,14 +70,22 @@ Two cheap confirmations that the export actually happened:
 
 Then run the side that consumes it: `cd web && npm test`.
 
+Re-exporting rewrites every Parquet file even when its rows are unchanged, and
+`manifest.json` records each file's byte size. Compare rows, not bytes, to see
+what changed (`EXCEPT ALL` in both directions), and commit the regenerated
+files together so the manifest matches the files beside it.
+
 ## The publication gate
 
 `publish/export.py` enforces two things rather than documenting them, and both
 surface as a refusal to publish rather than a warning:
 
 1. **No catalog entry, no publication.** A new mart needs
-   `catalog/tables/<table>.yml` with source, licence, vintage, caveats, and
+   `catalog/tables/<table>.yml` with source, licence, caveats, and
    `contains_personal_data: false`. Adding the model is not the last step.
+   Retrieval date and time coverage are not catalogued: they are derived from
+   the warehouse (`int_dataset_provenance`), and the export refuses a source
+   with no successful load.
 2. **Licence is computed, never restated.** The effective licence of a table is
    derived from the sources feeding it, most restrictive winning. If a
    share-alike source ever reaches a table, the manifest says so whether or not

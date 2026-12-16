@@ -87,7 +87,7 @@ seeds:
         place_id: VARCHAR
         reason: VARCHAR
 
-    dimension_members:
+    seed_dimension_members:
       +column_types:
         dimension_id: VARCHAR
         member_id: VARCHAR
@@ -96,11 +96,11 @@ seeds:
         sort_order: INTEGER
         parent_member_id: VARCHAR
 
-    dimensions:
+    seed_dimensions:
       +column_types:
         is_hierarchical: BOOLEAN
 
-    licences:
+    seed_licences:
       +column_types:
         share_alike: BOOLEAN
         attribution_required: BOOLEAN
@@ -109,30 +109,30 @@ seeds:
         spdx_id: VARCHAR
         url: VARCHAR
 
-    units:
+    seed_units:
       +column_types:
         currency_code: VARCHAR
         price_basis: VARCHAR
 
-    topics:
+    seed_topics:
       +column_types:
         name_ne: VARCHAR
         sort_order: INTEGER
 
-    indicators:
+    seed_indicators:
       +column_types:
         topic_id: VARCHAR
         short_name_en: VARCHAR
         is_additive: BOOLEAN
         name_ne: VARCHAR
 
-    organisations:
+    seed_organisations:
       +column_types:
         name_ne: VARCHAR
         default_licence_id: VARCHAR
         notes: VARCHAR
 
-    datasets:
+    seed_datasets:
       +column_types:
         acquisition_url: VARCHAR
         artifact_url: VARCHAR

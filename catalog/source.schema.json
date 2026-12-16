@@ -48,7 +48,7 @@
     },
     "licence_id": {
       "type": "string",
-      "description": "Must exist in transform/seeds/licences.csv. Use 'unknown' rather than guessing.",
+      "description": "Must exist in transform/seeds/seed_licences.csv. Use 'unknown' rather than guessing.",
       "enum": [
         "cc0-1.0",
         "cc-by-4.0",
@@ -102,7 +102,7 @@
     },
     "publisher_org_id": {
       "type": "string",
-      "description": "Who produced the data. Must exist in transform/seeds/organisations.csv."
+      "description": "Who produced the data. Must exist in transform/seeds/seed_organisations.csv."
     },
     "acquired_from_org_id": {
       "type": "string",
