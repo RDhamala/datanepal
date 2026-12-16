@@ -10,8 +10,8 @@ import { Sparkline } from "@/components/charts";
   alone; sans for everything else. Hairline rules instead of cards.
 */
 
-export const SERIF =
-  '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif';
+/** The serif stack, defined once as --font-serif in app/globals.css. */
+export const SERIF = "var(--font-serif)";
 
 /**
  * Where the serif is allowed, and where it is not. Measured, not assumed.

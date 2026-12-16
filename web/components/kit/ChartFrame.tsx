@@ -77,9 +77,15 @@ export function ChartFrame({
     ...(table ? [{ key: "table" as const, label: "Table" }] : []),
   ];
 
+  /*
+    The frame's chrome is styled by named classes (.cf-* in globals.css), not
+    utilities: a place page draws up to a dozen frames, and the same utility
+    strings on each title, tab and footer added up to several kilobytes of
+    every page.
+  */
   return (
     <figure className="m-0" aria-labelledby={`${id}-title`}>
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      <div className="cf-head">
         <div className="min-w-0 flex-1 basis-72">
           {accent && (
             <span
@@ -88,17 +94,10 @@ export function ChartFrame({
               style={{ background: accent }}
             />
           )}
-          <h3
-            id={`${id}-title`}
-            className="text-ink text-[17px] leading-snug font-semibold tracking-[-0.01em]"
-          >
+          <h3 id={`${id}-title`} className="cf-title">
             {title}
           </h3>
-          {finding && (
-            <p className="text-ink-soft mt-1 max-w-prose text-[14px] leading-snug">
-              {finding}
-            </p>
-          )}
+          {finding && <p className="cf-finding">{finding}</p>}
         </div>
 
         {(tabs.length > 1 || csv) && (
@@ -128,11 +127,7 @@ export function ChartFrame({
                         setTab(next);
                         document.getElementById(`${id}-tab-${next}`)?.focus();
                       }}
-                      className={`border-b-2 pb-0.5 transition-colors ${
-                        on
-                          ? "text-ink border-ink font-semibold"
-                          : "text-ink-faint hover:text-ink border-transparent"
-                      }`}
+                      className={on ? "cf-tab cf-tab-on" : "cf-tab"}
                     >
                       {t.label}
                     </button>
@@ -144,7 +139,7 @@ export function ChartFrame({
               <button
                 type="button"
                 onClick={download}
-                className="text-ink-faint hover:text-ink border-b-2 border-transparent pb-0.5"
+                className="cf-tab"
                 aria-label={phrase.downloadCsv(title)}
               >
                 CSV ↓
@@ -171,11 +166,19 @@ export function ChartFrame({
           hidden={tab !== "table"}
           className="mt-5 max-h-[28rem] overflow-auto"
         >
-          {table}
+          {/*
+            Rendered when the tab is chosen, not before. A hidden panel was
+            still a full table in the HTML -- nine of them on a place page,
+            about 25 KB -- that nobody could see or reach until they chose the
+            tab, which needs JavaScript anyway. KitTable is a client
+            component, so its rows are already in the page's payload; this
+            only stops them being printed twice.
+          */}
+          {tab === "table" && table}
         </div>
       )}
 
-      <div className="border-line text-ink-faint mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t pt-2 text-[12px]">
+      <div className="cf-foot">
         <span>
           {"Source"}: {source}
           {status && <span className="text-ink-soft"> · {status}</span>}
@@ -191,9 +194,7 @@ export function ChartFrame({
                 ›
               </span>
             </summary>
-            <div className="text-ink-soft mt-2 max-w-prose text-[13px] leading-relaxed">
-              {about}
-            </div>
+            <div className="cf-about">{about}</div>
           </details>
         )}
       </div>

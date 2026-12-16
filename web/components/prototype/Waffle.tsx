@@ -19,7 +19,7 @@ type Part = { id: string; label: string; value: number; color: string };
 export function Waffle({ parts, caption }: { parts: Part[]; caption: string }) {
   const N = numbers;
   const [focus, setFocus] = useState<string | null>(null);
-  const [ref, seen] = useSeen<HTMLDivElement>();
+  const [ref, seen] = useSeen<SVGSVGElement>();
 
   const total = parts.reduce((s, p) => s + p.value, 0);
   const exact = parts.map((p) => (p.value / total) * 100);
@@ -34,29 +34,51 @@ export function Waffle({ parts, caption }: { parts: Part[]; caption: string }) {
         left--;
       }
     });
-  const cells = parts.flatMap((p, i) => Array.from({ length: counts[i] }, () => p));
+  /*
+    One path per category, each square a subpath, in a 10 x 10 viewBox.
+
+    The grid used to be 100 spans, each carrying its own class list and
+    inline style, which made this the heaviest chart on every place page:
+    25 KB of a local page's HTML for one hundred coloured squares. A path per
+    category draws the same squares in about 2 KB, and focusing a category in
+    the key still dims the others, now one element at a time instead of a
+    hundred.
+  */
+  const S = 0.86; // square size; the rest of each unit is the gap
+  let next = 0;
+  const shapes = parts.map((p, i) => {
+    let d = "";
+    for (let k = 0; k < counts[i]; k++, next++) {
+      d += `M${next % 10} ${Math.floor(next / 10)}h${S}v${S}h-${S}z`;
+    }
+    return { p, d };
+  });
 
   return (
     <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
-      <div
+      <svg
         ref={ref}
-        className="grid w-[13rem] grid-cols-10 gap-1 sm:w-[14rem]"
+        viewBox={`0 0 ${9 + S} ${9 + S}`}
+        className="block w-[13rem] sm:w-[14rem]"
         role="img"
         aria-label={caption}
       >
-        {cells.map((p, i) => (
-          <span
-            key={i}
-            className="proto-pop aspect-square rounded-[1px] transition-opacity duration-200"
-            data-seen={seen}
-            style={{
-              background: p.color,
-              opacity: focus && focus !== p.id ? 0.18 : 1,
-              animationDelay: `${(i % 10) * 18 + Math.floor(i / 10) * 40}ms`,
-            }}
-          />
-        ))}
-      </div>
+        {shapes.map(({ p, d }, i) =>
+          d ? (
+            <path
+              key={p.id}
+              d={d}
+              className="proto-pop transition-opacity duration-200"
+              data-seen={seen}
+              style={{
+                fill: p.color,
+                opacity: focus && focus !== p.id ? 0.18 : 1,
+                animationDelay: `${i * 90}ms`,
+              }}
+            />
+          ) : null,
+        )}
+      </svg>
       <ul className="m-0 list-none space-y-1 p-0">
         {parts.map((p, i) => (
           <li key={p.id}>

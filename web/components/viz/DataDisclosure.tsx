@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { TYPE } from "@/lib/viz";
 import { scriptAttrs } from "@/lib/lang";
 
@@ -20,6 +23,14 @@ import { scriptAttrs } from "@/lib/lang";
   This is deliberately *not* a table. It is the disclosure around one, so that
   FigureTable and the page-level DataTable can both sit inside it without
   either of them owning the control.
+
+  The table is mounted only once the disclosure is opened. A closed
+  <details> still ships its contents, and on a place page that was the
+  explorer's 22-row table, the pyramid's 17 bands and the rest: kilobytes of
+  markup nearly every reader never opens, written into the HTML and again
+  into the payload React hydrates from. This file is a client component for
+  the same reason, so that DataGrid's rows travel once, as a compact array,
+  rather than as a rendered tree of cells.
 */
 
 export function DataDisclosure({
@@ -43,9 +54,14 @@ export function DataDisclosure({
 }) {
   const text =
     label ?? (count === undefined ? "View the numbers" : `View all ${count} ${noun}`);
+  const [shown, setShown] = useState(open);
 
   return (
-    <details className="group mt-3" open={open}>
+    <details
+      className="group mt-3"
+      open={open}
+      onToggle={(e) => setShown(e.currentTarget.open)}
+    >
       <summary
         className="text-ink-faint hover:text-ink-soft marker:text-ink-faint focus-visible:outline-accent cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
         style={{ fontSize: TYPE.small }}
@@ -55,7 +71,7 @@ export function DataDisclosure({
       <div
         className={`border-line mt-3 rounded-lg border ${scroll ? "max-h-96 overflow-auto" : ""}`}
       >
-        {children}
+        {shown && children}
       </div>
     </details>
   );

@@ -314,6 +314,7 @@ export async function BudgetSection({
             focusId={place.place_id}
             unit={PERCENT}
             accent={ACCENT}
+            restOnOpen
             label={`The ${peerNoun} of ${isLocal ? parentName : place.name_en}, by share of federal grant allocation released, ${rel.label}`}
           />
         </div>

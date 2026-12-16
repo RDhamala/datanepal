@@ -20,22 +20,16 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="border-ink scroll-mt-32 border-t-2 pt-4">
-      <div className="mb-8 flex items-baseline justify-between gap-6">
+    <section id={id} className="sec">
+      <div className="sec-head">
         <div>
-          <h2
-            className="text-ink text-[clamp(1.5rem,1.25rem+0.8vw,1.9rem)] leading-tight font-semibold tracking-[-0.015em]"
-            style={ROLE.section}
-          >
+          <h2 className="sec-title" style={ROLE.section}>
             {title}
           </h2>
           {sub && <p className="text-ink-soft mt-1 max-w-prose text-[14px]">{sub}</p>}
         </div>
         {link && (
-          <Link
-            href={link.href}
-            className="shrink-0 text-[13px] no-underline hover:underline"
-          >
+          <Link href={link.href} className="sec-link">
             {link.label} <span aria-hidden="true">→</span>
           </Link>
         )}

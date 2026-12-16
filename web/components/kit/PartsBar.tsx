@@ -1,3 +1,5 @@
+"use client";
+
 import type { Part } from "@/lib/census";
 
 /*
@@ -7,6 +9,11 @@ import type { Part } from "@/lib/census";
   part carries the most ink. At most four parts, because the ramp has five
   steps and the lightest is too close to the page to read as a segment. The
   legend carries every share as text, so the colour is never the only channel.
+
+  A client component although it holds no state: a local page draws eight of
+  these, and rendered on the server each one was written into the page twice,
+  once as HTML and once as the element tree React hydrates from. As a client
+  component only its props travel the second time.
 */
 export function PartsBar({
   parts,
@@ -36,7 +43,7 @@ export function PartsBar({
             key={p.label}
             className="h-full"
             style={{
-              width: `${(p.value / total) * 100}%`,
+              width: `${((p.value / total) * 100).toFixed(2)}%`,
               minWidth: p.value > 0 ? 2 : 0,
               background: tone(i),
             }}
@@ -45,10 +52,10 @@ export function PartsBar({
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5" aria-hidden="true">
         {parts.map((p, i) => (
-          <li key={p.label} className="flex items-center gap-1.5 text-[12px]">
-            <span className="h-2.5 w-2.5 shrink-0" style={{ background: tone(i) }} />
+          <li key={p.label} className="pk-key">
+            <span className="pk-swatch" style={{ background: tone(i) }} />
             <span className="text-ink-soft">{p.label}</span>
-            <span className="text-ink tabular font-medium">{share(p.value)}</span>
+            <span className="pk-share">{share(p.value)}</span>
           </li>
         ))}
       </ul>

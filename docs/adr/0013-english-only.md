@@ -15,7 +15,7 @@ sitemap and unlinked, so no reader had seen it.
 
 What it already cost, measured on the last build with it:
 
-- **1,676 of the 3,587 files in `out/`, and 289 MB of its 741 MB.**
+- **1,676 of the 3,587 files in `out/`, and 168 MB of its 473 MB.**
 - **Every new section was built twice or left out.** The census household
   and work sections and the budget section all shipped English-only, behind
   `!ne` guards, because their Nepali had not been drafted. Each one added a
@@ -76,7 +76,7 @@ thing its readers use.
 
 ## Consequences
 
-**Good.** `out/` goes from 3,587 files and 741 MB to 1,898 files and 449 MB,
+**Good.** `out/` goes from 3,587 files and 473 MB to 1,898 files and 301 MB,
 and the build loses the time it spent on the rest. A new section is written
 once. `PlaceProfile` drops its locale branches, and the change is a net
 removal of about 2,500 lines.
@@ -85,10 +85,9 @@ removal of about 2,500 lines.
 no claim to serve one. The drafted Nepali strings are gone from the tree;
 they were unreviewed, and git keeps them.
 
-**Verified.** The visible text of every English page in `out/` (903 HTML
-files) was compared with the build before this change, and none differs.
-The one page that did was the budget indicator page, by a wording fix made
-in between.
+**Verified.** The visible text of every English page in `out/` (904 HTML
+files) was compared with a build of `main` just before this change, and none
+differs.
 
 **Reversal cost.** High, deliberately so. Reinstating an edition means
 re-threading a locale through the components and writing the dictionary

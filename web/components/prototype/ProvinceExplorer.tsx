@@ -164,47 +164,57 @@ export function ProvinceExplorer({
                 setTip(null);
               }}
             >
-              {features.map((f) => {
-                const v = metric.values[f.placeId];
-                const bin = binOf(v);
-                const on = f.placeId === activeId;
-                const mine = f.placeId === focusId;
-                const shape = (
-                  <path
-                    d={f.path}
-                    className="proto-fill"
-                    style={{
-                      fill:
-                        bin === null ? "var(--color-surface-inset)" : style.ramp[bin],
-                      stroke:
-                        on || mine ? "var(--color-ink)" : "var(--color-line-strong)",
-                      strokeWidth: on ? 2 : mine ? 2.5 : 1,
-                      strokeLinejoin: "round",
-                    }}
-                  />
-                );
-                return f.href ? (
-                  <Link
-                    key={f.placeId}
-                    href={f.href}
-                    aria-label={`${f.name}, ${metric.label} ${fmt(v)}`}
-                    onPointerEnter={() => setActiveId(f.placeId)}
-                    onPointerMove={pointAt}
-                    onFocus={() => {
-                      setActiveId(f.placeId);
-                      pointAtFeature(f);
-                    }}
-                    onBlur={() => {
-                      setActiveId(null);
-                      setTip(null);
-                    }}
-                  >
-                    {shape}
-                  </Link>
-                ) : (
-                  <g key={f.placeId}>{shape}</g>
-                );
-              })}
+              {/* The resting stroke, inherited; a shape writes its own only
+                  when it is the focus or under the pointer. */}
+              <g
+                style={{
+                  stroke: "var(--color-line-strong)",
+                  strokeWidth: 1,
+                  strokeLinejoin: "round",
+                }}
+              >
+                {features.map((f) => {
+                  const v = metric.values[f.placeId];
+                  const bin = binOf(v);
+                  const on = f.placeId === activeId;
+                  const mine = f.placeId === focusId;
+                  const shape = (
+                    <path
+                      d={f.path}
+                      className="proto-fill"
+                      style={{
+                        fill:
+                          bin === null ? "var(--color-surface-inset)" : style.ramp[bin],
+                        ...((on || mine) && {
+                          stroke: "var(--color-ink)",
+                          strokeWidth: on ? 2 : 2.5,
+                        }),
+                      }}
+                    />
+                  );
+                  return f.href ? (
+                    <Link
+                      key={f.placeId}
+                      href={f.href}
+                      aria-label={`${f.name}, ${metric.label} ${fmt(v)}`}
+                      onPointerEnter={() => setActiveId(f.placeId)}
+                      onPointerMove={pointAt}
+                      onFocus={() => {
+                        setActiveId(f.placeId);
+                        pointAtFeature(f);
+                      }}
+                      onBlur={() => {
+                        setActiveId(null);
+                        setTip(null);
+                      }}
+                    >
+                      {shape}
+                    </Link>
+                  ) : (
+                    <g key={f.placeId}>{shape}</g>
+                  );
+                })}
+              </g>
               <g className="pointer-events-none hidden sm:block">
                 <MapLabelLayer
                   labels={features
@@ -310,27 +320,23 @@ export function ProvinceExplorer({
                       onPointerLeave={() => setActiveId(null)}
                       onFocus={() => setActiveId(r.placeId)}
                       onBlur={() => setActiveId(null)}
-                      className={`-mx-2 block px-2 py-1.5 no-underline transition-colors ${
-                        on ? "bg-surface-sunken" : ""
-                      }`}
+                      className={on ? "rank-link bg-surface-sunken" : "rank-link"}
                     >
-                      <span className="flex items-baseline justify-between gap-3 text-[13px]">
+                      <span className="rank-line">
                         <span
                           className={`text-ink ${r.placeId === focusId ? "font-semibold" : ""}`}
                         >
-                          <span className="text-ink-faint tabular mr-2 inline-block w-5 text-right">
-                            {N.int(i + 1)}
-                          </span>
+                          <span className="rank-n">{N.int(i + 1)}</span>
                           <span lang={langOf(r.name)}>{r.name}</span>
                         </span>
                         <span className="text-ink tabular font-medium">{fmt(v)}</span>
                       </span>
-                      <span className="bg-surface-sunken mt-1 ml-7 block h-1.5 overflow-hidden">
+                      <span className="rank-track">
                         <span
                           className="proto-grow block h-full"
                           data-seen={seen}
                           style={{
-                            width: `${v === undefined ? 0 : Math.max((v / max) * 100, 1)}%`,
+                            width: `${v === undefined ? 0 : Math.max((v / max) * 100, 1).toFixed(1)}%`,
                             background: style.accent,
                           }}
                         />
