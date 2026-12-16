@@ -9,9 +9,9 @@ import { Section } from "@/components/kit/Section";
 import { SourceDetail } from "@/components/viz/SourceLine";
 
 export const metadata: Metadata = {
-  title: "Datasets",
+  title: "Data catalogue",
   description:
-    "Source datasets behind DataNepal, with publisher, acquisition path, licence and reuse terms.",
+    "The source datasets behind DataNepal and the tables published from them, with publisher, acquisition path, licence and reuse terms.",
 };
 
 /*
@@ -19,9 +19,15 @@ export const metadata: Metadata = {
 
   The sources as one sortable table, filterable by topic and coverage; the
   full provenance of each below it, one disclosure per dataset; then the
-  tables DataNepal publishes from them, with their computed licence and
-  downloads. Attribute the publisher, not the platform a copy came from:
-  the provenance block states both.
+  tables DataNepal publishes from them, with their computed licence.
+  Attribute the publisher, not the platform a copy came from: the provenance
+  block states both.
+
+  A catalogue, not a download page. It used to link each table's Parquet and
+  JSON and the revision history; those links are gone, and the site offers
+  no file downloads anywhere. The files are still built and still served at
+  /data/, so anyone already using those URLs is not broken -- nothing on the
+  site points to them.
 */
 
 const COVERAGE: Record<string, [string, number]> = {
@@ -68,8 +74,8 @@ export default async function DatasetsIndex() {
     <div className="space-y-16">
       <PageHead
         crumbs={[{ name: "Nepal", href: "/" }]}
-        title="Datasets"
-        titleNe="डेटासेटहरू"
+        title="Data catalogue"
+        titleNe="डेटासेट सूची"
         lede={`${m.sources.length} source datasets and the ${m.table_count} tables published from them. Each records who produced the data and where this copy came from.`}
       />
 
@@ -121,12 +127,11 @@ export default async function DatasetsIndex() {
         <div className="overflow-x-auto">
           <div className="min-w-[40rem]">
             <KitTable
-              caption="Published tables, with row count, licence and download links"
+              caption="Published tables, with row count and licence"
               columns={[
                 { label: "Table" },
                 { label: "Rows", numeric: true },
                 { label: "Licence" },
-                { label: "Download" },
               ]}
               rows={m.tables.map((t) => ({
                 key: t.table,
@@ -139,19 +144,6 @@ export default async function DatasetsIndex() {
                   </span>,
                   formatNumber(t.row_count),
                   licenceText(t.effective_licence),
-                  <span key="d" className="font-mono text-[11px]">
-                    {t.parquet && (
-                      <a href={`/data/${t.parquet}`} download>
-                        parquet
-                      </a>
-                    )}
-                    {t.parquet && t.json && " · "}
-                    {t.json && (
-                      <a href={`/data/${t.json}`} download>
-                        json
-                      </a>
-                    )}
-                  </span>,
                 ],
               }))}
             />
@@ -160,10 +152,7 @@ export default async function DatasetsIndex() {
         {m.history && (
           <p className="text-ink-faint mt-4 text-[13px]">
             Revision history: {formatNumber(m.history.row_count)} rows, each value
-            change kept with the date it was superseded.{" "}
-            <a href={`/data/${m.history.parquet}`} download>
-              Download
-            </a>
+            change kept with the date it was superseded.
           </p>
         )}
       </Section>

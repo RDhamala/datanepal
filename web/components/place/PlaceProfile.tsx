@@ -655,11 +655,6 @@ export async function PlaceProfile({
                       ? L.say("ageAboutProjection", yr(bandYear ?? ""), yr(pop.period))
                       : L.t("label.ageBands")
                   }
-                  csv={{
-                    filename: `age-sex-${place.slug}`,
-                    header: ["age_band", "women", "men"],
-                    rows: pop.bands.map((b) => [b.band, b.female, b.male]),
-                  }}
                   table={
                     <KitTable
                       caption={mk(
@@ -754,11 +749,6 @@ export async function PlaceProfile({
                   source={L.t("org.nso")}
                   status={L.say("when", yr(literacy.period), L.t("status.census"))}
                   about={L.t("about.literacy")}
-                  csv={{
-                    filename: `literacy-by-sex-${place.slug}`,
-                    header: ["place", "women_pct", "men_pct"],
-                    rows: sexRows.map((r) => [r.name, r.women, r.men]),
-                  }}
                   table={
                     <KitTable
                       caption={mk(L.say("sexTableCaption", nm(place)))}
@@ -806,16 +796,6 @@ export async function PlaceProfile({
                   accent={topic("education")}
                   source={L.t("org.nso")}
                   status={L.say("when", yr(literacy.period), L.t("status.census"))}
-                  csv={{
-                    filename: `literacy-status-${place.slug}`,
-                    header: ["status", "all", "women", "men"],
-                    rows: literacyBreakdown.map((r) => [
-                      r.label,
-                      r.all,
-                      r.female,
-                      r.male,
-                    ]),
-                  }}
                   table={
                     <KitTable
                       caption={mk(L.say("statusTableCaption", nm(place)))}
@@ -1087,11 +1067,6 @@ export async function PlaceProfile({
                   source={L.t("org.ecn")}
                   status={L.t("status.election")}
                   about={L.t("about.elections")}
-                  csv={{
-                    filename: "election-results",
-                    header: [distributions[0].dimensionName.toLowerCase(), "value"],
-                    rows: distributions[0].members.map((m) => [m.name, m.value]),
-                  }}
                   table={
                     <KitTable
                       caption={L.t("title.electionResults")}

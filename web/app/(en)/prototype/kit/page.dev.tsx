@@ -382,11 +382,6 @@ export default async function Kit() {
                 source="National Statistics Office, 2021 census"
                 status="Census count"
                 about="Share of people aged 5 and over who can read and write. The gap is men minus women, in percentage points."
-                csv={{
-                  filename: `literacy-by-sex-${place.slug}`,
-                  header: ["place", "women_pct", "men_pct"],
-                  rows: gapRows.map((r) => [r.name, r.women, r.men]),
-                }}
                 table={
                   <KitTable
                     caption="Literacy rate of women and men"
@@ -427,11 +422,6 @@ export default async function Kit() {
                 accent={topic("education")}
                 source="National Statistics Office, 2021 census"
                 status="Census count"
-                csv={{
-                  filename: `literacy-status-${place.slug}`,
-                  header: ["status", "people"],
-                  rows: parts.slices.map((s) => [s.label, s.value]),
-                }}
                 table={
                   <KitTable
                     caption="Literacy status of people aged 5 and over"

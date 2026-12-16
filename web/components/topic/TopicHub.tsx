@@ -225,11 +225,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
             source="Election Commission Nepal"
             status="Election result"
             about="First past the post seats only. One square is one seat. Proportional seats are allocated separately."
-            csv={{
-              filename: "hor-fptp-seats",
-              header: ["party", "seats"],
-              rows: seats.map((p) => [p.name, p.value]),
-            }}
             table={
               <KitTable
                 caption="Seats won by party"
@@ -272,11 +267,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
             source={seriesLead.source?.publisher ?? "World Bank"}
             status={seriesLead.rawStatus === "estimate" ? "Estimate" : "Annual series"}
             about={seriesLead.definition ?? undefined}
-            csv={{
-              filename: `nepal-${indicatorSlug(seriesLead.indicatorId)}`,
-              header: ["year", seriesLead.unit?.unit_id ?? "value"],
-              rows: seriesLead.points.map((p) => [p.year, p.value]),
-            }}
             table={
               <KitTable
                 caption={seriesLead.label}
@@ -333,11 +323,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
                   ? `Age bands come from UNFPA's ${bandYear} projection. The headline population is the ${pop.period} census count, so the two totals differ.`
                   : undefined
               }
-              csv={{
-                filename: "nepal-population-by-age-sex",
-                header: ["age_band", "women", "men"],
-                rows: pop.bands.map((b) => [b.band, b.female, b.male]),
-              }}
               table={
                 <KitTable
                   caption="Population by age and sex"
@@ -376,11 +361,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
               source="National Statistics Office"
               status="2021 census"
               about="Share of people aged 5 and over who can read and write. The gap is men minus women, in percentage points."
-              csv={{
-                filename: "literacy-by-sex-province",
-                header: ["province", "women_pct", "men_pct"],
-                rows: literacyGap.map((r) => [r.name, r.women, r.men]),
-              }}
               table={
                 <KitTable
                   caption="Literacy of women and men, by province"

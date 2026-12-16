@@ -119,7 +119,7 @@ const ROUTES = [
   { route: "places", h1: "Places", mustContain: ["All 77 districts", "By province"] },
   {
     route: "datasets",
-    h1: "Datasets",
+    h1: "Data catalogue",
     mustContain: ["Source datasets", "Published tables"],
   },
   {
@@ -175,6 +175,31 @@ if (!fs.existsSync(redirects)) {
   fail("topics", "_redirects has no /topics/ -> /indicators/ 301");
 }
 
+/*
+  No page offers a file download. The site shows a data catalogue (/datasets/)
+  instead: the published tables with their sources and licences, no links to
+  the files. Charts lost their CSV buttons in the same change. The files are
+  still built into out/data/, so existing URLs keep working; this only checks
+  that no page links them, in either edition.
+*/
+(function walk(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      if (e.name !== "_next" && e.name !== "data") walk(full);
+    } else if (e.name.endsWith(".html")) {
+      const html = fs
+        .readFileSync(full, "utf8")
+        .replace(/<script[\s\S]*?<\/script>/g, "");
+      const rel = path.relative(OUT, full);
+      const file = html.match(/href="\/data\/[^"]+"/);
+      if (file) fail(rel, `links a data file: ${file[0]}`);
+      if (/<a\b[^>]*\sdownload[\s=>]/.test(html)) fail(rel, "has a download link");
+      if (html.includes("CSV ↓")) fail(rel, "has a CSV download button");
+    }
+  }
+})(OUT);
+
 /* ------------------------------------------------------------------ report */
 
 if (failures.length) {
@@ -184,4 +209,6 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log("check-index-pages ok — indicators, places, datasets, compare, topics");
+console.log(
+  "check-index-pages ok — indicators, places, datasets, compare, topics; no page links a download",
+);
