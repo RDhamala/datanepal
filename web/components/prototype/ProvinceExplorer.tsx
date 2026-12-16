@@ -5,8 +5,9 @@ import Link from "next/link";
 import type { Metric, MetricMapFeature } from "@/components/MetricMap";
 import { MapLabelLayer } from "@/components/MapLabels";
 import { langOf } from "@/lib/lang";
-import { numbersFor, say, t as tr, type Locale } from "@/lib/i18n";
 import { Tooltip, useSeen } from "./motion";
+import { phrase } from "@/lib/phrases";
+import { numbers } from "@/lib/numbers";
 
 export type MeasureStyle = { accent: string; ramp: string[]; topic: string };
 
@@ -37,9 +38,7 @@ export function ProvinceExplorer({
   bins = "linear",
   listHeight,
   focusId,
-  locale = "en",
 }: {
-  locale?: Locale;
   features: MetricMapFeature[];
   metrics: Metric[];
   rows: Row[];
@@ -60,8 +59,8 @@ export function ProvinceExplorer({
   /** The page's own place, outlined on the map and set in bold in the list. */
   focusId?: string;
 }) {
-  const N = numbersFor(locale);
-  const sourceLine = source ?? tr(locale, "source.nsoCensus");
+  const N = numbers;
+  const sourceLine = source ?? "National Statistics Office, 2021 census";
   const [metricId, setMetricId] = useState(metrics[0]?.id ?? "");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
@@ -102,11 +101,11 @@ export function ProvinceExplorer({
       : bins === "quantile"
         ? breaks.filter((b) => v >= b).length
         : Math.min(4, Math.floor(((v - lo) / Math.max(hi - lo, 1e-9)) * 5));
-  const noun1 = locale === "ne" ? noun : noun.charAt(0).toUpperCase() + noun.slice(1);
-  const metricLower = locale === "ne" ? metric.label : metric.label.toLowerCase();
+  const noun1 = noun.charAt(0).toUpperCase() + noun.slice(1);
+  const metricLower = metric.label.toLowerCase();
 
   const fmt = (v: number | undefined, m: Metric = metric) =>
-    v === undefined ? tr(locale, "label.noData") : N.withUnit(v, m.unit);
+    v === undefined ? "no data" : N.withUnit(v, m.unit);
 
   const pointAt = (e: React.PointerEvent) => {
     const box = mapRef.current?.getBoundingClientRect();
@@ -128,7 +127,7 @@ export function ProvinceExplorer({
       <div
         className="border-line mb-8 flex flex-wrap gap-x-7 border-b"
         role="group"
-        aria-label={tr(locale, "map.measure")}
+        aria-label={"Measure shown on the map"}
       >
         {metrics.map((m) => {
           const on = m.id === metric.id;
@@ -159,7 +158,7 @@ export function ProvinceExplorer({
               viewBox={`0 0 ${width} ${height}`}
               className="block h-auto w-full"
               role="group"
-              aria-label={say(locale, "mapAria", noun, metric.label)}
+              aria-label={phrase.mapAria(noun, metric.label)}
               onPointerLeave={() => {
                 setActiveId(null);
                 setTip(null);
@@ -218,7 +217,6 @@ export function ProvinceExplorer({
                   dots={features
                     .filter((f) => f.dot)
                     .map((f) => ({ x: f.dot!.x, y: f.dot!.y }))}
-                  locale={locale}
                 />
               </g>
             </svg>
@@ -226,8 +224,8 @@ export function ProvinceExplorer({
             {active && tip && (
               <Tooltip x={tip.x} y={tip.y} width={tip.w}>
                 <div className="text-ink text-[13px] font-semibold">
-                  <span lang={langOf(active.name, locale)}>{active.name}</span>
-                  {locale === "en" && active.nameNe && (
+                  <span lang={langOf(active.name)}>{active.name}</span>
+                  {active.nameNe && (
                     <span lang="ne" className="text-ink-faint ne ml-1.5 font-normal">
                       {active.nameNe}
                     </span>
@@ -252,9 +250,7 @@ export function ProvinceExplorer({
                   ))}
                 </div>
                 <div className="text-ink-faint border-line mt-1.5 border-t pt-1.5">
-                  {say(
-                    locale,
-                    "ranksOn",
+                  {phrase.ranksOn(
                     N.int(rankOf(active.placeId, metric)),
                     N.int(rows.length),
                     metricLower,
@@ -286,7 +282,7 @@ export function ProvinceExplorer({
         {/* ------------------------------------------------------ ranking */}
         <div ref={barsRef}>
           <p className="text-ink-faint mb-3 text-[12px]">
-            {say(locale, "rankedBy", noun1, metricLower)}
+            {phrase.rankedBy(noun1, metricLower)}
           </p>
           <div
             className={listHeight ? "overflow-y-auto pr-2" : undefined}
@@ -295,7 +291,7 @@ export function ProvinceExplorer({
             <ol
               className="relative m-0 list-none p-0"
               style={{ height: ranked.length * ROW_H }}
-              aria-label={say(locale, "rankedBy", noun1, metric.label)}
+              aria-label={phrase.rankedBy(noun1, metric.label)}
             >
               {/* DOM order is rank order, so a screen reader reads the ranking
                 as ranked; `top` is what animates when the order changes. */}
@@ -325,7 +321,7 @@ export function ProvinceExplorer({
                           <span className="text-ink-faint tabular mr-2 inline-block w-5 text-right">
                             {N.int(i + 1)}
                           </span>
-                          <span lang={langOf(r.name, locale)}>{r.name}</span>
+                          <span lang={langOf(r.name)}>{r.name}</span>
                         </span>
                         <span className="text-ink tabular font-medium">{fmt(v)}</span>
                       </span>
@@ -346,7 +342,7 @@ export function ProvinceExplorer({
             </ol>
           </div>
           <p className="border-line text-ink-faint mt-4 border-t pt-2 text-[11px]">
-            {tr(locale, "label.source")}: {sourceLine}
+            {"Source"}: {sourceLine}
           </p>
         </div>
       </div>

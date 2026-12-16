@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Tooltip, useSeen } from "./motion";
 import { Key, Row } from "./Pyramid";
-import { numbersFor, say, t as tr, type Locale } from "@/lib/i18n";
 import { langOf } from "@/lib/lang";
-import { marked } from "@/components/kit/Marked";
+import { phrase } from "@/lib/phrases";
+import { numbers } from "@/lib/numbers";
 
 type Item = { name: string; women: number; men: number };
 
@@ -28,7 +28,6 @@ export function Dumbbell({
   order = "gap",
   focus,
   rowLabel,
-  locale = "en",
 }: {
   items: Item[];
   caption: string;
@@ -37,12 +36,11 @@ export function Dumbbell({
   focus?: string;
   /** Header of the rows in the data table. Provinces by default. */
   rowLabel?: string;
-  locale?: Locale;
 }) {
-  const N = numbersFor(locale);
+  const N = numbers;
   const f1 = (v: number) => N.fixed(v, 1);
-  const LW = tr(locale, "label.women");
-  const LM = tr(locale, "label.men");
+  const LW = "Women";
+  const LM = "Men";
   const [active, setActive] = useState<number | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -119,7 +117,7 @@ export function Dumbbell({
               textAnchor="middle"
               className="fill-ink-faint tabular text-[10.5px]"
             >
-              {locale === "ne" ? N.int(t) : t}
+              {t}
               {unit}
             </text>
           </g>
@@ -140,7 +138,7 @@ export function Dumbbell({
               <text
                 x={0}
                 y={y + 4}
-                lang={langOf(r.name, locale)}
+                lang={langOf(r.name)}
                 className={`fill-ink text-[12.5px] ${r.name === focus ? "font-semibold" : ""}`}
               >
                 {r.name}
@@ -190,7 +188,7 @@ export function Dumbbell({
         })}
       </svg>
       <p className="text-ink-faint mt-1 text-right text-[11px]">
-        {tr(locale, "chart.gapNote")}
+        {"Gap in percentage points, men minus women"}
       </p>
 
       {a && tip && (
@@ -199,17 +197,17 @@ export function Dumbbell({
           <Row color={WOMEN} label={LW} value={`${f1(a.women)}${unit}`} />
           <Row color={MEN} label={LM} value={`${f1(a.men)}${unit}`} />
           <div className="text-ink-faint border-line mt-1.5 border-t pt-1.5">
-            {say(locale, "gapPoints", f1(Math.abs(a.men - a.women)))}
+            {phrase.gapPoints(f1(Math.abs(a.men - a.women)))}
           </div>
         </Tooltip>
       )}
 
       <div className="sr-only">
         <table>
-          <caption>{marked(caption, locale)}</caption>
+          <caption>{caption}</caption>
           <thead>
             <tr>
-              <th scope="col">{rowLabel ?? tr(locale, "type.province")}</th>
+              <th scope="col">{rowLabel ?? "Province"}</th>
               <th scope="col">{LW}</th>
               <th scope="col">{LM}</th>
             </tr>
@@ -217,7 +215,7 @@ export function Dumbbell({
           <tbody>
             {rows.map((r) => (
               <tr key={r.name}>
-                <th scope="row" lang={langOf(r.name, locale)}>
+                <th scope="row" lang={langOf(r.name)}>
                   {r.name}
                 </th>
                 <td>

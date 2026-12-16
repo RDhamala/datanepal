@@ -60,17 +60,6 @@ const PROTOTYPE_PREFIXES = fs
   .map((route) => `/${route}/`);
 const isPrototype = (p) => PROTOTYPE_PREFIXES.some((x) => p.startsWith(x));
 
-/**
- * The Nepali edition, while it is a preview (ADR-0012).
- *
- * Built and deployed, deliberately not advertised: until a fluent reader has
- * reviewed every string, its pages are noindex and absent from the sitemap.
- * At launch this prefix goes, and every /ne/ page must then be listed beside
- * its English pair like any other.
- */
-const PREVIEW_PREFIXES = ["/ne/"];
-const isPreview = (p) => PREVIEW_PREFIXES.some((x) => p.startsWith(x));
-
 const failures = [];
 const fail = (msg) => failures.push(msg);
 
@@ -143,14 +132,8 @@ const emitted = new Set(emittedPages());
 const listed = new Set(paths);
 
 const missing = [...emitted].filter(
-  (p) => !listed.has(p) && !EXPECTED_ABSENT.has(p) && !isPrototype(p) && !isPreview(p),
+  (p) => !listed.has(p) && !EXPECTED_ABSENT.has(p) && !isPrototype(p),
 );
-const advertisedPreview = [...listed].filter(isPreview);
-if (advertisedPreview.length) {
-  fail(
-    `${advertisedPreview.length} preview pages are in the sitemap (${advertisedPreview.slice(0, 3).join(", ")}); the Nepali edition is unreviewed`,
-  );
-}
 if (missing.length) {
   fail(
     `${missing.length} pages exist but are not in the sitemap (${missing.sort().slice(0, 5).join(", ")})`,
@@ -212,10 +195,8 @@ if (failures.length) {
 }
 
 const prototypes = [...emitted].filter(isPrototype).length;
-const preview = [...emitted].filter(isPreview).length;
 console.log(
   `check-sitemap ok — ${locs.length} URLs, ${(bytes / 1024).toFixed(0)} KB, ` +
-    `matching the ${emitted.size - EXPECTED_ABSENT.size - prototypes - preview} public pages built` +
-    (prototypes ? ` (+${prototypes} prototype routes, deliberately unlisted)` : "") +
-    (preview ? ` (+${preview} Nepali preview pages, deliberately unlisted)` : ""),
+    `matching the ${emitted.size - EXPECTED_ABSENT.size - prototypes} public pages built` +
+    (prototypes ? ` (+${prototypes} prototype routes, deliberately unlisted)` : ""),
 );

@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { numbersFor, say, t as tr, toDevanagariDigits, type Locale } from "@/lib/i18n";
 import { Tooltip, useSeen } from "./motion";
+import { phrase } from "@/lib/phrases";
+import { numbers } from "@/lib/numbers";
 
 type Band = { band: string; female: number; male: number };
 
@@ -17,19 +18,11 @@ const startAge = (b: string) => Number(b.match(/\d+/)?.[0] ?? 0);
  * The bars grow out from the centre when the chart scrolls into view, and
  * pointing at an age band shows both counts and the band's share.
  */
-export function Pyramid({
-  bands,
-  caption,
-  locale = "en",
-}: {
-  bands: Band[];
-  caption: string;
-  locale?: Locale;
-}) {
-  const N = numbersFor(locale);
-  const band = (b: string) => (locale === "ne" ? toDevanagariDigits(b) : b);
-  const WOMEN = tr(locale, "label.women");
-  const MEN = tr(locale, "label.men");
+export function Pyramid({ bands, caption }: { bands: Band[]; caption: string }) {
+  const N = numbers;
+  const band = (b: string) => b;
+  const WOMEN = "Women";
+  const MEN = "Men";
   const [active, setActive] = useState<number | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -144,17 +137,11 @@ export function Pyramid({
 
       {a && tip && (
         <Tooltip x={tip.x} y={tip.y} width={tip.w}>
-          <div className="text-ink font-semibold">
-            {say(locale, "ageBand", band(a.band))}
-          </div>
+          <div className="text-ink font-semibold">{phrase.ageBand(band(a.band))}</div>
           <Row color={FEMALE} label={WOMEN} value={N.int(a.female)} />
           <Row color={MALE} label={MEN} value={N.int(a.male)} />
           <div className="text-ink-faint border-line mt-1.5 border-t pt-1.5">
-            {say(
-              locale,
-              "shareOfEveryone",
-              N.fixed(((a.female + a.male) / total) * 100, 1),
-            )}
+            {phrase.shareOfEveryone(N.fixed(((a.female + a.male) / total) * 100, 1))}
           </div>
         </Tooltip>
       )}
@@ -164,7 +151,7 @@ export function Pyramid({
           <caption>{caption}</caption>
           <thead>
             <tr>
-              <th scope="col">{tr(locale, "label.age")}</th>
+              <th scope="col">{"Age"}</th>
               <th scope="col">{WOMEN}</th>
               <th scope="col">{MEN}</th>
             </tr>

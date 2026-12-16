@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { say, t as tr, type Locale } from "@/lib/i18n";
+import { phrase } from "@/lib/phrases";
 
 export type CsvData = {
   /** File name without extension. */
@@ -41,9 +41,7 @@ export function ChartFrame({
   table,
   csv,
   children,
-  locale = "en",
 }: {
-  locale?: Locale;
   title: string;
   /** One sentence, computed from the data. Omit rather than pad. */
   finding?: React.ReactNode;
@@ -75,8 +73,8 @@ export function ChartFrame({
   };
 
   const tabs = [
-    { key: "chart" as const, label: tr(locale, "chart.chart") },
-    ...(table ? [{ key: "table" as const, label: tr(locale, "chart.table") }] : []),
+    { key: "chart" as const, label: "Chart" },
+    ...(table ? [{ key: "table" as const, label: "Table" }] : []),
   ];
 
   return (
@@ -108,7 +106,7 @@ export function ChartFrame({
             {tabs.length > 1 && (
               <div
                 role="tablist"
-                aria-label={say(locale, "chartViews", title)}
+                aria-label={phrase.chartViews(title)}
                 className="flex gap-4"
               >
                 {tabs.map((t) => {
@@ -147,7 +145,7 @@ export function ChartFrame({
                 type="button"
                 onClick={download}
                 className="text-ink-faint hover:text-ink border-b-2 border-transparent pb-0.5"
-                aria-label={say(locale, "downloadCsv", title)}
+                aria-label={phrase.downloadCsv(title)}
               >
                 CSV ↓
               </button>
@@ -179,13 +177,13 @@ export function ChartFrame({
 
       <div className="border-line text-ink-faint mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t pt-2 text-[12px]">
         <span>
-          {tr(locale, "label.source")}: {source}
+          {"Source"}: {source}
           {status && <span className="text-ink-soft"> · {status}</span>}
         </span>
         {about && (
           <details className="group">
             <summary className="hover:text-ink cursor-pointer list-none">
-              {tr(locale, "chart.about")}{" "}
+              {"About this data"}{" "}
               <span
                 aria-hidden
                 className="inline-block transition-transform group-open:rotate-90"

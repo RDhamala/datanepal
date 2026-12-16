@@ -16,11 +16,6 @@ import { topicColor, topicRamp } from "@/components/kit/topic";
   Every period is a fiscal year labelled by formatPeriod ("FY 2082/83"), and
   every figure says whether it is an allocation or a release, because the two
   are the same flow at different stages and must never read as one number.
-
-  English only for now, like the other sections added after the redesign:
-  the grant names have statutory Nepali forms (Intergovernmental Fiscal
-  Management Act 2074), but the section's prose has no reviewed translation
-  yet (ADR-0012).
 */
 
 const ACCENT = topicColor("government");

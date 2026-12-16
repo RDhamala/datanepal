@@ -12,7 +12,6 @@ import {
   budgetObservations,
   compositionFor,
   country,
-  dimensionMembers,
   districtsOf,
   distributionsFor,
   indicators,
@@ -34,9 +33,6 @@ import {
   updateLog,
 } from "./data";
 import { pickAggregate, pickMember, statusLabel } from "./format";
-import type { Locale } from "./i18n/locale";
-import { numbersFor } from "./i18n/numbers";
-import { localeHref, nameIn } from "./i18n/paths";
 
 /*
   One real-data layer for both design directions.
@@ -818,10 +814,8 @@ const PEER_NOUN: Record<string, string> = {
 export async function editorialPlace(
   place: Place,
   frame: { maxWidth: number; maxHeight: number },
-  /** Names, labels and links in this edition; values are identical in both. */
-  locale: Locale = "en",
 ): Promise<EditorialPlace> {
-  const nm = (p: Place) => nameIn(p, locale);
+  const nm = (p: Place) => p.name_en;
   const all = await places();
   const byId = new Map(all.map((p) => [p.place_id, p]));
 
@@ -933,12 +927,6 @@ export async function editorialPlace(
       : null;
 
   /* ---- the census literacy-status partition ---- */
-  const statusNe = new Map(
-    (await dimensionMembers())
-      .filter((d) => d.dimension_id === "literacy_status")
-      .map((d) => [d.member_id, d.name_ne] as const)
-      .filter((e): e is readonly [string, string] => !!e[1]),
-  );
   const p5 = numericAt(obs, place.place_id, "population_5plus").filter((o) =>
     o.dimension_key.includes("literacy_status="),
   );
@@ -950,10 +938,7 @@ export async function editorialPlace(
         pickMember(forStatus, "sex", sex)?.value_numeric ?? 0;
       return {
         status,
-        label:
-          locale === "ne"
-            ? (statusNe.get(status) ?? LITERACY_STATUS_LABEL[status] ?? status)
-            : (LITERACY_STATUS_LABEL[status] ?? status),
+        label: LITERACY_STATUS_LABEL[status] ?? status,
         all: pick("all"),
         female: pick("female"),
         male: pick("male"),
@@ -1002,7 +987,7 @@ export async function editorialPlace(
         nameNe: u.name_ne,
         placeType: u.place_type,
         slug: u.slug,
-        href: localeHref(hrefOf(u, byId), locale),
+        href: hrefOf(u, byId),
         population: valueAt(u.place_id, "population"),
         households: valueAt(u.place_id, "households"),
         literacy: valueAt(u.place_id, "literacy_rate"),
@@ -1018,7 +1003,6 @@ export async function editorialPlace(
         kids,
         ["population", "households", "literacy_rate"],
         frame,
-        locale,
       ),
     };
   }
@@ -1033,7 +1017,6 @@ export async function editorialPlace(
         peerPlaces,
         ["population", "households", "literacy_rate"],
         frame,
-        locale,
       ),
     };
   }
@@ -1069,7 +1052,7 @@ export async function editorialPlace(
     )
     .map((i) => ({
       id: i.indicator_id,
-      name: locale === "ne" ? (i.name_ne ?? i.name_en) : i.name_en,
+      name: i.name_en,
     }));
 
   /* ---- sources: only what backs this page ---- */
@@ -1094,10 +1077,10 @@ export async function editorialPlace(
       used.add(o.dataset_id);
     }
   }
-  // The budget section (English pages only, for now) reads through
-  // budgetFor rather than obs, so its two publishers are added here or the
-  // page shows MoF's and FCGO's figures without citing either.
-  if (locale !== "ne" && (await budgetFor(place.place_id))) {
+  // The budget section reads through budgetFor rather than obs, so its two
+  // publishers are added here or the page shows MoF's and FCGO's figures
+  // without citing either.
+  if (await budgetFor(place.place_id)) {
     used.add("mof-intergovernmental-transfers");
     used.add("fcgo-consolidated-financial-statements");
   }
@@ -1111,7 +1094,7 @@ export async function editorialPlace(
     ? ts
         .filter((t) => t.indicator_count > 0)
         .map((t) => ({
-          name: locale === "ne" ? (t.name_ne ?? t.name_en) : t.name_en,
+          name: t.name_en,
           slug: t.slug,
           figures: profile
             .filter((g) => g.topic.topic_id === t.topic_id)
@@ -1119,14 +1102,10 @@ export async function editorialPlace(
             .slice(0, 3)
             .map((mt) => {
               const u = unitById.get(mt.unit?.unit_id ?? "");
-              const N = numbersFor(locale);
               return {
-                label: locale === "ne" ? (mt.nameNe ?? mt.name) : mt.name,
-                value:
-                  locale === "ne"
-                    ? N.withUnit(mt.value, u)
-                    : formatFigureValue(mt.value, u),
-                period: N.year(mt.period),
+                label: mt.name,
+                value: formatFigureValue(mt.value, u),
+                period: String(mt.period),
               };
             }),
         }))

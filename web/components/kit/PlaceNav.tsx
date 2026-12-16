@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { t, type Locale } from "@/lib/i18n";
 import { langOf } from "@/lib/lang";
 
 export type SwitchLevel = {
@@ -19,20 +18,10 @@ export type SwitchLevel = {
  * that already exist, not a replacement for them. Choosing a province goes to
  * that province's page, where the next select fills with its districts.
  */
-export function PlaceSwitcher({
-  levels,
-  locale = "en",
-}: {
-  levels: SwitchLevel[];
-  locale?: Locale;
-}) {
+export function PlaceSwitcher({ levels }: { levels: SwitchLevel[] }) {
   const router = useRouter();
   return (
-    <div
-      className="flex flex-wrap gap-3"
-      role="group"
-      aria-label={t(locale, "place.switch")}
-    >
+    <div className="flex flex-wrap gap-3" role="group" aria-label={"Switch place"}>
       {levels.map((lv) => (
         <label key={lv.label} className="flex flex-col gap-1">
           <span className="text-ink-faint text-[11px]">{lv.label}</span>
@@ -41,9 +30,9 @@ export function PlaceSwitcher({
             onChange={(e) => e.target.value && router.push(e.target.value)}
             className="border-line-strong bg-surface text-ink focus-visible:outline-ink min-w-[10rem] rounded-[2px] border px-2 py-1.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2"
           >
-            {!lv.current && <option value="">{t(locale, "place.choose")}</option>}
+            {!lv.current && <option value="">{"Choose…"}</option>}
             {lv.options.map((o) => (
-              <option key={o.href} value={o.href} lang={langOf(o.name, locale)}>
+              <option key={o.href} value={o.href} lang={langOf(o.name)}>
                 {o.name}
               </option>
             ))}
@@ -60,10 +49,8 @@ export function PlaceSwitcher({
  */
 export function SectionTabs({
   sections,
-  locale = "en",
 }: {
   sections: { id: string; label: string }[];
-  locale?: Locale;
 }) {
   const [current, setCurrent] = useState(sections[0]?.id);
 
@@ -94,7 +81,7 @@ export function SectionTabs({
 
   return (
     <nav
-      aria-label={t(locale, "place.sections")}
+      aria-label={"Sections"}
       className="border-line bg-surface/95 z-30 -mx-4 mb-12 border-b px-4 backdrop-blur sm:-mx-6 sm:px-6 md:sticky md:top-16"
     >
       <ul className="m-0 flex list-none gap-6 overflow-x-auto p-0 text-[13px]">
