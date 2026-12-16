@@ -4,9 +4,9 @@ Three things live here, and they are not the same kind of artefact.
 
 - `approved/` — the **approved visual prototype**. One image, and the current
   north star for the product's visual direction.
-- `current/` — **baseline screenshots of the live implementation** (24 desktop,
-  7 mobile), captured before any redesign work, so that "what changed" is
-  answerable later with evidence rather than memory.
+- `current/` — **baseline screenshots of the live implementation** (22 desktop,
+  7 mobile), re-captured after the December 2026 redesign landed, so that
+  "what changed" is answerable later with evidence rather than memory.
 - `external/` — **focused captures of six comparable products**, each held for
   one specific problem it solves well. Read them through
   [`../reference-index.md`](../reference-index.md), which states for each what
@@ -129,30 +129,35 @@ are evidence, not targets: they are what a redesign is measured *against*.
 | File | Page / section |
 |---|---|
 | `home-desktop-hero.png` | Homepage: hero, search, Nepal today KPIs |
-| `home-desktop-map.png` | Homepage: Explore Nepal map and province ranking |
-| `home-desktop-topics.png` | Homepage: Explore by topic grid |
-| `home-desktop-trends.png` | Homepage: Long-run trends |
-| `home-desktop-updates-footer.png` | Homepage: Latest updates, data access, footer |
-| `home-desktop-full.png` | Homepage, full page (4,117 px) |
-| `topics-desktop.png` / `-full.png` | Topics index |
+| `home-desktop-map.png` | Homepage: The 77 districts — map and ranking |
+| `home-desktop-trends.png` | Homepage: Over time |
+| `home-desktop-vote.png` | Homepage: People and the vote |
+| `home-desktop-topics.png` | Homepage: Topics grid and footer |
+| `home-desktop-full.png` | Homepage, full page (4,399 px) |
 | `places-desktop-map.png` | Places: national map, all 77 districts |
 | `places-desktop-provinces.png` | Places: by-province listings |
 | `places-desktop-full.png` | Places, full page |
-| `indicators-desktop.png` / `-full.png` | Indicators index (6,605 px) |
-| `datasets-desktop.png` / `-full.png` | Datasets catalogue |
+| `indicators-desktop.png` / `-full.png` | Indicators index (5,735 px) |
+| `datasets-desktop.png` / `-full.png` | Data catalogue |
 | `about-desktop.png` / `-full.png` | About |
-| `province-desktop.png` / `-full.png` | Bagmati Province |
+| `province-desktop.png` / `-full.png` | Bagmati Province (7,460 px full) |
 | `dhading-desktop-overview.png` | Dhading District: top |
-| `dhading-desktop-demographics.png` | Dhading: population and education |
+| `dhading-desktop-demographics.png` | Dhading: population and demographics |
 | `dhading-desktop-age-sex.png` | Dhading: age and sex structure |
 | `dhading-desktop-local-map.png` | Dhading: local-government map |
-| `dhading-desktop-full.png` | Dhading, full page (4,854 px) |
+| `dhading-desktop-full.png` | Dhading, full page (7,884 px) |
+
+Two October files have no December subject: `topics-desktop*.png` went with
+the topics index, which now redirects to `/indicators/`, and
+`home-desktop-updates-footer.png` went with the Latest-updates section — the
+footer now shares the final viewport with the Topics grid. The new "People
+and the vote" section gets `home-desktop-vote.png`.
 
 ### Mobile — 390 × 844, DPR 2
 
 | File | Page / section |
 |---|---|
-| `home-mobile.png` / `-full.png` | Homepage (7,058 px full) |
+| `home-mobile.png` / `-full.png` | Homepage (7,399 px full) |
 | `places-mobile.png` | Places |
 | `indicators-mobile.png` | Indicators |
 | `dhading-mobile.png` | Dhading District, top |
@@ -161,29 +166,33 @@ are evidence, not targets: they are what a redesign is measured *against*.
 
 Full-page captures are provided where the page stays reviewable at full
 height. Where a page runs past roughly 5,000 px — the indicators index at
-6,605, the mobile homepage at 7,058 — the sectioned viewport captures are the
-ones to read, and the full-page file is there for completeness.
+5,735, Dhading at 7,884, the mobile homepage at 7,399 — the sectioned
+viewport captures are the ones to read, and the full-page file is there for
+completeness.
 
 ### How these were captured, and how to reproduce them
 
 ```bash
-cd web && npm run dev        # http://localhost:3000
+cd web && npm run build && npx serve out -l 4174
 ```
 
+The production export, not the dev server — the dev stylesheet has previously
+differed from what ships, and a static page needs no dev overlay hidden.
 Then, with Chrome DevTools MCP: desktop at `resize_page 1440 × 1000`; mobile
 at `emulate viewport 390x844x2,mobile,touch` — note that `resize_page` alone
-floors at roughly 500 px wide, so mobile widths need the emulation path. The
-Next.js dev overlay is hidden before each shot by injecting
-`nextjs-portal,[data-nextjs-toast]{display:none!important}`. Sectioned shots
-scroll to a heading's offset minus ~100 px to clear the sticky header.
+floors at roughly 500 px wide, so mobile widths need the emulation path.
+Mobile files are therefore 780 px wide (390 CSS px at DPR 2). Sectioned shots
+scroll to a heading's offset minus ~100 px to clear the sticky header
+(~300 px on mobile, where the header stacks taller), after awaiting
+`document.fonts.ready`.
 
-**Capture date:** 3 October 2026, branch `desktop-type-scale` at `d069834`.
-**Data vintage:** the `publish/dist` build of 24 August 2026.
+**Capture date:** 16 December 2026, branch `trim-local-pages` with `main`
+(`4c16346`) merged in at `ca217a7` — the state PR #38 will put on `main`.
+**Data vintage:** the `publish/dist` build committed 16 December 2026
+(`f7c33d1`).
 
-One deviation worth recording: the working tree's uncommitted ADR-0008 change
-makes `places()` filter on `is_current`, a column that build predates, so the
-app renders empty with it applied. Those two web files were stashed for the
-capture and restored afterwards. The change is data-model only and has no
-visual effect, so these screenshots are a faithful record of the committed
-interface — but a re-capture after `make build && make publish` is the way to
-confirm that, and is worth doing once the temporal work lands.
+The October 2026 set these replace (3 October, branch `desktop-type-scale` at
+`d069834`, data of 24 August 2026) recorded the pre-redesign interface; it
+remains in git history. These captures record the redesigned interface after
+the December 2026 visual-review fixes, from the production build rather than
+the dev server the October set used.
