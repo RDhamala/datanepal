@@ -13,9 +13,7 @@ licence_id: cc-by-igo-3.0
 licence_statement_url: https://data.humdata.org/dataset/cod-ps-npl
 commercial_reuse: permitted_with_attribution
 rights_review_status: reviewed_ok
-retrieved: '2026-08-23'
 vintage: '2023'
-time_coverage: '2023'
 geographic_granularity: district
 update_frequency: annual
 revises_published_values: true

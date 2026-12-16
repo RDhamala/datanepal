@@ -11,8 +11,6 @@
     "acquisition_method",
     "url",
     "licence_id",
-    "retrieved",
-    "vintage",
     "contains_personal_data"
   ],
   "additionalProperties": false,
@@ -67,13 +65,9 @@
       "format": "uri",
       "description": "Where the publisher states the terms. Absent means we inferred them."
     },
-    "retrieved": {
-      "type": "string",
-      "format": "date"
-    },
     "vintage": {
       "type": "string",
-      "description": "Reference period of the data, distinct from when we fetched it."
+      "description": "Which edition this is (a census year, a projection base year), distinct from when we fetched it. Optional: where absent, the published vintage is the coverage span derived from the data. Retrieval date and time coverage are not catalogued at all; they are read from the warehouse at build time (int_dataset_provenance)."
     },
     "methodology_url": {
       "type": "string",
@@ -157,10 +151,6 @@
         "mixed",
         "none"
       ]
-    },
-    "time_coverage": {
-      "type": "string",
-      "description": "Span the dataset covers, e.g. '1960-2025'. Distinct from vintage."
     },
     "commercial_reuse": {
       "type": "string",

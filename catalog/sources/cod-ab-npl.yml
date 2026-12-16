@@ -13,9 +13,6 @@ licence_id: cc-by-igo-3.0
 licence_statement_url: https://data.humdata.org/dataset/cod-ab-npl
 commercial_reuse: permitted_with_attribution
 rights_review_status: reviewed_ok
-retrieved: '2026-08-23'
-vintage: '2024'
-time_coverage: '2024'
 geographic_granularity: mixed
 update_frequency: irregular
 revises_published_values: true

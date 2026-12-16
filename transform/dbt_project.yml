@@ -135,11 +135,9 @@ seeds:
     datasets:
       +column_types:
         acquisition_url: VARCHAR
-        time_coverage: VARCHAR
         artifact_url: VARCHAR
         licence_statement_url: VARCHAR
         methodology_url: VARCHAR
-        retrieved: VARCHAR
         vintage: VARCHAR
         revises_published_values: BOOLEAN
 

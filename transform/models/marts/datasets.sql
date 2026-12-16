@@ -14,7 +14,8 @@
   acquisition path would make the pipeline impossible to debug.
 */
 
-with d as (select * from {{ ref('datasets') }})
+with d as (select * from {{ ref('datasets') }}),
+p as (select * from {{ ref('int_dataset_provenance') }})
 
 select
     d.dataset_id,
@@ -41,9 +42,15 @@ select
     d.commercial_reuse,
     d.rights_review_status,
 
-    d.retrieved,
-    d.vintage,
-    d.time_coverage,
+    -- Derived, not catalogued: see int_dataset_provenance. Vintage stays a
+    -- human statement of which edition this is (a census year, a projection
+    -- base year), and falls back to the coverage span where the catalog
+    -- states none -- the World Bank's rolling series, OCHA's boundaries, and
+    -- the Wikidata snapshot, none of which has an edition year that holds.
+    -- VARCHAR, as it was when catalogued, so the published schema does not change.
+    cast(p.retrieved as varchar) as retrieved,
+    coalesce(nullif(d.vintage, ''), p.time_coverage) as vintage,
+    p.time_coverage,
     d.geographic_granularity,
     d.methodology_url,
     d.update_frequency,
@@ -51,6 +58,7 @@ select
     d.ingestion_difficulty
 
 from d
+left join p using (dataset_id)
 left join {{ ref('organisations') }} pub on d.publisher_org_id = pub.org_id
 left join {{ ref('organisations') }} acq on d.acquired_from_org_id = acq.org_id
 order by d.source_tier, d.dataset_id

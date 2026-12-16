@@ -13,6 +13,8 @@ sources:
     tables:
       - name: hor_2026
         description: One row per (party, result_type).
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.
 
   - name: raw_hdx_admin
     schema: raw_hdx_admin
@@ -23,6 +25,12 @@ sources:
     tables:
       - name: admin_units
         description: Admin levels 1-3 (province, district, local unit) plus protected areas.
+      - name: package
+        description: >
+          One row of HDX package metadata: OCHA's stated reference period for
+          the release and its last-modified date.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.
 
   - name: raw_hdx_boundaries
     schema: raw_hdx_boundaries
@@ -37,6 +45,8 @@ sources:
           OCHA's representative point per admin unit (levels 1-3), from the
           COD-AB adminpoints layer. Replaced the tabular center_lat/center_lon
           columns in the 2026-12-08 release.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.
 
   - name: raw_hdx_population
     schema: raw_hdx_population
@@ -48,6 +58,8 @@ sources:
     tables:
       - name: population
         description: Population by place, year, sex, and 5-year age band.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.
 
   - name: raw_wikidata_names
     schema: raw_wikidata_names
@@ -63,6 +75,8 @@ sources:
           Nepal's districts with English and Nepali labels. 79 rows: the 77
           current districts plus the two abolished pre-2017 ones, Nawalparasi
           and Rukum, which Wikidata still holds items for.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.
 
   - name: raw_worldbank
     schema: raw_worldbank
@@ -74,6 +88,8 @@ sources:
     tables:
       - name: indicators
         description: One row per indicator-year.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.
 
   - name: raw_nso_census
     schema: raw_nso_census
@@ -99,3 +115,5 @@ sources:
           suffix -- the same shape as census_population.raw_name. More rows
           than 753 because NSO publishes its own romanisation aliases, several
           spellings pointing at one Nepali name.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

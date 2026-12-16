@@ -41,9 +41,10 @@ DATASET_COLUMNS = [
     "licence_statement_url",
     "commercial_reuse",
     "rights_review_status",
-    "retrieved",
+    # `retrieved` and `time_coverage` are not here: both are read from the
+    # warehouse at build time (int_dataset_provenance), because a hand-typed
+    # date is never updated. They had drifted four months by 2026-12-15.
     "vintage",
-    "time_coverage",
     "geographic_granularity",
     "methodology_url",
     "update_frequency",
@@ -69,9 +70,7 @@ INTERNAL_DATASET = {
     "licence_statement_url": "",
     "commercial_reuse": "permitted",
     "rights_review_status": "reviewed_ok",
-    "retrieved": "",
     "vintage": "",
-    "time_coverage": "",
     "geographic_granularity": "none",
     "methodology_url": "",
     "update_frequency": "irregular",
