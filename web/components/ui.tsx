@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ROLE } from "@/components/editorial/system";
-import type { PublishedTable, SourceDataset } from "@/lib/data";
+import { type Licence, licences, type SourceDataset } from "@/lib/data";
 
 /* -------------------------------------------------------------- breadcrumb */
 
@@ -186,41 +186,38 @@ export function Section({
   to where it gets read.
 */
 
-/** Human licence names. The identifiers are exact; these are for prose. */
-const LICENCE_LABEL: Record<string, string> = {
-  "cc-by-4.0": "CC BY 4.0",
-  "cc-by-sa-4.0": "CC BY-SA 4.0",
-  "cc-by-igo-3.0": "CC BY-IGO 3.0",
-  "cc0-1.0": "CC0 1.0",
-  unknown: "no stated licence",
-};
-
-function licenceLabel(id: string): string {
-  return LICENCE_LABEL[id] ?? id;
-}
+const list = new Intl.ListFormat("en", { type: "conjunction" });
 
 /**
  * Level 1 provenance: a compact "Sources & methodology" summary.
  *
- * Names every publisher with its reference period, states the reuse terms that
+ * Names the publishers of the figures on this page -- not every publisher on
+ * the platform -- with their reference periods, states the reuse terms that
  * actually apply, and routes to the full record. Files are not listed here:
  * a reader of a topic or indicator page wants the figure and where it came
  * from, not a row of filenames. Getting the data is still a promise of the
  * platform, kept in one place -- /datasets -- which this links to.
+ *
+ * Licence names come from the licences table, not from identifiers. Two of
+ * the identifiers in use, `gov-open` and `nso-official-statistics`, are not
+ * licences at all: those publishers offer no grant, and republishing their
+ * figures is a project decision. Saying "reusable under gov-open" dressed
+ * that decision up as the publisher's term, so those sources get a sentence
+ * that says what is actually true.
  */
-export function SourceNote({
-  tables,
-  sources,
-}: {
-  tables: PublishedTable[];
-  sources: SourceDataset[];
-}) {
+export async function SourceNote({ sources }: { sources: SourceDataset[] }) {
   if (!sources.length) return null;
 
-  // Distinct licences across the sources on this page, most-restrictive-first
-  // ordering is handled upstream; here we just need the set.
-  const licences = [...new Set(sources.map((s) => s.licence))];
-  const shareAlike = tables.some((t) => t.share_alike);
+  const byId = new Map((await licences()).map((l) => [l.licence_id, l]));
+  const granted = [...new Set(sources.map((s) => s.licence))]
+    .map((id) => byId.get(id))
+    .filter((l): l is Licence => !!l?.spdx_id);
+  const ungranted = sources.filter((s) => !byId.get(s.licence)?.spdx_id);
+  const unknown = ungranted.filter((s) => s.licence === "unknown");
+  const official = ungranted.filter((s) => s.licence !== "unknown");
+  const publishers = (ss: SourceDataset[]) => [...new Set(ss.map((s) => s.publisher))];
+  const shareAlike = sources.some((s) => byId.get(s.licence)?.share_alike);
+  const attribution = granted.some((l) => l.attribution_required);
   const retrieved = sources
     .map((s) => s.retrieved)
     .sort()
@@ -245,9 +242,31 @@ export function SourceNote({
       </p>
 
       <p className="text-ink-faint mt-2 max-w-prose text-[13px] leading-relaxed">
-        Reusable under {licences.map(licenceLabel).join(" and ")} with attribution
-        {shareAlike && ", and share-alike terms apply"}.
-        {retrieved && ` Retrieved ${retrieved}.`}{" "}
+        {granted.length > 0 && (
+          <>
+            Reusable under{" "}
+            {granted.map((l, i) => (
+              <span key={l.licence_id}>
+                {i > 0 && (i === granted.length - 1 ? " and " : ", ")}
+                {l.url ? (
+                  <a href={l.url} rel="noopener noreferrer license" target="_blank">
+                    {l.name}
+                  </a>
+                ) : (
+                  l.name
+                )}
+              </span>
+            ))}
+            {attribution && " with attribution"}
+            {shareAlike && "; share-alike terms apply"}.{" "}
+          </>
+        )}
+        {official.length > 0 &&
+          `${list.format(publishers(official))} ${publishers(official).length > 1 ? "state" : "states"} no open licence; ` +
+            "these official figures are republished as aggregates, with attribution. "}
+        {unknown.length > 0 &&
+          `Reuse terms for ${list.format(publishers(unknown))} are unknown. `}
+        {retrieved && `Retrieved ${retrieved}. `}
         <Link href="/datasets/">
           Full metadata, caveats, revision history and downloads →
         </Link>

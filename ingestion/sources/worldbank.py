@@ -28,6 +28,7 @@ recorded in the source catalog so attribution is not misleading.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Iterator
 from typing import Any
 
@@ -95,6 +96,10 @@ INDICATORS: dict[str, tuple[str, str]] = {
     "NE.CON.GOVT.ZS": ("government_consumption_pct_gdp", "percent_gdp"),
     "GC.DOD.TOTL.GD.ZS": ("government_debt_pct_gdp", "percent_gdp"),
 }
+
+# How the World Bank marks a modelled series in its name: "modeled ILO
+# estimate", "modeled estimate". Matched on the name, not on our code list.
+MODELLED = re.compile(r"\bmodell?ed\b", re.IGNORECASE)
 
 # The API is generous but paginated; one page per indicator is plenty for a
 # single country's annual series.
@@ -169,6 +174,19 @@ def indicators() -> Iterator[dict[str, Any]]:
                     "p": "provisional",
                     "f": "forecast",
                 }.get(obs_status, "actual")
+                # The World Bank leaves obs_status blank on modelled series, so
+                # the flag alone published the ILO's modelled unemployment
+                # (10.5% for 2025) as an `actual` figure beside NSO's surveyed
+                # 12.6%. The publisher does say so -- in the indicator's own
+                # name, "(modeled ILO estimate)", "(modeled estimate, per
+                # 100,000 live births)" -- and every data row carries that
+                # name. Reading it here means a series the World Bank relabels
+                # is reclassified on the next run, with no list to maintain.
+                # Only the publisher's words count: UN inter-agency series the
+                # World Bank does not call modelled stay as it presents them.
+                indicator_name = str((row.get("indicator") or {}).get("value") or "")
+                if status == "actual" and MODELLED.search(indicator_name):
+                    status = "estimate"
 
                 kept += 1
                 emitted += 1

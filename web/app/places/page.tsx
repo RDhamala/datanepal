@@ -7,6 +7,7 @@ import {
   mapFor,
   places,
   provinces,
+  datasetsOf,
   sourcesFor,
   tablesFor,
 } from "@/lib/data";
@@ -79,7 +80,10 @@ export default async function PlacesIndex() {
   // observations is in the list because this page shows population figures.
   // Citing the boundary publisher but not the population publisher would be an
   // attribution gap, not a shorter citation.
-  const tables = tablesFor(["places", "geography", "place_boundaries", "observations"]);
+  const sources = sourcesFor(
+    tablesFor(["geography", "place_boundaries", "observations"]),
+    await datasetsOf(["population"]),
+  );
 
   return (
     <>
@@ -223,7 +227,7 @@ export default async function PlacesIndex() {
         </p>
       </Section>
 
-      <SourceNote tables={tables} sources={sourcesFor(tables)} />
+      <SourceNote sources={sources} />
     </>
   );
 }
