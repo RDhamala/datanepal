@@ -36,6 +36,7 @@ o as (
     inner join {{ ref('np_fiscal_years') }} fy
         on fy.period_start = o.period_start and fy.period_end = o.period_end
     where o.indicator_id = 'federal_transfers_to_local_governments'
+      and o.dataset_id = 'mof-intergovernmental-transfers'  -- FCGO's actuals have their own test
 ),
 obs as (select distinct observation_id, place_id, place_type, fiscal_year, grant_type, expenditure_class, value_numeric from o),
 expected_counts(level, places) as (
