@@ -116,16 +116,30 @@ unioned as (
     union all select * from nso_nepali
     union all select * from wikidata
     union all select * from ecn
+),
+
+cleaned as (
+    select place_id, lang, {{ clean_name('name') }} as name, name_kind, dataset_id
+    from unioned
 )
 
+/*
+  match_key folds a spelling to the form other sources' spellings of the same
+  name fold to -- मोरङ जिल्ला and मोरङ्ग both become मोरंग. It is for lookup,
+  never display, and identifies a name within a place type (and a district,
+  for local units and protected areas), not a place on its own. The rules are
+  in macros/names.sql; assert_name_keys_agree_with_ecn_crosswalk checks them
+  against the geometric district mapping.
+*/
 select distinct
-    u.place_id,
+    c.place_id,
     p.place_type,
     p.parent_place_id,
-    u.lang,
-    trim(u.name)       as name,
-    u.name_kind,
-    u.dataset_id
-from unioned u
+    c.lang,
+    c.name,
+    {{ name_match_key('c.name', 'c.lang') }} as match_key,
+    c.name_kind,
+    c.dataset_id
+from cleaned c
 inner join places p using (place_id)
-where trim(u.name) <> ''
+where c.name is not null

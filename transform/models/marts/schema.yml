@@ -258,6 +258,13 @@ models:
           - accepted_values: {values: [en, ne]}
       - name: name
         tests: [not_null]
+      - name: match_key
+        description: >
+          The spelling folded for lookup by explicit rules (macros/names.sql):
+          मोरङ जिल्ला and मोरङ्ग both give मोरंग. Never for display. Identifies
+          a name within a place type, and within a district for local units
+          and protected areas.
+        tests: [not_null]
       - name: name_kind
         tests:
           - not_null

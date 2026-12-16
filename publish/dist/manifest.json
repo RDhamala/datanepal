@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T02:48:09.892658+00:00",
+  "generated_at": "2026-12-16T02:57:29.365930+00:00",
   "table_count": 18,
   "tables": [
     {
@@ -44,7 +44,7 @@
       "row_count": 97,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 5510
+      "bytes": 5499
     },
     {
       "table": "dimensions",
@@ -96,7 +96,7 @@
       "row_count": 753,
       "parquet": "geography.parquet",
       "json": "geography.json",
-      "bytes": 57417
+      "bytes": 57412
     },
     {
       "table": "indicators",
@@ -169,7 +169,7 @@
       "row_count": 45925,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 551985
+      "bytes": 551938
     },
     {
       "table": "observations",
@@ -262,7 +262,7 @@
       "row_count": 859,
       "parquet": "place_boundaries.parquet",
       "json": "place_boundaries.json",
-      "bytes": 644895
+      "bytes": 644888
     },
     {
       "table": "place_identifiers",
@@ -328,12 +328,14 @@
       "caveats": [
         "name_kind = 'display' is the one name per language the platform shows, identical to places.name_en and places.name_ne. name_kind = 'source' is a string a source itself uses, exactly as printed -- including suffixes such as जिल्ला (district) where the source writes them. Nothing is generated or romanised; a place with no Nepali display name has none here.\n",
         "A source spelling identifies one current place within its source's scope: nationally for provinces, districts and constituencies, and within the district and unit type for local units, since 22 local-unit names repeat across districts. Protected areas are scoped by district as well: COD-AB splits a park that crosses districts into one place per district, so \"Chitawan\" names four protected-area places. Look local units and protected areas up by (district, name, type), never by name alone.\n",
+        "match_key is each spelling folded for lookup: case, punctuation, spacing and a trailing type word removed; in Nepali, chandrabindu to anusvara, a nasal before a consonant to anusvara, ङ and ङ्ग together, long and short i and u together, and ब with व. So मोरङ जिल्ला (Wikidata) and मोरङ्ग (Election Commission) share the key मोरंग. Use it to find a place from a source's spelling, always together with the place type -- and the district, for local units and protected areas. English romanisation variants such as Chitawan / Chitwan are deliberately not folded; no rule relates them.\n",
+        "Names are published clean: Unicode NFC, without zero-width characters, and with single spaces. One local unit's Nepali name arrived from NSO with a zero-width joiner (जगन्‍नाथ); it is published as जगन्नाथ, the same letters.\n",
         "Electoral constituencies carry display names only. ECN identifies seats by number, not by name; their names here are composed from the district and the seat number.\n"
       ],
       "row_count": 5678,
       "parquet": "place_names.parquet",
       "json": "place_names.json",
-      "bytes": 98823
+      "bytes": 148991
     },
     {
       "table": "place_successions",
@@ -399,7 +401,7 @@
       "row_count": 1027,
       "parquet": "places.parquet",
       "json": "places.json",
-      "bytes": 78171
+      "bytes": 78161
     },
     {
       "table": "protected_areas",

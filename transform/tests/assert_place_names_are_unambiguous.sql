@@ -18,6 +18,10 @@
     and the first run of this test found exactly that for five parks. A collision there
     means a join on that spelling would fan out, which is exactly the failure
     the census crosswalk was built to refuse.
+  - The same, for match_key across all sources at once. The key exists to
+    let one source's spelling find another's, so a key shared by two
+    current places in the same scope means a folding rule merged two real
+    names -- the failure a fuzzy matcher hides and this one reports.
 */
 
 with n as (select * from {{ ref('place_names') }}),
@@ -46,6 +50,17 @@ select n.dataset_id || ' ' || n.lang || ' ' || n.name,
 from n inner join p using (place_id)
 group by
     n.dataset_id, n.lang, n.name, n.place_type,
+    case when n.place_type in ('metropolitan', 'sub_metropolitan', 'municipality',
+                               'rural_municipality', 'protected_area')
+         then n.parent_place_id end
+having count(distinct n.place_id) > 1
+
+union all
+select n.lang || ' key ' || n.match_key,
+       'one match_key names ' || count(distinct n.place_id) || ' current places'
+from n inner join p using (place_id)
+group by
+    n.lang, n.match_key, n.place_type,
     case when n.place_type in ('metropolitan', 'sub_metropolitan', 'municipality',
                                'rural_municipality', 'protected_area')
          then n.parent_place_id end

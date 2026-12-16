@@ -26,6 +26,19 @@ caveats:
     "Chitawan" names four protected-area places. Look local units and
     protected areas up by (district, name, type), never by name alone.
   - >
+    match_key is each spelling folded for lookup: case, punctuation, spacing
+    and a trailing type word removed; in Nepali, chandrabindu to anusvara, a
+    nasal before a consonant to anusvara, ङ and ङ्ग together, long and short i and
+    u together, and ब with व. So मोरङ जिल्ला (Wikidata) and मोरङ्ग (Election
+    Commission) share the key मोरंग. Use it to find a place from a source's
+    spelling, always together with the place type -- and the district, for
+    local units and protected areas. English romanisation variants such as
+    Chitawan / Chitwan are deliberately not folded; no rule relates them.
+  - >
+    Names are published clean: Unicode NFC, without zero-width characters, and
+    with single spaces. One local unit's Nepali name arrived from NSO with a
+    zero-width joiner (जगन्‍नाथ); it is published as जगन्नाथ, the same letters.
+  - >
     Electoral constituencies carry display names only. ECN identifies seats by
     number, not by name; their names here are composed from the district and
     the seat number.

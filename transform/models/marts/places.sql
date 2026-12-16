@@ -14,8 +14,14 @@
   an abolished district reaching a map.
 */
 
+-- Names are cleaned here, once, for every mart that reads places: NFC, no
+-- zero-width characters, single spaces. See macros/names.sql.
 with places as (
-    select * from {{ ref('int_places') }}
+    select * replace (
+        {{ clean_name('name_en') }} as name_en,
+        {{ clean_name('name_ne') }} as name_ne
+    )
+    from {{ ref('int_places') }}
 ),
 
 /*
@@ -56,7 +62,7 @@ select
       so feeding a name back would close a cycle. Every other mart reads names
       from this model, so coalescing once here reaches all of them.
     */
-    coalesce(ln.name_ne, p.name_ne) as name_ne,
+    coalesce({{ clean_name('ln.name_ne') }}, p.name_ne) as name_ne,
     s.slug,
 
     p.parent_place_id,
