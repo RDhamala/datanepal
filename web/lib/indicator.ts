@@ -8,6 +8,7 @@
  */
 
 import {
+  budgetFor,
   country,
   datasetsOf,
   distributionsFor,
@@ -28,14 +29,15 @@ let ctx: ReturnType<typeof build> | null = null;
 
 async function build() {
   const np = await country();
-  const [pop, series, profile, us, distributions] = await Promise.all([
+  const [pop, series, profile, us, distributions, budget] = await Promise.all([
     np ? populationOf(np) : null,
     np ? seriesFor(np) : [],
     np ? placeProfile(np) : [],
     units(),
     np ? distributionsFor(np.place_id) : [],
+    np ? budgetFor(np.place_id) : null,
   ]);
-  return { np, pop, series, profile, units: us, distributions };
+  return { np, pop, series, profile, units: us, distributions, budget };
 }
 
 /** Nepal's population, series, profile and distributions, built once. */

@@ -60,6 +60,10 @@ const TYPE_LABEL = {
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts. An
 // indicator whose every observation is held has no page, so no entry either.
 const HELD_PERIOD_TYPES = new Set(["fiscal_year"]);
+// Held indicators that do have a page, drawn by a renderer of their own (the
+// budget, from budgetFor). Kept in step with OWN_VIEW_INDICATORS in
+// lib/data.ts by data.test.ts.
+const OWN_VIEW_INDICATORS = new Set(["federal_transfers_to_local_governments"]);
 
 const [places, topics, allIndicators, observations, manifest] = await Promise.all([
   read("places.parquet"),
@@ -76,7 +80,10 @@ for (const o of observations) {
   (HELD_PERIOD_TYPES.has(o.period_type) ? heldOnly : shownIds).add(o.indicator_id);
 }
 const indicators = allIndicators.filter(
-  (i) => shownIds.has(i.indicator_id) || !heldOnly.has(i.indicator_id),
+  (i) =>
+    shownIds.has(i.indicator_id) ||
+    !heldOnly.has(i.indicator_id) ||
+    OWN_VIEW_INDICATORS.has(i.indicator_id),
 );
 
 const byId = new Map(places.map((p) => [p.place_id, p]));

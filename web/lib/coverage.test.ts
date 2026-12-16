@@ -11,7 +11,13 @@
 
 import { describe, expect, it } from "vitest";
 import { coverageAtPlace, coverageByIndicator } from "./coverage";
-import { indicators, observations, placeBySlug, places } from "./data";
+import {
+  budgetObservations,
+  indicators,
+  observations,
+  placeBySlug,
+  places,
+} from "./data";
 
 const load = async () => {
   const [obs, allPlaces, inds] = await Promise.all([
@@ -19,17 +25,21 @@ const load = async () => {
     places(),
     indicators(),
   ]);
-  return { coverage: coverageByIndicator(obs, allPlaces), inds };
+  // As the indicators index does: the budget's fiscal years are held from
+  // observations() but published for every local government.
+  const all = [...obs, ...(await budgetObservations())];
+  return { coverage: coverageByIndicator(all, allPlaces), inds };
 };
 
 describe("coverageByIndicator", () => {
-  it("matches the known split: 12 sub-national, 31 national-only", async () => {
+  it("matches the known split: 16 sub-national, 31 national-only", async () => {
     const { coverage, inds } = await load();
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
-    expect(inds.length).toBe(46);
-    expect(subNational.length).toBe(15);
+    expect(inds.length).toBe(47);
+    expect(subNational.length).toBe(16);
+    expect(coverage.get("federal_transfers_to_local_governments")?.level).toBe("local");
     expect(inds.length - subNational.length).toBe(31);
   });
 

@@ -364,6 +364,19 @@ export const places = (): Promise<Place[]> => {
 */
 export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set(["fiscal_year"]);
 
+/*
+  Indicators whose held observations have a renderer of their own, and so are
+  listed, searched and given a page even though no generic accessor shows
+  their figures. The budget indicator is drawn from budgetFor() on place
+  pages, on its indicator page and on the Government topic hub. Listing an
+  indicator here without such a renderer would publish an empty page; the
+  same set is in scripts/build-search-index.mjs, and data.test.ts keeps the
+  two in step.
+*/
+export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
+  "federal_transfers_to_local_governments",
+]);
+
 // Filtered once and cached as one array: the observation indexes are keyed on
 // the array itself, and a fresh filter per call would rebuild them per call.
 let shownObservations: Promise<Observation[]> | undefined;
@@ -384,7 +397,12 @@ export const indicators = (): Promise<Indicator[]> =>
     const shown = new Set<string>();
     for (const o of obs)
       (HELD_PERIOD_TYPES.has(o.period_type) ? held : shown).add(o.indicator_id);
-    return all.filter((i) => shown.has(i.indicator_id) || !held.has(i.indicator_id));
+    return all.filter(
+      (i) =>
+        shown.has(i.indicator_id) ||
+        !held.has(i.indicator_id) ||
+        OWN_VIEW_INDICATORS.has(i.indicator_id),
+    );
   }));
 export const units = () => table<Unit>("units.parquet");
 export const dimensionMembers = () =>
@@ -408,6 +426,7 @@ export const topics = (): Promise<Topic[]> =>
     const heldObs = new Map<string, number>();
     for (const o of obs) {
       if (!HELD_PERIOD_TYPES.has(o.period_type)) continue;
+      if (OWN_VIEW_INDICATORS.has(o.indicator_id)) continue;
       const t = topicOf.get(o.indicator_id);
       if (t) heldObs.set(t, (heldObs.get(t) ?? 0) + 1);
     }
@@ -427,6 +446,10 @@ export const topics = (): Promise<Topic[]> =>
 /* ------------------------------------------------------------ budgets */
 
 export const BUDGET_INDICATOR = "federal_transfers_to_local_governments";
+
+/** Every budget observation, held period types included. */
+export const budgetObservations = async (): Promise<Observation[]> =>
+  [...(await budgetRows()).values()].flat();
 export const GRANT_TYPES = [
   "equalization",
   "conditional",
@@ -931,11 +954,15 @@ export function sourcesFor(
   return manifest().sources.filter((s) => ids.has(s.dataset_id));
 }
 
-/** Datasets that published figures for any of these indicators. */
+/**
+ * Datasets that published figures for any of these indicators. Reads every
+ * observation, held ones included: a held figure still reaches the page that
+ * asks this (through budgetFor), and its publisher must be cited there.
+ */
 export async function datasetsOf(indicatorIds: Iterable<string>): Promise<string[]> {
   const wanted = new Set(indicatorIds);
   const ids = new Set<string>();
-  for (const o of await observations()) {
+  for (const o of await table<Observation>("observations.parquet")) {
     if (wanted.has(o.indicator_id)) ids.add(o.dataset_id);
   }
   return [...ids];
@@ -1490,8 +1517,30 @@ export function nationalHeadline(
     profile: ProfileTopic[];
     units: Unit[];
     distributions?: Distribution[];
+    /** Nepal's budgetFor(), for the one indicator generic paths hold back. */
+    budget?: Budget | null;
   },
 ): NationalHeadline | null {
+  /*
+    The budget's figures are fiscal years, held from every generic accessor
+    (HELD_PERIOD_TYPES), so they come from budgetFor: the latest allocation,
+    labelled "FY 2082/83" and as an allocation, never as a calendar year or a
+    count. "Rs" rather than the unit's own symbol, which is Nepali script, as
+    BudgetSection writes it on the same English pages.
+  */
+  if (indicatorId === BUDGET_INDICATOR) {
+    const latest = ctx.budget?.years.at(-1);
+    const unit = ctx.units.find((u) => u.unit_id === "npr_current");
+    return latest
+      ? {
+          value: latest.allocated,
+          unit: unit && { ...unit, symbol: "Rs " },
+          period: latest.label,
+          status: "allocation",
+          points: [],
+        }
+      : null;
+  }
   if (indicatorId === "population" && ctx.pop) {
     return {
       value: ctx.pop.total,

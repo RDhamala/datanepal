@@ -1,4 +1,5 @@
 import {
+  OWN_VIEW_INDICATORS,
   type CompositionData,
   type Distribution,
   type Observation,
@@ -7,6 +8,8 @@ import {
   type SourceDataset,
   type Unit,
   benchmarksFor,
+  budgetFor,
+  budgetObservations,
   compositionFor,
   country,
   dimensionMembers,
@@ -242,7 +245,9 @@ export async function geographyScale(): Promise<GeographyScale> {
     "municipality",
     "rural_municipality",
   ]);
-  const obs = await observations();
+  // The budget's fiscal-year figures are held from observations(), but they
+  // are published for every local government and shown on their pages.
+  const obs = [...(await observations()), ...(await budgetObservations())];
   const typeOf = new Map(all.map((p) => [p.place_id, p.place_type]));
   const sub = new Set<string>();
   for (const o of obs) {
@@ -1057,7 +1062,11 @@ export async function editorialPlace(
   const [inds] = await Promise.all([indicators()]);
   const subNational = subNationalIndicators(obs, all);
   const nationalOnly = inds
-    .filter((i) => !subNational.has(i.indicator_id))
+    // Held from obs, but published for every local government.
+    .filter(
+      (i) =>
+        !subNational.has(i.indicator_id) && !OWN_VIEW_INDICATORS.has(i.indicator_id),
+    )
     .map((i) => ({
       id: i.indicator_id,
       name: locale === "ne" ? (i.name_ne ?? i.name_en) : i.name_en,
@@ -1084,6 +1093,13 @@ export async function editorialPlace(
     ) {
       used.add(o.dataset_id);
     }
+  }
+  // The budget section (English pages only, for now) reads through
+  // budgetFor rather than obs, so its two publishers are added here or the
+  // page shows MoF's and FCGO's figures without citing either.
+  if (locale !== "ne" && (await budgetFor(place.place_id))) {
+    used.add("mof-intergovernmental-transfers");
+    used.add("fcgo-consolidated-financial-statements");
   }
 
   /* ---- Nepal only: the other eight domains ---- */
