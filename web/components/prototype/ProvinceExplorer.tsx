@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { Metric, MetricMapFeature } from "@/components/MetricMap";
 import { MapLabelLayer } from "@/components/MapLabels";
 import { langOf } from "@/lib/lang";
-import { Tooltip, useSeen } from "./motion";
+import { Readout, useSeen } from "./motion";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
 
@@ -63,7 +63,6 @@ export function ProvinceExplorer({
   const sourceLine = source ?? "National Statistics Office, 2021 census";
   const [metricId, setMetricId] = useState(metrics[0]?.id ?? "");
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const [barsRef, seen] = useSeen<HTMLDivElement>();
 
@@ -107,19 +106,6 @@ export function ProvinceExplorer({
   const fmt = (v: number | undefined, m: Metric = metric) =>
     v === undefined ? "no data" : N.withUnit(v, m.unit);
 
-  const pointAt = (e: React.PointerEvent) => {
-    const box = mapRef.current?.getBoundingClientRect();
-    if (!box) return;
-    setTip({ x: e.clientX - box.left, y: e.clientY - box.top, w: box.width });
-  };
-  const pointAtFeature = (f: MetricMapFeature) => {
-    const box = mapRef.current?.getBoundingClientRect();
-    const at = f.label ?? f.dot;
-    if (!box || !at) return;
-    const k = box.width / width;
-    setTip({ x: at.x * k, y: at.y * k, w: box.width });
-  };
-
   const active = rows.find((r) => r.placeId === activeId);
 
   return (
@@ -159,10 +145,7 @@ export function ProvinceExplorer({
               className="block h-auto w-full"
               role="group"
               aria-label={phrase.mapAria(noun, metric.label)}
-              onPointerLeave={() => {
-                setActiveId(null);
-                setTip(null);
-              }}
+              onPointerLeave={() => setActiveId(null)}
             >
               {/* The resting stroke, inherited; a shape writes its own only
                   when it is the focus or under the pointer. */}
@@ -198,15 +181,8 @@ export function ProvinceExplorer({
                       href={f.href}
                       aria-label={`${f.name}, ${metric.label} ${fmt(v)}`}
                       onPointerEnter={() => setActiveId(f.placeId)}
-                      onPointerMove={pointAt}
-                      onFocus={() => {
-                        setActiveId(f.placeId);
-                        pointAtFeature(f);
-                      }}
-                      onBlur={() => {
-                        setActiveId(null);
-                        setTip(null);
-                      }}
+                      onFocus={() => setActiveId(f.placeId)}
+                      onBlur={() => setActiveId(null)}
                     >
                       {shape}
                     </Link>
@@ -231,43 +207,35 @@ export function ProvinceExplorer({
               </g>
             </svg>
 
-            {active && tip && (
-              <Tooltip x={tip.x} y={tip.y} width={tip.w}>
-                <div className="text-ink text-[13px] font-semibold">
-                  <span lang={langOf(active.name)}>{active.name}</span>
-                  {active.nameNe && (
-                    <span lang="ne" className="text-ink-faint ne ml-1.5 font-normal">
-                      {active.nameNe}
-                    </span>
-                  )}
-                </div>
-                <div className="mt-1.5 space-y-1">
-                  {metrics.map((m) => (
-                    <div key={m.id} className="flex items-center justify-between gap-4">
-                      <span className="text-ink-faint flex items-center gap-1.5">
-                        <span
-                          className="inline-block h-2 w-2 rounded-full"
-                          style={{ background: styles[m.id].accent }}
-                        />
-                        {m.label}
-                      </span>
+            <Readout lines={2}>
+              {active && (
+                <>
+                  <span className="text-ink font-semibold" lang={langOf(active.name)}>
+                    {active.name}
+                  </span>
+                  {" — "}
+                  {metrics.map((m, mi) => (
+                    <span key={m.id}>
+                      {mi > 0 && " · "}
+                      {m.label}{" "}
                       <span
-                        className={`tabular ${m.id === metric.id ? "text-ink font-semibold" : "text-ink-soft"}`}
+                        className={`tabular ${m.id === metric.id ? "text-ink font-semibold" : ""}`}
                       >
                         {fmt(m.values[active.placeId], m)}
                       </span>
-                    </div>
+                    </span>
                   ))}
-                </div>
-                <div className="text-ink-faint border-line mt-1.5 border-t pt-1.5">
-                  {phrase.ranksOn(
-                    N.int(rankOf(active.placeId, metric)),
-                    N.int(rows.length),
-                    metricLower,
-                  )}
-                </div>
-              </Tooltip>
-            )}
+                  <span className="text-ink-faint">
+                    {" · "}
+                    {phrase.ranksOn(
+                      N.int(rankOf(active.placeId, metric)),
+                      N.int(rows.length),
+                      metricLower,
+                    )}
+                  </span>
+                </>
+              )}
+            </Readout>
           </div>
 
           <div className="mt-4 max-w-sm">

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import type { Unit } from "@/lib/types";
 import { formatWithUnit } from "@/lib/format";
-import { Tooltip, useSeen, useViewWidth } from "./motion";
+import { Readout, useSeen, useViewWidth } from "./motion";
 
 type Point = { year: number; value: number };
 
@@ -29,7 +29,6 @@ export function Columns({
   height?: number;
 }) {
   const [active, setActive] = useState<number | null>(null);
-  const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const W = useViewWidth(svgRef);
   const [wrapRef, seen] = useSeen<HTMLDivElement>();
@@ -46,17 +45,7 @@ export function Columns({
   const x = (i: number) => PAD.left + i * step + (step - bw) / 2;
   const last = points.length - 1;
 
-  const select = (i: number) => {
-    setActive(i);
-    const box = svgRef.current?.getBoundingClientRect();
-    if (!box) return;
-    const k = box.width / W;
-    setTip({
-      x: (x(i) + bw / 2) * k,
-      y: y(Math.max(points[i].value, 0)) * k,
-      w: box.width,
-    });
-  };
+  const select = (i: number) => setActive(i);
   const onPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     const box = svgRef.current?.getBoundingClientRect();
     if (!box) return;
@@ -79,10 +68,7 @@ export function Columns({
     e.preventDefault();
     select(Math.min(Math.max(next, 0), last));
   };
-  const clear = () => {
-    setActive(null);
-    setTip(null);
-  };
+  const clear = () => setActive(null);
 
   const p = points[active ?? last];
   const ticks = [lo, 0, hi].filter((t, i, a) => a.indexOf(t) === i);
@@ -166,17 +152,17 @@ export function Columns({
           ))}
         </svg>
       </div>
-      {active !== null && tip && (
-        <Tooltip x={tip.x} y={tip.y} width={tip.w}>
-          <div className="text-ink-faint">{p.year}</div>
-          <div className="text-ink tabular text-[15px] font-semibold">
-            {formatWithUnit(p.value, unit)}
-          </div>
-          <div className="text-ink-faint">
-            {p.value < 0 ? "Prices fell" : "Prices rose"}
-          </div>
-        </Tooltip>
-      )}
+      <Readout>
+        <span className={active !== null ? "text-ink font-semibold" : undefined}>
+          {p.year}
+        </span>
+        {" — "}
+        <span className="tabular text-ink">{formatWithUnit(p.value, unit)}</span>
+        <span className="text-ink-faint">
+          {" · "}
+          {p.value < 0 ? "prices fell" : "prices rose"}
+        </span>
+      </Readout>
     </div>
   );
 }

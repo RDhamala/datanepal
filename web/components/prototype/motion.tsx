@@ -52,14 +52,6 @@ export function useSeen<T extends Element>(threshold = 0.25) {
 }
 
 /**
- * A tooltip that sits next to the pointer inside a `relative` container.
- *
- * It flips to the left of the pointer in the right-hand third of the
- * container and below it near the top, so it never runs off the chart. It is
- * aria-hidden: every chart that uses it also exposes the same value to
- * assistive technology another way (slider valuetext or a link label).
- */
-/**
  * A drawing's viewBox width, following the width of the box it sits in.
  *
  * A chart with a fixed 560-unit viewBox scales its text with the drawing:
@@ -88,39 +80,28 @@ export function useViewWidth(
   return w;
 }
 
-export function Tooltip({
-  x,
-  y,
-  width,
+/**
+ * The fixed readout under a chart. Pointing and focus write here instead of
+ * into a cursor-following tooltip, which covered the shapes beside the one
+ * being read (docs/visualization.md). It is always rendered at its reserved
+ * height, so reading a chart never shifts the layout below it, and it is a
+ * live region, so what the pointer finds is also announced.
+ */
+export function Readout({
   children,
+  lines = 1,
 }: {
-  /** Pointer position in px, relative to the container. */
-  x: number;
-  y: number;
-  /** Container width in px, for the flip. */
-  width: number;
-  children: React.ReactNode;
+  children?: React.ReactNode;
+  /** Reserved height in lines, for a readout that runs to two. */
+  lines?: number;
 }) {
-  const flipX = x > width * 0.62;
-  const flipY = y < 70;
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute z-20"
-      style={{
-        left: x,
-        top: y,
-        transform: `translate(${flipX ? "calc(-100% - 14px)" : "14px"}, ${
-          flipY ? "14px" : "calc(-100% - 14px)"
-        })`,
-      }}
+    <p
+      aria-live="polite"
+      className="text-ink-soft mt-2 text-[12.5px] leading-[1.35rem]"
+      style={{ minHeight: `${lines * 1.35}rem` }}
     >
-      <div
-        className="bg-surface border-ink/20 min-w-[9rem] rounded-[2px] border px-3 py-2 text-[12px] leading-snug whitespace-nowrap"
-        style={{ boxShadow: "var(--shadow-raise)" }}
-      >
-        {children}
-      </div>
-    </div>
+      {children}
+    </p>
   );
 }

@@ -169,24 +169,26 @@ export function IndicatorRow({
           label={name}
           noun={noun}
           scale={scale}
-        />
-        {rank > 0 && (
-          <p className="text-ink-faint mt-1 text-[12px]">
-            <span className="text-ink-soft">
-              {N.ordinal(rank)} of {count}
-            </span>{" "}
-            {noun}
-            {within && (
-              <>
-                {" · "}
+          idle={
+            rank > 0 ? (
+              <span className="text-ink-faint text-[12px]">
                 <span className="text-ink-soft">
-                  {N.ordinal(within.rank)} of {within.of}
+                  {N.ordinal(rank)} of {count}
                 </span>{" "}
-                in {within.parent}
-              </>
-            )}
-          </p>
-        )}
+                {noun}
+                {within && (
+                  <>
+                    {" · "}
+                    <span className="text-ink-soft">
+                      {N.ordinal(within.rank)} of {within.of}
+                    </span>{" "}
+                    in {within.parent}
+                  </>
+                )}
+              </span>
+            ) : undefined
+          }
+        />
       </div>
     </div>
   );

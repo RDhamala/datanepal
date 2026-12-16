@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Unit } from "@/lib/types";
-import { Tooltip } from "@/components/prototype/motion";
+import { Readout } from "@/components/prototype/motion";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
 
@@ -45,6 +45,33 @@ const W = 600;
 const PAD_X = 10;
 
 /**
+ * One readout shared by a stack of strips. Strips on their own render their
+ * own fixed readout line; in a stack of rows on one scale that would reserve
+ * an empty line per row, so the stack wraps its rows in a StripGroup and the
+ * hovered strip, whichever it is, writes into the single line underneath.
+ */
+const StripGroupContext = createContext<
+  ((readout: React.ReactNode | null) => void) | null
+>(null);
+
+export function StripGroup({
+  children,
+  idle,
+}: {
+  children: React.ReactNode;
+  /** What the shared line says when nothing is pointed at. */
+  idle?: React.ReactNode;
+}) {
+  const [readout, setReadout] = useState<React.ReactNode | null>(null);
+  return (
+    <StripGroupContext.Provider value={setReadout}>
+      {children}
+      <Readout>{readout ?? idle}</Readout>
+    </StripGroupContext.Provider>
+  );
+}
+
+/**
  * Every peer as a grey dot, this place in colour, its parent and Nepal as ticks.
  *
  * Borrowed from ONS Explore Local Statistics. One row shows rank and spread
@@ -72,6 +99,7 @@ export function DotStrip({
   domain: domainProp,
   showMarkLabels = true,
   showAxis = true,
+  idle,
 }: {
   points?: StripPoint[];
   /** Load the peers from a shared file instead of the page. */
@@ -93,6 +121,8 @@ export function DotStrip({
   showMarkLabels?: boolean;
   /** In a stack of strips, print the range on the last row only. */
   showAxis?: boolean;
+  /** What the readout line says when nothing is pointed at. */
+  idle?: React.ReactNode;
 }) {
   // A handful of peers (seven provinces) reads as a few marks, not a swarm:
   // bigger, darker dots on a shorter strip.
@@ -113,12 +143,8 @@ export function DotStrip({
   const few = count <= 12;
   const height = few ? Math.min(heightProp, 26) : heightProp;
   const ref = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<{
-    p: StripPoint;
-    x: number;
-    y: number;
-    w: number;
-  } | null>(null);
+  const [hover, setHover] = useState<StripPoint | null>(null);
+  const groupReadout = useContext(StripGroupContext);
 
   // The SVG scales with its container, so its text would shrink to 6px on a
   // phone. `k` grows the text back to its intended size. It starts at 1 on
@@ -222,7 +248,7 @@ export function DotStrip({
       }
     }
     if (!best || bestD > 400) return setHover(null);
-    setHover({ p: best.p, x: best.cx * k, y: best.cy * k, w: box.width });
+    setHover(best.p);
   };
 
   const fmt = (v: number) => N.withUnit(v, unit);
@@ -243,6 +269,26 @@ export function DotStrip({
         )
       : phrase.stripAriaRange(label, N.int(count), noun, fmt(rangeLo), fmt(rangeHi));
 
+  const readout = hover ? (
+    <>
+      <span className="text-ink font-semibold">{hover.name}</span>
+      {" — "}
+      <span className="tabular text-ink">{fmt(hover.value)}</span>
+      {rank.get(hover.id) !== undefined && (
+        <span className="text-ink-faint">
+          {" · "}
+          {phrase.rankShort(N.ordinal(rank.get(hover.id)!), N.int(count))}
+        </span>
+      )}
+    </>
+  ) : null;
+  // A strip inside a StripGroup writes into the group's shared line instead
+  // of drawing its own; set in an effect, since it is the group's state.
+  useEffect(() => {
+    if (groupReadout) groupReadout(readout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupReadout, hover]);
+
   return (
     <div ref={ref} className="relative">
       <svg
@@ -261,9 +307,9 @@ export function DotStrip({
             key={d.p.id}
             cx={d.cx}
             cy={d.cy}
-            r={hover?.p.id === d.p.id ? R + 1.5 : R}
-            className={hover?.p.id === d.p.id ? "fill-ink" : "fill-ink-faint"}
-            fillOpacity={hover?.p.id === d.p.id ? 1 : few ? 0.6 : 0.42}
+            r={hover?.id === d.p.id ? R + 1.5 : R}
+            className={hover?.id === d.p.id ? "fill-ink" : "fill-ink-faint"}
+            fillOpacity={hover?.id === d.p.id ? 1 : few ? 0.6 : 0.42}
           />
         ))}
 
@@ -330,15 +376,7 @@ export function DotStrip({
         )}
       </svg>
 
-      {hover && (
-        <Tooltip x={hover.x} y={hover.y} width={hover.w}>
-          <div className="text-ink font-semibold">{hover.p.name}</div>
-          <div className="tabular text-ink">{fmt(hover.p.value)}</div>
-          <div className="text-ink-faint">
-            {phrase.rankShort(N.ordinal(rank.get(hover.p.id)!), N.int(count))}
-          </div>
-        </Tooltip>
-      )}
+      {!groupReadout && <Readout>{readout ?? idle}</Readout>}
     </div>
   );
 }

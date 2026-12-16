@@ -8,7 +8,7 @@ import {
   formatWithUnit,
 } from "@/lib/format";
 import type { Unit } from "@/lib/types";
-import { Tooltip, useSeen, useViewWidth } from "./motion";
+import { Readout, useSeen, useViewWidth } from "./motion";
 
 type Point = { year: number; value: number };
 
@@ -44,7 +44,6 @@ export function LineCard({
   height?: number;
 }) {
   const [active, setActive] = useState<number | null>(null);
-  const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const W = useViewWidth(svgRef);
   const [wrapRef, seen] = useSeen<HTMLDivElement>();
@@ -83,17 +82,7 @@ export function LineCard({
   const lastIdx = points.length - 1;
   const ticks = [lo, (lo + hi) / 2, hi];
 
-  const place = (idx: number) => {
-    const box = svgRef.current?.getBoundingClientRect();
-    if (!box) return;
-    const k = box.width / W;
-    setTip({ x: x(points[idx].year) * k, y: y(points[idx].value) * k, w: box.width });
-  };
-
-  const select = (idx: number) => {
-    setActive(idx);
-    place(idx);
-  };
+  const select = (idx: number) => setActive(idx);
 
   const onPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     const box = svgRef.current?.getBoundingClientRect();
@@ -126,10 +115,7 @@ export function LineCard({
     select(Math.min(Math.max(next, 0), lastIdx));
   };
 
-  const clear = () => {
-    setActive(null);
-    setTip(null);
-  };
+  const clear = () => setActive(null);
 
   const shown = active ?? lastIdx;
   const p = points[shown];
@@ -239,26 +225,28 @@ export function LineCard({
         </svg>
       </div>
 
-      {active !== null && tip && (
-        <Tooltip x={tip.x} y={tip.y} width={tip.w}>
-          <div className="text-ink-faint">{p.year}</div>
-          <div className="text-ink tabular text-[15px] font-semibold">
-            {exact(p.value, unit)}
-          </div>
-          {change && change.direction !== "flat" && (
-            <div
+      <Readout>
+        <span className={active !== null ? "text-ink font-semibold" : undefined}>
+          {p.year}
+        </span>
+        {" — "}
+        <span className="tabular text-ink">{exact(p.value, unit)}</span>
+        {change && change.direction !== "flat" && (
+          <>
+            {" · "}
+            <span
               className="tabular"
               style={{
                 color:
                   change.direction === "up" ? "var(--color-rise)" : "var(--color-fall)",
               }}
             >
-              {change.direction === "up" ? "▲" : "▼"} {change.text.replace(/^[+-]/, "")}{" "}
-              <span className="text-ink-faint">on {prev!.year}</span>
-            </div>
-          )}
-        </Tooltip>
-      )}
+              {change.direction === "up" ? "▲" : "▼"} {change.text.replace(/^[+-]/, "")}
+            </span>{" "}
+            <span className="text-ink-faint">on {prev!.year}</span>
+          </>
+        )}
+      </Readout>
     </div>
   );
 }

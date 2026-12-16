@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Tooltip, useSeen } from "./motion";
+import { Readout, useSeen } from "./motion";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
 
@@ -34,7 +34,6 @@ export function Pyramid({
   const WOMEN = "Women";
   const MEN = "Men";
   const [active, setActive] = useState<number | null>(null);
-  const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [ref, seen] = useSeen<SVGSVGElement>();
 
@@ -52,12 +51,7 @@ export function Pyramid({
   const len = (v: number) => (v / max) * (half - 26);
   const cx = W / 2;
 
-  const point = (e: React.PointerEvent, i: number) => {
-    const box = boxRef.current?.getBoundingClientRect();
-    if (!box) return;
-    setActive(i);
-    setTip({ x: e.clientX - box.left, y: e.clientY - box.top, w: box.width });
-  };
+  const point = (_e: React.PointerEvent, i: number) => setActive(i);
 
   const a = active !== null ? rows[active] : null;
   // Two round ticks per side, never past the longest bar.
@@ -77,10 +71,7 @@ export function Pyramid({
         className="block h-auto w-full"
         role="img"
         aria-label={finding ? `${caption.replace(/[.\s]+$/, "")}. ${finding}` : caption}
-        onPointerLeave={() => {
-          setActive(null);
-          setTip(null);
-        }}
+        onPointerLeave={() => setActive(null)}
       >
         {rows.map((r, i) => {
           const y = TOP + i * (ROW + GAP);
@@ -145,16 +136,23 @@ export function Pyramid({
         ))}
       </svg>
 
-      {a && tip && (
-        <Tooltip x={tip.x} y={tip.y} width={tip.w}>
-          <div className="text-ink font-semibold">{phrase.ageBand(band(a.band))}</div>
-          <Row color={FEMALE} label={WOMEN} value={N.int(a.female)} />
-          <Row color={MALE} label={MEN} value={N.int(a.male)} />
-          <div className="text-ink-faint border-line mt-1.5 border-t pt-1.5">
-            {phrase.shareOfEveryone(N.fixed(((a.female + a.male) / total) * 100, 1))}
-          </div>
-        </Tooltip>
-      )}
+      <Readout>
+        {a && (
+          <>
+            <span className="text-ink font-semibold">
+              {phrase.ageBand(band(a.band))}
+            </span>
+            {" — "}
+            {WOMEN} <span className="tabular text-ink">{N.int(a.female)}</span>
+            {" · "}
+            {MEN} <span className="tabular text-ink">{N.int(a.male)}</span>
+            <span className="text-ink-faint">
+              {" · "}
+              {phrase.shareOfEveryone(N.fixed(((a.female + a.male) / total) * 100, 1))}
+            </span>
+          </>
+        )}
+      </Readout>
 
       {/* No hidden table of its own: every use sits in a ChartFrame whose
           Table tab carries the same rows, and a second copy only doubled the
@@ -173,28 +171,5 @@ export function Key({ color, label }: { color: string; label: string }) {
       />
       {label}
     </span>
-  );
-}
-
-export function Row({
-  color,
-  label,
-  value,
-}: {
-  color: string;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="mt-1 flex items-center justify-between gap-4">
-      <span className="text-ink-faint inline-flex items-center gap-1.5">
-        <span
-          className="inline-block h-2 w-2 rounded-full"
-          style={{ background: color }}
-        />
-        {label}
-      </span>
-      <span className="text-ink tabular">{value}</span>
-    </div>
   );
 }
