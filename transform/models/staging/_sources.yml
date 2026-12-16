@@ -17,6 +17,20 @@ sources:
       - name: _dlt_loads
         description: dlt load log, read by int_dataset_provenance.
 
+  - name: raw_fcgo_statements
+    schema: raw_fcgo_statements
+    description: >
+      Federal money released to each of the 753 local governments, from
+      annex 2.12 of FCGO's consolidated financial statement for 2081/82:
+      original and net budget, amount released, spent and unspent, in rupees.
+      Actuals, beside MoF's allocations (ADR-0011). See
+      ingestion/sources/fcgo_statements.py.
+    tables:
+      - name: local_releases
+        description: One row per (fiscal year, MoF local-government code).
+      - name: _dlt_loads
+        description: dlt load log, read by int_dataset_provenance.
+
   - name: raw_ecn_hor
     schema: raw_ecn_hor
     description: >
