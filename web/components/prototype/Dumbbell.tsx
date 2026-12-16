@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Tooltip, useSeen } from "./motion";
-import { Key, Row } from "./Pyramid";
+import { Readout, useSeen } from "./motion";
+import { Key } from "./Pyramid";
 import { langOf } from "@/lib/lang";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
@@ -66,7 +66,6 @@ export function Dumbbell({
   const LW = "Women";
   const LM = "Men";
   const [active, setActive] = useState<number | null>(null);
-  const [tip, setTip] = useState<{ x: number; y: number; w: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [ref, seen] = useSeen<SVGSVGElement>();
 
@@ -103,12 +102,7 @@ export function Dumbbell({
     Math.round((LABEL + ((v - lo) / (hi - lo)) * (W - LABEL - RIGHT)) * 10) / 10;
   const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
 
-  const point = (e: React.PointerEvent, i: number) => {
-    const box = boxRef.current?.getBoundingClientRect();
-    if (!box) return;
-    setActive(i);
-    setTip({ x: e.clientX - box.left, y: e.clientY - box.top, w: box.width });
-  };
+  const point = (_e: React.PointerEvent, i: number) => setActive(i);
   const a = active !== null ? rows[active] : null;
 
   return (
@@ -123,10 +117,7 @@ export function Dumbbell({
         className="block h-auto w-full"
         role="img"
         aria-label={finding ? `${caption.replace(/[.\s]+$/, "")}. ${finding}` : caption}
-        onPointerLeave={() => {
-          setActive(null);
-          setTip(null);
-        }}
+        onPointerLeave={() => setActive(null)}
       >
         {ticks.map((t) => (
           <g key={t}>
@@ -225,16 +216,23 @@ export function Dumbbell({
         {"Gap in percentage points, men minus women"}
       </p>
 
-      {a && tip && (
-        <Tooltip x={tip.x} y={tip.y} width={tip.w}>
-          <div className="text-ink font-semibold">{a.name}</div>
-          <Row color={WOMEN} label={LW} value={`${f1(a.women)}${unit}`} />
-          <Row color={MEN} label={LM} value={`${f1(a.men)}${unit}`} />
-          <div className="text-ink-faint border-line mt-1.5 border-t pt-1.5">
-            {phrase.gapPoints(f1(Math.abs(a.men - a.women)))}
-          </div>
-        </Tooltip>
-      )}
+      <Readout>
+        {a && (
+          <>
+            <span className="text-ink font-semibold" lang={langOf(a.name)}>
+              {a.name}
+            </span>
+            {" — "}
+            {LW} <span className="tabular text-ink">{`${f1(a.women)}${unit}`}</span>
+            {" · "}
+            {LM} <span className="tabular text-ink">{`${f1(a.men)}${unit}`}</span>
+            <span className="text-ink-faint">
+              {" · "}
+              {phrase.gapPoints(f1(Math.abs(a.men - a.women)))}
+            </span>
+          </>
+        )}
+      </Readout>
 
       {/* No hidden table of its own: every use sits in a ChartFrame whose
           Table tab carries the same rows, and a second copy only doubled the

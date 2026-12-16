@@ -23,7 +23,7 @@ import {
   sourcesOfIndicator,
 } from "@/lib/indicator";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
-import { DotStrip } from "@/components/kit/DotStrip";
+import { DotStrip, StripGroup } from "@/components/kit/DotStrip";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { RankList } from "@/components/kit/RankList";
@@ -429,45 +429,47 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
               />
             }
           >
-            <ul className="m-0 list-none space-y-2 p-0">
-              {groups.map((g, gi) => (
-                <li
-                  key={g.province.place_id}
-                  className="border-line grid items-center gap-x-6 border-b pb-2 last:border-0 md:grid-cols-[14rem_minmax(0,1fr)]"
-                >
-                  <div className="flex items-baseline justify-between gap-3 md:block">
-                    <a href={g.href} className="text-ink text-[14px] font-medium">
-                      {g.province.name_en}
-                    </a>
-                    <div className="text-ink-faint text-[12px]">
-                      {g.value !== undefined && (
-                        <span className="text-ink-soft tabular font-semibold">
-                          {exactValue(g.value, districtCmp.unit)}
-                        </span>
-                      )}{" "}
-                      · {g.points.length} {levelNoun}
+            <StripGroup>
+              <ul className="m-0 list-none space-y-2 p-0">
+                {groups.map((g, gi) => (
+                  <li
+                    key={g.province.place_id}
+                    className="border-line grid items-center gap-x-6 border-b pb-2 last:border-0 md:grid-cols-[14rem_minmax(0,1fr)]"
+                  >
+                    <div className="flex items-baseline justify-between gap-3 md:block">
+                      <a href={g.href} className="text-ink text-[14px] font-medium">
+                        {g.province.name_en}
+                      </a>
+                      <div className="text-ink-faint text-[12px]">
+                        {g.value !== undefined && (
+                          <span className="text-ink-soft tabular font-semibold">
+                            {exactValue(g.value, districtCmp.unit)}
+                          </span>
+                        )}{" "}
+                        · {g.points.length} {levelNoun}
+                      </div>
                     </div>
-                  </div>
-                  <DotStrip
-                    points={g.points}
-                    unit={districtCmp.unit}
-                    accent={accent}
-                    label={`${ind.name_en}, ${g.province.name_en}`}
-                    noun={levelNoun}
-                    scale={logScale ? "log" : "linear"}
-                    domain={domain}
-                    showMarkLabels={gi === 0}
-                    showAxis={gi === groups.length - 1}
-                    height={30}
-                    marks={
-                      !ind.is_additive && fig
-                        ? [{ label: "Nepal", value: fig.value }]
-                        : []
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
+                    <DotStrip
+                      points={g.points}
+                      unit={districtCmp.unit}
+                      accent={accent}
+                      label={`${ind.name_en}, ${g.province.name_en}`}
+                      noun={levelNoun}
+                      scale={logScale ? "log" : "linear"}
+                      domain={domain}
+                      showMarkLabels={gi === 0}
+                      showAxis={gi === groups.length - 1}
+                      height={30}
+                      marks={
+                        !ind.is_additive && fig
+                          ? [{ label: "Nepal", value: fig.value }]
+                          : []
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            </StripGroup>
           </ChartFrame>
         </Section>
       )}
