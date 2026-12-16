@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CompareExplorer } from "@/components/CompareExplorer";
-import { Crumbs, PageHeader } from "@/components/ui";
+import { PageHead } from "@/components/kit/PageHead";
 
 /*
   The comparison a reader actually arrives with.
@@ -23,34 +23,23 @@ import { Crumbs, PageHeader } from "@/components/ui";
 export const metadata: Metadata = {
   title: "Compare places",
   description:
-    "Put any two to five places in Nepal side by side — provinces, districts " +
-    "or local governments — on every measure published for all of them.",
+    "Put any two to five places in Nepal side by side, whether provinces, districts " +
+    "or local governments, on every measure published for all of them.",
 };
 
 export default function ComparePage() {
   return (
     <>
-      <Crumbs
-        trail={[
-          { href: "/", label: "Nepal" },
-          { href: "/places/", label: "Places" },
-          { label: "Compare" },
+      <PageHead
+        crumbs={[
+          { name: "Nepal", href: "/" },
+          { name: "Places", href: "/places/" },
         ]}
-      />
-
-      <PageHeader
-        eyebrow="Compare"
         title="Compare places"
-        native="स्थान तुलना"
-        meta={
-          <>
-            Two to five places, at any level and under any parent, on every measure
-            published for all of them. The selection is in the address, so a comparison
-            can be shared. <Link href="/places/">Browse places</Link> ·{" "}
-            <Link href="/indicators/">What is published, and how deep</Link>
-          </>
-        }
+        titleNe="स्थान तुलना"
+        lede="Two to five places, at any level and under any parent, on every measure published for all of them. The selection is in the address, so a comparison can be shared."
       />
+      <div className="mb-10" />
 
       {/*
         useSearchParams needs a Suspense boundary to prerender, and the
@@ -67,9 +56,9 @@ export default function ComparePage() {
       <noscript>
         <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
           Comparing places needs JavaScript: the list of 838 places is fetched and
-          filtered in your browser. Every place has its own page with the same measures
-          — <Link href="/places/">browse places</Link> — and each one carries a
-          benchmark against its district, province and Nepal.
+          filtered in your browser. Every place has its own page with the same measures,
+          set against its district, province and Nepal:{" "}
+          <Link href="/places/">browse places</Link>.
         </p>
       </noscript>
 

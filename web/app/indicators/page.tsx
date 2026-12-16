@@ -20,7 +20,7 @@ import {
   type TopicOption,
 } from "@/components/IndicatorIndex";
 import { coverageByIndicator } from "@/lib/coverage";
-import { Crumbs, PageHeader } from "@/components/ui";
+import { PageHead } from "@/components/kit/PageHead";
 
 export const metadata: Metadata = {
   title: "Indicators",
@@ -140,13 +140,13 @@ export default async function IndicatorsIndex() {
 
   return (
     <>
-      <Crumbs trail={[{ href: "/", label: "Nepal" }, { label: "Indicators" }]} />
-      <PageHeader
-        eyebrow="Browse"
+      <PageHead
+        crumbs={[{ name: "Nepal", href: "/" }]}
         title="Indicators"
-        native="सूचकहरू"
-        meta={`${inds.length} indicators across ${topicOptions.length} topics, ${subNational} of them published below the national level. Values shown are national, latest available period.`}
+        titleNe="सूचकहरू"
+        lede={`${inds.length} indicators across ${topicOptions.length} topics, ${subNational} of them published below the national level. Values shown are national, latest available period.`}
       />
+      <div className="mt-8" />
 
       {/*
         No Suspense boundary. It was here for useSearchParams, and in a static

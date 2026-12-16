@@ -12,6 +12,7 @@ import {
 import { hrefOf, nationalFigures } from "@/lib/editorial";
 import { formatNumber, formatWithUnit } from "@/lib/format";
 import { scriptAttrs } from "@/lib/lang";
+import { licenceText } from "@/lib/licence";
 import { exactValue, movement, tenYearBase, trendFinding } from "@/lib/findings";
 import {
   headlineOf,
@@ -596,21 +597,4 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
 function aboutText(ind: Indicator, unit?: { name_en: string }) {
   const parts = [ind.definition, unit ? `Unit: ${unit.name_en}.` : null];
   return parts.filter(Boolean).join(" ");
-}
-
-/**
- * A licence id as a short reader-facing name. Creative Commons ids read as
- * their badge ("CC BY 4.0"); the rest are the names in licences.json, cut
- * before their parenthetical.
- */
-const LICENCE_NAME: Record<string, string> = {
-  "gov-open": "Government open data",
-  unknown: "Reuse terms unknown",
-  "nso-official-statistics": "NSO official statistics",
-  "odbl-1.0": "ODbL 1.0",
-};
-function licenceText(id: string) {
-  if (LICENCE_NAME[id]) return LICENCE_NAME[id];
-  if (/^cc/i.test(id)) return id.toUpperCase().replace(/-/g, " ");
-  return id;
 }

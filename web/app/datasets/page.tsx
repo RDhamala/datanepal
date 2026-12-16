@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
-import { manifest } from "@/lib/data";
+import { indicators, manifest, topics } from "@/lib/data";
+import { formatNumber } from "@/lib/format";
+import { licenceText } from "@/lib/licence";
+import { DatasetTable, type DatasetRow } from "@/components/DatasetTable";
+import { KitTable } from "@/components/kit/ChartFrame";
+import { PageHead } from "@/components/kit/PageHead";
+import { Section } from "@/components/kit/Section";
 import { SourceDetail } from "@/components/viz/SourceLine";
-import { Crumbs, PageHeader, Section } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Datasets",
@@ -9,129 +14,159 @@ export const metadata: Metadata = {
     "Source datasets behind DataNepal, with publisher, acquisition path, licence and reuse terms.",
 };
 
-/* Tier and acquisition-method labels moved to viz/SourceLine with the
-   provenance block they describe. */
+/*
+  Datasets, Phase 4 of the December 2026 UI plan.
 
-export default function DatasetsIndex() {
+  The sources as one sortable table, filterable by topic and coverage; the
+  full provenance of each below it, one disclosure per dataset; then the
+  tables DataNepal publishes from them, with their computed licence and
+  downloads. Attribute the publisher, not the platform a copy came from:
+  the provenance block states both.
+*/
+
+const COVERAGE: Record<string, [string, number]> = {
+  country: ["Nepal", 0],
+  province: ["To province", 1],
+  district: ["To district", 2],
+  municipality: ["To local government", 3],
+  mixed: ["All levels", 4],
+};
+
+export default async function DatasetsIndex() {
   const m = manifest();
+  const [inds, ts] = await Promise.all([indicators(), topics()]);
+  const topicName = new Map(ts.map((t) => [t.topic_id, t.name_en]));
+
+  const rows: DatasetRow[] = m.sources.map((s) => {
+    const own = inds.filter((i) => i.dataset_id === s.dataset_id);
+    const topicIds = [...new Set(own.map((i) => i.topic_id))];
+    const [coverage, coverageRank] = COVERAGE[s.geographic_granularity ?? ""] ?? [
+      s.geographic_granularity ?? "Not stated",
+      5,
+    ];
+    return {
+      id: s.dataset_id,
+      // Every dataset here is about Nepal; the prefix only pushes the
+      // distinguishing words out of view.
+      title: s.title.replace(/^Nepal\s+[—-]\s+/, "").replace(/\s+—\s+/, ": "),
+      publisher: s.publisher,
+      licence: licenceText(s.licence),
+      vintage: s.vintage,
+      coverage,
+      coverageRank,
+      indicators: own.length,
+      topics: topicIds.map((id) => ({ id, name: topicName.get(id) ?? id })),
+      retrieved: s.retrieved,
+      url: s.url,
+    };
+  });
+  const usedTopics = ts
+    .filter((t) => rows.some((r) => r.topics.some((x) => x.id === t.topic_id)))
+    .map((t) => ({ id: t.topic_id, name: t.name_en }));
 
   return (
-    <>
-      <Crumbs trail={[{ href: "/", label: "Nepal" }, { label: "Datasets" }]} />
-      <PageHeader
-        eyebrow="Provenance"
+    <div className="space-y-16">
+      <PageHead
+        crumbs={[{ name: "Nepal", href: "/" }]}
         title="Datasets"
-        native="डेटासेटहरू"
-        meta={`${m.sources.length} source datasets · ${m.table_count} published tables`}
+        titleNe="डेटासेटहरू"
+        lede={`${m.sources.length} source datasets and the ${m.table_count} tables published from them. Each records who produced the data and where this copy came from.`}
       />
 
-      <p className="text-ink-soft -mt-4 mb-10 max-w-2xl text-[15px]">
-        Every dataset records both who produced the data and where DataNepal obtained
-        this copy. Attribute the publisher, not the platform the copy came from.
-      </p>
+      <Section id="sources" title="Source datasets">
+        <DatasetTable rows={rows} topics={usedTopics} />
+      </Section>
 
-      <Section title="Source datasets">
-        <ul className="divide-line border-line divide-y rounded-lg border">
+      <Section
+        id="provenance"
+        title="Provenance"
+        sub="Publisher, acquisition path, licence and reuse terms for each source."
+      >
+        <ul className="m-0 list-none p-0">
           {m.sources.map((s) => (
-            <li key={s.dataset_id} className="px-4 py-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="text-ink text-[15px] font-medium">{s.title}</span>
-                <span className="text-ink-faint font-mono text-[11px]">
-                  {s.dataset_id}
-                </span>
-              </div>
-
-              {/*
-                The full provenance chain, shared with the design laboratory
-                so that what is demonstrated there and what ships here cannot
-                drift apart. It lived inline in this file until then.
-              */}
-              <SourceDetail s={s} />
+            <li
+              key={s.dataset_id}
+              id={s.dataset_id}
+              className="border-line scroll-mt-24 border-b"
+            >
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 py-3">
+                  <span className="text-ink text-[15px] font-medium">
+                    <span
+                      aria-hidden
+                      className="text-ink-faint mr-2 inline-block transition-transform group-open:rotate-90"
+                    >
+                      ›
+                    </span>
+                    {s.title.replace(/^Nepal\s+[—-]\s+/, "").replace(/\s+—\s+/, ": ")}
+                  </span>
+                  <span className="text-ink-faint font-mono text-[11px]">
+                    {s.dataset_id}
+                  </span>
+                </summary>
+                <div className="pb-5 pl-5">
+                  <SourceDetail s={s} />
+                </div>
+              </details>
             </li>
           ))}
         </ul>
       </Section>
 
       <Section
+        id="tables"
         title="Published tables"
-        note="What DataNepal derives from those sources. Each table's licence is computed from its inputs, taking the most restrictive."
+        sub="What DataNepal derives from those sources. A table's licence is the most restrictive of its inputs."
       >
-        <div className="border-line overflow-x-auto rounded-lg border">
-          <table className="w-full text-[13px]">
-            <caption className="sr-only">
-              Published tables, with row count, licence and download link
-            </caption>
-            <thead className="bg-surface-raised">
-              <tr className="border-line border-b">
-                {["Table", "Rows", "Licence", "Download"].map((h, i) => (
-                  <th
-                    key={h}
-                    scope="col"
-                    className={`text-label text-ink-faint px-4 py-2.5 uppercase ${
-                      i === 1 ? "text-right" : "text-left"
-                    }`}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {m.tables.map((t) => (
-                <tr
-                  key={t.table}
-                  className="border-line hover:bg-surface-sunken border-b last:border-0"
-                >
-                  <td className="px-4 py-2.5">
+        <div className="overflow-x-auto">
+          <div className="min-w-[40rem]">
+            <KitTable
+              caption="Published tables, with row count, licence and download links"
+              columns={[
+                { label: "Table" },
+                { label: "Rows", numeric: true },
+                { label: "Licence" },
+                { label: "Download" },
+              ]}
+              rows={m.tables.map((t) => ({
+                key: t.table,
+                cells: [
+                  <span key="t">
                     <span className="text-ink font-medium">{t.title}</span>
                     <span className="text-ink-faint block font-mono text-[11px]">
                       {t.table}
                     </span>
-                  </td>
-                  <td className="text-ink-soft tabular px-4 py-2.5 text-right">
-                    {t.row_count.toLocaleString()}
-                  </td>
-                  <td className="text-ink-soft px-4 py-2.5 font-mono text-[11px]">
-                    {t.effective_licence}
-                  </td>
-                  <td className="px-4 py-2.5">
+                  </span>,
+                  formatNumber(t.row_count),
+                  licenceText(t.effective_licence),
+                  <span key="d" className="font-mono text-[11px]">
                     {t.parquet && (
-                      <a
-                        href={`/data/${t.parquet}`}
-                        download
-                        className="font-mono text-[11px]"
-                      >
+                      <a href={`/data/${t.parquet}`} download>
                         parquet
                       </a>
                     )}
+                    {t.parquet && t.json && " · "}
                     {t.json && (
-                      <>
-                        {" · "}
-                        <a
-                          href={`/data/${t.json}`}
-                          download
-                          className="font-mono text-[11px]"
-                        >
-                          json
-                        </a>
-                      </>
+                      <a href={`/data/${t.json}`} download>
+                        json
+                      </a>
                     )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </span>,
+                ],
+              }))}
+            />
+          </div>
         </div>
         {m.history && (
-          <p className="text-ink-faint mt-4 text-[12px]">
-            Revision history: {m.history.row_count.toLocaleString()} rows —{" "}
+          <p className="text-ink-faint mt-4 text-[13px]">
+            Revision history: {formatNumber(m.history.row_count)} rows, each value
+            change kept with the date it was superseded.{" "}
             <a href={`/data/${m.history.parquet}`} download>
-              download
+              Download
             </a>
-            . Every value change is retained with the date it was superseded.
           </p>
         )}
       </Section>
-    </>
+    </div>
   );
 }
