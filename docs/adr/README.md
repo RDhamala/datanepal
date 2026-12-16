@@ -15,3 +15,4 @@ routine choices belong in code comments, not here.
 | [0008](0008-temporal-place-identity.md) | Places are valid over an interval; successions are data | Accepted |
 | [0009](0009-robots-txt-and-data-apis.md) | `robots.txt` governs crawling, not documented data APIs | Accepted |
 | [0010](0010-elected-members-names-are-public-office-facts.md) | An elected member's name is a public-office fact; nothing else about a candidate is published | Accepted |
+| [0011](0011-budget-allocations-and-fiscal-years.md) | A budget allocation is a status, and a fiscal year is cited data | Accepted |
