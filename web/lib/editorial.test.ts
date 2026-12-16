@@ -22,7 +22,7 @@ describe("design-reset data", () => {
     // Twelve of 43 go below the national level -- ten census measures to
     // administrative places, and the two constituency results (votes,
     // elected member) to the 165 seats. The homepages say so in words.
-    expect(s.subNationalIndicators).toBe(12);
+    expect(s.subNationalIndicators).toBe(15);
   });
 
   it("leads with the census, not the later projection", async () => {

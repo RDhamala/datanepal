@@ -1737,6 +1737,23 @@ export async function benchmarksFor(
 
 /* -------------------------------------------------- composition & spread */
 
+/**
+ * Indicators that are census partitions: a table split by its own categories,
+ * whose single national value is only the table's total. Anywhere an
+ * indicator is reduced to one number, that number has to say so -- otherwise
+ * "Population by type of disability: 29,164,578" reads as 29 million disabled
+ * people. scripts/build-compare-index.mjs keeps the same list, being plain JS.
+ */
+export const PARTITION_INDICATORS: ReadonlySet<string> = new Set([
+  "households_by_drinking_water",
+  "households_by_cooking_fuel",
+  "households_by_lighting",
+  "households_by_toilet",
+  "population_by_disability",
+  "population_by_education_level",
+  "population_by_economic_activity",
+]);
+
 export type CompositionData = {
   total: number;
   slices: { id: string; label: string; value: number; tone: number }[];
@@ -1754,6 +1771,7 @@ export async function compositionFor(
   place: Place,
   indicatorId: string,
   dimensionId: string,
+  sex: "all" | "female" | "male" = "all",
 ): Promise<CompositionData | null> {
   const [obs, byObs, members] = await Promise.all([
     observations(),
@@ -1770,10 +1788,9 @@ export async function compositionFor(
     const d = byObs.get(o.observation_id);
     const member = d?.get(dimensionId);
     // Total members are the whole, not a part. A dimension with no sex
-    // breakdown (the household tables) counts as all sexes.
-    return (
-      member !== undefined && member !== "all" && (d?.get("sex") ?? "all") === "all"
-    );
+    // breakdown (the household tables) counts as all sexes, so asking it for
+    // women alone finds nothing rather than every household.
+    return member !== undefined && member !== "all" && (d?.get("sex") ?? "all") === sex;
   });
   if (!rows.length) return null;
 

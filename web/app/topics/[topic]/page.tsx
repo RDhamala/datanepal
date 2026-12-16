@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import {
   comparisonFor,
   compositionFor,
+  PARTITION_INDICATORS,
   country,
   formatNumber,
   formatWithUnit,
@@ -452,6 +453,12 @@ export default async function TopicPage({ params }: { params: Promise<Params> })
                   {i.name_ne && (
                     <span className="text-ink-faint ne ml-2" lang="ne">
                       {i.name_ne}
+                    </span>
+                  )}
+                  {PARTITION_INDICATORS.has(i.indicator_id) && (
+                    <span className="text-ink-faint mt-0.5 block text-[12px] font-normal">
+                      A breakdown: the figure is the table&rsquo;s total. Every place
+                      page shows the parts.
                     </span>
                   )}
                 </FigureCell>

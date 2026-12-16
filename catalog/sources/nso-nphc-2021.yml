@@ -6,7 +6,9 @@ description: >
   administrative level down to local government. The only authoritative source
   of statistics below district level. Ingested: population and households
   (Indv01), literacy (Indv17), household drinking water, cooking fuel, lighting
-  and toilet (Hhld06-09), and population absent abroad (Hhld18).
+  and toilet (Hhld06-09), population absent abroad (Hhld18), and population
+  by disability (Indv16), educational attainment (Indv18) and usual economic
+  activity (Indv53).
 publisher_org_id: nso
 acquired_from_org_id: nso
 acquisition_method: official_download
@@ -78,6 +80,25 @@ caveats:
     "(West)". The longform rows are mapped onto the XLSX spelling by a two-row
     committed seed (transform/seeds/nso_longform_district_names.csv); every
     other district and local-unit name agrees exactly between the two formats.
+  - >
+    The person tables (Indv16, Indv18, Indv53) report people in barracks,
+    hostels, prisons and hospitals as one INSTITUTIONAL row per district. They
+    are counted in their district, province and Nepal but in no local unit, so
+    a district's local units sum to less than the district by exactly that
+    row -- an identity the build asserts for every sex and category.
+  - >
+    Educational attainment (Indv18) totals 20,408,124. NSO titles the table
+    "population aged 5 years and above", but that total is neither the 5-plus
+    population (26,725,295) nor the literate population (20,377,980); NSO's
+    results site presents it as the literate population. Its shares are of
+    its own total and must not be divided by any other population.
+  - >
+    Economic activity (Indv53) is usual activity over the 12 months before the
+    census: "usually active" means economically active for six months or more.
+    NSO publishes it for males and females only; the both-sexes figure is
+    their sum. No unemployment rate is derived from it, because a census
+    usual-activity rate is not the labour-force-survey rate published
+    elsewhere and would invite exactly that comparison.
   - >
     This is the 2021 census, an enumeration rather than a projection. It must
     never be presented interchangeably with the UNFPA 2023 projections also

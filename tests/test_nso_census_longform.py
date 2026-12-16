@@ -112,3 +112,125 @@ def test_a_name_without_a_unit_type_fails(monkeypatch):
 
     with pytest.raises(Exception, match="no unit type"):
         _run(monkeypatch, {WATER: _water_file(untype)})
+
+
+# ------------------------------------------------------- person tables
+
+DISABILITY = "Indv16_PopulationByDisability"
+DIS_COLS = list(n.PERSON_TABLES[DISABILITY][1])
+
+
+def _with_institutions(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Add one INSTITUTIONAL row (code 99) after each district's units."""
+    out = []
+    for r in rows:
+        out.append(r)
+    for r in [r for r in rows if r["gapa"] == "0" and r["dist"] != "0"]:
+        out.append({**r, "gapa": n.INSTITUTIONAL_CODE, "gapaname": "INSTITUTIONAL",
+                    "dname": r["dname"].title()})
+    return out
+
+
+def _disability_file(mutate=None, institutions=True):
+    areas = _area_rows()
+    if institutions:
+        areas = _with_institutions(areas)
+    rows = []
+    for r in areas:
+        for sex, sexname, count in [("0", "Total", "2"), ("1", "Male", "1"), ("2", "Female", "1")]:
+            for agegrp, agename in [("0", "Total"), ("1", "00 - 04 Years")]:
+                values = {c: "0" for c in DIS_COLS}
+                values["m_nodisabl"] = count
+                rows.append({**r, "sex": sex, "agegrp": agegrp, "sexname": sexname,
+                             "agegrpname": agename, "rowtotal": count, **values})
+    if mutate:
+        mutate(rows)
+    return rows, n.PERSON_COLUMNS + DIS_COLS
+
+
+def _economic_file(mutate=None):
+    rows = []
+    for r in _with_institutions(_area_rows()):
+        row = {**r, "agegrp": "0", "agegrpname": "Total"}
+        for col in n.ECONOMIC_HEADER[8:]:
+            row[col] = "0"
+        row.update(tot_male="3", emp_male="2", unemp_male="1", tot_feml="2", emp_feml="2")
+        rows.append(row)
+    if mutate:
+        mutate(rows)
+    return rows, list(n.ECONOMIC_HEADER)
+
+
+def _run_people(monkeypatch, files):
+    monkeypatch.setattr(n, "CRAWL_DELAY_SECONDS", 0)
+    monkeypatch.setattr(n, "PERSON_TABLES", {DISABILITY: n.PERSON_TABLES[DISABILITY]})
+    monkeypatch.setattr(n, "_fetch_longform", lambda table, session: files[table])
+    return list(n.census_person_characteristics())
+
+
+def _people_files(dis=None, eco=None):
+    return {DISABILITY: dis or _disability_file(), n.ECONOMIC_TABLE: eco or _economic_file()}
+
+
+def test_person_tables_keep_all_ages_and_carry_institutions_apart(monkeypatch):
+    rows = _run_people(monkeypatch, _people_files())
+    dis = [r for r in rows if r["table_id"] == DISABILITY]
+    # Age bands are dropped: one row per area, sex and member, no more.
+    areas = 1 + 7 + 77 + n.EXPECTED_LOCAL_UNITS + 77
+    assert len(dis) == areas * 3 * (len(DIS_COLS) + 1)
+    inst = {r["district_name"] for r in dis if r["level"] == "institutional"}
+    assert len(inst) == 77
+    assert all(r["base_name"] is None for r in dis if r["level"] == "institutional")
+
+
+def test_economic_activity_derives_all_as_male_plus_female(monkeypatch):
+    rows = _run_people(monkeypatch, _people_files())
+    nat = {(r["sex"], r["member_id"]): r["persons"]
+           for r in rows if r["table_id"] == n.ECONOMIC_TABLE and r["level"] == "country"}
+    assert nat[("all", "all")] == 5
+    assert nat[("all", "employed")] == 4
+    assert nat[("all", "unemployed")] == 1
+
+
+def test_a_person_table_without_its_institutions_fails(monkeypatch):
+    files = _people_files(dis=_disability_file(institutions=False))
+    with pytest.raises(Exception, match="institutional rows"):
+        _run_people(monkeypatch, files)
+
+
+def test_institutional_code_and_name_must_agree(monkeypatch):
+    def rename(rows):
+        for r in rows:
+            if r["gapa"] == n.INSTITUTIONAL_CODE:
+                r["gapaname"] = "Unit99 Gaunpalika"
+                break
+
+    with pytest.raises(Exception, match="institutional code and name disagree"):
+        _run_people(monkeypatch, _people_files(dis=_disability_file(rename)))
+
+
+def test_economic_activities_that_do_not_sum_fail(monkeypatch):
+    def break_one(rows):
+        rows[-1]["emp_feml"] = "9"
+
+    with pytest.raises(Exception, match="activities sum to"):
+        _run_people(monkeypatch, _people_files(eco=_economic_file(break_one)))
+
+
+def test_age_group_zero_must_be_the_total(monkeypatch):
+    def relabel(rows):
+        for r in rows:
+            if r["agegrp"] == "0":
+                r["agegrpname"] = "00 - 04 Years"
+                break
+
+    with pytest.raises(Exception, match="not a total"):
+        _run_people(monkeypatch, _people_files(dis=_disability_file(relabel)))
+
+
+def test_household_tables_still_refuse_institutional_rows(monkeypatch):
+    rows, header = _water_file()
+    district = next(r for r in rows if r["dist"] != "0" and r["gapa"] == "0")
+    rows.append({**district, "gapa": n.INSTITUTIONAL_CODE, "gapaname": "INSTITUTIONAL"})
+    with pytest.raises(Exception, match="institutional rows"):
+        _run(monkeypatch, {WATER: (rows, header)})

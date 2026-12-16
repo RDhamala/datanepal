@@ -49,6 +49,11 @@ areas as (
     union
     select distinct level, province_name, district_name, base_name, unit_type
     from {{ ref('stg_nso__census_absent_population') }}
+    union
+    -- Institutions belong to no place; they are reconciled, never matched.
+    select distinct level, province_name, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_person_characteristics') }}
+    where level <> 'institutional'
 ),
 
 -- Apply the committed name corrections before matching.

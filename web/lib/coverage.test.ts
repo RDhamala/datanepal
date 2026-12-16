@@ -28,8 +28,8 @@ describe("coverageByIndicator", () => {
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
-    expect(inds.length).toBe(43);
-    expect(subNational.length).toBe(12);
+    expect(inds.length).toBe(46);
+    expect(subNational.length).toBe(15);
     expect(inds.length - subNational.length).toBe(31);
   });
 
