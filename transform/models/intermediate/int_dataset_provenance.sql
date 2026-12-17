@@ -29,6 +29,7 @@
     'raw_hdx_boundaries': 'cod-ab-npl',
     'raw_hdx_population': 'cod-ps-npl',
     'raw_mof_transfers':  'mof-intergovernmental-transfers',
+    'raw_nrb_cpi':            'nrb-cpi',
     'raw_nrb_provincial_gdp': 'nrb-provincial-gdp',
     'raw_fcgo_statements': 'fcgo-consolidated-financial-statements',
     'raw_nso_census':     'nso-nphc-2021',
