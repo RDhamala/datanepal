@@ -10,7 +10,9 @@
   - the national figure equals the ledger's sum, so the roll-up neither drops
     nor double-counts;
   - and it equals the total printed in a different annex of the same
-    statement (3.5, Rs 272,607,525,832.37 for 2081/82);
+    statement (3.5, Rs 272,607,525,832.37 for 2081/82; for 2079/80,
+    Rs 297,696,067,403.04, printed on six pages of that statement). 2080/81
+    has no row: its ledger is a scanned image;
   - no local government was released more than its net budget, which would
     mean a misread column rather than a fact;
   - every release has a matching allocation for the same place and year, so
@@ -46,7 +48,9 @@ expected_counts(level, places) as (
     values ('local', 753), ('district', 77), ('province', 7), ('country', 1)
 ),
 counts as (select fiscal_year, level, count(*) as n from obs group by 1, 2),
-stated(fiscal_year, released) as (values ('2081/82', 272607525832.37))
+stated(fiscal_year, released) as (
+    values ('2079/80', 297696067403.04), ('2081/82', 272607525832.37)
+)
 
 select s.fiscal_year || ' ' || count(*) as key, 'ledger rows per year, expected 753' as problem
 from s group by s.fiscal_year having count(*) <> 753

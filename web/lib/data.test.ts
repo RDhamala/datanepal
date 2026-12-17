@@ -747,17 +747,17 @@ describe("fiscal years and allocations (ADR-0011)", () => {
       columns: ["indicator_id", "period_type", "status"],
     })) as { indicator_id: string; period_type: string; status: string }[];
     const fiscal = raw.filter((o) => o.period_type === "fiscal_year");
-    // Allocations: 838 places x 7 figures x 2 years. Releases (FCGO): 838
-    // places x 1 total x 1 year. Local governments' own expenditure (FCGO
+    // Allocations: 838 places x 7 figures x 4 years. Releases (FCGO): 838
+    // places x 1 total x 2 years (2080/81's ledger is a scanned image). Local governments' own expenditure (FCGO
     // schedule 4.1): 838 places x 3 years. NRB provincial GDP: 8 places (7
     // provinces and Nepal) x 8 years, of which the newest year's 8 are
     // provisional. NRB national CPI: Nepal x 3 groups x the 8 years the
     // fiscal-year seed can date. In the export, each with its status.
     const count = (status: string) => fiscal.filter((o) => o.status === status).length;
-    expect(count("allocation")).toBe(11_732);
-    expect(count("actual")).toBe(838 + 838 * 3 + 56 + 24);
+    expect(count("allocation")).toBe(838 * 7 * 4);
+    expect(count("actual")).toBe(838 * 2 + 838 * 3 + 56 + 24);
     expect(count("provisional")).toBe(8);
-    expect(fiscal.length).toBe(11_732 + 838 + 838 * 3 + 64 + 24);
+    expect(fiscal.length).toBe(838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24);
 
     const shown = await observations();
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
@@ -781,7 +781,7 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // The Government card counts the budget, which its pages now show.
     const government = (await topics()).find((t) => t.topic_id === "government")!;
     expect(government.indicator_count).toBe(5);
-    expect(government.observation_count).toBe(140 + 11_732 + 838);
+    expect(government.observation_count).toBe(140 + 838 * 7 * 4 + 838 * 2);
     // And the pages that show it cite both publishers.
     expect((await datasetsOf([BUDGET_INDICATOR])).sort()).toEqual([
       "fcgo-consolidated-financial-statements",
@@ -792,18 +792,30 @@ describe("fiscal years and allocations (ADR-0011)", () => {
   it("budgetFor labels fiscal years and keeps allocation and release apart", async () => {
     const nepal = (await places()).find((p) => p.place_type === "country")!;
     const b = (await budgetFor(nepal.place_id))!;
-    expect(b.years.map((y) => y.label)).toEqual(["FY 2081/82", "FY 2082/83"]);
-    // The MoF books' grand totals, and FCGO's annex 3.5 release.
-    expect(b.years[0].allocated).toBe(312_426_100_000);
-    expect(b.years[1].allocated).toBe(320_264_600_000);
-    expect(b.years[0].released).toBeCloseTo(272_607_525_832.37, 0);
-    expect(b.years[1].released).toBeNull();
+    expect(b.years.map((y) => y.label)).toEqual([
+      "FY 2079/80",
+      "FY 2080/81",
+      "FY 2081/82",
+      "FY 2082/83",
+    ]);
+    const [y7980, y8081, y8182, y8283] = b.years;
+    // The MoF books' grand totals: for 2079/80 and 2080/81, also the original
+    // budget FCGO prints for those years.
+    expect(y7980.allocated).toBe(300_371_600_000);
+    expect(y8081.allocated).toBe(295_020_200_000);
+    expect(y8182.allocated).toBe(312_426_100_000);
+    expect(y8283.allocated).toBe(320_264_600_000);
+    // FCGO's printed release totals. 2080/81's ledger is a scanned image.
+    expect(y7980.released).toBeCloseTo(297_696_067_403.04, 0);
+    expect(y8081.released).toBeNull();
+    expect(y8182.released).toBeCloseTo(272_607_525_832.37, 0);
+    expect(y8283.released).toBeNull();
     expect(b.releasedYear?.label).toBe("FY 2081/82");
     // FCGO schedule 4.1's total: what all 753 spent, from every source.
-    expect(b.years[0].spent).toBeCloseTo(437_398_100_000, -6);
-    expect(b.years[1].spent).toBeNull();
+    expect(y8182.spent).toBeCloseTo(437_398_100_000, -6);
+    expect(y8283.spent).toBeNull();
     expect(b.spentYear?.label).toBe("FY 2081/82");
-    // Three years of spending, the two before the first allocation included.
+    // Three years of spending, each now beside its allocation.
     expect(b.spending.map((y) => y.label)).toEqual([
       "FY 2079/80",
       "FY 2080/81",
@@ -812,7 +824,9 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect(b.spending[0].spent).toBeCloseTo(453_817_729_787.82, 0);
     expect(b.spending[1].spent).toBeCloseTo(423_790_272_385.53, 0);
     // Spending is not the grants: nationally it is far larger than the release.
-    expect(b.years[0].spent!).toBeGreaterThan(b.years[0].released!);
+    expect(y7980.spent).toBeCloseTo(453_817_729_787.82, 0);
+    expect(y8182.spent!).toBeGreaterThan(y8182.released!);
+    expect(y7980.spent!).toBeGreaterThan(y7980.released!);
     for (const y of b.years) {
       const grants = GRANT_TYPES.reduce((a, g) => a + y.byGrant[g], 0);
       expect(grants).toBe(y.allocated);
@@ -833,8 +847,19 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const budgets = await Promise.all(locals.map((p) => budgetFor(p.place_id)));
     expect(budgets.filter((b) => b?.releasedYear).length).toBe(753);
     expect(budgets.filter((b) => b?.spentYear).length).toBe(753);
-    const sum = budgets.reduce((a, b) => a + (b?.years[1].allocated ?? 0), 0);
-    expect(sum).toBe(320_264_600_000);
+    const sumOf = (label: string) =>
+      budgets.reduce(
+        (a, b) => a + (b?.years.find((y) => y.label === label)?.allocated ?? 0),
+        0,
+      );
+    expect(sumOf("FY 2082/83")).toBe(320_264_600_000);
+    expect(sumOf("FY 2079/80")).toBe(300_371_600_000);
+    // Both readable ledgers reach every local government.
+    for (const label of ["FY 2079/80", "FY 2081/82"])
+      expect(
+        budgets.filter((b) => b?.years.find((y) => y.label === label)?.released != null)
+          .length,
+      ).toBe(753);
   });
 
   it("holds the same period types in data.ts and both index scripts", () => {
