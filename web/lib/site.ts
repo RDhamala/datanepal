@@ -11,6 +11,15 @@
  */
 export const SITE_ORIGIN = "https://datanepal.org";
 
+/**
+ * Where a reader reports a wrong figure: a GitHub issue form in the public
+ * repository (.github/ISSUE_TEMPLATE/data-correction.yml), so every report
+ * and its fix are public and linked. Needs a GitHub account; the site has no
+ * server to receive anything else, and no address of its own to publish.
+ */
+export const CORRECTIONS_URL =
+  "https://github.com/RDhamala/datanepal/issues/new?template=data-correction.yml";
+
 /** An absolute, trailing-slash URL for a site-relative path. */
 export function siteUrl(path: string): string {
   if (!path.startsWith("/")) throw new Error(`site path must be absolute: ${path}`);

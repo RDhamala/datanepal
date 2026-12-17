@@ -16,7 +16,15 @@
   - the national figure equals the schedule's column sum, and that sum the
     total FCGO prints under the schedule (Rs 4.37398E11 for 2081/82,
     printed to six figures);
-  - every observation is status 'actual'.
+  - every observation is status 'actual';
+  - every `carried` row holds the code of the same serial in 2081/82, and
+    the schedule's balances chain from year to year at the same serial:
+    each opening balance equals the previous year's closing balance within
+    a rupee. This is what makes carrying the order safe -- a statement
+    printed in another order breaks the chain on every row after the
+    change. Two gaps are printed in the statements themselves and are named
+    here: Sonama (serial 205) opens 2081/82 Rs 1,000 above its 2080/81
+    close, Naugad (710) Rs 10 above.
 
   The gap between grants received and grants released on reviewed rows is
   NOT asserted: in Bajhang and Darchula every unit received a little less
@@ -42,7 +50,20 @@ expected_counts(level, places) as (
     values ('local', 753), ('district', 77), ('province', 7), ('country', 1)
 ),
 counts as (select fiscal_year, level, count(*) as n from obs group by 1, 2),
-printed(fiscal_year, total_expenditure) as (values ('2081/82', 4.37398e11))
+printed(fiscal_year, total_expenditure) as (
+    values ('2079/80', 453817729787.82), ('2080/81', 423790272385.53), ('2081/82', 4.37398e11)
+),
+-- (fiscal year of the opening balance, serial, opening minus previous close)
+printed_gaps(fiscal_year, serial, gap) as (
+    values ('2081/82', 205, 1000.00), ('2081/82', 710, 10.00)
+),
+chain as (
+    select nxt.fiscal_year, nxt.serial, nxt.opening_balance - prv.closing_balance as gap
+    from s nxt
+    inner join {{ ref('np_fiscal_years') }} fn on fn.fiscal_year = nxt.fiscal_year
+    inner join {{ ref('np_fiscal_years') }} fp on fp.period_end + interval 1 day = fn.period_start
+    inner join s prv on prv.fiscal_year = fp.fiscal_year and prv.serial = nxt.serial
+)
 
 select s.fiscal_year || ' ' || count(*) as key, 'schedule rows per year, expected 753' as problem
 from s group by s.fiscal_year having count(*) <> 753
@@ -96,3 +117,23 @@ where abs(t.total - p.total_expenditure) > p.total_expenditure * 1e-5
 union all
 select o.fiscal_year || ' ' || o.place_id, 'expenditure not labelled actual'
 from obs o where o.status <> 'actual'
+
+union all
+select x.fiscal_year || ' row ' || x.serial,
+       'carried row maps to ' || x.budget_code || ', 2081/82 serial maps to ' || coalesce(a.budget_code, 'nothing')
+from x
+left join x a on a.fiscal_year = '2081/82' and a.serial = x.serial
+where x.method = 'carried' and (a.budget_code is null or a.budget_code <> x.budget_code)
+
+union all
+select c.fiscal_year || ' row ' || c.serial,
+       'opening balance differs from the previous closing by ' || round(c.gap, 2)
+from chain c
+left join printed_gaps g using (fiscal_year, serial)
+where abs(c.gap - coalesce(g.gap, 0)) >= 1
+
+union all
+select g.fiscal_year || ' row ' || g.serial, 'a named balance gap is no longer in the statements'
+from printed_gaps g
+left join chain c using (fiscal_year, serial)
+where c.serial is null or abs(c.gap - g.gap) >= 1

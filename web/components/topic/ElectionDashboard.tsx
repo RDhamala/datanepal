@@ -7,6 +7,7 @@ import {
 import { formatNumber } from "@/lib/format";
 import { scriptAttrs } from "@/lib/lang";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
+import { ScrollHint } from "@/components/kit/ScrollHint";
 import { Section } from "@/components/kit/Section";
 import { SeatGrid } from "@/components/prototype/SeatGrid";
 import { ConstituencyFinder } from "./ConstituencyFinder";
@@ -186,8 +187,15 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
             : undefined
         }
       >
-        <div className="max-w-4xl overflow-x-auto">
+        <ScrollHint
+          outerClassName="max-w-4xl"
+          label="Closest races table, scrolls sideways"
+        >
+          {/* Six columns compress into wrapped fragments at phone widths
+              without a floor; with one, the margin columns are reached by
+              scrolling, which the edge fade points at. */}
           <KitTable
+            minWidth="min-w-[44rem]"
             caption="The ten constituencies decided by the fewest votes"
             columns={[
               { label: "Constituency" },
@@ -210,7 +218,7 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
               ],
             }))}
           />
-        </div>
+        </ScrollHint>
       </Section>
 
       <Section

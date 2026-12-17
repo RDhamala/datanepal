@@ -15,6 +15,9 @@ type Row = { placeId: string; name: string; nameNe: string | null; href: string 
 
 const ROW_H = 44;
 
+/** Rows shown before a long ranking collapses behind "Show all". */
+const LIST_LIMIT = 10;
+
 /**
  * Map and ranking for one measure at a time, switched with buttons.
  *
@@ -36,7 +39,6 @@ export function ProvinceExplorer({
   noun = "provinces",
   source,
   bins = "linear",
-  listHeight,
   focusId,
 }: {
   features: MetricMapFeature[];
@@ -54,8 +56,6 @@ export function ProvinceExplorer({
    * map in the lowest class.
    */
   bins?: "linear" | "quantile";
-  /** Cap the ranked list's height and scroll it, for long lists. */
-  listHeight?: number;
   /** The page's own place, outlined on the map and set in bold in the list. */
   focusId?: string;
 }) {
@@ -63,6 +63,7 @@ export function ProvinceExplorer({
   const sourceLine = source ?? "National Statistics Office, 2021 census";
   const [metricId, setMetricId] = useState(metrics[0]?.id ?? "");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const [barsRef, seen] = useSeen<HTMLDivElement>();
 
@@ -107,6 +108,17 @@ export function ProvinceExplorer({
     v === undefined ? "no data" : N.withUnit(v, m.unit);
 
   const active = rows.find((r) => r.placeId === activeId);
+
+  // Collapse only when it saves a real stretch of rows: a district of eleven
+  // local governments reads better whole than cut at ten with one behind a
+  // button.
+  const collapsible = ranked.length > LIST_LIMIT + 5;
+  const collapsed = collapsible && !expanded;
+  const focusBeyond =
+    collapsed &&
+    focusId !== undefined &&
+    ranked.findIndex((r) => r.placeId === focusId) >= LIST_LIMIT;
+  const listRows = collapsed ? LIST_LIMIT + (focusBeyond ? 1 : 0) : ranked.length;
 
   return (
     <div>
@@ -262,59 +274,89 @@ export function ProvinceExplorer({
           <p className="text-ink-faint mb-3 text-[12px]">
             {phrase.rankedBy(noun1, metricLower)}
           </p>
-          <div
-            className={listHeight ? "overflow-y-auto pr-2" : undefined}
-            style={listHeight ? { maxHeight: listHeight } : undefined}
+          {/*
+            Long rankings collapse to the top rows behind a "Show all" button,
+            the way RankList does, instead of the fixed-height inner scroll
+            box this used to be. On a phone that box filled most of the screen
+            and captured the swipe: 77 districts of inner scrolling before the
+            page moved again. Hidden rows stay in the HTML (visibility, not
+            unmounting), so every place keeps its link for a crawler and the
+            reorder animation still has the rows; visibility also drops them
+            from the tab order while they cannot be seen.
+          */}
+          <ol
+            className="relative m-0 list-none p-0"
+            style={{ height: listRows * ROW_H }}
+            aria-label={phrase.rankedBy(noun1, metric.label)}
           >
-            <ol
-              className="relative m-0 list-none p-0"
-              style={{ height: ranked.length * ROW_H }}
-              aria-label={phrase.rankedBy(noun1, metric.label)}
-            >
-              {/* DOM order is rank order, so a screen reader reads the ranking
+            {/* DOM order is rank order, so a screen reader reads the ranking
                 as ranked; `top` is what animates when the order changes. */}
-              {ranked.map((r, i) => {
-                const v = metric.values[r.placeId];
-                const on = r.placeId === activeId;
-                return (
-                  <li
-                    key={r.placeId}
-                    className="proto-slide absolute inset-x-0"
-                    style={{ top: i * ROW_H, height: ROW_H }}
+            {ranked.map((r, i) => {
+              const v = metric.values[r.placeId];
+              const on = r.placeId === activeId;
+              // While collapsed, the page's own place stays visible below the
+              // cut, in the slot after the top rows; its rank number says how
+              // far down it really sits.
+              const beyond = collapsed && i >= LIST_LIMIT;
+              const isFocus = r.placeId === focusId;
+              const hidden = beyond && !isFocus;
+              const slot = beyond && isFocus ? LIST_LIMIT : i;
+              return (
+                <li
+                  key={r.placeId}
+                  className="proto-slide absolute inset-x-0"
+                  style={{
+                    top: slot * ROW_H,
+                    height: ROW_H,
+                    ...(hidden && { visibility: "hidden" as const }),
+                  }}
+                >
+                  <Link
+                    href={r.href}
+                    onPointerEnter={() => setActiveId(r.placeId)}
+                    onPointerLeave={() => setActiveId(null)}
+                    onFocus={() => setActiveId(r.placeId)}
+                    onBlur={() => setActiveId(null)}
+                    className={on ? "rank-link bg-surface-sunken" : "rank-link"}
                   >
-                    <Link
-                      href={r.href}
-                      onPointerEnter={() => setActiveId(r.placeId)}
-                      onPointerLeave={() => setActiveId(null)}
-                      onFocus={() => setActiveId(r.placeId)}
-                      onBlur={() => setActiveId(null)}
-                      className={on ? "rank-link bg-surface-sunken" : "rank-link"}
-                    >
-                      <span className="rank-line">
-                        <span
-                          className={`text-ink ${r.placeId === focusId ? "font-semibold" : ""}`}
-                        >
-                          <span className="rank-n">{N.int(i + 1)}</span>
-                          <span lang={langOf(r.name)}>{r.name}</span>
-                        </span>
-                        <span className="text-ink tabular font-medium">{fmt(v)}</span>
+                    <span className="rank-line">
+                      <span
+                        className={`text-ink ${r.placeId === focusId ? "font-semibold" : ""}`}
+                      >
+                        <span className="rank-n">{N.int(i + 1)}</span>
+                        <span lang={langOf(r.name)}>{r.name}</span>
                       </span>
-                      <span className="rank-track">
-                        <span
-                          className="proto-grow block h-full"
-                          data-seen={seen}
-                          style={{
-                            width: `${v === undefined ? 0 : Math.max((v / max) * 100, 1).toFixed(1)}%`,
-                            background: style.accent,
-                          }}
-                        />
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
+                      <span className="text-ink tabular font-medium">{fmt(v)}</span>
+                    </span>
+                    <span className="rank-track">
+                      <span
+                        className="proto-grow block h-full"
+                        data-seen={seen}
+                        style={{
+                          width: `${v === undefined ? 0 : Math.max((v / max) * 100, 1).toFixed(1)}%`,
+                          background: style.accent,
+                        }}
+                      />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+          {collapsible && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((e) => !e)}
+              className="text-ink-faint hover:text-ink mt-2 cursor-pointer text-[13px]"
+            >
+              <span className="border-line-strong border-b">
+                {expanded
+                  ? `Show the top ${LIST_LIMIT}`
+                  : `Show all ${ranked.length} ${noun}`}
+              </span>
+            </button>
+          )}
           <p className="border-line text-ink-faint mt-4 border-t pt-2 text-[11px]">
             {"Source"}: {sourceLine}
           </p>
