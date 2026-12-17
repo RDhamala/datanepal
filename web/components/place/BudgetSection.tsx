@@ -1,5 +1,11 @@
 import type { Place } from "@/lib/data";
-import { budgetFor, GRANT_TYPES, type Budget, type GrantType } from "@/lib/data";
+import {
+  budgetFor,
+  GRANT_TYPES,
+  type Budget,
+  type BudgetYear,
+  type GrantType,
+} from "@/lib/data";
 import type { LocalUnitRow } from "@/lib/editorial";
 import type { Unit } from "@/lib/types";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
@@ -97,6 +103,11 @@ export async function BudgetSection({
   const share = shareOf(budget);
   const spentYear = budget.spentYear;
   const toSpending = grantsToSpending(budget);
+  // A year with no release before the latest one that has a release is not
+  // waiting on FCGO: its statement is out, but its ledger pages are scanned
+  // images (2080/81). Only years after the latest release are unpublished.
+  const noRelease = (y: BudgetYear) =>
+    rel && y.periodStart < rel.periodStart ? "Not available" : "Not yet published";
 
   const ancestorBudgets = await Promise.all(
     ancestors.map(async (a) => ({ place: a, budget: await budgetFor(a.place_id) })),
@@ -195,7 +206,7 @@ export async function BudgetSection({
           accent={ACCENT}
           source={`${MOF} (allocation) · ${FCGO} (release)`}
           status="Allocations and actual releases, never summed"
-          about="An allocation is what the federal budget assigned at the start of the year. A release is what left the federal treasury for these local governments during it, from FCGO's consolidated financial statement. Releases are published for years whose statement can be read."
+          about="An allocation is what the federal budget assigned at the start of the year. A release is what left the federal treasury for these local governments during it, from FCGO's consolidated financial statement. Releases are published for years whose statement can be read: FCGO's 2080/81 statement prints its ledger as scanned images, so that year has no release."
           table={
             <KitTable
               caption={`Federal grants to ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by fiscal year, in rupees`}
@@ -210,7 +221,7 @@ export async function BudgetSection({
                 cells: [
                   y.label,
                   rupees(y.allocated),
-                  y.released != null ? rupees(y.released) : "Not yet published",
+                  y.released != null ? rupees(y.released) : noRelease(y),
                   y.released != null ? pct(y.released, y.allocated) : "—",
                 ],
               }))}
@@ -223,7 +234,7 @@ export async function BudgetSection({
                 <p className="text-ink mb-1.5 text-[13px] font-semibold">{y.label}</p>
                 <div
                   role="img"
-                  aria-label={`${y.label}: allocated ${rupees(y.allocated)}${y.released != null ? `, released ${rupees(y.released)}` : ", release not yet published"}`}
+                  aria-label={`${y.label}: allocated ${rupees(y.allocated)}${y.released != null ? `, released ${rupees(y.released)}` : `, release ${noRelease(y).toLowerCase()}`}`}
                   className="space-y-1"
                 >
                   <Bar
@@ -238,7 +249,7 @@ export async function BudgetSection({
                     />
                   ) : (
                     <p className="text-ink-faint text-[12px]">
-                      Release not yet published
+                      Release {noRelease(y).toLowerCase()}
                     </p>
                   )}
                 </div>

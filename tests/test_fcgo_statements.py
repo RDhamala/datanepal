@@ -67,6 +67,30 @@ def test_a_statement_that_lost_a_page_fails_the_stated_total():
         check_totals("2081/82", rows)
 
 
+def test_a_ledger_printed_in_another_order_reads_into_columns():
+    from ingestion.sources.fcgo_statements import LEDGER_COLUMNS
+
+    # 2079/80 prints source transfers before net budget. Read in that order
+    # the row satisfies every identity; read as 2081/82 it would not.
+    printed = LEDGER_COLUMNS["2079/80"]
+    values = {
+        "original_budget": 100.0,
+        "virement_in": 0.0,
+        "virement_out": 0.0,
+        "source_transfer_in": 5.0,
+        "source_transfer_out": 0.0,
+        "net_budget": 105.0,
+        "released": 90.0,
+        "spent": 90.0,
+        "unspent": 15.0,
+    }
+    line = "1 80101011 " + " ".join(f"{values[c]:,.2f}" for c in printed)
+    (row,) = parse([line], expected=1, printed=printed)
+    assert row["net_budget"] == 105.0
+    assert row["source_transfer_in"] == 5.0
+    assert row["released"] == 90.0
+
+
 def test_stated_totals_are_declared_for_every_statement():
     from ingestion.sources.fcgo_statements import (
         EXPECTED_ACCOUNT_TOTALS,

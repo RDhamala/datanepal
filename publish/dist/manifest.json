@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T17:32:57.445935+00:00",
+  "generated_at": "2026-12-17T18:16:12.639365+00:00",
   "table_count": 18,
   "tables": [
     {
@@ -22,7 +22,7 @@
       "row_count": 11,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 8651
+      "bytes": 8652
     },
     {
       "table": "dimension_members",
@@ -166,10 +166,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 264667,
+      "row_count": 289807,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 2994691
+      "bytes": 3252952
     },
     {
       "table": "observations",
@@ -211,10 +211,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 155543,
+      "row_count": 168113,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 3322065
+      "bytes": 3600534
     },
     {
       "table": "organisations",
@@ -646,14 +646,14 @@
       "update_frequency": "annual",
       "revises_published_values": false,
       "caveats": [
-        "Actual releases, not allocations (ADR-0011). Each figure carries status 'actual'; the Ministry of Finance's allocation for the same local government and year is a separate observation with status 'allocation'. Never sum the two. Nationally, Rs 272.6bn was released in 2081/82 against a net budget of Rs 313.3bn.\n",
+        "Actual releases, not allocations (ADR-0011). Each figure carries status 'actual'; the Ministry of Finance's allocation for the same local government and year is a separate observation with status 'allocation'. Never sum the two. Nationally, Rs 297.7bn was released in 2079/80 and Rs 272.6bn in 2081/82, against net budgets of Rs 300.4bn and Rs 313.3bn.\n",
         "Two different things, kept as two indicators. Federal grants released (federal_transfers_to_local_governments, status 'actual') is federal money leaving the treasury for each local government. Local government expenditure (local_government_expenditure) is what the local government itself spent, from own revenue, revenue sharing and federal and province grants together. Nationally, Rs 272.6bn was released and local governments spent Rs 437.4bn in 2081/82. Never sum or subtract the two.\n",
         "Schedule 4.1 prints no code, and its names are set in a legacy font the PDF's text layer garbles, so its rows reach places through a committed crosswalk (transform/seeds/fcgo_local_account_crosswalk.csv): 689 rows by an exact amount shared with the federal ledger, 18 by elimination within their district, and 46 read by eye against the spine's names. Each reviewed row's note gives the printed name. 2079/80 and 2080/81 carry the 2081/82 mapping by serial, because FCGO prints the schedule in the same order every year: every unit's opening balance equals its previous year's closing balance at the same serial (all 753 from 2079/80 to 2080/81; 751 from 2080/81 to 2081/82, the other two differing by Rs 1,000 and Rs 10), and the 556 rows of 2079/80 that match its own ledger by amount all agree with the carried code.\n",
         "Grants received in schedule 4.1 do not always equal grants released in the ledger. Every local government in Bajhang and Darchula shows a little less received than released, and three in Siraha 10-26% less (Bariyarpatti: Rs 208.6M received, Rs 282.0M released). The schedule's own identities hold on every row, so this is published as stated.\n",
         "Expenditure is one total per local government. The schedule's five revenue columns cannot be told apart reliably, because a blank cell drops out of the PDF's text, so no revenue figure is published from it.\n",
         "The ledger has one amount per local government, with no split by grant type or by current and capital spending, so releases are published only as the total.\n",
-        "FCGO's original budget for a local government usually sits within 1% of the MoF transfer book's allocation, but not always: for Phungling the book allocates Rs 1,003.8M and the ledger starts from Rs 480.3M, with the difference in conditional grants. Five Koshi local governments differ by more than 3%. This is a disagreement between two official sources and is published as each states it.\n",
-        "Releases are published for 2081/82 only; expenditure for 2079/80 to 2081/82. In the 2080/81 statement the ledger pages are scanned images with no text. The 2079/80 ledger reads cleanly, but a release is only published beside the Ministry of Finance's allocation for the same year, and the 2079/80 transfer book is not yet ingested.\n",
+        "In 2079/80 FCGO's original budget equals the MoF transfer book's allocation for all 753 local governments, to the rupee. Even so, 338 of them were released more than that allocation, because virements and transfers between sources during the year raised their net budget; none was released more than its net budget. In 2081/82 it usually sits within 1%, but not always: for Phungling the book allocates Rs 1,003.8M and the ledger starts from Rs 480.3M, with the difference in conditional grants. Five Koshi local governments differ by more than 3%. This is a disagreement between two official sources and is published as each states it.\n",
+        "Releases are published for 2079/80 and 2081/82; expenditure for 2079/80 to 2081/82. In the 2080/81 statement the ledger pages are scanned images with no text, so 2080/81 has an allocation and spending but no release. The 2079/80 ledger prints the same nine columns in a different order (source transfers before net budget); it is read in its own order and every row's identities hold.\n",
         "Expenditure is in rupees of its own year, so a rise from one year to the next mixes real change with inflation. Nationally local governments spent Rs 453.8bn in 2079/80, Rs 423.8bn in 2080/81 and Rs 437.4bn in 2081/82.\n",
         "Read from the PDF by each local government's MoF code, which reaches the spine through the same committed crosswalk as the allocations. FCGO's ledger prints a name beside every code; spot checks against it agree with the crosswalk.\n",
         "FCGO states no reuse licence. `gov-open` and attribution are the standing project decision recorded against the `fcgo` organisation in transform/seeds/seed_organisations.csv, as for the Ministry of Finance: official public accounts, republished as aggregates with attribution.\n"
@@ -677,9 +677,9 @@
       "licence_statement_url": null,
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-16",
-      "vintage": "2024-2026",
-      "time_coverage": "2024-2026",
+      "retrieved": "2026-12-17",
+      "vintage": "2022-2026",
+      "time_coverage": "2022-2026",
       "geographic_granularity": "municipality",
       "methodology_url": null,
       "update_frequency": "annual",
@@ -688,6 +688,7 @@
         "Allocations, not spending (ADR-0011). What a local government actually receives is reported later by the Financial Comptroller General Office and differs by design: capital spending in particular runs well below its allocation. Every figure carries status 'allocation'.\n",
         "Nepal's fiscal year runs from Shrawan 1 to the last day of Ashadh, mid-July to mid-July. Its exact Gregorian dates are taken from government notices (transform/seeds/np_fiscal_years.csv), not computed.\n",
         "Read from PDFs by each local government's MoF code, which reaches the spine through a committed crosswalk. The books set names in a legacy font that garbles them, so 331 of the 753 code-to-place pairings rest on a reviewed reading of the garbled name rather than a mechanical match. See transform/seeds/schema.yml, mof_budget_code_crosswalk.\n",
+        "The books are not laid out alike. 2081/82 and 2082/83 print one row per local government across a table; 2079/80 and 2080/81 print each row as a line of text, 2079/80 with a ninth code digit (always 3) that is dropped. In 2080/81, 19 rows have one amount broken in two by the PDF; each is rejoined only where exactly one rejoining satisfies the book's own identities, and the load fails otherwise. Each year's national total equals the original budget FCGO prints for the same year (Rs 300.37bn for 2079/80, Rs 295.02bn for 2080/81).\n",
         "The equalization grant's minimum, formula-based and performance-based parts are in the book and the raw table, but are not published: they nest inside the equalization grant rather than standing beside the other grants.\n",
         "Federal grants to the seven provincial governments themselves, also in the book, are not ingested. A province's figure here is the sum of its local governments' grants.\n",
         "The 2083/84 book (published 2026-05-29) is a PDF whose font carries no text mapping, so it cannot be read; it is not ingested.\n",

@@ -23,6 +23,13 @@ under-report every local government's grant without any error:
   book (EXPECTED_TOTALS_LAKH), so a book that agrees with itself but has lost
   a page still fails.
 
+The 2079/80 and 2080/81 books print each row on one line rather than one
+token per line, and are read by parse_lines. 2079/80 prints codes with a
+ninth digit (801011013 for 80101101), always 3. 2080/81's text layer splits
+an amount in two on 19 rows ("1 1,00" for "11,00"); the split is undone only
+where exactly one rejoining satisfies all six of the row's identities, so a
+split is repaired by the book's own arithmetic, never guessed.
+
 The 2083/84 book is not ingested: its PDF's font carries no text mapping and
 it cannot be read at all.
 """
@@ -30,6 +37,7 @@ it cannot be read at all.
 from __future__ import annotations
 
 import io
+import itertools
 import logging
 import re
 import time
@@ -47,8 +55,14 @@ CDN = "https://giwmscdnone.gov.np/media/pdf_upload/"
 
 # Listed on https://mof.gov.np/category/inter-government-financial-transfer/
 BOOKS = {
-    "2081/82": CDN
-    + "1717162262_%E0%A4%85%E0%A4%A8%E0%A5%8D%E0%A4%A4%E0%A4%B0%20%E0%A4%B8%E0%A4%B0"
+    "2079/80": CDN
+    + "%E0%A4%85%E0%A4%A8%E0%A5%8D%E0%A4%A4%E0%A4%B0%20%E0%A4%B8%E0%A4%B0%E0%A4%95%E0%A"
+    "4%BE%E0%A4%B0%E0%A5%80%20%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%"
+    "E0%A4%AF%20%E0%A4%B9%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A4%BE%E0%A4%A8%E0%A5%8D%E0%A4"
+    "%A4%E0%A4%B0%E0%A4%A3%20%E0%A5%A8%E0%A5%A6%E0%A5%AD%E0%A5%AF-%E0%A5%AE%E0%A5%A6_"
+    "evp65cw.pdf",
+    "2080/81": CDN + "1685431681_Fiscal%20Transfer%202080_wo3vvdq.pdf",
+    "2081/82": CDN + "1717162262_%E0%A4%85%E0%A4%A8%E0%A5%8D%E0%A4%A4%E0%A4%B0%20%E0%A4%B8%E0%A4%B0"
     "%E0%A4%95%E0%A4%BE%E0%A4%B0%E0%A5%80%20%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4"
     "%A4%E0%A5%80%E0%A4%AF%20%E0%A4%B9%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A4%BE%E0%A4%A8%E0"
     "%A5%8D%E0%A4%A4%E0%A4%B0%E0%A4%A3%20%E0%A5%A8%E0%A5%A6%E0%A5%AE%E0%A5%A7-%E0%A5"
@@ -76,7 +90,14 @@ LAKH = 100_000
 #     recommendation of Rs88bn equalization to local governments
 #     (nnrfc.gov.np, fiscal_equalization_grant_081_82_NNRFC.pdf). No
 #     independent conditional, special or complementary figure was found.
+#   2080/81 and 2079/80: FCGO's consolidated financial statement for the same
+#     year, which prints the local-government transfers' original budget as
+#     Rs 295,020,200,000 (2080/81, PDF page 168) and Rs 300,371,600,000
+#     (2079/80, pages 66, 82, 109 and 157). A different office's figure, to
+#     the lakh.
 EXPECTED_TOTALS_LAKH: dict[str, dict[str, tuple[int, int]]] = {
+    "2080/81": {"total": (2_950_202, 0)},
+    "2079/80": {"total": (3_003_716, 0)},
     # column -> (stated total, tolerance from rounding the statement)
     "2082/83": {
         "equalization_total": (889_700, 500),
@@ -161,22 +182,72 @@ def parse(pages: list[str], expected: int = EXPECTED_UNITS) -> list[Row]:
     return out
 
 
+# Books printed one row per line (see the module docstring).
+LINE_LAYOUT = ("2079/80", "2080/81")
+LINE_ROW = re.compile(r"^(801\d{5})3?\s+(.*)$")
+# Rejoining is tried only for a few extra fragments; more means a misread line.
+MAX_SPLITS = 3
+
+
+def _identities_hold(a: list[int]) -> bool:
+    return (
+        len(a) == AMOUNTS
+        and a[0] + a[1] + a[2] == a[3]  # equalization
+        and a[4] + a[5] == a[6]  # conditional
+        and a[7] + a[8] == a[9]  # special
+        and a[3] + a[4] + a[7] == a[11]  # all current
+        and a[5] + a[8] + a[10] == a[12]  # all capital
+        and a[11] + a[12] == a[13]  # grand total
+    )
+
+
+def _rejoin(tokens: list[str]) -> list[int] | None:
+    """The one way to rejoin split fragments into 14 amounts that satisfy the
+    row's identities, or None if there is no such way or more than one."""
+    extra = len(tokens) - AMOUNTS
+    if extra < 0 or extra > MAX_SPLITS:
+        return None
+    found: set[tuple[int, ...]] = set()
+    for joins in itertools.combinations(range(len(tokens) - 1), extra):
+        merged = [tokens[0]]
+        for i in range(1, len(tokens)):
+            if i - 1 in joins:
+                merged[-1] += tokens[i]
+            else:
+                merged.append(tokens[i])
+        amounts = [int(t.replace(",", "")) for t in merged]
+        if _identities_hold(amounts):
+            found.add(tuple(amounts))
+    return list(found.pop()) if len(found) == 1 else None
+
+
+def parse_lines(pages: list[str], expected: int = EXPECTED_UNITS) -> list[Row]:
+    """Rows of a book printed one row per line: code, name, fourteen amounts."""
+    rows: dict[str, Row] = {}
+    for line in (ln.strip() for page in pages for ln in page.split("\n")):
+        m = LINE_ROW.match(line)
+        if not m:
+            continue
+        words = m.group(2).split()
+        tokens = [w for w in words if NUMBER.fullmatch(w)]
+        name = " ".join(w for w in words if not NUMBER.fullmatch(w))
+        amounts = _rejoin(tokens)
+        if amounts is None:
+            raise ValueError(f"{m.group(1)}: no single reading of {tokens} fits the identities")
+        if m.group(1) in rows:
+            raise ValueError(f"code {m.group(1)} appears twice in the book")
+        rows[m.group(1)] = Row(m.group(1), None, name, amounts)
+    out = list(rows.values())
+    check_identities(out, expected)
+    return out
+
+
 def check_identities(rows: list[Row], expected: int = EXPECTED_UNITS) -> None:
     if len(rows) != expected:
         raise ValueError(f"book has {len(rows)} codes, expected {expected}")
     for r in rows:
-        a = r.amounts
-        ok = (
-            len(a) == AMOUNTS
-            and a[0] + a[1] + a[2] == a[3]          # equalization
-            and a[4] + a[5] == a[6]                 # conditional
-            and a[7] + a[8] == a[9]                 # special
-            and a[3] + a[4] + a[7] == a[11]         # all current
-            and a[5] + a[8] + a[10] == a[12]        # all capital
-            and a[11] + a[12] == a[13]              # grand total
-        )
-        if not ok:
-            raise ValueError(f"{r.code}: amounts {a} break the book's identities")
+        if not _identities_hold(r.amounts):
+            raise ValueError(f"{r.code}: amounts {r.amounts} break the book's identities")
 
 
 def check_totals(fiscal_year: str, rows: list[Row]) -> None:
@@ -190,10 +261,11 @@ def check_totals(fiscal_year: str, rows: list[Row]) -> None:
             )
 
 
-def read_book(data: bytes) -> list[Row]:
+def read_book(data: bytes, fiscal_year: str | None = None) -> list[Row]:
     from pypdf import PdfReader
 
-    return parse([p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages])
+    pages = [p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages]
+    return parse_lines(pages) if fiscal_year in LINE_LAYOUT else parse(pages)
 
 
 @dlt.resource(name="local_transfers", write_disposition="replace")
@@ -204,7 +276,7 @@ def local_transfers() -> Iterator[dict[str, Any]]:
         if n:
             time.sleep(REQUEST_PAUSE_SECONDS)
         data = http.get(url, what=f"MoF transfer book {fiscal_year}", timeout=120).content
-        rows = read_book(data)
+        rows = read_book(data, fiscal_year)
         check_totals(fiscal_year, rows)
         books[fiscal_year] = rows
         logger.info("MoF %s: %d local governments", fiscal_year, len(rows))

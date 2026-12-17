@@ -19,7 +19,10 @@
   - and the national figures equal what was stated outside the book: the
     budget speech for 2082/83 (equalization Rs 88.97bn, conditional
     Rs 211.46bn, complementary Rs 10.06bn) and NNRFC's Rs 88bn equalization
-    recommendation for 2081/82. See ingestion/sources/mof_transfers.py.
+    recommendation for 2081/82; and for 2079/80 and 2080/81, the grand
+    total FCGO prints as the original budget in its statements for those
+    years (Rs 300.3716bn and Rs 295.0202bn). See
+    ingestion/sources/mof_transfers.py.
 */
 
 with s as (select * from {{ ref('stg_mof__local_transfers') }}),
@@ -72,7 +75,9 @@ stated(fiscal_year, figure, lo, hi) as (
         ('2082/83', 'equalization',  88965000000, 88975000000),
         ('2082/83', 'conditional',  211455000000, 211465000000),
         ('2082/83', 'complementary', 10055000000, 10065000000),
-        ('2081/82', 'equalization',  87500000000, 88500000000)
+        ('2081/82', 'equalization',  87500000000, 88500000000),
+        ('2080/81', 'total',        295020200000, 295020200000),
+        ('2079/80', 'total',        300371600000, 300371600000)
 )
 
 select s.fiscal_year || ' ' || count(*) as key, 'book rows per year, expected 753' as problem
@@ -115,6 +120,7 @@ select st.fiscal_year || ' ' || st.figure, 'national figure outside the stated t
 from stated st
 inner join national n using (fiscal_year)
 where case st.figure
+        when 'total'         then n.total
         when 'equalization'  then n.equalization
         when 'conditional'   then n.conditional
         when 'complementary' then n.complementary

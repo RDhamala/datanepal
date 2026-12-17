@@ -5,7 +5,7 @@ description: >
   The Ministry of Finance's annual book of federal grants allocated to each of
   Nepal's 753 local governments, published with the budget speech: the fiscal
   equalization grant and the conditional, special and complementary grants,
-  split into current and capital, for fiscal years 2081/82 and 2082/83. These
+  split into current and capital, for fiscal years 2079/80 to 2082/83. These
   are allocations, not spending. District, province and national figures are
   the sum of their local governments. MoF's eight-digit local-government codes
   are also published in place_identifiers.
@@ -38,6 +38,15 @@ caveats:
     that garbles them, so 331 of the 753 code-to-place pairings rest on a
     reviewed reading of the garbled name rather than a mechanical match. See
     transform/seeds/schema.yml, mof_budget_code_crosswalk.
+  - >
+    The books are not laid out alike. 2081/82 and 2082/83 print one row per
+    local government across a table; 2079/80 and 2080/81 print each row as a
+    line of text, 2079/80 with a ninth code digit (always 3) that is dropped.
+    In 2080/81, 19 rows have one amount broken in two by the PDF; each is
+    rejoined only where exactly one rejoining satisfies the book's own
+    identities, and the load fails otherwise. Each year's national total
+    equals the original budget FCGO prints for the same year (Rs 300.37bn
+    for 2079/80, Rs 295.02bn for 2080/81).
   - >
     The equalization grant's minimum, formula-based and performance-based
     parts are in the book and the raw table, but are not published: they nest

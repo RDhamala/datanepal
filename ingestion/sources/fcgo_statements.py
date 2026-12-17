@@ -28,13 +28,12 @@ Shape guards, each a raise rather than a warning:
 - the original-budget total is within 0.1% of the MoF book's total for the
   same year, a figure published by a different office.
 
-The ledger is read for 2081/82 only (LEDGER_YEARS). In the 2080/81
-statement its pages are scanned images with no text layer. The 2079/80
-ledger reads cleanly -- 753 codes on pages 109-131, every identity holding,
-the released total equal to the figure printed on six other pages -- but
-its columns run source transfers before net budget, and a 2079/80 release
-would have no MoF allocation to stand beside, which the model requires.
-It waits for that year's transfer book.
+The ledger is read for 2079/80 and 2081/82 (LEDGER_YEARS). In the 2080/81
+statement its pages are scanned images with no text layer, so that year has
+no release. 2079/80 prints the same nine columns in another order, source
+transfers before net budget (LEDGER_COLUMNS); its 753 codes sit on pages
+109-131, and the other 801 codes later in the statement belong to tables
+with fewer amounts, which the nine-amount rule already skips.
 
 A second resource, local_accounts, reads the same statement's schedule 4.1
 (अनुसुची-४.१): each local government's own consolidated-fund account --
@@ -88,7 +87,7 @@ STATEMENTS = {
     "2081/82": CDN + "2081.82_tqnktsw_kjmqech.pdf",
 }
 # Years whose federal ledger (annex 2.12) is read; see the module docstring.
-LEDGER_YEARS = ("2081/82",)
+LEDGER_YEARS = ("2079/80", "2081/82")
 
 REQUEST_PAUSE_SECONDS = 10  # fcgo.gov.np and mof.gov.np ask for Crawl-delay: 10
 EXPECTED_UNITS = 753
@@ -105,10 +104,33 @@ COLUMNS = (
     "source_transfer_out",
 )
 
+# The order each year prints the ledger's columns in.
+LEDGER_COLUMNS = {
+    "2079/80": (
+        "original_budget",
+        "virement_in",
+        "virement_out",
+        "source_transfer_in",
+        "source_transfer_out",
+        "net_budget",
+        "released",
+        "spent",
+        "unspent",
+    ),
+    "2081/82": COLUMNS,
+}
+
 # Rupees. The released total is printed in annex 3.5 of the same statement
 # (पालिका अनुसारको बजेट र वित्तीय हस्तान्तरणको विवरण); the original budget is
 # the MoF transfer book's grand total, Rs 3,124,261 lakh.
+# For 2079/80 the released total is printed on six pages of its statement
+# (66, 82, 84, 157, 161, 187), and the original budget is the MoF transfer
+# book's grand total, Rs 3,003,716 lakh.
 EXPECTED_TOTALS = {
+    "2079/80": {
+        "released": (297_696_067_403.04, 1.0),
+        "original_budget": (300_371_600_000, 300_371_600_000 * 0.001),
+    },
     "2081/82": {
         "released": (272_607_525_832.37, 1.0),
         "original_budget": (312_426_100_000, 312_426_100_000 * 0.001),
@@ -130,7 +152,19 @@ class Row:
         return self.amounts[COLUMNS.index(column)]
 
 
-def parse(pages: list[str], expected: int = EXPECTED_UNITS) -> list[Row]:
+def parse(
+    pages: list[str],
+    expected: int = EXPECTED_UNITS,
+    printed: tuple[str, ...] = COLUMNS,
+) -> list[Row]:
+    """Read the ledger whose columns are printed in `printed` order.
+
+    Rows come back in COLUMNS order whatever the printed order, so nothing
+    downstream needs to know which year it is reading.
+    """
+    if sorted(printed) != sorted(COLUMNS):
+        raise ValueError(f"printed columns {printed} are not a reordering of COLUMNS")
+    order = [printed.index(c) for c in COLUMNS]
     rows: dict[str, Row] = {}
     for text in pages:
         for line in text.split("\n"):
@@ -143,7 +177,7 @@ def parse(pages: list[str], expected: int = EXPECTED_UNITS) -> list[Row]:
             code = m.group(1)
             if code in rows:
                 raise ValueError(f"code {code} appears twice in the ledger")
-            rows[code] = Row(code, tuple(amounts))
+            rows[code] = Row(code, tuple(amounts[i] for i in order))
     out = sorted(rows.values(), key=lambda r: r.code)
     check_identities(out, expected)
     return out
@@ -366,7 +400,7 @@ def local_releases() -> Iterator[dict[str, Any]]:
     for fiscal_year, pages in statement_pages().items():
         if fiscal_year not in LEDGER_YEARS:
             continue
-        rows = parse(pages)
+        rows = parse(pages, printed=LEDGER_COLUMNS[fiscal_year])
         check_totals(fiscal_year, rows)
         statements[fiscal_year] = rows
         logger.info("FCGO %s: %d local governments", fiscal_year, len(rows))
