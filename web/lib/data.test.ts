@@ -49,6 +49,7 @@ import {
   indicatorBySlug,
   comparisonFor,
   budgetFor,
+  householdPopulation,
   GRANT_TYPES,
   constituencyResults,
   partyNationalResults,
@@ -903,6 +904,37 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // Below province level there is no figure, and the accessor says so.
     const district = all.find((p) => p.place_type === "district")!;
     expect(await gdpFor(district.place_id)).toBeNull();
+  });
+
+  it("householdPopulation is the 2021 household count, summed up from all 753", async () => {
+    const all = await places();
+    const nepal = all.find((p) => p.place_type === "country")!;
+    // The local units' household population: the national census total less
+    // 239,098 people in institutions, who belong to no local government.
+    expect(await householdPopulation(nepal.place_id)).toBe(28_925_480);
+    const locals = all.filter((p) =>
+      [
+        "metropolitan",
+        "sub_metropolitan",
+        "municipality",
+        "rural_municipality",
+      ].includes(p.place_type),
+    );
+    const counts = await Promise.all(
+      locals.map((p) => householdPopulation(p.place_id)),
+    );
+    expect(counts.filter((n) => n != null && n > 0).length).toBe(753);
+    // A district is the sum of its own local governments, not its census total.
+    for (const d of all.filter((p) => p.place_type === "district")) {
+      const mine = locals.filter((l) => l.parent_place_id === d.place_id);
+      const sum = (
+        await Promise.all(mine.map((l) => householdPopulation(l.place_id)))
+      ).reduce((a, n) => a! + (n ?? 0), 0);
+      expect(await householdPopulation(d.place_id), d.name_en).toBe(sum);
+    }
+    // Nationally, FY 2081/82 spending comes to about Rs 15,100 a person.
+    const b = (await budgetFor(nepal.place_id))!;
+    expect(b.spentYear!.spent! / 28_925_480).toBeCloseTo(15_122, -1);
   });
 
   it("holds the same period types in data.ts and both index scripts", () => {
