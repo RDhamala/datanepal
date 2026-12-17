@@ -15,7 +15,9 @@ type Point = { year: number; value: number };
 export function exactValue(v: number, unit?: Unit) {
   if (unit?.unit_kind === "currency") {
     const sym = unit.symbol ?? "";
-    // Billions and millions in words: US$14.7bn, not US$14,698,762,231.
+    // Trillions, billions and millions in words: US$14.7bn, not
+    // US$14,698,762,231 — and Rs 6.6tn, not Rs 6600.1bn.
+    if (Math.abs(v) >= 1e12) return `${sym}${(v / 1e12).toFixed(1)}tn`;
     if (Math.abs(v) >= 1e9) return `${sym}${(v / 1e9).toFixed(1)}bn`;
     if (Math.abs(v) >= 1e6) return `${sym}${(v / 1e6).toFixed(1)}m`;
     return v >= 100 ? `${sym}${formatNumber(Math.round(v))}` : `${sym}${v.toFixed(2)}`;

@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import { coverageAtPlace, coverageByIndicator } from "./coverage";
 import {
   budgetObservations,
+  gdpObservations,
   indicators,
   observations,
   placeBySlug,
@@ -25,21 +26,22 @@ const load = async () => {
     places(),
     indicators(),
   ]);
-  // As the indicators index does: the budget's fiscal years are held from
-  // observations() but published for every local government.
-  const all = [...obs, ...(await budgetObservations())];
+  // As the indicators index does: the budget's and provincial GDP's fiscal
+  // years are held from observations() but published below national level.
+  const all = [...obs, ...(await budgetObservations()), ...(await gdpObservations())];
   return { coverage: coverageByIndicator(all, allPlaces), inds };
 };
 
 describe("coverageByIndicator", () => {
-  it("matches the known split: 16 sub-national, 31 national-only", async () => {
+  it("matches the known split: 17 sub-national, 31 national-only", async () => {
     const { coverage, inds } = await load();
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
-    expect(inds.length).toBe(47);
-    expect(subNational.length).toBe(16);
+    expect(inds.length).toBe(48);
+    expect(subNational.length).toBe(17);
     expect(coverage.get("federal_transfers_to_local_governments")?.level).toBe("local");
+    expect(coverage.get("gdp_current_npr")?.level).toBe("province");
     expect(inds.length - subNational.length).toBe(31);
   });
 

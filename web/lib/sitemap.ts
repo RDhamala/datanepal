@@ -1,5 +1,6 @@
 import {
   country,
+  datasetsOf,
   districtsOf,
   freshness,
   indicatorSlug,
@@ -7,6 +8,7 @@ import {
   indicatorsOfTopic,
   liveTopics,
   localUnitsOf,
+  manifest,
   provinces,
 } from "./data";
 import { siteUrl } from "./site";
@@ -92,10 +94,28 @@ export async function siteUrls(): Promise<SitemapEntry[]> {
   }
 
   /* --------------------------------------------------- indicators, topics */
+  /*
+    An indicator can be published before the next revision fold records it:
+    provincial GDP landed in publish/dist on 2026-12-16 with no history rows
+    yet. Until a fold records it, the honest date for its page is the day its
+    dataset was retrieved -- still a data date, never the build clock. Once
+    the history catches up, byIndicator wins.
+  */
+  const retrievedByDataset = new Map(
+    manifest().sources.map((s) => [s.dataset_id, s.retrieved]),
+  );
+  const retrievedOf = async (indicatorId: string) => {
+    const dates = (await datasetsOf([indicatorId]))
+      .map((d) => retrievedByDataset.get(d))
+      .filter((d): d is string => !!d)
+      .sort();
+    return dates.at(-1);
+  };
   for (const indicator of await indicators()) {
+    const id = indicator.indicator_id;
     add(
-      `/indicators/${indicatorSlug(indicator.indicator_id)}/`,
-      fresh.byIndicator.get(indicator.indicator_id),
+      `/indicators/${indicatorSlug(id)}/`,
+      fresh.byIndicator.get(id) ?? (await retrievedOf(id)),
     );
   }
 
