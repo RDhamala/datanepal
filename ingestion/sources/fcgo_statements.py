@@ -28,9 +28,13 @@ Shape guards, each a raise rather than a warning:
 - the original-budget total is within 0.1% of the MoF book's total for the
   same year, a figure published by a different office.
 
-Only 2081/82 is ingested. In the 2080/81 statement the ledger pages are
-scanned images with no text layer, and 2079/80 needs a cited fiscal-year
-date that np_fiscal_years does not hold yet.
+The ledger is read for 2081/82 only (LEDGER_YEARS). In the 2080/81
+statement its pages are scanned images with no text layer. The 2079/80
+ledger reads cleanly -- 753 codes on pages 109-131, every identity holding,
+the released total equal to the figure printed on six other pages -- but
+its columns run source transfers before net budget, and a 2079/80 release
+would have no MoF allocation to stand beside, which the model requires.
+It waits for that year's transfer book.
 
 A second resource, local_accounts, reads the same statement's schedule 4.1
 (अनुसुची-४.१): each local government's own consolidated-fund account --
@@ -39,12 +43,17 @@ federal and province governments, total receipts, total expenditure and
 closing balance. This is what local governments themselves spent, which
 the federal ledger above cannot say.
 
-Schedule 4.1 carries no code: each row is a serial number, a name and a
-district, set in a legacy font that the text layer garbles (and garbles
-differently from page to page), so its names are never read for identity.
-Rows reach MoF codes through transform/seeds/fcgo_local_account_crosswalk.csv,
-keyed by (fiscal year, serial) and built offline -- see that seed's schema
-entry for how each row was settled. Shape guards here:
+Schedule 4.1 is read for 2079/80, 2080/81 and 2081/82. It carries no
+code: each row is a serial number, a name and a district, set in a legacy
+font that the text layer garbles (and garbles differently from page to
+page), so its names are never read for identity. Rows reach MoF codes
+through transform/seeds/fcgo_local_account_crosswalk.csv, keyed by (fiscal
+year, serial) and built offline -- see that seed's schema entry for how each
+row was settled. The three years print the schedule differently: Devanagari
+amounts with "name, district" in 2081/82; ASCII amounts, no comma, a serial
+sometimes alone on its line, negatives sometimes in parentheses, and the
+heading spelt अनुसूची in the earlier two. One parser takes all of it.
+Shape guards here:
 
 - exactly 753 serials, 1..753, one row each;
 - every row satisfies the schedule's identities: subtotal = opening balance
@@ -74,8 +83,12 @@ CDN = "https://giwmscdnone.gov.np/media/pdf_upload/"
 
 # Listed on https://fcgo.gov.np/category/con-fin-statements/
 STATEMENTS = {
+    "2079/80": CDN + "ab-2079-80_t7qdsfb.pdf",
+    "2080/81": CDN + "ab-2080-81_bynkkcj.pdf",
     "2081/82": CDN + "2081.82_tqnktsw_kjmqech.pdf",
 }
+# Years whose federal ledger (annex 2.12) is read; see the module docstring.
+LEDGER_YEARS = ("2081/82",)
 
 REQUEST_PAUSE_SECONDS = 10  # fcgo.gov.np and mof.gov.np ask for Crawl-delay: 10
 EXPECTED_UNITS = 753
@@ -165,20 +178,28 @@ def check_totals(fiscal_year: str, rows: list[Row]) -> None:
 # --------------------------------------------------- schedule 4.1: accounts
 
 DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
-SCHEDULE_MARK = "अनुसुची-४.१"
-# A row starts with its serial and a name; numeric continuation lines also
-# start with digits but are followed by another digit, not a letter.
-ROW_START = re.compile(r"^[०-९]{1,3} [^०-९\s-]")
-# serial, name, district, then 11 or 12 amounts on ONE line: amounts are
+# The schedule's heading, alone on its line. Both spellings are printed;
+# matched whole so that schedule 4.1.2's heading does not start the scan.
+SCHEDULE_MARKS = ("अनुसुची-४.१", "अनुसूची-४.१")
+# A row starts with its serial, then a name -- or the serial alone, with the
+# name on the next line (2079/80, 2080/81). Numeric continuation lines also
+# start with digits but are followed by another digit.
+ROW_START = re.compile(r"^[०-९]{1,3}(?: [^०-९\d\s-]|$)")
+# Amounts in Devanagari or ASCII digits, comma-grouped or not.
+_AMOUNT = r"-?[\d०-९][\d०-९,]*\.?[\d०-९]*"
+# serial, name and district, then 11 or 12 amounts on ONE line: amounts are
 # separated by spaces only, so a row can never swallow the next line's
-# numbers (the printed total sits directly under row 753). The name may wrap
-# before its comma, and the district onto a parenthetical line of its own
-# ("नवलपरासी (बर्दघाट सुस्ता पूर्व)"); both are joined with spaces.
+# numbers (the printed total sits directly under row 753). The name and the
+# district may wrap, and the district onto a parenthetical line of its own
+# ("नवलपरासी (बर्दघाट सुस्ता पूर्व)"); all are joined with spaces.
 ACCOUNT_ROW = re.compile(
-    r"^([०-९]{1,3}) ([^,]+),\s*([^०-९-]+?)\s*"
-    r"((?:-?[०-९][०-९,]*\.?[०-९]*)(?: +-?[०-९][०-९,]*\.?[०-९]*){10,11})(?![०-९.,])"
+    rf"^([०-९]{{1,3}})\s+([^\d०-९]+?)\s*({_AMOUNT}(?: +{_AMOUNT}){{10,11}})(?![\d०-९.,])"
 )
-TOTAL_LINE = re.compile(r"^(.*)जम्मा\s*$")
+# A negative printed in parentheses, "(२००.००)".
+PARENTHESISED = re.compile(r"\(([\d०-९][\d०-९,]*\.?[\d०-९]*)\)")
+# The printed totals: amounts, then "total" -- spelt जम्मा, or जʃा in the
+# 2079/80 font's text layer.
+TOTAL_LINE = re.compile(r"^(.*)(जम्मा|जʃा)\s*$")
 ACCOUNT_FIELDS = (
     "opening_balance",
     "own_and_shared_revenue",
@@ -193,6 +214,16 @@ ACCOUNT_FIELDS = (
 # Printed under the schedule, in rupees, as FCGO prints them: some cells in
 # E-notation with six significant figures, so compared to that precision.
 EXPECTED_ACCOUNT_TOTALS = {
+    "2079/80": {
+        "total_expenditure": 453_817_729_787.82,
+        "total_receipts": 532_462_130_227.64,
+        "federal_grants": 293_546_648_090.23,
+    },
+    "2080/81": {
+        "total_expenditure": 423_790_272_385.53,
+        "total_receipts": 484_298_327_205.67,
+        "federal_grants": 262_493_126_805.93,
+    },
     "2081/82": {
         "total_expenditure": 4.37398e11,
         "total_receipts": 4.92122e11,
@@ -215,7 +246,7 @@ class Account:
 
 
 def _account(m: re.Match[str]) -> Account:
-    nums = [_amount(t) for t in m.group(4).split()]
+    nums = [_amount(t) for t in m.group(3).split()]
     opening, revenue, tail = nums[0], nums[1:-6], nums[-6:]
     subtotal, federal, province, receipts, spent, closing = tail
     values = {
@@ -232,6 +263,7 @@ def _account(m: re.Match[str]) -> Account:
         "closing_balance": closing,
     }
     serial = int(m.group(1).translate(DEVANAGARI_DIGITS))
+    name, _, district = m.group(2).partition(",")
     for label, got, want in (
         ("subtotal", subtotal, opening + sum(revenue)),
         ("total receipts", receipts, subtotal + federal + province),
@@ -239,21 +271,40 @@ def _account(m: re.Match[str]) -> Account:
     ):
         if abs(got - want) >= 1:
             raise ValueError(f"schedule 4.1 row {serial}: {label} {got} is not {want}")
-    return Account(serial, " ".join(m.group(3).split()), " ".join(m.group(2).split()), values)
+    return Account(serial, " ".join(district.split()), " ".join(name.split()), values)
 
 
 def parse_accounts(pages: list[str], expected: int = EXPECTED_UNITS) -> list[Account]:
-    """Schedule 4.1 rows, from the page that carries its mark onwards."""
-    start = next((i for i, t in enumerate(pages) if SCHEDULE_MARK in t), None)
-    if start is None:
-        raise ValueError(f"no page carries {SCHEDULE_MARK!r}")
+    """Schedule 4.1 rows, from the first page carrying its heading that yields
+    the whole schedule. A heading can recur on an unrelated page (2080/81
+    prints it over another table on page 197), so each candidate is tried in
+    order and a candidate that fails its identities or its row count is
+    passed over; if every one fails, the last failure is raised."""
+    starts = [
+        i
+        for i, t in enumerate(pages)
+        if any(line.strip() in SCHEDULE_MARKS for line in t.split("\n"))
+    ]
+    if not starts:
+        raise ValueError(f"no page carries a line reading {SCHEDULE_MARKS}")
+    failure: ValueError | None = None
+    for start in starts:
+        try:
+            return _parse_accounts_from(pages[start:], expected)
+        except ValueError as e:
+            failure = e
+    assert failure is not None
+    raise failure
+
+
+def _parse_accounts_from(pages: list[str], expected: int) -> list[Account]:
     rows: dict[int, Account] = {}
-    for text in pages[start:]:
+    for text in pages:
         buffer: list[str] = []
         for line in text.split("\n") + [""]:
             line = line.strip()
             if (ROW_START.match(line) or TOTAL_LINE.match(line) or not line) and buffer:
-                m = ACCOUNT_ROW.match("\n".join(buffer))
+                m = ACCOUNT_ROW.match(PARENTHESISED.sub(r"-\1", " ".join(buffer)))
                 if m:
                     a = _account(m)
                     if a.serial in rows:
@@ -313,6 +364,8 @@ def local_releases() -> Iterator[dict[str, Any]]:
     """One row per (fiscal year, local government), amounts in rupees."""
     statements: dict[str, list[Row]] = {}
     for fiscal_year, pages in statement_pages().items():
+        if fiscal_year not in LEDGER_YEARS:
+            continue
         rows = parse(pages)
         check_totals(fiscal_year, rows)
         statements[fiscal_year] = rows
