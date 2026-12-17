@@ -799,6 +799,12 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect(b.years[0].released).toBeCloseTo(272_607_525_832.37, 0);
     expect(b.years[1].released).toBeNull();
     expect(b.releasedYear?.label).toBe("FY 2081/82");
+    // FCGO schedule 4.1's total: what all 753 spent, from every source.
+    expect(b.years[0].spent).toBeCloseTo(437_398_100_000, -6);
+    expect(b.years[1].spent).toBeNull();
+    expect(b.spentYear?.label).toBe("FY 2081/82");
+    // Spending is not the grants: nationally it is far larger than the release.
+    expect(b.years[0].spent!).toBeGreaterThan(b.years[0].released!);
     for (const y of b.years) {
       const grants = GRANT_TYPES.reduce((a, g) => a + y.byGrant[g], 0);
       expect(grants).toBe(y.allocated);
@@ -818,6 +824,7 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     );
     const budgets = await Promise.all(locals.map((p) => budgetFor(p.place_id)));
     expect(budgets.filter((b) => b?.releasedYear).length).toBe(753);
+    expect(budgets.filter((b) => b?.spentYear).length).toBe(753);
     const sum = budgets.reduce((a, b) => a + (b?.years[1].allocated ?? 0), 0);
     expect(sum).toBe(320_264_600_000);
   });
