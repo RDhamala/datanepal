@@ -2170,9 +2170,18 @@ export const PARTITION_INDICATORS: ReadonlySet<string> = new Set([
   "households_by_cooking_fuel",
   "households_by_lighting",
   "households_by_toilet",
+  "households_by_house_ownership",
+  "households_by_wall_material",
+  "households_by_roof_material",
+  "households_by_size",
+  // Multi-response rather than a partition, but the same hazard: its single
+  // national value is only the household total, not a count of anything owned.
+  "households_by_facility",
   "population_by_disability",
   "population_by_education_level",
   "population_by_economic_activity",
+  "absent_population_by_country",
+  "absent_population_by_reason",
 ]);
 
 export type CompositionData = {
@@ -2244,6 +2253,64 @@ export async function compositionFor(
 
   if (!slices.length) return null;
   return { total: slices.reduce((sum, s) => sum + s.value, 0), slices };
+}
+
+export type FacilityData = {
+  /** Member 'all': every private household. */
+  total: number;
+  /** Households owning none of the listed facilities. */
+  none: number;
+  /** Households owning at least one. none + atLeastOne = total, exactly. */
+  atLeastOne: number;
+  /** One row per facility, in the vocabulary's order. Values overlap. */
+  items: { id: string; label: string; value: number }[];
+};
+
+/**
+ * Households owning each amenity or asset, for one place.
+ *
+ * Deliberately NOT compositionFor: that computes the whole as the sum of the
+ * members, and this table is multi-response -- a household owning a radio and
+ * a television sits under both, so the sum of the members is a count of
+ * nothing. The whole here is member 'all', the private-household total, and
+ * each facility is read as a share of it.
+ */
+export async function facilitiesFor(place: Place): Promise<FacilityData | null> {
+  const [obs, byObs, members] = await Promise.all([
+    observations(),
+    dimensionsByObservation(),
+    table<{
+      dimension_id: string;
+      member_id: string;
+      name_en: string;
+      sort_order: number;
+    }>("dimension_members.parquet"),
+  ]);
+
+  const valueOf = new Map<string, number>();
+  for (const o of numericAt(obs, place.place_id, "households_by_facility")) {
+    const member = byObs.get(o.observation_id)?.get("household_facility");
+    if (member && o.value_numeric !== null) valueOf.set(member, o.value_numeric);
+  }
+  const total = valueOf.get("all");
+  const none = valueOf.get("none");
+  const atLeastOne = valueOf.get("at_least_one");
+  if (total === undefined || none === undefined || atLeastOne === undefined) {
+    return null;
+  }
+
+  const items = members
+    .filter(
+      (m) =>
+        m.dimension_id === "household_facility" &&
+        !["all", "none", "at_least_one"].includes(m.member_id),
+    )
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .flatMap((m) => {
+      const value = valueOf.get(m.member_id);
+      return value === undefined ? [] : [{ id: m.member_id, label: m.name_en, value }];
+    });
+  return items.length ? { total, none, atLeastOne, items } : null;
 }
 
 /**

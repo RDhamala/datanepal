@@ -19,12 +19,12 @@ describe("design-reset data", () => {
   it("counts the geography the platform actually holds", async () => {
     const s = await geographyScale();
     expect([s.provinces, s.districts, s.localGovernments]).toEqual([7, 77, 753]);
-    // Twelve of 43 go below the national level -- ten census measures to
-    // administrative places, and the two constituency results (votes,
-    // elected member) to the 165 seats. The homepages say so in words.
-    // The federal-grants budget makes 16: held from observations() as a
-    // fiscal year, but published for every local government.
-    expect(s.subNationalIndicators).toBe(16);
+    // Seventeen census measures reach administrative places, the two
+    // constituency results (votes, elected member) reach the 165 seats, and
+    // provincial GDP makes the provinces. The homepages say so in words.
+    // Federal grants and local spending round it out: held from
+    // observations() as fiscal years, published below the national level.
+    expect(s.subNationalIndicators).toBe(23);
   });
 
   it("leads with the census, not the later projection", async () => {

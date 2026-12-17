@@ -51,9 +51,16 @@ const PARTITIONS = new Set([
   "households_by_cooking_fuel",
   "households_by_lighting",
   "households_by_toilet",
+  "households_by_house_ownership",
+  "households_by_wall_material",
+  "households_by_roof_material",
+  "households_by_size",
+  "households_by_facility",
   "population_by_disability",
   "population_by_education_level",
   "population_by_economic_activity",
+  "absent_population_by_country",
+  "absent_population_by_reason",
 ]);
 
 async function read(file) {
