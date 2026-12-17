@@ -36,7 +36,8 @@ import {
   WorkSection,
 } from "./CensusSections";
 import { BudgetSection } from "./BudgetSection";
-import { budgetFor } from "@/lib/data";
+import { EconomySection } from "./EconomySection";
+import { budgetFor, gdpFor } from "@/lib/data";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
 
@@ -108,6 +109,10 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
 
   const isNepal = place.place_type === "country";
   const hasBudget = (await budgetFor(place.place_id)) != null;
+  // Provinces only: NSO publishes provincial GDP for Nepal and the seven
+  // provinces, and Nepal's page covers the economy in its national topics.
+  const hasGdp =
+    place.place_type === "province" && (await gdpFor(place.place_id)) != null;
   const all = await places();
   const byId = new Map(all.map((p) => [p.place_id, p]));
   const href = (p: Place): string =>
@@ -303,6 +308,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     literacy && { id: "education", label: "Education" },
     amenities.length > 0 && { id: "households", label: "Households" },
     economicActivity && { id: "work", label: "Work" },
+    hasGdp && { id: "economy", label: "Economy" },
     hasBudget && { id: "budget", label: "Budget" },
     explorer?.map && {
       id: "places",
@@ -708,6 +714,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             period={literacy?.period ?? "2021"}
           />
         )}
+        {hasGdp && <EconomySection place={place} />}
         {hasBudget && (
           <BudgetSection
             place={place}
