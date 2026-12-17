@@ -1,0 +1,33 @@
+name: Report a wrong figure
+description: A number, name or label on datanepal.org that looks wrong
+title: "Correction: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Please do not include personal information about anyone:
+        DataNepal publishes aggregates only.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The datanepal.org address where you saw it
+      placeholder: https://datanepal.org/np/bagmati/kathmandu/
+    validations:
+      required: true
+  - type: input
+    id: shown
+    attributes:
+      label: What the page shows
+      placeholder: "Population 2021: 123,456"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you think is right, and where it comes from
+      description: >
+        A link to the publisher's own figure helps most -- the census report
+        page, the budget book, the statement annex.
+    validations:
+      required: true

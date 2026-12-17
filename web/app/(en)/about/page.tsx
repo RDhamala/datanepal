@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { manifest } from "@/lib/data";
+import { CORRECTIONS_URL } from "@/lib/site";
 import { formatNumber } from "@/lib/format";
 import { licenceText } from "@/lib/licence";
 import { PageHead } from "@/components/kit/PageHead";
@@ -77,6 +78,25 @@ export default function About() {
             sub="Refreshed monthly. A refresh publishes only if every test passes."
           >
             <List items={PIPELINE} numbered />
+          </Section>
+
+          <Section id="corrections" title="Corrections">
+            <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
+              If a figure, name or label here looks wrong,{" "}
+              <a href={CORRECTIONS_URL} rel="noopener noreferrer" target="_blank">
+                report it as an issue on GitHub
+              </a>
+              , with the page and, if you can, a link to the publisher&rsquo;s own
+              figure. Reports and their fixes are public.
+            </p>
+            <p className="text-ink-soft mt-3 max-w-prose text-[14px] leading-relaxed">
+              Where a figure differs from what its publisher released, the error is ours
+              and is fixed in the pipeline, not by editing the page. Where the
+              publisher&rsquo;s own figure looks wrong, it stays as published and the
+              question is added to the dataset&rsquo;s caveats in the{" "}
+              <Link href="/datasets/">data catalogue</Link>. Every change to a published
+              value is kept in the revision history.
+            </p>
           </Section>
 
           <Section id="licences" title="Licences">

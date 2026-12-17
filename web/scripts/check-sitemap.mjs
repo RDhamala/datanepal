@@ -171,6 +171,28 @@ for (const [label, actual, expected] of [
 }
 if (!listed.has("/np/")) fail("Nepal's own page is not in the sitemap");
 
+/* ------------------------------------------------------------ canonicals */
+
+// Every advertised page must name itself as canonical, exactly as the sitemap
+// lists it. A canonical pointing elsewhere tells a crawler to drop the page,
+// and one inherited from the wrong level points all 753 local governments at
+// their district -- valid HTML, a silent de-indexing.
+const canonicalOf = (p) => {
+  const html = fs.readFileSync(path.join(OUT, p, "index.html"), "utf8");
+  const tags = [...html.matchAll(/<link[^>]+rel="canonical"[^>]*>/g)].map((m) => m[0]);
+  if (tags.length !== 1) return `${tags.length} canonical tags`;
+  return tags[0].match(/href="([^"]+)"/)?.[1] ?? "no href";
+};
+let wrongCanonical = 0;
+for (const p of paths) {
+  if (!emitted.has(p)) continue;
+  const c = canonicalOf(p);
+  if (c !== `${ORIGIN}${p}`) {
+    if (wrongCanonical++ < 5) fail(`${p} has canonical ${c}`);
+  }
+}
+if (wrongCanonical > 5) fail(`...and ${wrongCanonical - 5} more pages with a wrong canonical`);
+
 /* ------------------------------------------------------------- robots.txt */
 
 const robotsPath = path.join(OUT, "robots.txt");

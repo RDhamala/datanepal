@@ -4,7 +4,7 @@
  * See app/(en)/not-found-render/page.tsx for why this exists. Runs first in
  * postbuild, so the sitemap check never sees the helper route.
  */
-import { existsSync, renameSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 const out = join(process.cwd(), "out");
@@ -13,6 +13,11 @@ const page = join(dir, "index.html");
 
 if (!existsSync(page)) {
   console.error("place-404: out/not-found-render/index.html is missing");
+  process.exit(1);
+}
+// Served for every missing URL, so it must not claim one as canonical.
+if (/rel="canonical"/.test(readFileSync(page, "utf8"))) {
+  console.error("place-404: the 404 page carries a canonical tag");
   process.exit(1);
 }
 renameSync(page, join(out, "404.html"));

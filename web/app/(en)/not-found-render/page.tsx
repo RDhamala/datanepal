@@ -14,6 +14,9 @@ import NotFound from "../not-found";
 export const metadata: Metadata = {
   title: "Page not found",
   robots: { index: false, follow: false },
+  // Served as 404.html for every missing URL, so it has no address of its own
+  // to be canonical for; the layout's "./" would name /not-found-render/.
+  alternates: { canonical: null },
 };
 
 export default NotFound;
