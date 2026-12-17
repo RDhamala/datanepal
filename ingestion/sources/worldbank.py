@@ -126,11 +126,21 @@ MIN_AVERAGE_OBSERVATIONS_PER_INDICATOR = 30
 # mid-publish serving Nepal's CPI with 2017-2025 as explicit nulls -- 52 rows
 # survived, both floors passed, and the newest nine years of inflation were
 # gone. A fetch like that must not replace the previous raw, because the
-# nulls are a withdrawal in progress, not a vintage. The floor is an external
-# expectation, as the project requires: Nepal's CPI is published annually and
-# ran to 2025 when this was written. Extend the map when another series
-# proves it can retreat.
-NEWEST_YEAR_FLOORS = {"FP.CPI.TOTL.ZG": 2024}
+# nulls are a withdrawal in progress, not a vintage.
+#
+# CPI itself carried the first floor, and lost it a week later: the "update"
+# turned out not to be mid-publish -- WDI has served Nepal's CPI to 2016
+# since at least 2026-12-10, so the floor made every from-scratch ingestion
+# (CI runs one per pull request) fail on an upstream state no retry
+# escapes. The refresh still cannot silently publish the shortened series:
+# assert_no_published_observation_vanishes blocks it (at error severity;
+# CI warns) until the loss is either recovered upstream or recorded in
+# expected_withdrawals. Whether to keep World Bank CPI at all, now that
+# NRB's fiscal-year CPI is the primary series, is parked for the next
+# manual refresh. Extend the map when a series proves it can retreat AND
+# the floor can be lifted as soon as the retreat turns out to be the new
+# upstream truth.
+NEWEST_YEAR_FLOORS: dict[str, int] = {}
 
 
 @dlt.resource(name="indicators", write_disposition="replace")
