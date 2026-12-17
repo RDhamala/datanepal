@@ -36,6 +36,14 @@ seeds:
   datanepal:
     +schema: seeds
 
+    # Empty until someone decides to withdraw a series; typed so an empty
+    # file still has columns to join on.
+    expected_withdrawals:
+      +column_types:
+        dataset_id: VARCHAR
+        indicator_id: VARCHAR
+        reason: VARCHAR
+
     np_provinces:
       +column_types:
         province_code: VARCHAR
