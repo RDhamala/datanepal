@@ -1,6 +1,7 @@
 import type { Place } from "@/lib/data";
 import {
   budgetFor,
+  householdPopulation,
   GRANT_TYPES,
   type Budget,
   type BudgetYear,
@@ -10,7 +11,7 @@ import type { LocalUnitRow } from "@/lib/editorial";
 import type { Unit } from "@/lib/types";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { PartsBar } from "@/components/kit/PartsBar";
-import { RankList } from "@/components/kit/RankList";
+import { RankSwitch, type RankMeasure } from "@/components/kit/RankSwitch";
 import { Section } from "@/components/kit/Section";
 import { QuickStat, QuickStatRow } from "@/components/kit/Stats";
 import { topicColor, topicRamp } from "@/components/kit/topic";
@@ -73,6 +74,21 @@ export const grantsToSpending = (b: Budget | null) => {
   return y && y.spent && y.released != null ? (y.released / y.spent) * 100 : null;
 };
 
+/** Rs 19,345: per-person sums are small enough to print in full. */
+const rupeesExact = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
+
+/*
+  Spending per person: the latest year's total spending ÷ people living in
+  households at the 2021 census. Every place is measured against the same
+  census, so a ranking compares like with like; but the census is three
+  fiscal years older than the spending, and a fast-growing place reads high.
+*/
+const perPersonOf = async (placeId: string, b: Budget | null) => {
+  const spent = b?.spentYear?.spent;
+  const people = await householdPopulation(placeId);
+  return spent && people ? { value: spent / people, people } : null;
+};
+
 const SPENDING_SHARE: Unit = {
   ...PERCENT,
   unit_id: "percent_of_spending",
@@ -122,22 +138,64 @@ export async function BudgetSection({
         value: l.share,
       }));
 
-  const ranked = peers
-    ? (
-        await Promise.all(
-          peers.map(async (r) => ({ r, share: shareOf(await budgetFor(r.placeId)) })),
-        )
+  const perPerson = await perPersonOf(place.place_id, budget);
+  const perPersonLineage = (
+    await Promise.all(
+      ancestorBudgets.map(async ({ place, budget }) => ({
+        place,
+        pp:
+          budget?.spentYear?.label === spentYear?.label
+            ? await perPersonOf(place.place_id, budget)
+            : null,
+      })),
+    )
+  )
+    .filter((l) => l.pp != null)
+    .map(({ place, pp }) => ({
+      label: place.place_type === "country" ? "Nepal" : place.name_en,
+      value: pp!.value,
+      text: rupeesExact(pp!.value),
+    }));
+  // Both rankings measure the same places, so the places are fetched and
+  // written once and each measure is a column of numbers beside them.
+  const peerFigures = peers
+    ? await Promise.all(
+        peers.map(async (r) => {
+          const b = await budgetFor(r.placeId);
+          const pp =
+            spentYear && b?.spentYear?.label === spentYear.label
+              ? await perPersonOf(r.placeId, b)
+              : null;
+          const sh = rel && b?.releasedYear?.label === rel.label ? shareOf(b) : null;
+          return { r, pp: pp ? Math.round(pp.value) : null, sh };
+        }),
       )
-        .filter(
-          (x): x is { r: (typeof peers)[number]; share: number } => x.share != null,
-        )
-        .map(({ r, share }) => ({
-          id: r.placeId,
-          name: r.name,
-          href: r.href,
-          value: share,
-        }))
     : [];
+  const measures: RankMeasure[] = [];
+  const peersOf = isLocal ? parentName : place.name_en;
+  if (spentYear && peerFigures.filter((f) => f.pp != null).length > 1)
+    measures.push({
+      key: "per-person",
+      tab: "Per person",
+      title: `Spending per person across the ${peerNoun} of ${peersOf}, ${spentYear.label}`,
+      note: "Total spending from all sources ÷ people living in households at the 2021 census, the same census for every place. The census is three years older than the spending, so a fast-growing place reads high; and a small place carries fixed costs over few people.",
+      label: `The ${peerNoun} of ${peersOf}, by spending per person, ${spentYear.label}`,
+      values: peerFigures.map((f) => f.pp),
+      format: "rupees",
+    });
+  if (rel && peerFigures.filter((f) => f.sh != null).length > 1)
+    measures.push({
+      key: "released",
+      tab: "Share released",
+      title: `Share of allocation released across the ${peerNoun} of ${peersOf}, ${rel.label}`,
+      note: "Release ÷ allocation. A low share can mean money held back, or a budget changed during the year.",
+      label: `The ${peerNoun} of ${peersOf}, by share of federal grant allocation released, ${rel.label}`,
+      unit: PERCENT,
+      // Tenths are all the list prints; the rest is payload.
+      values: peerFigures.map((f) =>
+        f.sh == null ? null : Math.round(f.sh * 10) / 10,
+      ),
+    });
 
   const max = Math.max(...budget.years.map((y) => y.allocated));
   const grants = GRANT_TYPES.filter((g) => latest.byGrant[g] > 0).map((g) => ({
@@ -354,6 +412,16 @@ export async function BudgetSection({
                 compare={lineageOf(grantsToSpending)}
               />
             )}
+            {perPerson && (
+              <QuickStat
+                label="Spent per person"
+                value={perPerson.value}
+                text={rupeesExact(perPerson.value)}
+                when={`${spentYear.label} spending ÷ 2021 census`}
+                extra={`${rupees(spentYear.spent)} across ${Math.round(perPerson.people).toLocaleString("en-US")} people living in households`}
+                compare={perPersonLineage}
+              />
+            )}
           </QuickStatRow>
           {budget.spending.length > 1 && (
             <div className="mt-12 max-w-xl">
@@ -403,23 +471,18 @@ export async function BudgetSection({
         </div>
       )}
 
-      {ranked.length > 1 && rel && (
+      {measures.length > 0 && (
         <div className="mt-16 max-w-3xl">
-          <h3 className="text-ink mb-1 text-[15px] font-semibold">
-            Share of allocation released across the {peerNoun} of{" "}
-            {isLocal ? parentName : place.name_en}, {rel.label}
-          </h3>
-          <p className="text-ink-faint mb-4 text-[12px]">
-            Release ÷ allocation. A low share can mean money held back, or a budget
-            changed during the year.
-          </p>
-          <RankList
-            rows={ranked}
+          <RankSwitch
+            places={peerFigures.map(({ r }) => ({
+              id: r.placeId,
+              name: r.name,
+              href: r.href,
+            }))}
+            measures={measures}
             focusId={place.place_id}
-            unit={PERCENT}
             accent={ACCENT}
             restOnOpen
-            label={`The ${peerNoun} of ${isLocal ? parentName : place.name_en}, by share of federal grant allocation released, ${rel.label}`}
           />
         </div>
       )}

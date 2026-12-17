@@ -640,6 +640,46 @@ export async function gdpFor(placeId: string): Promise<Gdp | null> {
   return years.length ? { years, latest: years.at(-1)! } : null;
 }
 
+/*
+  People living in households at the 2021 census, for any place: the 753
+  local governments' own counts, summed up the hierarchy.
+
+  The denominator for spending per person. Not the census total: a district's
+  total also counts its institutional population (barracks, hostels, prisons,
+  hospitals: 239,098 nationally), who belong to no local government, so
+  dividing local governments' spending by it would mix two populations. Summed
+  from the local units, Nepal's figure is 28,925,480 -- by construction, not by
+  a second source agreeing.
+*/
+const HOUSEHOLD_POPULATION = "residence_type=household|sex=all";
+let householdIndex: Promise<Map<string, number>> | undefined;
+export const householdPopulation = async (placeId: string): Promise<number | null> =>
+  (
+    await (householdIndex ??= Promise.all([observations(), places()]).then(
+      ([obs, all]) => {
+        const byId = new Map(all.map((p) => [p.place_id, p]));
+        const sums = new Map<string, number>();
+        for (const o of obs) {
+          if (
+            o.indicator_id !== "population" ||
+            o.status !== "actual" ||
+            o.dimension_key !== HOUSEHOLD_POPULATION ||
+            o.value_numeric == null ||
+            !o.place_id
+          )
+            continue;
+          for (
+            let p = byId.get(o.place_id);
+            p;
+            p = p.parent_place_id ? byId.get(p.parent_place_id) : undefined
+          )
+            sums.set(p.place_id, (sums.get(p.place_id) ?? 0) + o.value_numeric);
+        }
+        return sums;
+      },
+    ))
+  ).get(placeId) ?? null;
+
 export const boundaries = () => table<PlaceBoundary>("place_boundaries.parquet");
 
 /** Boundary geometry for one admin level, joined to values for an indicator. */

@@ -6,7 +6,15 @@ import type { Unit } from "@/lib/types";
 import { formatWithUnit } from "@/lib/format";
 import { scriptAttrs } from "@/lib/lang";
 
-export type RankRow = { id: string; name: string; href?: string; value: number };
+export type RankRow = {
+  id: string;
+  name: string;
+  href?: string;
+  value: number;
+  /** Shown in place of the formatted value, where no Unit says it well
+      ("Rs 19,345" rather than the compact "Rs 19.3K"). */
+  text?: string;
+};
 
 /**
  * Places ranked, with in-row bars and the page's own place picked out.
@@ -91,7 +99,7 @@ export function RankList({
           <span
             className={`tabular text-right ${on ? "text-ink font-semibold" : "text-ink-soft"}`}
           >
-            {formatWithUnit(r.value, unit)}
+            {r.text ?? formatWithUnit(r.value, unit)}
           </span>
         </Row>
       </li>
@@ -104,9 +112,12 @@ export function RankList({
         {head.map((r, i) => row(r, i))}
         {showFocusSeparately && (
           <>
-            <li aria-hidden className="text-ink-faint py-0.5 pl-10 text-[12px]">
-              ⋮
-            </li>
+            {/* Only when rows are skipped: the 9th of 9 follows the 8th directly. */}
+            {focusIdx > limit && (
+              <li aria-hidden className="text-ink-faint py-0.5 pl-10 text-[12px]">
+                ⋮
+              </li>
+            )}
             {row(ranked[focusIdx], focusIdx)}
           </>
         )}

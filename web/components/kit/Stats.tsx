@@ -7,7 +7,7 @@ import {
 } from "./DotStrip";
 import { numbers } from "@/lib/numbers";
 
-export type Compare = { label: string; value: number };
+export type Compare = { label: string; value: number; text?: string };
 
 /** Number and unit set apart, so the unit reads as smaller than the figure. */
 function Figure({
@@ -87,7 +87,7 @@ export function QuickStat({
             <div key={c.label} className="flex justify-between gap-3">
               <dt className="text-ink-faint">{c.label}</dt>
               <dd className="text-ink-soft tabular m-0">
-                {numbers.withUnit(c.value, unit)}
+                {c.text ?? numbers.withUnit(c.value, unit)}
               </dd>
             </div>
           ))}
