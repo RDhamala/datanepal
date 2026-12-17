@@ -6,9 +6,9 @@ description: >
   administrative level down to local government. The only authoritative source
   of statistics below district level. Ingested: population and households
   (Indv01), literacy (Indv17), household drinking water, cooking fuel, lighting
-  and toilet (Hhld06-09), population absent abroad (Hhld18), and population
-  by disability (Indv16), educational attainment (Indv18) and usual economic
-  activity (Indv53).
+  and toilet (Hhld06-09), population absent abroad (Hhld18), population by five-year
+  age group and sex (Indv04), and population by disability (Indv16),
+  educational attainment (Indv18) and usual economic activity (Indv53).
 publisher_org_id: nso
 acquired_from_org_id: nso
 acquisition_method: official_download
@@ -99,6 +99,14 @@ caveats:
     their sum. No unemployment rate is derived from it, because a census
     usual-activity rate is not the labour-force-survey rate published
     elsewhere and would invite exactly that comparison.
+  - >
+    The age table (Indv04) publishes five-year groups up to 95+. The four
+    oldest (80-84, 85-89, 90-94, 95+) are folded into one '80+' band at
+    ingest, conforming to the age vocabulary the UNFPA projections already
+    use; the fold is asserted against NSO's published sum of those groups
+    (287,523 people). District rows include institutional residents, so a
+    district's bands sum to its total population while a local unit's sum to
+    its household population.
   - >
     This is the 2021 census, an enumeration rather than a projection. It must
     never be presented interchangeably with the UNFPA 2023 projections also

@@ -587,6 +587,43 @@ PERSON_COLUMNS = [
     "provname", "dname", "gapaname", "sexname", "agegrpname", "rowtotal",
 ]
 
+# Table 4: population by five-year age group and sex, published with age as
+# rows and sex as columns (a_male, b_female). The platform's age_band
+# vocabulary comes from COD-PS and tops out at 80+, so NSO's four oldest
+# groups (80-84, 85-89, 90-94, 95+) fold into '80+' at ingest -- a documented
+# conformance to the dimension the pyramid already draws, not a loss of the
+# published total. The code->name map is asserted per row: folding by code
+# alone would misassign every cohort silently if NSO ever renumbered the
+# groups, which is the 80Plus failure wearing a new file format.
+AGE_TABLE = "Indv04_PopulationByFiveYear"
+AGE_HEADER = [
+    "prov", "dist", "gapa", "agegrp",
+    "provname", "dname", "gapaname", "agegrpname", "rowtotal", "a_male", "b_female",
+]
+AGE_GROUPS: dict[str, tuple[str, str]] = {
+    "0": ("All Ages", "all"),
+    "1": ("00-04 Yrs.", "0-4"),
+    "2": ("05-09 Yrs.", "5-9"),
+    "3": ("10-14 Yrs.", "10-14"),
+    "4": ("15-19 Yrs.", "15-19"),
+    "5": ("20-24 Yrs.", "20-24"),
+    "6": ("25-29 Yrs.", "25-29"),
+    "7": ("30-34 Yrs.", "30-34"),
+    "8": ("35-39 Yrs.", "35-39"),
+    "9": ("40-44 Yrs.", "40-44"),
+    "10": ("45-49 Yrs.", "45-49"),
+    "11": ("50-54 Yrs.", "50-54"),
+    "12": ("55-59 Yrs.", "55-59"),
+    "13": ("60-64 Yrs.", "60-64"),
+    "14": ("65-69 Yrs.", "65-69"),
+    "15": ("70-74 Yrs.", "70-74"),
+    "16": ("75-79 Yrs.", "75-79"),
+    "17": ("80-84 Yrs.", "80+"),
+    "18": ("85-89 Yrs.", "80+"),
+    "19": ("90-94 Yrs.", "80+"),
+    "20": ("95+ Yrs.", "80+"),
+}
+
 # Table 53: population aged 10+ by usual economic activity, published wide by
 # sex (tot_male, emp_male, ...). Employed and unemployed together are the
 # "usually active": economically active for six months or more of the last
@@ -894,6 +931,126 @@ def _economic_rows(rows: list[dict[str, str]], header: list[str]):
 
 
 @dlt.resource(
+    name="census_age_sex", write_disposition="replace", primary_key="row_id"
+)
+def census_age_sex() -> Iterator[dict[str, Any]]:
+    """Population by five-year age group and sex, for every area.
+
+    Table Indv04. One output row per area, age band and sex, with NSO's four
+    oldest groups folded into '80+' (see AGE_GROUPS). The 'All Ages' row is
+    carried as band 'all' so staging can test against it; the transform layer
+    publishes only the real bands, because every all-ages total this table
+    could add is already published from Indv01.
+
+    Three reconciliations are asserted per load, because this is the table the
+    80Plus bug lived in: male + female equals the row total on every row, the
+    bands sum to the all-ages row for every area, and local units plus
+    institutional rows sum to the national 29,164,578.
+    """
+    with httpx.Client(
+        timeout=120,
+        follow_redirects=True,
+        verify=http.verify(),
+        headers={"User-Agent": "DataNepalBot/1.0 (+https://datanepal.org)"},
+    ) as session:
+        rows, header = _fetch_longform(AGE_TABLE, session)
+
+    if header != AGE_HEADER:
+        raise ValueError(
+            f"NSO census {AGE_TABLE} header changed: {header} (expected {AGE_HEADER})"
+        )
+
+    seen: dict[str, int] = {}
+    national: int | None = None
+    local_total = 0
+    institutional_total = 0
+    # Per area: the all-ages row, and the bands accumulated (80+ folds here).
+    totals: dict[str, dict[str, int]] = {}
+    banded: dict[str, dict[tuple[str, str], int]] = {}
+    areas: dict[str, dict[str, Any]] = {}
+
+    for row, area in _shape_areas(rows, AGE_TABLE):
+        expected = AGE_GROUPS.get(row["agegrp"])
+        if expected is None or row["agegrpname"].strip() != expected[0]:
+            raise ValueError(
+                f"{AGE_TABLE}: age group {row['agegrp']!r} is "
+                f"{row['agegrpname']!r}, expected {expected and expected[0]!r}"
+            )
+        band = expected[1]
+        total, male, female = (
+            _as_int(row["rowtotal"]), _as_int(row["a_male"]), _as_int(row["b_female"])
+        )
+        if total is None or male is None or female is None:
+            raise ValueError(f"{AGE_TABLE}: non-numeric value in {row}")
+        if male + female != total:
+            raise ValueError(
+                f"{AGE_TABLE}: male {male} + female {female} != total {total} "
+                f"for {row['gapaname']!r} age group {row['agegrp']}"
+            )
+
+        key = _area_key(area)
+        areas[key] = {**area, "raw_name": row["gapaname"].strip()}
+        if band == "all":
+            seen[area["level"]] = seen.get(area["level"], 0) + 1
+            totals[key] = {"all": total, "male": male, "female": female}
+            if area["level"] == "country":
+                national = total
+            elif area["level"] == "local":
+                local_total += total
+            elif area["level"] == "institutional":
+                institutional_total += total
+        else:
+            acc = banded.setdefault(key, {})
+            for sex, value in (("all", total), ("male", male), ("female", female)):
+                acc[(band, sex)] = acc.get((band, sex), 0) + value
+
+    _check_levels(AGE_TABLE, seen, institutional=True)
+    problems: list[str] = []
+    if national != NATIONAL_POPULATION_2021:
+        problems.append(f"national row {national} (expected {NATIONAL_POPULATION_2021})")
+    if local_total + institutional_total != NATIONAL_POPULATION_2021:
+        problems.append(
+            f"local {local_total:,} + institutional {institutional_total:,} "
+            f"= {local_total + institutional_total:,}, "
+            f"expected {NATIONAL_POPULATION_2021:,}"
+        )
+    if set(banded) != set(totals):
+        problems.append(
+            f"{len(totals)} areas have an all-ages row but "
+            f"{len(banded)} have age bands"
+        )
+    for key, bands in banded.items():
+        for sex in ("all", "male", "female"):
+            band_sum = sum(v for (b, s), v in bands.items() if s == sex)
+            if band_sum != totals.get(key, {}).get(sex):
+                problems.append(
+                    f"{key} {sex}: bands sum to {band_sum}, "
+                    f"all-ages row is {totals.get(key, {}).get(sex)}"
+                )
+    if problems:
+        raise ValueError(f"NSO census {AGE_TABLE} load is wrong: " + "; ".join(problems))
+
+    logger.info("census %s: %s", AGE_TABLE, seen)
+    for key, area in areas.items():
+        members: list[tuple[str, str, int]] = [
+            ("all", sex, value) for sex, value in totals[key].items()
+        ] + [(band, sex, value) for (band, sex), value in banded[key].items()]
+        for band, sex, value in members:
+            yield {
+                "row_id": f"{AGE_TABLE}|{key}|{band}|{sex}",
+                "level": area["level"],
+                "province_name": area["province_name"],
+                "district_name": area["district_name"],
+                "base_name": area["base_name"],
+                "unit_type": area["unit_type"],
+                "raw_name": area["raw_name"],
+                "age_band": band,
+                "sex": sex,
+                "persons": value,
+            }
+
+
+@dlt.resource(
     name="census_person_characteristics", write_disposition="replace", primary_key="row_id"
 )
 def census_person_characteristics() -> Iterator[dict[str, Any]]:
@@ -1011,6 +1168,7 @@ def nso_census_source():
         census_literacy(),
         census_household_amenities(),
         census_absent_population(),
+        census_age_sex(),
         census_person_characteristics(),
         local_unit_names(),
     ]

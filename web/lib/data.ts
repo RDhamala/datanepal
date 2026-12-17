@@ -14,7 +14,6 @@ import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import {
   AGE_BANDS,
-  dimensionKey,
   formatPeriod,
   pickAggregate,
   pickHeadline,
@@ -961,10 +960,10 @@ export async function populationOf(place: Place): Promise<PopulationSummary | nu
 
   /*
     Age bands come from whichever source publishes them, independently of the
-    headline. The census tables ingested here carry sex but not age, so the age
-    pyramid stays on the UNFPA projection -- which is a legitimate use of a
-    projection and is labelled with its own period, rather than being quietly
-    mixed into the census figures above it.
+    headline, and the latest band period wins. For provinces and districts
+    that is the UNFPA projection (2023, labelled with its own period); for
+    local governments the census (Indv04) is the only source that goes that
+    deep, so their pyramid is the 2021 enumeration and is labelled as such.
   */
   const banded = rows.filter((r) => {
     const band = r.dimension_key
@@ -978,9 +977,19 @@ export async function populationOf(place: Place): Promise<PopulationSummary | nu
   const bandRows = banded.filter(
     (r) => r.period_start.slice(0, 4) === String(bandPeriod),
   );
+  /*
+    Match by dimension members, not by the whole key. The projection's band
+    rows carry sex and age_band alone; the census's also carry residence_type
+    (household for a local unit, all above it -- the same accounting the
+    Indv01 rows state). An exact-key match silently returned 0 for every
+    census band, which is the quiet kind of wrong; within one source's rows
+    for one place and period, (sex, age_band) identifies a row uniquely.
+  */
   const at = (sex: string, band: string) =>
-    bandRows.find((r) => r.dimension_key === dimensionKey({ sex, age_band: band }))
-      ?.value_numeric ?? 0;
+    bandRows.find((r) => {
+      const parts = new Set(r.dimension_key.split("|"));
+      return parts.has(`sex=${sex}`) && parts.has(`age_band=${band}`);
+    })?.value_numeric ?? 0;
   const bands = AGE_BANDS.map((band) => ({
     band,
     female: at("female", band),
