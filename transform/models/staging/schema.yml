@@ -39,6 +39,22 @@ models:
                 - rural_municipality
                 - protected_area
 
+  - name: stg_nrb__cpi_national
+    description: >
+      NRB's National CPI, annual average index and % change by fiscal year
+      and group. The connector asserted labels, contiguity, the base year and
+      printed-versus-computed changes before anything loaded.
+    columns:
+      - name: cpi_group
+        tests:
+          - not_null
+          - accepted_values:
+              values: [all, food_beverages, non_food_services]
+      - name: fiscal_year
+        tests: [not_null]
+      - name: pct_change
+        tests: [not_null]
+
   - name: stg_nrb__provincial_gdp
     description: >
       GDP at producers' prices at current prices, million rupees, one row

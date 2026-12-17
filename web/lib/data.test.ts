@@ -750,14 +750,16 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     })) as { indicator_id: string; period_type: string; status: string }[];
     const fiscal = raw.filter((o) => o.period_type === "fiscal_year");
     // Allocations: 838 places x 7 figures x 2 years. Releases (FCGO): 838
-    // places x 1 total x 1 year. NRB provincial GDP: 8 places (7 provinces
-    // and Nepal) x 8 years, of which the newest year's 8 are provisional.
-    // In the export, each with its status.
+    // places x 1 total x 1 year. Local governments' own expenditure (FCGO
+    // schedule 4.1): 838 places x 1 year. NRB provincial GDP: 8 places (7
+    // provinces and Nepal) x 8 years, of which the newest year's 8 are
+    // provisional. NRB national CPI: Nepal x 3 groups x the 8 years the
+    // fiscal-year seed can date. In the export, each with its status.
     const count = (status: string) => fiscal.filter((o) => o.status === status).length;
     expect(count("allocation")).toBe(11_732);
-    expect(count("actual")).toBe(838 + 56);
+    expect(count("actual")).toBe(838 + 838 + 56 + 24);
     expect(count("provisional")).toBe(8);
-    expect(fiscal.length).toBe(11_732 + 838 + 64);
+    expect(fiscal.length).toBe(11_732 + 838 + 838 + 64 + 24);
 
     const shown = await observations();
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
@@ -771,6 +773,13 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // renderer of its own (gdpFor, on its indicator page and the Economy
     // hub), so it is listed and gets a page.
     expect(ids.has(GDP_INDICATOR)).toBe(true);
+    // Fiscal-year CPI inflation is published and downloadable, but has no
+    // renderer of its own yet, so the holding model keeps it off every list
+    // and page until that view is built.
+    expect(ids.has("cpi_inflation_fiscal_year")).toBe(false);
+    // Local expenditure likewise: published, held off pages until the budget
+    // section is taught to show it beside the grants.
+    expect(ids.has("local_government_expenditure")).toBe(false);
     // Cached as one array, so the observation indexes are built once.
     expect(await observations()).toBe(shown);
     // The Government card counts the budget, which its pages now show.

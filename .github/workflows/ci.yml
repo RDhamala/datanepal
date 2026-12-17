@@ -51,9 +51,15 @@ jobs:
       - name: Ingest all sources
         run: .venv/bin/python -m ingestion.run --all
 
+      # A published observation going missing is an error in the monthly
+      # refresh, which publishes; here it is a warning, because CI ingests
+      # every source live and an upstream outage is not this change's fault.
+      # See transform/tests/assert_no_published_observation_vanishes.sql.
       - name: dbt build
         working-directory: transform
-        run: ../.venv/bin/dbt build --profiles-dir .
+        run: >-
+          ../.venv/bin/dbt build --profiles-dir .
+          --vars '{"vanished_observations_severity": "warn"}'
 
       - name: Fold into revision history
         # Append-only. Runs before export so the published history includes this

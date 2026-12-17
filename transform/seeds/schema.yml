@@ -196,6 +196,73 @@ seeds:
           - accepted_values:
               values: [name, elimination, reviewed]
 
+  - name: expected_withdrawals
+    description: >
+      Published observations that are meant to stop: a source withdrew a
+      series or a year, or an indicator was retired. Empty unless someone has
+      decided so. assert_no_published_observation_vanishes fails the build
+      when a currently published observation is no longer produced, unless
+      its (dataset, indicator) is listed here with a reason. Listing a row is
+      the decision to take figures off the site; the revision history keeps
+      what they said.
+    columns:
+      - name: dataset_id
+        tests: [not_null]
+      - name: indicator_id
+        tests: [not_null]
+      - name: reason
+        tests: [not_null]
+
+  - name: fcgo_local_account_crosswalk
+    description: >
+      Schedule 4.1 of FCGO's consolidated financial statement -- each local
+      government's own account -- mapped row by row to the MoF budget code,
+      and through mof_budget_code_crosswalk to the spine. The schedule numbers
+      its rows 1..753 and prints a name and district but no code, in a legacy
+      font whose text layer garbles differently from the federal ledger's and
+      from page to page, so no name is joined.
+
+      Built once for 2081/82. Each row is settled one of three ways, recorded
+      in `method`:
+
+      `amount` (689): the row's grants received from the federal government
+      equal, to the paisa, what annex 2.12 of the same statement shows as
+      released to exactly one code;
+
+      `elimination` (18): the last row and code left in a district block,
+      the block's district taken from its `amount` rows;
+
+      `reviewed` (46): read by eye -- the schedule's printed name against the
+      spine's -- within its district. Ten districts had two to four left
+      over; Bajhang and Darchula had no `amount` row at all, because every
+      unit's grants received sit slightly below the ledger's release
+      (Saipal by exactly Rs 800,000, paisa equal). Each reviewed row's note
+      gives the printed name and that gap. These 46 are the rows worth a
+      second look.
+
+      `python -m ingestion.crosswalks.fcgo_local_accounts` re-derives the
+      `amount` and `elimination` rows from the PDF and fails if the seed
+      disagrees, and assert_fcgo_local_accounts_reconcile re-checks every
+      `amount` row against the ingested ledger on every build, so a
+      re-issued PDF with its rows in another order fails rather than moving
+      one place's spending onto another.
+    columns:
+      - name: fiscal_year
+        tests: [not_null]
+      - name: serial
+        tests: [not_null]
+      - name: budget_code
+        tests:
+          - not_null
+          - relationships:
+              to: ref('mof_budget_code_crosswalk')
+              field: budget_code
+      - name: method
+        tests:
+          - not_null
+          - accepted_values:
+              values: [amount, elimination, reviewed]
+
   - name: np_provinces
     description: >
       Nepal's seven federal provinces, hand-verified. This is the only part of

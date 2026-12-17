@@ -167,3 +167,6 @@ grant_type,complementary,Complementary grant,समपूरक अनुदा�
 expenditure_class,all,All,सबै,0,
 expenditure_class,current,Current,चालु,1,
 expenditure_class,capital,Capital,पुँजीगत,2,
+cpi_group,all,Overall,समग्र,0,
+cpi_group,food_beverages,Food and beverages,खाद्य तथा पेय पदार्थ,1,all
+cpi_group,non_food_services,Non-food and services,गैरखाद्य तथा सेवा,2,all

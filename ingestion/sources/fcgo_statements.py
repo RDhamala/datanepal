@@ -31,6 +31,27 @@ Shape guards, each a raise rather than a warning:
 Only 2081/82 is ingested. In the 2080/81 statement the ledger pages are
 scanned images with no text layer, and 2079/80 needs a cited fiscal-year
 date that np_fiscal_years does not hold yet.
+
+A second resource, local_accounts, reads the same statement's schedule 4.1
+(अनुसुची-४.१): each local government's own consolidated-fund account --
+opening balance, own revenue and revenue sharing, grants received from the
+federal and province governments, total receipts, total expenditure and
+closing balance. This is what local governments themselves spent, which
+the federal ledger above cannot say.
+
+Schedule 4.1 carries no code: each row is a serial number, a name and a
+district, set in a legacy font that the text layer garbles (and garbles
+differently from page to page), so its names are never read for identity.
+Rows reach MoF codes through transform/seeds/fcgo_local_account_crosswalk.csv,
+keyed by (fiscal year, serial) and built offline -- see that seed's schema
+entry for how each row was settled. Shape guards here:
+
+- exactly 753 serials, 1..753, one row each;
+- every row satisfies the schedule's identities: subtotal = opening balance
+  + the revenue cells; total receipts = subtotal + federal + province
+  grants; closing balance = total receipts - total expenditure;
+- column sums equal the schedule's printed totals, which FCGO prints partly
+  in E-notation (४.३७३९८E११), so to the six figures it prints.
 """
 
 from __future__ import annotations
@@ -141,21 +162,158 @@ def check_totals(fiscal_year: str, rows: list[Row]) -> None:
             raise ValueError(f"{fiscal_year} {column} totals Rs {got:,.2f}, stated Rs {want:,.2f}")
 
 
+# --------------------------------------------------- schedule 4.1: accounts
+
+DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+SCHEDULE_MARK = "अनुसुची-४.१"
+# A row starts with its serial and a name; numeric continuation lines also
+# start with digits but are followed by another digit, not a letter.
+ROW_START = re.compile(r"^[०-९]{1,3} [^०-९\s-]")
+# serial, name, district, then 11 or 12 amounts on ONE line: amounts are
+# separated by spaces only, so a row can never swallow the next line's
+# numbers (the printed total sits directly under row 753). The name may wrap
+# before its comma, and the district onto a parenthetical line of its own
+# ("नवलपरासी (बर्दघाट सुस्ता पूर्व)"); both are joined with spaces.
+ACCOUNT_ROW = re.compile(
+    r"^([०-९]{1,3}) ([^,]+),\s*([^०-९-]+?)\s*"
+    r"((?:-?[०-९][०-९,]*\.?[०-९]*)(?: +-?[०-९][०-९,]*\.?[०-९]*){10,11})(?![०-९.,])"
+)
+TOTAL_LINE = re.compile(r"^(.*)जम्मा\s*$")
+ACCOUNT_FIELDS = (
+    "opening_balance",
+    "own_and_shared_revenue",
+    "subtotal",
+    "federal_grants",
+    "province_grants",
+    "total_receipts",
+    "total_expenditure",
+    "closing_balance",
+)
+
+# Printed under the schedule, in rupees, as FCGO prints them: some cells in
+# E-notation with six significant figures, so compared to that precision.
+EXPECTED_ACCOUNT_TOTALS = {
+    "2081/82": {
+        "total_expenditure": 4.37398e11,
+        "total_receipts": 4.92122e11,
+        "federal_grants": 2.72144e11,
+    },
+}
+
+
+def _amount(token: str) -> float:
+    token = token.translate(DEVANAGARI_DIGITS).replace(",", "")
+    return float(token.rstrip(".") or 0)
+
+
+@dataclass(frozen=True)
+class Account:
+    serial: int
+    district_text: str
+    name_text: str
+    values: dict[str, float]
+
+
+def _account(m: re.Match[str]) -> Account:
+    nums = [_amount(t) for t in m.group(4).split()]
+    opening, revenue, tail = nums[0], nums[1:-6], nums[-6:]
+    subtotal, federal, province, receipts, spent, closing = tail
+    values = {
+        "opening_balance": opening,
+        # Own revenue, its adjustment, revenue sharing, public participation
+        # and other. A blank cell drops out of the text layer, so the five
+        # cannot be told apart reliably -- only their sum is kept.
+        "own_and_shared_revenue": sum(revenue),
+        "subtotal": subtotal,
+        "federal_grants": federal,
+        "province_grants": province,
+        "total_receipts": receipts,
+        "total_expenditure": spent,
+        "closing_balance": closing,
+    }
+    serial = int(m.group(1).translate(DEVANAGARI_DIGITS))
+    for label, got, want in (
+        ("subtotal", subtotal, opening + sum(revenue)),
+        ("total receipts", receipts, subtotal + federal + province),
+        ("closing balance", closing, receipts - spent),
+    ):
+        if abs(got - want) >= 1:
+            raise ValueError(f"schedule 4.1 row {serial}: {label} {got} is not {want}")
+    return Account(serial, " ".join(m.group(3).split()), " ".join(m.group(2).split()), values)
+
+
+def parse_accounts(pages: list[str], expected: int = EXPECTED_UNITS) -> list[Account]:
+    """Schedule 4.1 rows, from the page that carries its mark onwards."""
+    start = next((i for i, t in enumerate(pages) if SCHEDULE_MARK in t), None)
+    if start is None:
+        raise ValueError(f"no page carries {SCHEDULE_MARK!r}")
+    rows: dict[int, Account] = {}
+    for text in pages[start:]:
+        buffer: list[str] = []
+        for line in text.split("\n") + [""]:
+            line = line.strip()
+            if (ROW_START.match(line) or TOTAL_LINE.match(line) or not line) and buffer:
+                m = ACCOUNT_ROW.match("\n".join(buffer))
+                if m:
+                    a = _account(m)
+                    if a.serial in rows:
+                        raise ValueError(f"schedule 4.1 serial {a.serial} appears twice")
+                    rows[a.serial] = a
+                buffer = []
+            if ROW_START.match(line):
+                buffer = [line]
+            elif buffer and line:
+                buffer.append(line)
+        if expected in rows:
+            break
+    if sorted(rows) != list(range(1, expected + 1)):
+        missing = sorted(set(range(1, expected + 1)) - set(rows))
+        raise ValueError(
+            f"schedule 4.1 has {len(rows)} rows, expected {expected}; missing {missing[:10]}"
+        )
+    return [rows[k] for k in sorted(rows)]
+
+
+def check_account_totals(fiscal_year: str, rows: list[Account]) -> None:
+    for column, want in EXPECTED_ACCOUNT_TOTALS[fiscal_year].items():
+        got = sum(r.values[column] for r in rows)
+        if abs(got - want) > want * 1e-5:
+            raise ValueError(
+                f"{fiscal_year} schedule 4.1 {column} sums to Rs {got:,.0f}, printed Rs {want:,.0f}"
+            )
+
+
 def read_statement(data: bytes) -> list[Row]:
+    return parse(_pages(data))
+
+
+def _pages(data: bytes) -> list[str]:
     from pypdf import PdfReader
 
-    return parse([p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages])
+    return [p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages]
+
+
+_PAGES: dict[str, list[str]] = {}
+
+
+def statement_pages() -> dict[str, list[str]]:
+    """Every statement's page text, fetched once per run for both resources."""
+    for n, (fiscal_year, url) in enumerate(STATEMENTS.items()):
+        if fiscal_year in _PAGES:
+            continue
+        if n:
+            time.sleep(REQUEST_PAUSE_SECONDS)
+        data = http.get(url, what=f"FCGO statement {fiscal_year}", timeout=300).content
+        _PAGES[fiscal_year] = _pages(data)
+    return _PAGES
 
 
 @dlt.resource(name="local_releases", write_disposition="replace")
 def local_releases() -> Iterator[dict[str, Any]]:
     """One row per (fiscal year, local government), amounts in rupees."""
     statements: dict[str, list[Row]] = {}
-    for n, (fiscal_year, url) in enumerate(STATEMENTS.items()):
-        if n:
-            time.sleep(REQUEST_PAUSE_SECONDS)
-        data = http.get(url, what=f"FCGO statement {fiscal_year}", timeout=300).content
-        rows = read_statement(data)
+    for fiscal_year, pages in statement_pages().items():
+        rows = parse(pages)
         check_totals(fiscal_year, rows)
         statements[fiscal_year] = rows
         logger.info("FCGO %s: %d local governments", fiscal_year, len(rows))
@@ -171,6 +329,29 @@ def local_releases() -> Iterator[dict[str, Any]]:
             }
 
 
+@dlt.resource(name="local_accounts", write_disposition="replace")
+def local_accounts() -> Iterator[dict[str, Any]]:
+    """Schedule 4.1: one row per (fiscal year, serial), amounts in rupees.
+    The garbled name and district are kept for review, never joined on."""
+    statements: dict[str, list[Account]] = {}
+    for fiscal_year, pages in statement_pages().items():
+        rows = parse_accounts(pages)
+        check_account_totals(fiscal_year, rows)
+        statements[fiscal_year] = rows
+        logger.info("FCGO %s schedule 4.1: %d local governments", fiscal_year, len(rows))
+
+    for fiscal_year, rows in statements.items():
+        for r in rows:
+            yield {
+                "fiscal_year": fiscal_year,
+                "serial": r.serial,
+                "name_text": r.name_text,
+                "district_text": r.district_text,
+                "source_url": STATEMENTS[fiscal_year],
+                **r.values,
+            }
+
+
 @dlt.source(name="fcgo_statements")
 def fcgo_statements_source():
-    return [local_releases()]
+    return [local_releases(), local_accounts()]
