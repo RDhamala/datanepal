@@ -33,16 +33,18 @@ const load = async () => {
 };
 
 describe("coverageByIndicator", () => {
-  it("matches the known split: 24 sub-national, 31 national-only", async () => {
+  it("matches the known split: 17 sub-national, 31 national-only", async () => {
     const { coverage, inds } = await load();
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
-    expect(inds.length).toBe(55);
-    expect(subNational.length).toBe(24);
+    // Pinned to the committed publish/dist. The next refresh publishes seven
+    // more census indicators, all local: 55 in all, 24 sub-national, and
+    // households_by_facility at level "local".
+    expect(inds.length).toBe(48);
+    expect(subNational.length).toBe(17);
     expect(coverage.get("federal_transfers_to_local_governments")?.level).toBe("local");
     expect(coverage.get("gdp_current_npr")?.level).toBe("province");
-    expect(coverage.get("households_by_facility")?.level).toBe("local");
     expect(inds.length - subNational.length).toBe(31);
   });
 

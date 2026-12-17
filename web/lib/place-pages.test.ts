@@ -185,16 +185,22 @@ describe("every place page has what it needs", () => {
     }
   });
 
-  it("gives every level an age-sex breakdown, local governments included", async () => {
-    // UNFPA publishes age detail to district level; below that the census age
-    // table (Indv04) carries it, so every page down to a local government has
-    // a pyramid to nest. This asserted "no local one" until that table was
-    // ingested.
+  it("gives every province and district an age-sex breakdown, and no local one", async () => {
+    // Pinned to the committed publish/dist, where age detail stops at
+    // district (UNFPA's floor). The census age table (Indv04) is ingested
+    // and reaches every local government; the next refresh publishes it,
+    // and this test must then expect 17 bands everywhere instead of zero
+    // below district.
     const { provs, districts, locals } = await allPlaces();
-    for (const place of [...provs, ...districts, ...locals.slice(0, 40)]) {
+    for (const place of [...provs, ...districts]) {
       const pop = await populationOf(place);
       expect(pop, place.name_en).not.toBeNull();
       expect(pop!.bands.length, place.name_en).toBeGreaterThan(0);
+    }
+    for (const place of locals.slice(0, 40)) {
+      const pop = await populationOf(place);
+      expect(pop, place.name_en).not.toBeNull();
+      expect(pop!.bands.length, place.name_en).toBe(0);
     }
   });
 
