@@ -443,10 +443,20 @@ export const topics = (): Promise<Topic[]> =>
 /* ------------------------------------------------------------ budgets */
 
 export const BUDGET_INDICATOR = "federal_transfers_to_local_governments";
+/*
+  What local governments spent, from every source: their own revenue, revenue
+  shared with them, and federal and provincial grants (FCGO schedule 4.1).
+  Read only through budgetFor, beside the grants and never added to them. It
+  is not in OWN_VIEW_INDICATORS: it has no indicator page of its own yet.
+*/
+export const SPENDING_INDICATOR = "local_government_expenditure";
 
-/** Every budget observation, held period types included. */
+/** Every federal-grants observation, held period types included. Spending
+    shares the index below but is not a budget figure, so it is left out. */
 export const budgetObservations = async (): Promise<Observation[]> =>
-  [...(await budgetRows()).values()].flat();
+  [...(await budgetRows()).values()]
+    .flat()
+    .filter((o) => o.indicator_id === BUDGET_INDICATOR);
 export const GRANT_TYPES = [
   "equalization",
   "conditional",
@@ -465,6 +475,8 @@ export type BudgetYear = {
   capital: number;
   /** FCGO's release for the same year, where the statement is ingested. */
   released: number | null;
+  /** Total spent by the local governments that year, from all sources. */
+  spent: number | null;
 };
 
 export type Budget = {
@@ -472,6 +484,8 @@ export type Budget = {
   years: BudgetYear[];
   /** The latest year with both an allocation and a release. */
   releasedYear: BudgetYear | null;
+  /** The latest year whose total spending is published. */
+  spentYear: BudgetYear | null;
 };
 
 /*
@@ -490,7 +504,9 @@ const budgetRows = () =>
   (budgetIndex ??= table<Observation>("observations.parquet").then((rows) => {
     const byPlace = new Map<string, Observation[]>();
     for (const o of rows) {
-      if (o.indicator_id !== BUDGET_INDICATOR || !o.place_id) continue;
+      if (o.indicator_id !== BUDGET_INDICATOR && o.indicator_id !== SPENDING_INDICATOR)
+        continue;
+      if (!o.place_id) continue;
       const list = byPlace.get(o.place_id) ?? [];
       list.push(o);
       byPlace.set(o.place_id, list);
@@ -500,11 +516,19 @@ const budgetRows = () =>
 
 export async function budgetFor(placeId: string): Promise<Budget | null> {
   const rows = (await budgetRows()).get(placeId) ?? [];
-  const allocations = rows.filter((o) => o.status === "allocation");
+  const grants = rows.filter((o) => o.indicator_id === BUDGET_INDICATOR);
+  const allocations = grants.filter((o) => o.status === "allocation");
   if (!allocations.length) return null;
   const member = (status: string, key: string, start: string) =>
-    rows.find(
+    grants.find(
       (o) => o.status === status && o.dimension_key === key && o.period_start === start,
+    )?.value_numeric ?? null;
+  const spentIn = (start: string) =>
+    rows.find(
+      (o) =>
+        o.indicator_id === SPENDING_INDICATOR &&
+        o.status === "actual" &&
+        o.period_start === start,
     )?.value_numeric ?? null;
   const starts = [...new Set(allocations.map((o) => o.period_start))].sort();
   const years: BudgetYear[] = starts.map((start) => {
@@ -520,10 +544,15 @@ export async function budgetFor(placeId: string): Promise<Budget | null> {
       current: v("expenditure_class=current|grant_type=all"),
       capital: v("expenditure_class=capital|grant_type=all"),
       released: member("actual", "expenditure_class=all|grant_type=all", start),
+      spent: spentIn(start),
     };
   });
   const withRelease = years.filter((y) => y.released != null && y.allocated > 0);
-  return { years, releasedYear: withRelease.at(-1) ?? null };
+  return {
+    years,
+    releasedYear: withRelease.at(-1) ?? null,
+    spentYear: years.filter((y) => y.spent != null).at(-1) ?? null,
+  };
 }
 export const boundaries = () => table<PlaceBoundary>("place_boundaries.parquet");
 
