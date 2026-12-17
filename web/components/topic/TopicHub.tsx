@@ -19,6 +19,7 @@ import { PageHead } from "@/components/kit/PageHead";
 import { SectionTabs } from "@/components/kit/PlaceNav";
 import { Section } from "@/components/kit/Section";
 import { topicColor, topicRamp } from "@/components/kit/topic";
+import { GdpSection } from "@/components/economy/GdpSection";
 import { ElectionDashboard } from "@/components/topic/ElectionDashboard";
 import { Columns } from "@/components/prototype/Columns";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
@@ -49,6 +50,8 @@ type View = {
   seats?: string;
   /** The full national result below the seat grid: parties, provinces, constituencies. */
   election?: boolean;
+  /** Provincial GDP, from gdpFor: the one economy measure below national level. */
+  gdp?: boolean;
 };
 
 const VIEW: Record<string, View> = {
@@ -64,7 +67,7 @@ const VIEW: Record<string, View> = {
   environment: { headline: "protected_areas_pct" },
   labour: { headline: "unemployment_rate" },
   government: { headline: "government_revenue_pct_gdp" },
-  economy: { headline: "gdp_per_capita_usd" },
+  economy: { headline: "gdp_per_capita_usd", gdp: true },
   elections: {
     headline: "hor_fptp_seats_won",
     seats: "hor_fptp_seats_won",
@@ -118,7 +121,11 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
               ? h.period
               : h.status === "allocation"
                 ? `${h.period} allocation`
-                : `${h.period} census`
+                : h.status
+                  ? `${h.period} · ${h.status}`
+                  : h.period.startsWith("FY")
+                    ? h.period
+                    : `${h.period} census`
           : undefined,
         change:
           base && last && base.year !== last.year
@@ -289,6 +296,9 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
 
       {/* --------------------------------------- the full national result */}
       {view.election && <ElectionDashboard accent={accent} />}
+
+      {/* ------------------------------------------- lead: provincial GDP */}
+      {view.gdp && <GdpSection />}
 
       {/* ---------------------------------------------- lead: national line */}
       {seriesLead && (

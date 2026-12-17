@@ -18,6 +18,8 @@ import {
   HELD_PERIOD_TYPES,
   OWN_VIEW_INDICATORS,
   BUDGET_INDICATOR,
+  GDP_INDICATOR,
+  gdpFor,
   AGE_BANDS,
   allPlaces,
   asPercentValue,
@@ -766,12 +768,14 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // renderer of its own, so it is listed and gets a page.
     const ids = new Set((await indicators()).map((i) => i.indicator_id));
     expect(ids.has(BUDGET_INDICATOR)).toBe(true);
-    expect([...OWN_VIEW_INDICATORS]).toEqual([BUDGET_INDICATOR]);
-    // Provincial GDP is published and downloadable, but every observation is
-    // a fiscal year and it has no renderer of its own yet, so the holding
-    // model keeps it off every list and page until that view is built.
-    expect(ids.has("gdp_current_npr")).toBe(false);
-    // So is fiscal-year CPI inflation, for the same reason.
+    expect([...OWN_VIEW_INDICATORS].sort()).toEqual([BUDGET_INDICATOR, GDP_INDICATOR]);
+    // Provincial GDP's every observation is a fiscal year, but it has a
+    // renderer of its own (gdpFor, on its indicator page and the Economy
+    // hub), so it is listed and gets a page.
+    expect(ids.has(GDP_INDICATOR)).toBe(true);
+    // Fiscal-year CPI inflation is published and downloadable, but has no
+    // renderer of its own yet, so the holding model keeps it off every list
+    // and page until that view is built.
     expect(ids.has("cpi_inflation_fiscal_year")).toBe(false);
     // Local expenditure likewise: published, held off pages until the budget
     // section is taught to show it beside the grants.
@@ -860,6 +864,45 @@ describe("fiscal years and allocations (ADR-0011)", () => {
         budgets.filter((b) => b?.years.find((y) => y.label === label)?.released != null)
           .length,
       ).toBe(753);
+  });
+
+  it("gdpFor labels fiscal years, carries status, and sums provinces to Nepal", async () => {
+    const all = await places();
+    const nepal = all.find((p) => p.place_type === "country")!;
+    const national = (await gdpFor(nepal.place_id))!;
+    expect(national.years.map((y) => y.label)).toEqual([
+      "FY 2075/76",
+      "FY 2076/77",
+      "FY 2077/78",
+      "FY 2078/79",
+      "FY 2079/80",
+      "FY 2080/81",
+      "FY 2081/82",
+      "FY 2082/83",
+    ]);
+    // NRB's provisional estimate for the newest year. The workbook prints
+    // 6,600,098.097 million but stores more decimals, so the assertion
+    // allows the sub-thousand tail.
+    expect(national.latest.value).toBeCloseTo(6_600_098_097_000, -3);
+    expect(national.latest.status).toBe("provisional");
+    expect(national.years.slice(0, -1).every((y) => y.status === "actual")).toBe(true);
+
+    const provinces = all.filter((p) => p.place_type === "province");
+    const series = await Promise.all(provinces.map((p) => gdpFor(p.place_id)));
+    expect(series.every((s) => s?.years.length === 8)).toBe(true);
+    for (const [i, year] of national.years.entries()) {
+      const sum = series.reduce((a, s) => a + s!.years[i].value, 0);
+      // The connector asserts this identity at ingestion, to the same
+      // tolerance (the source rounds to thousandths of a million); asserting
+      // it here too means a broken export cannot pass unnoticed.
+      expect(Math.abs(sum - year.value)).toBeLessThanOrEqual(
+        Math.max(1_000_000, year.value * 1e-6),
+      );
+    }
+
+    // Below province level there is no figure, and the accessor says so.
+    const district = all.find((p) => p.place_type === "district")!;
+    expect(await gdpFor(district.place_id)).toBeNull();
   });
 
   it("holds the same period types in data.ts and both index scripts", () => {

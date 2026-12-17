@@ -121,12 +121,34 @@ MIN_OBSERVATIONS_PER_INDICATOR = 10
 # few indicators legitimately starting later trips it.
 MIN_AVERAGE_OBSERVATIONS_PER_INDICATOR = 30
 
+# A third failure neither floor sees: a series losing its newest years while
+# keeping its history. On 2026-12-17 the WDI December update was caught
+# mid-publish serving Nepal's CPI with 2017-2025 as explicit nulls -- 52 rows
+# survived, both floors passed, and the newest nine years of inflation were
+# gone. A fetch like that must not replace the previous raw, because the
+# nulls are a withdrawal in progress, not a vintage.
+#
+# CPI itself carried the first floor, and lost it a week later: the "update"
+# turned out not to be mid-publish -- WDI has served Nepal's CPI to 2016
+# since at least 2026-12-10, so the floor made every from-scratch ingestion
+# (CI runs one per pull request) fail on an upstream state no retry
+# escapes. The refresh still cannot silently publish the shortened series:
+# assert_no_published_observation_vanishes blocks it (at error severity;
+# CI warns) until the loss is either recovered upstream or recorded in
+# expected_withdrawals. Whether to keep World Bank CPI at all, now that
+# NRB's fiscal-year CPI is the primary series, is parked for the next
+# manual refresh. Extend the map when a series proves it can retreat AND
+# the floor can be lifted as soon as the retreat turns out to be the new
+# upstream truth.
+NEWEST_YEAR_FLOORS: dict[str, int] = {}
+
 
 @dlt.resource(name="indicators", write_disposition="replace")
 def indicators() -> Iterator[dict[str, Any]]:
     """Yield one row per indicator-year."""
     emitted = 0
     kept_by_code: dict[str, int] = {}
+    newest_by_code: dict[str, int] = {}
     with httpx.Client(timeout=60, follow_redirects=True, verify=http.verify()) as client:
         for wb_code, (indicator_id, unit_id) in INDICATORS.items():
             # One request per indicator, so a retry re-fetches that indicator's
@@ -190,6 +212,7 @@ def indicators() -> Iterator[dict[str, Any]]:
 
                 kept += 1
                 emitted += 1
+                newest_by_code[wb_code] = max(newest_by_code.get(wb_code, 0), int(year))
                 yield {
                     "country_code": "NP",
                     "indicator_id": indicator_id,
@@ -223,6 +246,22 @@ def indicators() -> Iterator[dict[str, Any]]:
             f"({emitted / len(INDICATORS):.0f} average); expected at least "
             f"{expected_floor} ({MIN_AVERAGE_OBSERVATIONS_PER_INDICATOR} average). "
             "Check for a uniform truncation, e.g. pagination or a date filter."
+        )
+
+    # Last, recency: a series that has retreated years backwards is being
+    # withdrawn or republished upstream, and this fetch must not replace the
+    # previous one. Raised here, after extraction, so dlt never loads it.
+    stale = {
+        code: newest_by_code.get(code, 0)
+        for code, floor in NEWEST_YEAR_FLOORS.items()
+        if newest_by_code.get(code, 0) < floor
+    }
+    if stale:
+        raise ValueError(
+            f"Series ending earlier than expected: {stale} "
+            f"(floors: { {c: NEWEST_YEAR_FLOORS[c] for c in stale} }). The World "
+            "Bank serves nulls for recent years while a WDI update is mid-publish; "
+            "keep the previous raw and retry after the update settles."
         )
 
 

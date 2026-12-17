@@ -365,13 +365,15 @@ export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set(["fiscal_year"]);
   Indicators whose held observations have a renderer of their own, and so are
   listed, searched and given a page even though no generic accessor shows
   their figures. The budget indicator is drawn from budgetFor() on place
-  pages, on its indicator page and on the Government topic hub. Listing an
-  indicator here without such a renderer would publish an empty page; the
-  same set is in scripts/build-search-index.mjs, and data.test.ts keeps the
-  two in step.
+  pages, on its indicator page and on the Government topic hub; provincial
+  GDP is drawn from gdpFor() on its indicator page and the Economy hub.
+  Listing an indicator here without such a renderer would publish an empty
+  page; the same set is in scripts/build-search-index.mjs, and data.test.ts
+  keeps the two in step.
 */
 export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   "federal_transfers_to_local_governments",
+  "gdp_current_npr",
 ]);
 
 // Filtered once and cached as one array: the observation indexes are keyed on
@@ -574,6 +576,70 @@ export async function budgetFor(placeId: string): Promise<Budget | null> {
     spending,
   };
 }
+
+/* ------------------------------------------------------ provincial GDP */
+
+export const GDP_INDICATOR = "gdp_current_npr";
+
+export type GdpYear = {
+  /** "FY 2082/83", from formatPeriod: never the calendar year. */
+  label: string;
+  periodStart: string;
+  /** Rupees at the prices of that year. */
+  value: number;
+  /** "actual", or "provisional" for the year NRB flags P. */
+  status: string;
+};
+
+export type Gdp = {
+  /** Oldest first. */
+  years: GdpYear[];
+  latest: GdpYear;
+};
+
+/** Every GDP observation, held period types included. */
+export const gdpObservations = async (): Promise<Observation[]> =>
+  [...(await gdpRows()).values()].flat();
+
+/*
+  NSO's provincial GDP, published through NRB: one figure per fiscal year for
+  Nepal and each of the seven provinces, at current prices.
+
+  The second route by which fiscal-year observations reach a page (see
+  HELD_PERIOD_TYPES): every period is labelled by formatPeriod and every
+  value carries its status, because the newest year is NRB's provisional
+  estimate and must never read as settled. Values are at the prices of their
+  own year, so a change between years mixes real growth with inflation --
+  nothing here computes growth, and nothing should without a deflator.
+*/
+let gdpIndex: Promise<Map<string, Observation[]>> | undefined;
+const gdpRows = () =>
+  (gdpIndex ??= table<Observation>("observations.parquet").then((rows) => {
+    const byPlace = new Map<string, Observation[]>();
+    for (const o of rows) {
+      if (o.indicator_id !== GDP_INDICATOR || !o.place_id) continue;
+      const list = byPlace.get(o.place_id) ?? [];
+      list.push(o);
+      byPlace.set(o.place_id, list);
+    }
+    return byPlace;
+  }));
+
+export async function gdpFor(placeId: string): Promise<Gdp | null> {
+  const rows = (await gdpRows()).get(placeId) ?? [];
+  if (!rows.length) return null;
+  const years = rows
+    .filter((o) => o.value_numeric != null)
+    .sort((a, b) => a.period_start.localeCompare(b.period_start))
+    .map((o) => ({
+      label: formatPeriod(o),
+      periodStart: o.period_start,
+      value: o.value_numeric!,
+      status: o.status,
+    }));
+  return years.length ? { years, latest: years.at(-1)! } : null;
+}
+
 export const boundaries = () => table<PlaceBoundary>("place_boundaries.parquet");
 
 /** Boundary geometry for one admin level, joined to values for an indicator. */
@@ -1587,6 +1653,8 @@ export function nationalHeadline(
     distributions?: Distribution[];
     /** Nepal's budgetFor(), for the one indicator generic paths hold back. */
     budget?: Budget | null;
+    /** Nepal's gdpFor(), for the same reason. */
+    gdp?: Gdp | null;
   },
 ): NationalHeadline | null {
   /*
@@ -1605,6 +1673,22 @@ export function nationalHeadline(
           unit: unit && { ...unit, symbol: "Rs " },
           period: latest.label,
           status: "allocation",
+          points: [],
+        }
+      : null;
+  }
+  // GDP's figures are fiscal years too, so they come from gdpFor: the latest
+  // year, labelled "FY 2082/83" and carrying its status, because the newest
+  // year is NRB's provisional estimate.
+  if (indicatorId === GDP_INDICATOR) {
+    const latest = ctx.gdp?.latest;
+    const unit = ctx.units.find((u) => u.unit_id === "npr_current");
+    return latest
+      ? {
+          value: latest.value,
+          unit: unit && { ...unit, symbol: "Rs " },
+          period: latest.label,
+          status: statusLabel(latest.status),
           points: [],
         }
       : null;

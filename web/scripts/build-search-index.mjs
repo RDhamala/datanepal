@@ -61,9 +61,12 @@ const TYPE_LABEL = {
 // indicator whose every observation is held has no page, so no entry either.
 const HELD_PERIOD_TYPES = new Set(["fiscal_year"]);
 // Held indicators that do have a page, drawn by a renderer of their own (the
-// budget, from budgetFor). Kept in step with OWN_VIEW_INDICATORS in
-// lib/data.ts by data.test.ts.
-const OWN_VIEW_INDICATORS = new Set(["federal_transfers_to_local_governments"]);
+// budget from budgetFor, provincial GDP from gdpFor). Kept in step with
+// OWN_VIEW_INDICATORS in lib/data.ts by data.test.ts.
+const OWN_VIEW_INDICATORS = new Set([
+  "federal_transfers_to_local_governments",
+  "gdp_current_npr",
+]);
 
 const [places, topics, allIndicators, observations, manifest] = await Promise.all([
   read("places.parquet"),

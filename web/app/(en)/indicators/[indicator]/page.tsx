@@ -2,19 +2,22 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   BUDGET_INDICATOR,
+  GDP_INDICATOR,
   indicatorBySlug,
   indicatorSlug,
   indicators,
 } from "@/lib/data";
 import { BudgetIndicatorProfile } from "@/components/indicator/BudgetIndicatorProfile";
+import { GdpIndicatorProfile } from "@/components/indicator/GdpIndicatorProfile";
 import { IndicatorProfile } from "@/components/indicator/IndicatorProfile";
 
 /*
   Indicator page. The template lives in components/indicator/IndicatorProfile,
   which picks one of its layouts from the shape of the data: a national
   annual series, a census measure published below the national level, or a
-  result by party. Federal grants to local governments have a template of
-  their own, BudgetIndicatorProfile, because their periods are fiscal years.
+  result by party. Federal grants to local governments and provincial GDP
+  have templates of their own, BudgetIndicatorProfile and
+  GdpIndicatorProfile, because their periods are fiscal years.
 */
 
 type Params = { indicator: string };
@@ -45,6 +48,8 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
   if (!ind) notFound();
   return ind.indicator_id === BUDGET_INDICATOR ? (
     <BudgetIndicatorProfile indicator={ind} />
+  ) : ind.indicator_id === GDP_INDICATOR ? (
+    <GdpIndicatorProfile indicator={ind} />
   ) : (
     <IndicatorProfile indicator={ind} />
   );

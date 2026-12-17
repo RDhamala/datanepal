@@ -5,6 +5,8 @@ import {
   country,
   distributionsFor,
   formatWithUnit,
+  gdpFor,
+  gdpObservations,
   indicatorSlug,
   indicators,
   nationalHeadline,
@@ -52,6 +54,7 @@ const PUBLISHER: Record<string, string> = {
   remittances_received_usd: "World Bank",
   population_density: "UNFPA / OCHA",
   federal_transfers_to_local_governments: "MoF / FCGO",
+  gdp_current_npr: "NSO",
 };
 
 export default async function IndicatorsIndex() {
@@ -71,8 +74,10 @@ export default async function IndicatorsIndex() {
   // later. Without this the row printed whichever component part sorted
   // first, as a national figure.
   const distributions = np ? await distributionsFor(np.place_id) : [];
-  // Fiscal years are held from observations(); the budget brings its own.
+  // Fiscal years are held from observations(); the budget and provincial
+  // GDP each bring their own.
   const budget = np ? await budgetFor(np.place_id) : null;
+  const gdp = np ? await gdpFor(np.place_id) : null;
 
   /*
     Coverage comes from lib/coverage now, not from a scan written here.
@@ -88,7 +93,10 @@ export default async function IndicatorsIndex() {
     byTopic.set(i.topic_id, [...(byTopic.get(i.topic_id) ?? []), i]);
   }
 
-  const coverage = coverageByIndicator([...obs, ...(await budgetObservations())], all);
+  const coverage = coverageByIndicator(
+    [...obs, ...(await budgetObservations()), ...(await gdpObservations())],
+    all,
+  );
 
   const rows: IndicatorRow[] = inds.map((i) => {
     const h = nationalHeadline(i.indicator_id, {
@@ -98,6 +106,7 @@ export default async function IndicatorsIndex() {
       units: us,
       distributions,
       budget,
+      gdp,
     });
     const c = coverage.get(i.indicator_id);
     return {
