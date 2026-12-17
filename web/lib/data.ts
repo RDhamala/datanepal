@@ -170,7 +170,7 @@ export type Manifest = {
   generated_at: string;
   table_count: number;
   tables: PublishedTable[];
-  history: { table: string; row_count: number; parquet: string } | null;
+  history: { table: string; row_count: number; parquet: string; bytes?: number } | null;
   sources: SourceDataset[];
 };
 
