@@ -504,7 +504,6 @@ export default async function Kit() {
               height={map.height}
               noun="districts"
               bins="quantile"
-              listHeight={520}
               styles={{
                 population: {
                   accent: topic("population"),

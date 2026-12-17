@@ -113,7 +113,6 @@ export default async function PlacesIndex() {
             height={map.height}
             noun="districts"
             bins="quantile"
-            listHeight={520}
             styles={{
               population: {
                 accent: topicColor("population"),

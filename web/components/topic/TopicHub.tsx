@@ -219,7 +219,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
             height={map.height}
             noun="districts"
             bins="quantile"
-            listHeight={520}
             styles={Object.fromEntries(
               map.metrics.map((m) => [
                 m.id,

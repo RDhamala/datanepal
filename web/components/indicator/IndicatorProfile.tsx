@@ -377,7 +377,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             height={map.height}
             noun="districts"
             bins="quantile"
-            listHeight={520}
             source={`National Statistics Office, ${censusWhen}`}
             styles={Object.fromEntries(
               map.metrics.map((m) => [
