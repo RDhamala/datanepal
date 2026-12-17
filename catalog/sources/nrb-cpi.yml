@@ -1,0 +1,49 @@
+dataset_id: nrb-cpi
+title: Nepal — National Consumer Price Index (NRB Database on Nepalese Economy)
+title_ne: राष्ट्रिय उपभोक्ता मूल्य सूचकाङ्क
+description: >
+  Annual average consumer price inflation for Nepal by fiscal year, overall
+  and for food and beverages and for non-food and services, from the
+  Consumer Price Index workbook on Nepal Rastra Bank's Database on Nepalese
+  Economy. NRB compiles the National CPI itself; the current series is based
+  on 2023/24 = 100, with weights from NSO's Nepal Living Standards Survey IV
+  and coverage of all 77 districts. Current to fiscal year 2082/83
+  (2025/26), where the World Bank's calendar-year series stops at 2016.
+publisher_org_id: nrb
+acquired_from_org_id: nrb
+acquisition_method: official_download
+source_tier: A
+url: https://www.nrb.org.np/database-on-nepalese-economy/real-sector/
+licence_id: gov-open
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+geographic_granularity: country
+update_frequency: annual
+revises_published_values: true
+ingestion_difficulty: easy
+contains_personal_data: false
+caveats:
+  - >
+    Fiscal-year inflation (mid-July to mid-July), not calendar-year. It is a
+    different observation from the World Bank's cpi_inflation_annual, which
+    is compiled from the same index by calendar year; the two are never
+    averaged or spliced together.
+  - >
+    Only fiscal years from 2075/76 (2018/19) are published, because the
+    platform dates fiscal years from a cited seed that starts there. The
+    workbook reaches back to 1972/73; earlier years stay in staging until
+    their start and end dates are cited.
+  - >
+    The workbook chains older bases into the 2023/24 base. For 2008/09 to
+    2013/14 its printed changes differ from those recomputed on the chained
+    index by up to 0.3 percentage points; the connector accepts that named
+    era and publishes NRB's printed change, requiring agreement within 0.006
+    points everywhere else.
+  - >
+    Held off reader pages for now, as for every fiscal-year series
+    (ADR-0011); available in the published files.
+  - >
+    NRB states no reuse licence; the site footer claims all rights reserved.
+    `gov-open` and attribution are the standing project decision recorded
+    against the `nrb` organisation in transform/seeds/seed_organisations.csv.
+    See docs/research/nrb-economy-source.md.

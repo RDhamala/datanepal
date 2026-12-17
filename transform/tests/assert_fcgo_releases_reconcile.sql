@@ -31,7 +31,10 @@ obs as (
     inner join {{ ref('int_places') }} p using (place_id)
     inner join {{ ref('np_fiscal_years') }} fy
         on fy.period_start = o.period_start and fy.period_end = o.period_end
+    -- The dataset also carries local_government_expenditure (schedule 4.1),
+    -- which assert_fcgo_local_accounts_reconcile checks.
     where o.dataset_id = 'fcgo-consolidated-financial-statements'
+      and o.indicator_id = 'federal_transfers_to_local_governments'
 ),
 allocations as (
     select place_id, period_start, period_end

@@ -1,14 +1,16 @@
 dataset_id: fcgo-consolidated-financial-statements
-title: Nepal — Federal Transfers Released to Local Governments (FCGO Consolidated Financial Statement)
+title: Nepal — Federal Transfers Released to, and Spending by, Local Governments (FCGO Consolidated Financial Statement)
 title_ne: एकीकृत वित्तीय विवरण (संघ, प्रदेश र स्थानीय तहको)
 description: >
   The Financial Comptroller General Office's annual consolidated financial
-  statement for the federal, province and local governments. From its federal
-  ledger (annex 2.12), the amount of federal grant actually released to each
-  of Nepal's 753 local governments in fiscal year 2081/82. These are actuals,
-  published beside the Ministry of Finance's allocations for the same flow
-  and told apart from them by status. District, province and national figures
-  are the sum of their local governments.
+  statement for the federal, province and local governments. Two tables of
+  it, for each of Nepal's 753 local governments in fiscal year 2081/82: from
+  the federal ledger (annex 2.12), the federal grant actually released, set
+  beside the Ministry of Finance's allocation for the same flow and told
+  apart from it by status; and from schedule 4.1, each local government's
+  own total expenditure, from every source it holds. Both are actuals.
+  District, province and national figures are the sum of their local
+  governments.
 publisher_org_id: fcgo
 acquired_from_org_id: fcgo
 acquisition_method: pdf_extraction
@@ -30,10 +32,30 @@ caveats:
     Never sum the two. Nationally, Rs 272.6bn was released in 2081/82 against
     a net budget of Rs 313.3bn.
   - >
-    This is federal money released to local governments, not what local
-    governments themselves spent. Their own expenditure, which also draws on
-    own revenue, revenue sharing and province grants, is in another table of
-    the same statement and is not yet ingested.
+    Two different things, kept as two indicators. Federal grants released
+    (federal_transfers_to_local_governments, status 'actual') is federal
+    money leaving the treasury for each local government. Local government
+    expenditure (local_government_expenditure) is what the local government
+    itself spent, from own revenue, revenue sharing and federal and province
+    grants together. Nationally, Rs 272.6bn was released and local
+    governments spent Rs 437.4bn in 2081/82. Never sum or subtract the two.
+  - >
+    Schedule 4.1 prints no code, and its names are set in a legacy font the
+    PDF's text layer garbles, so its rows reach places through a committed
+    crosswalk (transform/seeds/fcgo_local_account_crosswalk.csv): 689 rows
+    by an exact amount shared with the federal ledger, 18 by elimination
+    within their district, and 46 read by eye against the spine's names.
+    Each reviewed row's note gives the printed name.
+  - >
+    Grants received in schedule 4.1 do not always equal grants released in
+    the ledger. Every local government in Bajhang and Darchula shows a
+    little less received than released, and three in Siraha 10-26% less
+    (Bariyarpatti: Rs 208.6M received, Rs 282.0M released). The schedule's
+    own identities hold on every row, so this is published as stated.
+  - >
+    Expenditure is one total per local government. The schedule's five
+    revenue columns cannot be told apart reliably, because a blank cell
+    drops out of the PDF's text, so no revenue figure is published from it.
   - >
     The ledger has one amount per local government, with no split by grant
     type or by current and capital spending, so releases are published only

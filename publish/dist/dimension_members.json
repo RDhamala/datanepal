@@ -166,5 +166,8 @@
 	{"dimension_id":"grant_type","member_id":"complementary","name_en":"Complementary grant","name_ne":"समपूरक अनुदान","sort_order":4,"parent_member_id":null},
 	{"dimension_id":"expenditure_class","member_id":"all","name_en":"All","name_ne":"सबै","sort_order":0,"parent_member_id":null},
 	{"dimension_id":"expenditure_class","member_id":"current","name_en":"Current","name_ne":"चालु","sort_order":1,"parent_member_id":null},
-	{"dimension_id":"expenditure_class","member_id":"capital","name_en":"Capital","name_ne":"पुँजीगत","sort_order":2,"parent_member_id":null}
+	{"dimension_id":"expenditure_class","member_id":"capital","name_en":"Capital","name_ne":"पुँजीगत","sort_order":2,"parent_member_id":null},
+	{"dimension_id":"cpi_group","member_id":"all","name_en":"Overall","name_ne":"समग्र","sort_order":0,"parent_member_id":null},
+	{"dimension_id":"cpi_group","member_id":"food_beverages","name_en":"Food and beverages","name_ne":"खाद्य तथा पेय पदार्थ","sort_order":1,"parent_member_id":"all"},
+	{"dimension_id":"cpi_group","member_id":"non_food_services","name_en":"Non-food and services","name_ne":"गैरखाद्य तथा सेवा","sort_order":2,"parent_member_id":"all"}
 ]

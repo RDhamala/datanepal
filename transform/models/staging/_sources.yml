@@ -28,6 +28,25 @@ sources:
     tables:
       - name: local_releases
         description: One row per (fiscal year, MoF local-government code).
+      - name: local_accounts
+        description: >
+          Schedule 4.1 of the same statement: each local government's own
+          account (opening balance, own and shared revenue, grants received,
+          total receipts, total expenditure, closing balance). One row per
+          (fiscal year, serial); no code.
+      - name: _dlt_loads
+        description: dlt load log, read by int_dataset_provenance.
+
+  - name: raw_nrb_cpi
+    schema: raw_nrb_cpi
+    description: >
+      Nepal Rastra Bank's National Consumer Price Index workbook, sheet
+      CPI_National: the annual average index and its percentage change by
+      fiscal year since 1972/73, overall and for food and non-food. See
+      ingestion/sources/nrb_cpi.py.
+    tables:
+      - name: cpi_national
+        description: One row per (fiscal year, CPI group).
       - name: _dlt_loads
         description: dlt load log, read by int_dataset_provenance.
 
