@@ -196,6 +196,23 @@ seeds:
           - accepted_values:
               values: [name, elimination, reviewed]
 
+  - name: expected_withdrawals
+    description: >
+      Published observations that are meant to stop: a source withdrew a
+      series or a year, or an indicator was retired. Empty unless someone has
+      decided so. assert_no_published_observation_vanishes fails the build
+      when a currently published observation is no longer produced, unless
+      its (dataset, indicator) is listed here with a reason. Listing a row is
+      the decision to take figures off the site; the revision history keeps
+      what they said.
+    columns:
+      - name: dataset_id
+        tests: [not_null]
+      - name: indicator_id
+        tests: [not_null]
+      - name: reason
+        tests: [not_null]
+
   - name: np_provinces
     description: >
       Nepal's seven federal provinces, hand-verified. This is the only part of
