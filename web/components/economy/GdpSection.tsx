@@ -1,4 +1,4 @@
-import { gdpFor, places, type Gdp, type Place } from "@/lib/data";
+import { gdpFor, places, type Gdp, type GdpYear, type Place } from "@/lib/data";
 import { hrefOf } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
@@ -17,14 +17,141 @@ import { rupees } from "@/components/place/BudgetSection";
   change between years as growth: a nominal rise mixes real growth with
   inflation, and saying which part is which needs a deflator this dataset
   does not carry.
+
+  The building blocks (year bars, province bars, source line) are exported so
+  the province place pages draw the same chart language from the same code --
+  the rule that keeps BudgetSection and the budget indicator page from
+  drifting apart applies here too.
 */
 
 const ACCENT = topicColor("economy");
 const NSO = "National Statistics Office";
-const SOURCE = "National Statistics Office, via Nepal Rastra Bank";
+export const GDP_SOURCE = "National Statistics Office, via Nepal Rastra Bank";
 
-const mn = (v: number) => formatNumber(Math.round(v / 1e6));
-const statusWord = (s: string) => (s === "provisional" ? "Provisional" : "Actual");
+/** The source's own precision: the workbook publishes millions of rupees. */
+export const mn = (v: number) => formatNumber(Math.round(v / 1e6));
+export const statusWord = (s: string) =>
+  s === "provisional" ? "Provisional" : "Actual";
+
+/** One bar per fiscal year; a provisional year is hollow and says so. */
+export function GdpYearBars({ years }: { years: GdpYear[] }) {
+  const max = Math.max(...years.map((y) => y.value));
+  const hasProvisional = years.some((y) => y.status === "provisional");
+  return (
+    <>
+      <ul className="m-0 list-none space-y-2.5 p-0">
+        {years.map((y) => (
+          <li key={y.label} className="flex items-center gap-3">
+            <span className="text-ink w-20 shrink-0 text-[13px] font-semibold">
+              {y.label}
+            </span>
+            <div className="h-4 min-w-0 flex-1" aria-hidden="true">
+              <div
+                className="h-full"
+                style={{
+                  width: `${Math.max((y.value / max) * 100, 0.5)}%`,
+                  background: y.status === "provisional" ? "transparent" : ACCENT,
+                  border:
+                    y.status === "provisional" ? `1.5px solid ${ACCENT}` : undefined,
+                }}
+              />
+            </div>
+            <span className="text-ink-soft tabular w-36 shrink-0 text-right text-[12px]">
+              {rupees(y.value)}
+              {y.status === "provisional" && " · provisional"}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {hasProvisional && (
+        <ul className="mt-5 flex gap-5 text-[12px]" aria-hidden="true">
+          <li className="flex items-center gap-1.5">
+            <span className="h-2.5 w-4" style={{ background: ACCENT }} />
+            <span className="text-ink-soft">Actual</span>
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span
+              className="h-2.5 w-4 border-[1.5px]"
+              style={{ borderColor: ACCENT }}
+            />
+            <span className="text-ink-soft">Provisional</span>
+          </li>
+        </ul>
+      )}
+    </>
+  );
+}
+
+export type GdpProvinceRow = {
+  placeId: string;
+  name: string;
+  href: string;
+  value: number;
+};
+
+/**
+ * The seven provinces ranked by GDP, names as real links. With `focusId`,
+ * that province's row is emphasised and the rest recede -- the place-page
+ * reading of the same chart.
+ */
+export function GdpProvinceBars({
+  rows,
+  focusId,
+  label,
+}: {
+  rows: GdpProvinceRow[];
+  focusId?: string;
+  label: string;
+}) {
+  const ranked = [...rows].sort((a, b) => b.value - a.value);
+  const max = ranked[0]?.value || 1;
+  return (
+    <ol className="m-0 list-none space-y-2.5 p-0" aria-label={label}>
+      {ranked.map((r, i) => {
+        const on = r.placeId === focusId;
+        return (
+          <li key={r.placeId} className="flex items-center gap-3">
+            <span className="text-ink-faint tabular w-4 shrink-0 text-right text-[12px]">
+              {i + 1}
+            </span>
+            <a
+              href={r.href}
+              aria-current={on ? "page" : undefined}
+              className={`w-28 shrink-0 truncate text-[13px] ${on ? "text-ink font-semibold" : "text-ink"}`}
+            >
+              {r.name}
+            </a>
+            <div className="h-4 min-w-0 flex-1" aria-hidden="true">
+              <div
+                className="h-full"
+                style={{
+                  width: `${Math.max((r.value / max) * 100, 0.5)}%`,
+                  background: ACCENT,
+                  opacity: focusId && !on ? 0.4 : 1,
+                }}
+              />
+            </div>
+            <span
+              className={`tabular w-28 shrink-0 text-right text-[12px] ${on ? "text-ink font-semibold" : "text-ink-soft"}`}
+            >
+              {rupees(r.value)}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function GdpSourceLine() {
+  return (
+    <p className="border-line text-ink-faint mt-10 border-t pt-2 text-[12px]">
+      Source: {NSO}, provincial GDP, published in Nepal Rastra Bank&rsquo;s Database on
+      Nepalese Economy. Rupees at current prices; the newest year is a provisional
+      estimate.
+    </p>
+  );
+}
 
 export async function GdpSection({
   title = "Gross domestic product",
@@ -53,7 +180,6 @@ export async function GdpSection({
   const top = ranked[0];
   const bottom = ranked.at(-1)!;
   const share = (v: number) => (v / latest.value) * 100;
-  const max = Math.max(...national.years.map((y) => y.value));
 
   return (
     <Section
@@ -96,7 +222,7 @@ export async function GdpSection({
           title="GDP by fiscal year"
           finding={`The ${latest.label} ${latest.status === "provisional" ? "provisional estimate" : "figure"} is ${rupees(latest.value)}.`}
           accent={ACCENT}
-          source={SOURCE}
+          source={GDP_SOURCE}
           status="Current prices"
           about="Each year's production valued at that year's prices, so the series mixes real growth with inflation: the change between two years is not a growth rate. The newest year is a provisional estimate, revised as the accounts are finalised."
           table={
@@ -114,52 +240,14 @@ export async function GdpSection({
             />
           }
         >
-          <ul className="m-0 list-none space-y-2.5 p-0">
-            {national.years.map((y) => (
-              <li key={y.label} className="flex items-center gap-3">
-                <span className="text-ink w-20 shrink-0 text-[13px] font-semibold">
-                  {y.label}
-                </span>
-                <div className="h-4 min-w-0 flex-1" aria-hidden="true">
-                  <div
-                    className="h-full"
-                    style={{
-                      width: `${Math.max((y.value / max) * 100, 0.5)}%`,
-                      background: y.status === "provisional" ? "transparent" : ACCENT,
-                      border:
-                        y.status === "provisional"
-                          ? `1.5px solid ${ACCENT}`
-                          : undefined,
-                    }}
-                  />
-                </div>
-                <span className="text-ink-soft tabular w-36 shrink-0 text-right text-[12px]">
-                  {rupees(y.value)}
-                  {y.status === "provisional" && " · provisional"}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <ul className="mt-5 flex gap-5 text-[12px]" aria-hidden="true">
-            <li className="flex items-center gap-1.5">
-              <span className="h-2.5 w-4" style={{ background: ACCENT }} />
-              <span className="text-ink-soft">Actual</span>
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span
-                className="h-2.5 w-4 border-[1.5px]"
-                style={{ borderColor: ACCENT }}
-              />
-              <span className="text-ink-soft">Provisional</span>
-            </li>
-          </ul>
+          <GdpYearBars years={national.years} />
         </ChartFrame>
 
         <ChartFrame
           title={`GDP by province, ${latest.label}`}
           finding={`${top.place.name_en} produces ${share(top.gdp.latest.value).toFixed(0)}% of national GDP, ${(top.gdp.latest.value / bottom.gdp.latest.value).toFixed(1)} times ${bottom.place.name_en}.`}
           accent={ACCENT}
-          source={SOURCE}
+          source={GDP_SOURCE}
           status={
             latest.status === "provisional"
               ? `${latest.label} · provisional`
@@ -185,44 +273,19 @@ export async function GdpSection({
             />
           }
         >
-          <ol
-            className="m-0 list-none space-y-2.5 p-0"
-            aria-label={`Provinces by gross domestic product, ${latest.label}`}
-          >
-            {ranked.map((r, i) => (
-              <li key={r.place.place_id} className="flex items-center gap-3">
-                <span className="text-ink-faint tabular w-4 shrink-0 text-right text-[12px]">
-                  {i + 1}
-                </span>
-                <a
-                  href={hrefOf(r.place, byId)}
-                  className="text-ink w-28 shrink-0 truncate text-[13px]"
-                >
-                  {r.place.name_en}
-                </a>
-                <div className="h-4 min-w-0 flex-1" aria-hidden="true">
-                  <div
-                    className="h-full"
-                    style={{
-                      width: `${Math.max((r.gdp.latest.value / top.gdp.latest.value) * 100, 0.5)}%`,
-                      background: ACCENT,
-                    }}
-                  />
-                </div>
-                <span className="text-ink-soft tabular w-28 shrink-0 text-right text-[12px]">
-                  {rupees(r.gdp.latest.value)}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <GdpProvinceBars
+            rows={ranked.map((r) => ({
+              placeId: r.place.place_id,
+              name: r.place.name_en,
+              href: hrefOf(r.place, byId),
+              value: r.gdp.latest.value,
+            }))}
+            label={`Provinces by gross domestic product, ${latest.label}`}
+          />
         </ChartFrame>
       </div>
 
-      <p className="border-line text-ink-faint mt-10 border-t pt-2 text-[12px]">
-        Source: {NSO}, provincial GDP, published in Nepal Rastra Bank&rsquo;s Database
-        on Nepalese Economy. Rupees at current prices; the newest year is a provisional
-        estimate.
-      </p>
+      <GdpSourceLine />
     </Section>
   );
 }

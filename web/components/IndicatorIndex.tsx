@@ -90,7 +90,13 @@ const DEPTHS = [
   { level: "national", label: "National only" },
 ] as const;
 
-function CoverageStrip({ rows }: { rows: IndicatorRow[] }) {
+function CoverageStrip({
+  rows,
+  className = "",
+}: {
+  rows: IndicatorRow[];
+  className?: string;
+}) {
   const counts = DEPTHS.map((d) => ({
     ...d,
     n: rows.filter((r) => r.coverageLevel === d.level).length,
@@ -99,7 +105,7 @@ function CoverageStrip({ rows }: { rows: IndicatorRow[] }) {
   const max = Math.max(...counts.map((c) => c.n));
 
   return (
-    <figure className="m-0 mb-11 max-w-lg">
+    <figure className={`m-0 ${className}`}>
       <figcaption className="text-label text-ink-faint mb-3 uppercase">
         How deep the data goes
       </figcaption>
@@ -128,52 +134,121 @@ function CoverageStrip({ rows }: { rows: IndicatorRow[] }) {
 }
 
 /*
-  A measure's period, as a position on the catalogue's own timeline.
+  A measure's history, drawn as whichever shape it actually has.
 
-  A bar from 1960 to 2025 and a bar from 2021 to 2021 are different kinds of
-  thing, and the list used to say so only in small grey type at the end of a
-  row. Drawn against one shared domain, a census snapshot is a tick and a World
-  Bank series is a rule across the whole width -- the comparison the reader
-  wants is "how much history is there", and it is answered by shape.
+  This used to be two columns: a span bar on a shared 1960--2025 timeline, and
+  a sparkline beside it. The shared timeline was the right instinct drawn too
+  faintly -- a 4px-high grey wire with a dot on it reads as a broken slider,
+  and for the census topics (one period each) it left the top of the page a
+  field of dots on wires, which is most of what made the index feel empty.
+
+  One cell now carries the history, shaped by what exists:
+
+    - three or more periods: the sparkline, with its year range under it, so
+      the shape and the extent arrive together;
+    - exactly two: the span bar, still on the shared domain;
+    - one: a plain year chip -- a snapshot is a fact, not a degenerate trend,
+      and drawing it as a point on an empty timeline made it look like less
+      than it is.
 */
-function SpanBar({
-  span,
-  period,
+function History({
+  row,
+  color,
   from,
   to,
 }: {
-  span: { from: number; to: number } | null;
-  period: string | null;
+  row: IndicatorRow;
+  color: string;
   from: number;
   to: number;
 }) {
-  const domain = to - from || 1;
-  const at = (y: number) => ((y - from) / domain) * 100;
-  const snapshotYear = span ? null : Number(period);
-  const hasTick = snapshotYear !== null && Number.isFinite(snapshotYear);
+  if (row.points.length >= 3) {
+    return (
+      <div>
+        <Spark points={row.points.slice(-30)} color={color} width={150} height={32} />
+        {row.span && (
+          <p className="text-ink-faint tabular mt-0.5 text-[10.5px]">
+            {row.span.from}–{row.span.to}
+          </p>
+        )}
+      </div>
+    );
+  }
 
-  return (
-    <div className="w-full">
-      <div className="bg-surface-sunken relative h-1 rounded-full" aria-hidden="true">
-        {span ? (
+  if (row.span) {
+    const domain = to - from || 1;
+    const at = (y: number) => ((y - from) / domain) * 100;
+    return (
+      <div className="w-full max-w-[150px]">
+        <div className="bg-surface-sunken relative h-1 rounded-full" aria-hidden="true">
           <span
-            className="bg-series-1 absolute inset-y-0 rounded-full"
+            className="absolute inset-y-0 rounded-full"
             style={{
-              left: `${at(span.from)}%`,
-              width: `${Math.max(at(span.to) - at(span.from), 1.5)}%`,
+              background: color,
+              left: `${at(row.span.from)}%`,
+              width: `${Math.max(at(row.span.to) - at(row.span.from), 1.5)}%`,
             }}
           />
-        ) : hasTick ? (
-          <span
-            className="bg-series-2 absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{ left: `${at(snapshotYear)}%` }}
-          />
-        ) : null}
+        </div>
+        <p className="text-ink-faint tabular mt-1.5 text-[10.5px]">
+          {row.span.from}–{row.span.to}
+        </p>
       </div>
-      <p className="text-ink-faint tabular mt-1.5 text-[10.5px]">
-        {span ? `${span.from}–${span.to}` : hasTick ? "one period" : "—"}
-      </p>
-    </div>
+    );
+  }
+
+  /*
+    The "{year} only" chip is a claim about the whole series, so it is made
+    only where the coverage scan agrees there is a single period. A measure
+    with several periods and no drawable points (the budget's fiscal years,
+    which are not calendar years and never reach `points`) gets nothing: its
+    period already sits under the value, and a wrong "only" is worse than an
+    empty cell. So does a row with no national figure at all.
+  */
+  if (!row.value || row.hasTimeSeries) return null;
+  return (
+    <span className="border-line text-ink-soft tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px]">
+      <span
+        aria-hidden="true"
+        className="h-1.5 w-1.5 rounded-full"
+        style={{ background: color }}
+      />
+      {`${row.value.period} only`}
+    </span>
+  );
+}
+
+/*
+  Geographic depth as a glyph: four steps, nation to local government, filled
+  as far as the measure goes. The words are still there -- as the accessible
+  name and the hover title -- but a reader scanning 47 rows for "does this
+  reach my district" matches a shape faster than a phrase, and the text label
+  was a third of every row's grey ink. Constituency coverage is off the
+  administrative ladder and keeps its words.
+*/
+const LADDER = ["national", "province", "district", "local"] as const;
+
+function DepthPips({ level, label }: { level: string; label: string }) {
+  const depth = LADDER.indexOf(level as (typeof LADDER)[number]);
+  if (depth === -1) {
+    return <span className="text-ink-faint text-[11px]">{label}</span>;
+  }
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className="inline-flex items-center gap-[3px]"
+    >
+      {LADDER.map((l, i) => (
+        <span
+          key={l}
+          className={`inline-block h-[7px] w-[7px] rounded-[2px] ${
+            i <= depth ? "bg-series-1" : "bg-surface-sunken"
+          }`}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -302,8 +377,14 @@ export function IndicatorIndex({
         a few pixels apart with nothing between them read as an empty section
         rather than as separation -- the same thing that went wrong under the
         place-page metric strip.
+
+        The coverage strip shares this band rather than sitting alone under
+        it: at a laptop width the strip is 28rem of a 84rem container, and a
+        half-empty row between the filters and the list read as a gap in the
+        page rather than as a figure. Beside the filters, the two things that
+        respond to each other sit together.
       */}
-      <div className="border-line mb-10 border-b pb-4">
+      <div className="border-line mb-10 grid max-w-[61rem] gap-x-12 gap-y-8 border-b pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:items-start">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
           <div className="flex items-center gap-2">
             <label
@@ -364,16 +445,16 @@ export function IndicatorIndex({
             )}
           </p>
         </div>
-      </div>
 
-      {/* ------------------------------------------------------ coverage */}
-      <CoverageStrip rows={shown} />
+        {/* ---------------------------------------------------- coverage */}
+        <CoverageStrip rows={shown} />
+      </div>
 
       {/* ---------------------------------------------------------- list */}
       {grouped.length === 0 && (
         <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
-          Nothing is published at that combination. Of {rows.length} indicators, only
-          five go below the national level — all from the 2021 census.
+          Nothing is published at that combination — clear a filter to see all{" "}
+          {rows.length} indicators.
         </p>
       )}
 
@@ -440,31 +521,32 @@ export function IndicatorIndex({
             {list.map((r) => (
               <li
                 key={r.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 py-3.5 sm:grid-cols-[minmax(0,1fr)_9rem_13rem_8.25rem]"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2.5 py-4 sm:grid-cols-[minmax(0,1fr)_11rem_11.5rem]"
               >
                 <div className="min-w-0">
-                  <Link
-                    href={`/indicators/${r.slug}/`}
-                    className="text-[14px] font-medium"
-                  >
-                    {r.name}
-                  </Link>
+                  <span className="flex items-baseline gap-2.5">
+                    <Link
+                      href={`/indicators/${r.slug}/`}
+                      className="text-[14px] font-medium"
+                    >
+                      {r.name}
+                    </Link>
+                    <DepthPips level={r.coverageLevel} label={r.coverageLabel} />
+                  </span>
                   {r.nameNe && (
-                    <span className="text-ink-faint ne ml-2 text-[12px]" lang="ne">
+                    <span className="text-ink-faint ne mr-2 text-[12px]" lang="ne">
                       {r.nameNe}
                     </span>
                   )}
-                  <p className="text-ink-faint mt-0.5 text-[11px]">
-                    {[r.unitName, r.coverageLabel, r.publisher]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
+                  <span className="text-ink-faint text-[11px]">
+                    {[r.unitName, r.publisher].filter(Boolean).join(" · ")}
+                  </span>
                 </div>
 
                 <div className="text-right sm:text-left">
                   {r.value ? (
                     <>
-                      <div className="text-ink tabular text-[15px] font-medium">
+                      <div className="text-ink tabular text-[17px] leading-snug font-semibold">
                         {r.value.text}
                       </div>
                       {/* A distribution has no national total. Name the member
@@ -484,28 +566,24 @@ export function IndicatorIndex({
                       </div>
                     </>
                   ) : (
-                    <span className="text-ink-faint text-[13px]">–</span>
+                    /* No national figure is a fact about the measure's shape,
+                       not a hole in the data: seats by constituency have no
+                       meaningful national row. A bare dash read as breakage. */
+                    <span className="text-ink-faint text-[12px]">
+                      {r.coverageLevel === "constituency"
+                        ? "per constituency, no national figure"
+                        : "no national figure"}
+                    </span>
                   )}
                 </div>
 
                 <div className="col-span-2 sm:col-span-1">
-                  <SpanBar
-                    span={r.span}
-                    period={r.value?.period ?? null}
+                  <History
+                    row={r}
+                    color={topicColor(t.slug)}
                     from={domain.from}
                     to={domain.to}
                   />
-                </div>
-
-                <div className="hidden sm:block">
-                  {r.points.length >= 3 && (
-                    <Spark
-                      points={r.points.slice(-30)}
-                      color={topicColor(t.slug)}
-                      width={120}
-                      height={28}
-                    />
-                  )}
                 </div>
               </li>
             ))}
