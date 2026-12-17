@@ -537,7 +537,10 @@
   payload alike, so they are named rather than spelled out in utilities.
 */
 .sec {
-  @apply border-ink scroll-mt-32 border-t-2 pt-4;
+  /* Scroll margin clears the sticky stack above an anchor target: the site
+     header plus the section strip. The header wraps to ~132px on a phone,
+     so the margin is larger there; at md the header is one 64px row. */
+  @apply border-ink scroll-mt-48 border-t-2 pt-4 md:scroll-mt-32;
 }
 .sec-head {
   @apply mb-8 flex items-baseline justify-between gap-6;
