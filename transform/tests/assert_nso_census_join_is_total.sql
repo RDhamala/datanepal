@@ -41,6 +41,9 @@ with areas as (
     union
     select distinct level, district_name, base_name
     from {{ ref('stg_nso__census_household_facilities') }}
+    union
+    select distinct level, district_name, base_name
+    from {{ ref('stg_nso__census_absent_characteristics') }}
 )
 
 select

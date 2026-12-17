@@ -210,6 +210,11 @@ sources:
         description: >
           Population absent abroad by sex (longform table Hhld18), all ages,
           for every admin level.
+      - name: census_absent_characteristics
+        description: >
+          Population absent abroad by destination region (Hhld19) and reason
+          of absence (Hhld20), by sex, all ages only, one row per area, table,
+          sex and category with the row total as category 'all'.
       - name: census_age_sex
         description: >
           Population by five-year age group and sex (longform table Indv04),

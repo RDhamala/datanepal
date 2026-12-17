@@ -97,6 +97,8 @@ NATIONAL_POPULATION_2021 = 29_164_578
 # difference is the institutions themselves.
 PRIVATE_HOUSEHOLDS_2021 = 6_660_841
 TOTAL_HOUSEHOLDS_2021 = 6_666_937
+# People reported by their household as abroad on census day (Hhld18-21).
+ABSENT_ABROAD_2021 = 2_190_592
 
 # The suffix names the unit type. Ordered longest-first: "Sub-Metropolitan City"
 # ends with "Metropolitan City", and "Upa-Mahanagarpalika" contains
@@ -1106,6 +1108,121 @@ def census_absent_population() -> Iterator[dict[str, Any]]:
     logger.info("census %s: %s", ABSENT_TABLE, seen)
 
 
+# Where the absent population went and why, by sex (Hhld19 and Hhld20). The
+# same column shape as the person tables, with the absent population as the
+# row total. Hhld21 also publishes the country split (crossed with reason
+# instead of age) and agrees with Hhld19 to the person on every national
+# figure; Hhld19 is used because only one copy is needed and its all-ages row
+# matches how Hhld18 is already read. NSO groups countries into regions --
+# India, then SAARC excluding it, ASEAN, the Middle East and so on -- and the
+# Nepali edition titles the axis "(gone-to) country", i.e. destination.
+ABSENT_DETAIL_TABLES: dict[str, tuple[str, dict[str, str]]] = {
+    "Hhld19_AbsentPopnByCountry": (
+        "absence_country",
+        {
+            "a_india": "india",
+            "b_saarc": "other_saarc",
+            "c_asean": "asean",
+            "d_midleast": "middle_east",
+            "e_othrasian": "other_asian",
+            "f_eucntry": "eu",
+            "g_othreuropn": "other_european",
+            "h_northamericn": "north_american",
+            "i_southamericn": "south_american_caribbean",
+            "j_african": "african",
+            "k_pacific": "pacific",
+            "l_other": "other",
+            "m_notstd": "not_stated",
+        },
+    ),
+    "Hhld20_AbsentPopnByReasonOfAbsence": (
+        "absence_reason",
+        {
+            "a_salary": "salary_wage_job",
+            "b_trade": "trade_business",
+            "c_study": "study_training",
+            "d_jobseek": "seeking_job",
+            "e_dependnt": "dependent",
+            "f_others": "other",
+            "g_notstd": "not_stated",
+        },
+    ),
+}
+
+
+@dlt.resource(
+    name="census_absent_characteristics",
+    write_disposition="replace",
+    primary_key="row_id",
+)
+def census_absent_characteristics() -> Iterator[dict[str, Any]]:
+    """Absent population abroad by destination region and by reason, by sex.
+
+    Only the all-ages row is kept, as for Hhld18: the age split is a
+    distribution no page asks for. Categories are exhaustive and disjoint --
+    someone abroad is in exactly one region and went for one recorded reason --
+    so each row's categories are asserted to sum to its total, and the national
+    total to the 2,190,592 Hhld18 already reconciles against: the two files
+    must describe the same people.
+    """
+    with httpx.Client(
+        timeout=120,
+        follow_redirects=True,
+        verify=http.verify(),
+        headers={"User-Agent": "DataNepalBot/1.0 (+https://datanepal.org)"},
+    ) as session:
+        for table, (dimension_id, categories) in ABSENT_DETAIL_TABLES.items():
+            rows, header = _fetch_longform(table, session)
+            expected = PERSON_COLUMNS + list(categories)
+            if header != expected:
+                raise ValueError(
+                    f"NSO census {table} header changed: {header} (expected {expected})"
+                )
+            seen: dict[str, int] = {}
+            national: int | None = None
+            for row, area in _shape_areas(rows, table):
+                if row["agegrp"] != "0":
+                    continue
+                if row["agegrpname"].strip().lower() not in {"total", "all ages"}:
+                    raise ValueError(
+                        f"{table}: age group 0 is {row['agegrpname']!r}, not a total"
+                    )
+                sex = SEX_MEMBERS.get(row["sexname"].strip().lower())
+                if sex is None:
+                    raise ValueError(f"{table}: unknown sex {row['sexname']!r}")
+                total = _as_int(row["rowtotal"])
+                values = {m: _as_int(row[c]) for c, m in categories.items()}
+                if total is None or any(v is None for v in values.values()):
+                    raise ValueError(f"{table}: non-numeric value in {row}")
+                if sum(values.values()) != total:
+                    raise ValueError(
+                        f"{table}: categories sum to {sum(values.values())}, "
+                        f"row total {total}, for {row['gapaname']!r} {sex}"
+                    )
+                if area["level"] == "country" and sex == "all":
+                    national = total
+                seen[area["level"]] = seen.get(area["level"], 0) + 1
+                for member, value in [("all", total), *values.items()]:
+                    yield {
+                        "row_id": f"{table}|{_area_key(area)}|{sex}|{member}",
+                        "table_id": table,
+                        "dimension_id": dimension_id,
+                        **area,
+                        "raw_name": row["gapaname"].strip(),
+                        "sex": sex,
+                        "member_id": member,
+                        "persons": value,
+                    }
+            _check_levels(table, seen, per_area=3)
+            if national != ABSENT_ABROAD_2021:
+                raise ValueError(
+                    f"NSO census {table}: national absent abroad {national}, "
+                    f"expected {ABSENT_ABROAD_2021}"
+                )
+            logger.info("census %s: %s", table, seen)
+            time.sleep(CRAWL_DELAY_SECONDS)
+
+
 def _person_rows(table: str, rows: list[dict[str, str]], header: list[str]):
     dimension_id, categories = PERSON_TABLES[table]
     expected = PERSON_COLUMNS + list(categories)
@@ -1428,6 +1545,7 @@ def nso_census_source():
         census_household_size(),
         census_household_facilities(),
         census_absent_population(),
+        census_absent_characteristics(),
         census_age_sex(),
         census_person_characteristics(),
         local_unit_names(),
