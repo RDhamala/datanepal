@@ -16,6 +16,7 @@ import { headlineOf, nationalContext, sourcesOfIndicator } from "@/lib/indicator
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
+import { SectionTabs } from "@/components/kit/PlaceNav";
 import { Section } from "@/components/kit/Section";
 import { topicColor, topicRamp } from "@/components/kit/topic";
 import { ElectionDashboard } from "@/components/topic/ElectionDashboard";
@@ -182,6 +183,30 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
   const seriesLead =
     !map && !seats.length && lead && lead.points.length >= 3 ? lead : null;
 
+  /* ------------------------------------------------- section strip */
+  // The same strip place pages carry, listing the sections this hub will
+  // actually render, in render order. The election dashboard's four ids
+  // belong to ElectionDashboard. Short hubs — a lead chart, the indicator
+  // list and the sources line — don't get a strip: three stops is a table
+  // of contents for a page that fits on two screens.
+  const sections = [
+    ...(map && mapLead ? [{ id: "districts", label: "By district" }] : []),
+    ...(seats.length > 0 ? [{ id: "seats", label: "Seats" }] : []),
+    ...(view.election
+      ? [
+          { id: "parties", label: "Parties" },
+          { id: "provinces", label: "Provinces" },
+          { id: "closest", label: "Closest races" },
+          { id: "constituencies", label: "Constituencies" },
+        ]
+      : []),
+    ...(seriesLead ? [{ id: "trend", label: "Over time" }] : []),
+    ...(pop && pop.bands.length > 0 ? [{ id: "age", label: "Age and sex" }] : []),
+    ...(literacyGap.length > 0 ? [{ id: "women-men", label: "Women and men" }] : []),
+    { id: "indicators", label: "Indicators" },
+    ...(sources.length > 0 ? [{ id: "sources", label: "Sources" }] : []),
+  ];
+
   return (
     <div className="space-y-16">
       <PageHead
@@ -194,6 +219,8 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
         titleNe={t.name_ne}
         lede={t.description}
       />
+
+      {sections.length >= 4 && <SectionTabs sections={sections} />}
 
       {/* ---------------------------------------------- lead: district map */}
       {map && mapLead && (
@@ -219,7 +246,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
             height={map.height}
             noun="districts"
             bins="quantile"
-            listHeight={520}
             styles={Object.fromEntries(
               map.metrics.map((m) => [
                 m.id,
@@ -419,7 +445,12 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
         />
       </Section>
 
-      <SourceNote sources={sources} />
+      {/* The strip's Sources stop. SourceNote renders its own <section>
+          with no id, and place pages anchor their own Sources section, so
+          the hub carries the anchor here rather than widening SourceNote. */}
+      <div id="sources" className="scroll-mt-48 md:scroll-mt-32">
+        <SourceNote sources={sources} />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ScrollHint } from "@/components/kit/ScrollHint";
 
 export type DatasetRow = {
   id: string;
@@ -117,7 +118,7 @@ export function DatasetTable({
         </p>
       </div>
 
-      <div className="overflow-x-auto">
+      <ScrollHint>
         <table className="w-full min-w-[52rem] text-[13px]">
           <caption className="sr-only">
             Source datasets, with publisher, licence, vintage, geographic coverage and
@@ -182,7 +183,7 @@ export function DatasetTable({
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollHint>
     </div>
   );
 }
