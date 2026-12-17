@@ -1,0 +1,50 @@
+dataset_id: nrb-provincial-gdp
+title: Nepal — Provincial Gross Domestic Product (NRB Database on Nepalese Economy)
+title_ne: प्रादेशिक कुल गार्हस्थ उत्पादन
+description: >
+  Gross domestic product at producers' prices at current prices, for each of
+  the seven provinces and nationally, by fiscal year, from the Provincial GDP
+  workbook on Nepal Rastra Bank's Database on Nepalese Economy. These are the
+  National Statistics Office's provincial accounts as NRB compiles and
+  disseminates them: the platform's first subnational economic series. Eight
+  fiscal years from 2075/76 (2018/19); the newest is preliminary and the one
+  before it revised, and NRB refreshes the workbook as NSO's accounts move.
+publisher_org_id: nso
+acquired_from_org_id: nrb
+acquisition_method: official_download
+source_tier: A
+url: https://www.nrb.org.np/database-on-nepalese-economy/real-sector/
+licence_id: gov-open
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+geographic_granularity: province
+update_frequency: annual
+revises_published_values: true
+ingestion_difficulty: moderate
+contains_personal_data: false
+caveats:
+  - >
+    Current prices, in rupees. Not comparable across years without deflating,
+    so no growth rate is computed from this series; the workbook's own
+    constant-price and growth tables are not yet ingested.
+  - >
+    The newest fiscal year carries status 'provisional' (NRB's P marker) and
+    the year before it is NRB's revised figure, published as 'actual'. NRB
+    re-publishes the whole workbook when NSO revises the accounts, so values
+    for past years change; the platform's revision history records each
+    change.
+  - >
+    Produced by the National Statistics Office, acquired from Nepal Rastra
+    Bank's compilation. The workbook is fetched by resolving the current
+    link from the Real Sector page, because NRB re-uploads it under a new
+    dated path.
+  - >
+    Province GDP at producers' prices sums to the national figure by
+    construction, and both the connector and the build assert it.
+  - >
+    NRB states no reuse licence; the site footer claims all rights reserved.
+    `gov-open` and attribution are the standing project decision recorded
+    against the `nrb` organisation in transform/seeds/seed_organisations.csv,
+    as for the Ministry of Finance and FCGO: official public statistics,
+    republished as aggregates with attribution. See
+    docs/research/nrb-economy-source.md.
