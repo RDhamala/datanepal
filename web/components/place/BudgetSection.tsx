@@ -199,6 +199,7 @@ export async function BudgetSection({
           table={
             <KitTable
               caption={`Federal grants to ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by fiscal year, in rupees`}
+              minWidth="min-w-[28rem]"
               columns={[
                 { label: "Fiscal year" },
                 { label: "Allocated", numeric: true },

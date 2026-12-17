@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { phrase } from "@/lib/phrases";
+import { ScrollHint } from "@/components/kit/ScrollHint";
 
 /**
  * The frame every chart on the site sits in.
@@ -54,7 +55,10 @@ export function ChartFrame({
     every page.
   */
   return (
-    <figure className="m-0" aria-labelledby={`${id}-title`}>
+    // min-w-0: as a grid or flex item the figure must shrink to its track,
+    // or a wide table in its Table tab widens the page instead of scrolling
+    // inside the hint.
+    <figure className="m-0 min-w-0" aria-labelledby={`${id}-title`}>
       <div className="cf-head">
         <div className="min-w-0 flex-1 basis-72">
           {accent && (
@@ -124,7 +128,7 @@ export function ChartFrame({
           id={`${id}-panel-table`}
           aria-labelledby={`${id}-tab-table`}
           hidden={tab !== "table"}
-          className="mt-5 max-h-[28rem] overflow-auto"
+          className="mt-5"
         >
           {/*
             Rendered when the tab is chosen, not before. A hidden panel was
@@ -133,8 +137,20 @@ export function ChartFrame({
             tab, which needs JavaScript anyway. KitTable is a client
             component, so its rows are already in the page's payload; this
             only stops them being printed twice.
+
+            The scroller is a ScrollHint, so a table wider than a phone fades
+            at its clipped edge instead of just stopping. The label makes the
+            region focusable: most of these tables are plain text with
+            nothing to tab to, so arrow keys could not reach the capped rows.
           */}
-          {tab === "table" && table}
+          {tab === "table" && (
+            <ScrollHint
+              className="max-h-[28rem] overflow-y-auto"
+              label={`${title}: data table`}
+            >
+              {table}
+            </ScrollHint>
+          )}
         </div>
       )}
 
