@@ -559,6 +559,38 @@ census_household_amenities as (
 ),
 
 /*
+  Housing quality: ownership, outer wall, roof. Three more private-household
+  partitions with the same shape and caveats as the amenities above. Counts
+  only, for the same reason: whether a wall material is "permanent" is a
+  building-code question this project does not answer on the census's behalf.
+*/
+census_housing_quality as (
+    select
+        'nso-nphc-2021'                              as dataset_id,
+        case a.dimension_id
+            when 'house_ownership'     then 'households_by_house_ownership'
+            when 'outer_wall_material' then 'households_by_wall_material'
+            when 'roof_material'       then 'households_by_roof_material'
+        end                                          as indicator_id,
+        pl.place_id,
+        date '2021-11-25'                            as period_start,
+        date '2021-11-25'                            as period_end,
+        'instant'                                    as period_type,
+        cast(a.households as double)                 as value_numeric,
+        cast(null as varchar)                        as value_text,
+        'households'                                 as unit_id,
+        'actual'                                     as status,
+        [struct_pack(dimension_id := a.dimension_id, member_id := a.member_id)]
+                                                     as dimensions
+    from {{ ref('stg_nso__census_housing_quality') }} a
+    inner join {{ ref('stg_nso__census_places') }} pl
+        on pl.level = a.level
+       and coalesce(pl.district_name, '~') = coalesce(a.district_name, '~')
+       and coalesce(pl.base_name, '~') = coalesce(a.base_name, '~')
+       and coalesce(pl.unit_type, '~') = coalesce(a.unit_type, '~')
+),
+
+/*
   Household amenities and assets owned, radio to air conditioner. NOT a
   partition: the table is multi-response, a household appearing under every
   facility it owns, so these members must never be summed or drawn as shares
@@ -996,6 +1028,8 @@ unioned as (
     select * from census_literacy_composition_national
     union all by name
     select * from census_household_amenities
+    union all by name
+    select * from census_housing_quality
     union all by name
     select * from census_household_facilities
     union all by name

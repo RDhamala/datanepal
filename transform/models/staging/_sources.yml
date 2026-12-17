@@ -186,6 +186,13 @@ sources:
           and toilet type (longform tables Hhld06-09), one row per area,
           table and category, with the row total as category 'all'. Private
           households only.
+      - name: census_housing_quality
+        description: >
+          Households by housing ownership (Hhld01), outer-wall material
+          (Hhld03) and roof material (Hhld04), one row per area, table and
+          category, with the row total as category 'all'. Private households
+          only. Hhld01's "Institutional" is institution-owned dwellings, not
+          the INSTITUTIONAL population rows.
       - name: census_household_facilities
         description: >
           Households owning each amenity or asset (longform table Hhld10), one

@@ -5,8 +5,10 @@ description: >
   per-province Excel tables and as national "longform" CSVs covering every
   administrative level down to local government. The only authoritative source
   of statistics below district level. Ingested: population and households
-  (Indv01), literacy (Indv17), household drinking water, cooking fuel, lighting
-  and toilet (Hhld06-09), household amenities and assets owned (Hhld10),
+  (Indv01), literacy (Indv17), housing ownership,
+  outer wall and roof (Hhld01, Hhld03, Hhld04), household drinking water,
+  cooking fuel, lighting and toilet (Hhld06-09), household amenities and assets
+  owned (Hhld10),
   population absent abroad (Hhld18), population by five-year
   age group and sex (Indv04), and population by disability (Indv16),
   educational attainment (Indv18) and usual economic activity (Indv53).
@@ -81,6 +83,13 @@ caveats:
     "(West)". The longform rows are mapped onto the XLSX spelling by a two-row
     committed seed (transform/seeds/nso_longform_district_names.csv); every
     other district and local-unit name agrees exactly between the two formats.
+  - >
+    The housing tables (Hhld01, Hhld03, Hhld04) are private-household
+    partitions like the amenity tables, behind a title block above the CSV
+    header that ingestion skips. In Hhld01, "Institutional" is a category of
+    ownership -- the dwelling belongs to an institution, such as an employer's
+    or school's quarters -- and has nothing to do with the INSTITUTIONAL
+    population rows elsewhere in the census.
   - >
     Household amenities and assets (Hhld10) is multi-response: a household is
     counted under every facility it owns, so the categories do not sum to the

@@ -59,7 +59,13 @@ def _water_file(mutate=None):
     rows = []
     for r in _area_rows():
         values = {c: "1" for c in WATER_COLS}
-        rows.append({**r, "rowtotal": str(len(WATER_COLS)), **values})
+        total = len(WATER_COLS)
+        if r["prov"] == "0":
+            # The national row must carry the externally known total, which the
+            # connector asserts; the categories must still sum to it.
+            values[WATER_COLS[0]] = str(n.PRIVATE_HOUSEHOLDS_2021 - (total - 1))
+            total = n.PRIVATE_HOUSEHOLDS_2021
+        rows.append({**r, "rowtotal": str(total), **values})
     if mutate:
         mutate(rows)
     header = n.AREA_COLUMNS + ["rowtotal", *WATER_COLS]
@@ -112,6 +118,50 @@ def test_a_name_without_a_unit_type_fails(monkeypatch):
 
     with pytest.raises(Exception, match="no unit type"):
         _run(monkeypatch, {WATER: _water_file(untype)})
+
+
+def test_a_wrong_national_total_fails(monkeypatch):
+    def shrink_nepal(rows):
+        # Still internally consistent -- categories sum to the row total --
+        # just nationally short, the shape of a partial load.
+        rows[0][WATER_COLS[0]] = str(int(rows[0][WATER_COLS[0]]) - 1)
+        rows[0]["rowtotal"] = str(int(rows[0]["rowtotal"]) - 1)
+
+    with pytest.raises(Exception, match="national total"):
+        _run(monkeypatch, {WATER: _water_file(shrink_nepal)})
+
+
+# ------------------------------------------------- longform CSV parsing
+
+
+def test_parse_skips_a_title_block_above_the_header():
+    text = (
+        ',,,"Table 01: Number of households, NPHC 2021",,\n'
+        ",,,,,\n"
+        "prov,dist,gapa,provname,dname,gapaname\n"
+        '0,0,0,"NEPAL","NEPAL","NEPAL"\n'
+    )
+    rows, header = n._parse_longform("Hhld01", text)
+    assert header == n.AREA_COLUMNS
+    assert rows[0]["provname"] == "NEPAL"
+
+
+def test_parse_drops_an_empty_trailing_column():
+    text = "prov,dist,gapa,provname,dname,gapaname,rowtotal,\n0,0,0,N,N,N,5,\n"
+    rows, header = n._parse_longform("Hhld03", text)
+    assert header == n.AREA_COLUMNS + ["rowtotal"]
+    assert "" not in rows[0]
+
+
+def test_parse_refuses_a_trailing_column_that_carries_data():
+    text = "prov,dist,gapa,provname,dname,gapaname,rowtotal,\n0,0,0,N,N,N,5,oops\n"
+    with pytest.raises(ValueError, match="unnamed trailing column"):
+        n._parse_longform("Hhld03", text)
+
+
+def test_parse_refuses_a_file_with_no_header():
+    with pytest.raises(ValueError, match="no 'prov,...' header"):
+        n._parse_longform("Hhld01", "just,some,text\n1,2,3\n")
 
 
 # ------------------------------------------------- household facilities
