@@ -761,7 +761,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               height={explorer.map.height}
               noun={explorerNoun}
               bins={explorer.rows.length > 12 ? "quantile" : "linear"}
-              listHeight={explorer.rows.length > 10 ? 520 : undefined}
               focusId={children ? undefined : place.place_id}
               styles={{
                 population: {

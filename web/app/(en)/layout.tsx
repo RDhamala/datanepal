@@ -5,6 +5,15 @@ import { SITE_ORIGIN } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
+  /*
+    Every page names itself as canonical. "./" resolves against each page's own
+    path, so this one line covers all 900 routes, and a page that needs to
+    point elsewhere (/topics/, a 301 to /indicators/) overrides it. Without
+    it, a crawler that reaches a page by a variant URL -- a query string, a
+    missing trailing slash -- may index the variant. check-sitemap.mjs
+    asserts that every advertised page's canonical is its own sitemap URL.
+  */
+  alternates: { canonical: "./" },
   title: {
     default: "DataNepal — Nepal, in data",
     template: "%s — DataNepal",

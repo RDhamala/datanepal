@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { langOf } from "@/lib/lang";
+import { ScrollHint } from "@/components/kit/ScrollHint";
 
 export type SwitchLevel = {
   label: string;
@@ -53,6 +54,22 @@ export function SectionTabs({
   sections: { id: string; label: string }[];
 }) {
   const [current, setCurrent] = useState(sections[0]?.id);
+  // The sticky offset is the site header's measured height: 64px on desktop,
+  // about twice that on a phone, where the header wraps onto three rows. A
+  // breakpoint constant was tried first (md:top-16) and simply turned the
+  // strip off below md, which left a 12,000px place page with no wayfinding
+  // on exactly the screens that most need it.
+  const [stickTop, setStickTop] = useState(64);
+
+  useEffect(() => {
+    const header = document.querySelector("header");
+    if (!header) return;
+    const update = () => setStickTop(Math.round(header.getBoundingClientRect().height));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(header);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     // Re-land on the hash target once the page has finished loading. The
@@ -90,7 +107,9 @@ export function SectionTabs({
       let at = sections[0]?.id;
       for (const s of sections) {
         const el = document.getElementById(s.id);
-        if (el && el.getBoundingClientRect().top <= 160) at = s.id;
+        // 96 ≈ the strip's own height plus a heading's breathing room; with
+        // the desktop header's 64 this is the 160 the spy always used.
+        if (el && el.getBoundingClientRect().top <= stickTop + 96) at = s.id;
       }
       setCurrent(at);
     };
@@ -103,33 +122,38 @@ export function SectionTabs({
       window.removeEventListener("scroll", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [sections]);
+  }, [sections, stickTop]);
 
   return (
     <nav
       aria-label={"Sections"}
-      className="border-line bg-surface/95 z-30 -mx-4 mb-12 border-b px-4 backdrop-blur sm:-mx-6 sm:px-6 md:sticky md:top-16"
+      className="border-line bg-surface/95 sticky z-30 -mx-4 mb-12 border-b backdrop-blur sm:-mx-6"
+      style={{ top: stickTop }}
     >
-      <ul className="m-0 flex list-none gap-6 overflow-x-auto p-0 text-[13px]">
-        {sections.map((s) => {
-          const on = s.id === current;
-          return (
-            <li key={s.id} className="shrink-0">
-              <a
-                href={`#${s.id}`}
-                aria-current={on ? "location" : undefined}
-                className={`-mb-px block border-b-2 py-3 no-underline transition-colors ${
-                  on
-                    ? "text-ink border-ink font-semibold"
-                    : "text-ink-faint hover:text-ink border-transparent"
-                }`}
-              >
-                {s.label}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+      {/* The strip scrolls on a phone, where only the first four sections
+          fit; the edge fade is what says the rest exist. */}
+      <ScrollHint className="px-4 sm:px-6">
+        <ul className="m-0 flex list-none gap-6 p-0 text-[13px]">
+          {sections.map((s) => {
+            const on = s.id === current;
+            return (
+              <li key={s.id} className="shrink-0">
+                <a
+                  href={`#${s.id}`}
+                  aria-current={on ? "location" : undefined}
+                  className={`-mb-px block border-b-2 py-3 no-underline transition-colors ${
+                    on
+                      ? "text-ink border-ink font-semibold"
+                      : "text-ink-faint hover:text-ink border-transparent"
+                  }`}
+                >
+                  {s.label}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </ScrollHint>
     </nav>
   );
 }

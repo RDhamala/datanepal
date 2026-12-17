@@ -1,5 +1,11 @@
 import type { Place } from "@/lib/data";
-import { budgetFor, GRANT_TYPES, type Budget, type GrantType } from "@/lib/data";
+import {
+  budgetFor,
+  GRANT_TYPES,
+  type Budget,
+  type BudgetYear,
+  type GrantType,
+} from "@/lib/data";
 import type { LocalUnitRow } from "@/lib/editorial";
 import type { Unit } from "@/lib/types";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
@@ -11,11 +17,19 @@ import { topicColor, topicRamp } from "@/components/kit/topic";
 
 /*
   Federal grants on a place page: what the Ministry of Finance allocated, and
-  what FCGO's accounts show was released (ADR-0011).
+  what FCGO's accounts show was released (ADR-0011). Below them, what the
+  local governments spent from all their sources, also from FCGO.
 
   Every period is a fiscal year labelled by formatPeriod ("FY 2082/83"), and
   every figure says whether it is an allocation or a release, because the two
   are the same flow at different stages and must never read as one number.
+
+  Spending is a different quantity again: it includes own revenue, shared
+  revenue and provincial grants, so nationally it is far larger than the
+  federal grants released. It therefore gets its own block, not a third bar
+  on the grants chart, where it would read as grant money spent. The one
+  comparison drawn is a ratio of sizes -- grants released as a share of
+  spending -- stated as that, not as "funded by".
 */
 
 const ACCENT = topicColor("government");
@@ -53,6 +67,18 @@ export const shareOf = (b: Budget | null) =>
     ? (b.releasedYear.released / b.releasedYear.allocated) * 100
     : null;
 
+/** Federal grants released ÷ total spent, for the latest year with both. */
+export const grantsToSpending = (b: Budget | null) => {
+  const y = b?.spentYear;
+  return y && y.spent && y.released != null ? (y.released / y.spent) * 100 : null;
+};
+
+const SPENDING_SHARE: Unit = {
+  ...PERCENT,
+  unit_id: "percent_of_spending",
+  name_en: "federal grants released as a percent of total spending",
+};
+
 export async function BudgetSection({
   place,
   ancestors,
@@ -76,15 +102,25 @@ export async function BudgetSection({
   const latest = budget.years.at(-1)!;
   const rel = budget.releasedYear;
   const share = shareOf(budget);
+  const spentYear = budget.spentYear;
+  const toSpending = grantsToSpending(budget);
+  // A year with no release before the latest one that has a release is not
+  // waiting on FCGO: its statement is out, but its ledger pages are scanned
+  // images (2080/81). Only years after the latest release are unpublished.
+  const noRelease = (y: BudgetYear) =>
+    rel && y.periodStart < rel.periodStart ? "Not available" : "Not yet published";
 
-  const lineage = (
-    await Promise.all(
-      ancestors.map(async (a) => ({
-        place: a,
-        share: shareOf(await budgetFor(a.place_id)),
-      })),
-    )
-  ).filter((l): l is { place: Place; share: number } => l.share != null);
+  const ancestorBudgets = await Promise.all(
+    ancestors.map(async (a) => ({ place: a, budget: await budgetFor(a.place_id) })),
+  );
+  const lineageOf = (f: (b: Budget | null) => number | null) =>
+    ancestorBudgets
+      .map(({ place, budget }) => ({ place, share: f(budget) }))
+      .filter((l): l is { place: Place; share: number } => l.share != null)
+      .map((l) => ({
+        label: l.place.place_type === "country" ? "Nepal" : l.place.name_en,
+        value: l.share,
+      }));
 
   const ranked = peers
     ? (
@@ -120,8 +156,8 @@ export async function BudgetSection({
       title="Budget"
       sub={
         isLocal
-          ? `Federal grants to ${place.name_en}: what the Ministry of Finance allocated in each year's budget, and what the Financial Comptroller General Office's accounts show was actually released. Nepal's fiscal year runs mid-July to mid-July.`
-          : `Federal grants to the local governments of ${place.name_en}, summed: allocated in the budget, and actually released. ${place.place_type === "country" ? "Grants to the seven provincial governments are not included. " : place.place_type === "province" ? "Grants to the provincial government itself are not included. " : ""}Nepal's fiscal year runs mid-July to mid-July.`
+          ? `Federal grants to ${place.name_en}: what the Ministry of Finance allocated in each year's budget, what the Financial Comptroller General Office's accounts show was actually released, and what it spent from all its sources. Nepal's fiscal year runs mid-July to mid-July.`
+          : `Federal grants to the local governments of ${place.name_en}, summed: allocated in the budget, actually released, and what they spent from all their sources. ${place.place_type === "country" ? "Grants to the seven provincial governments are not included. " : place.place_type === "province" ? "Grants to the provincial government itself are not included. " : ""}Nepal's fiscal year runs mid-July to mid-July.`
       }
     >
       <div className="mb-14">
@@ -148,10 +184,7 @@ export async function BudgetSection({
               value={share}
               unit={PERCENT}
               when={`${rel.label} · release ÷ allocation`}
-              compare={lineage.map((l) => ({
-                label: l.place.place_type === "country" ? "Nepal" : l.place.name_en,
-                value: l.share,
-              }))}
+              compare={lineageOf(shareOf)}
             />
           )}
           <QuickStat
@@ -174,10 +207,11 @@ export async function BudgetSection({
           accent={ACCENT}
           source={`${MOF} (allocation) · ${FCGO} (release)`}
           status="Allocations and actual releases, never summed"
-          about="An allocation is what the federal budget assigned at the start of the year. A release is what left the federal treasury for these local governments during it, from FCGO's consolidated financial statement. Releases are published for years whose statement can be read."
+          about="An allocation is what the federal budget assigned at the start of the year. A release is what left the federal treasury for these local governments during it, from FCGO's consolidated financial statement. Releases are published for years whose statement can be read: FCGO's 2080/81 statement prints its ledger as scanned images, so that year has no release."
           table={
             <KitTable
               caption={`Federal grants to ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by fiscal year, in rupees`}
+              minWidth="min-w-[28rem]"
               columns={[
                 { label: "Fiscal year" },
                 { label: "Allocated", numeric: true },
@@ -189,7 +223,7 @@ export async function BudgetSection({
                 cells: [
                   y.label,
                   rupees(y.allocated),
-                  y.released != null ? rupees(y.released) : "Not yet published",
+                  y.released != null ? rupees(y.released) : noRelease(y),
                   y.released != null ? pct(y.released, y.allocated) : "—",
                 ],
               }))}
@@ -202,7 +236,7 @@ export async function BudgetSection({
                 <p className="text-ink mb-1.5 text-[13px] font-semibold">{y.label}</p>
                 <div
                   role="img"
-                  aria-label={`${y.label}: allocated ${rupees(y.allocated)}${y.released != null ? `, released ${rupees(y.released)}` : ", release not yet published"}`}
+                  aria-label={`${y.label}: allocated ${rupees(y.allocated)}${y.released != null ? `, released ${rupees(y.released)}` : `, release ${noRelease(y).toLowerCase()}`}`}
                   className="space-y-1"
                 >
                   <Bar
@@ -217,7 +251,7 @@ export async function BudgetSection({
                     />
                   ) : (
                     <p className="text-ink-faint text-[12px]">
-                      Release not yet published
+                      Release {noRelease(y).toLowerCase()}
                     </p>
                   )}
                 </div>
@@ -290,6 +324,85 @@ export async function BudgetSection({
         </ChartFrame>
       </div>
 
+      {spentYear && spentYear.spent != null && (
+        <div className="mt-16">
+          <h3 className="text-ink mb-1 text-[15px] font-semibold">
+            What {isLocal ? place.name_en : `the local governments of ${place.name_en}`}{" "}
+            spent, {spentYear.label}
+          </h3>
+          <p className="text-ink-faint mb-6 max-w-3xl text-[12px]">
+            Total expenditure from every source: {isLocal ? "its" : "their"} own
+            revenue, revenue shared with {isLocal ? "it" : "them"}, and grants from the
+            federal and provincial governments. Not only the federal grants above, so it
+            is not a measure of how much of those grants was spent.
+          </p>
+          <QuickStatRow>
+            <QuickStat
+              label="Spent, all sources"
+              value={spentYear.spent}
+              text={rupees(spentYear.spent)}
+              when={`${spentYear.label} · actual expenditure`}
+              accent={ACCENT}
+            />
+            {toSpending != null && spentYear.released != null && (
+              <QuickStat
+                label="Federal grants released, as a share of spending"
+                value={toSpending}
+                unit={SPENDING_SHARE}
+                when={`${spentYear.label} · release ÷ expenditure`}
+                extra={`${rupees(spentYear.released)} released, ${rupees(spentYear.spent)} spent${toSpending > 100 ? ": more was released than was spent in the year" : ""}`}
+                compare={lineageOf(grantsToSpending)}
+              />
+            )}
+          </QuickStatRow>
+          {budget.spending.length > 1 && (
+            <div className="mt-12 max-w-xl">
+              <ChartFrame
+                title="Spent, by fiscal year"
+                accent={ACCENT}
+                source={FCGO}
+                status="Actual expenditure, all sources"
+                about="Total expenditure from each year's consolidated financial statement, schedule 4.1. In rupees of each year, so a rise from one year to the next mixes real change with inflation."
+                table={
+                  <KitTable
+                    caption={`Total spending by ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by fiscal year, in rupees`}
+                    columns={[
+                      { label: "Fiscal year" },
+                      { label: "Spent", numeric: true },
+                    ]}
+                    rows={budget.spending.map((y) => ({
+                      key: y.label,
+                      cells: [y.label, rupees(y.spent)],
+                    }))}
+                  />
+                }
+              >
+                <ul className="space-y-3">
+                  {budget.spending.map((y) => (
+                    <li key={y.label}>
+                      <p className="text-ink mb-1 text-[13px] font-semibold">
+                        {y.label}
+                      </p>
+                      <div
+                        role="img"
+                        aria-label={`${y.label}: spent ${rupees(y.spent)}`}
+                      >
+                        <Bar
+                          width={
+                            y.spent / Math.max(...budget.spending.map((s) => s.spent))
+                          }
+                          label={`Spent ${rupees(y.spent)}`}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </ChartFrame>
+            </div>
+          )}
+        </div>
+      )}
+
       {ranked.length > 1 && rel && (
         <div className="mt-16 max-w-3xl">
           <h3 className="text-ink mb-1 text-[15px] font-semibold">
@@ -313,7 +426,8 @@ export async function BudgetSection({
 
       <p className="border-line text-ink-faint mt-10 border-t pt-2 text-[12px]">
         Sources: {MOF}, intergovernmental fiscal transfer books (allocations) · {FCGO},
-        consolidated financial statement (releases). Rupees at current prices.
+        consolidated financial statement (releases and expenditure). Rupees at current
+        prices.
       </p>
     </Section>
   );

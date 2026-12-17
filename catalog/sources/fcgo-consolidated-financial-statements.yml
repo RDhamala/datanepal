@@ -4,11 +4,13 @@ title_ne: एकीकृत वित्तीय विवरण (संघ, �
 description: >
   The Financial Comptroller General Office's annual consolidated financial
   statement for the federal, province and local governments. Two tables of
-  it, for each of Nepal's 753 local governments in fiscal year 2081/82: from
-  the federal ledger (annex 2.12), the federal grant actually released, set
-  beside the Ministry of Finance's allocation for the same flow and told
+  it, for each of Nepal's 753 local governments: from the federal ledger
+  (annex 2.12), the federal grant actually released in fiscal years 2079/80
+  and 2081/82,
+  set beside the Ministry of Finance's allocation for the same flow and told
   apart from it by status; and from schedule 4.1, each local government's
-  own total expenditure, from every source it holds. Both are actuals.
+  own total expenditure, from every source it holds, for 2079/80, 2080/81
+  and 2081/82. Both are actuals.
   District, province and national figures are the sum of their local
   governments.
 publisher_org_id: fcgo
@@ -29,8 +31,8 @@ caveats:
     Actual releases, not allocations (ADR-0011). Each figure carries
     status 'actual'; the Ministry of Finance's allocation for the same local
     government and year is a separate observation with status 'allocation'.
-    Never sum the two. Nationally, Rs 272.6bn was released in 2081/82 against
-    a net budget of Rs 313.3bn.
+    Never sum the two. Nationally, Rs 297.7bn was released in 2079/80 and
+    Rs 272.6bn in 2081/82, against net budgets of Rs 300.4bn and Rs 313.3bn.
   - >
     Two different things, kept as two indicators. Federal grants released
     (federal_transfers_to_local_governments, status 'actual') is federal
@@ -45,7 +47,13 @@ caveats:
     crosswalk (transform/seeds/fcgo_local_account_crosswalk.csv): 689 rows
     by an exact amount shared with the federal ledger, 18 by elimination
     within their district, and 46 read by eye against the spine's names.
-    Each reviewed row's note gives the printed name.
+    Each reviewed row's note gives the printed name. 2079/80 and 2080/81
+    carry the 2081/82 mapping by serial, because FCGO prints the schedule in
+    the same order every year: every unit's opening balance equals its
+    previous year's closing balance at the same serial (all 753 from 2079/80
+    to 2080/81; 751 from 2080/81 to 2081/82, the other two differing by
+    Rs 1,000 and Rs 10), and the 556 rows of 2079/80 that match its own
+    ledger by amount all agree with the carried code.
   - >
     Grants received in schedule 4.1 do not always equal grants released in
     the ledger. Every local government in Bajhang and Darchula shows a
@@ -61,16 +69,28 @@ caveats:
     type or by current and capital spending, so releases are published only
     as the total.
   - >
-    FCGO's original budget for a local government usually sits within 1% of
-    the MoF transfer book's allocation, but not always: for Phungling the book
+    In 2079/80 FCGO's original budget equals the MoF transfer book's
+    allocation for all 753 local governments, to the rupee. Even so, 338 of
+    them were released more than that allocation, because virements and
+    transfers between sources during the year raised their net budget; none
+    was released more than its net budget. In 2081/82 it
+    usually sits within 1%, but not always: for Phungling the book
     allocates Rs 1,003.8M and the ledger starts from Rs 480.3M, with the
     difference in conditional grants. Five Koshi local governments differ by
     more than 3%. This is a disagreement between two official sources and is
     published as each states it.
   - >
-    Only 2081/82 is ingested. In the 2080/81 statement the ledger pages are
-    scanned images with no text, and 2079/80 awaits a cited fiscal-year date
-    in transform/seeds/np_fiscal_years.csv.
+    Releases are published for 2079/80 and 2081/82; expenditure for 2079/80 to
+    2081/82. In the 2080/81 statement the ledger pages are scanned images
+    with no text, so 2080/81 has an allocation and spending but no release.
+    The 2079/80 ledger prints the same nine columns in a different order
+    (source transfers before net budget); it is read in its own order and
+    every row's identities hold.
+  - >
+    Expenditure is in rupees of its own year, so a rise from one year to the
+    next mixes real change with inflation. Nationally local governments
+    spent Rs 453.8bn in 2079/80, Rs 423.8bn in 2080/81 and Rs 437.4bn in
+    2081/82.
   - >
     Read from the PDF by each local government's MoF code, which reaches the
     spine through the same committed crosswalk as the allocations. FCGO's

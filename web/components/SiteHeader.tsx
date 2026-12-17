@@ -167,6 +167,9 @@ export function SiteFooter() {
                 <Link href="/about/">About DataNepal</Link>
               </li>
               <li>
+                <Link href="/about/#corrections">Report a wrong figure</Link>
+              </li>
+              <li>
                 <a
                   href="https://github.com/RDhamala/datanepal"
                   rel="noopener noreferrer"

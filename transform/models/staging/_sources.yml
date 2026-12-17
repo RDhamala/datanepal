@@ -8,7 +8,7 @@ sources:
     description: >
       Federal grants allocated to each of the 753 local governments, from the
       Ministry of Finance's intergovernmental fiscal transfer books for
-      2081/82 and 2082/83. Amounts in rupees, converted from the books' Rs lakh
+      2079/80 to 2082/83. Amounts in rupees, converted from the books' Rs lakh
       at ingestion. Allocations, not spending (ADR-0011). See
       ingestion/sources/mof_transfers.py.
     tables:
@@ -21,7 +21,8 @@ sources:
     schema: raw_fcgo_statements
     description: >
       Federal money released to each of the 753 local governments, from
-      annex 2.12 of FCGO's consolidated financial statement for 2081/82:
+      annex 2.12 of FCGO's consolidated financial statements for 2079/80 and
+      2081/82:
       original and net budget, amount released, spent and unspent, in rupees.
       Actuals, beside MoF's allocations (ADR-0011). See
       ingestion/sources/fcgo_statements.py.
