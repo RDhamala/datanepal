@@ -68,9 +68,17 @@ def test_a_statement_that_lost_a_page_fails_the_stated_total():
 
 
 def test_stated_totals_are_declared_for_every_statement():
-    from ingestion.sources.fcgo_statements import STATEMENTS
+    from ingestion.sources.fcgo_statements import (
+        EXPECTED_ACCOUNT_TOTALS,
+        LEDGER_YEARS,
+        STATEMENTS,
+    )
 
-    assert set(EXPECTED_TOTALS) == set(STATEMENTS)
+    # Every ledger read has a stated total, and every schedule read has its
+    # printed totals: a year added to STATEMENTS without them cannot load.
+    assert set(EXPECTED_TOTALS) == set(LEDGER_YEARS)
+    assert set(LEDGER_YEARS) <= set(STATEMENTS)
+    assert set(EXPECTED_ACCOUNT_TOTALS) == set(STATEMENTS)
 
 
 # ------------------------------------------------------------ schedule 4.1
@@ -135,3 +143,46 @@ def test_a_missing_serial_fails_the_count():
 def test_no_schedule_mark_fails():
     with pytest.raises(ValueError, match="no page carries"):
         parse_accounts([account()], expected=1)
+
+
+# 2079/80 and 2080/81 print the schedule differently: ASCII amounts, no comma
+# between name and district, the serial sometimes alone on its line,
+# negatives in parentheses, the heading spelt अनुसूची. Row 2 as 2080/81
+# prints it, with its parenthesised adjustment.
+EARLIER_MARK = "अनुसूची-४.१\nशुरुको मौज्दात आन्तरिक राजस्व"
+EARLIER_ROW = (
+    "२\nआठिाई गिवेणी िाउाँपागिका \nताप्िेजुङ 151810048.06 4232752.00 (२००.००) 59643369.30"
+    " 681155.00 ०.०० 216367124.36 304936841.50 14005575.00 535309540.86 467552005.93"
+    " 67757534.93"
+)
+
+
+def test_reads_the_earlier_layout():
+    rows = parse_accounts(
+        [EARLIER_MARK + "\n" + account() + "\n" + EARLIER_ROW], expected=2
+    )
+    b = rows[1]
+    assert b.serial == 2
+    assert b.values["federal_grants"] == 304_936_841.50
+    assert b.values["total_expenditure"] == 467_552_005.93
+    # (२००.००) is a negative: the subtotal identity holds only if it is read so.
+    assert b.values["own_and_shared_revenue"] == 4232752.00 - 200 + 59643369.30 + 681155.00
+    assert b.district_text == ""
+
+
+def test_the_earlier_total_line_is_not_read_into_the_last_row():
+    total = (
+        "102325820738.57 25735630330.92 83051460027.89 953311376.65 1163096991.16"
+        " 213229319465.19 293546648090.23 25686162672.22 532462130227.64"
+        " 453817729787.82 78644400439.82जʃा"
+    )
+    (a,) = parse_accounts([MARK + "\n" + account() + "\n" + total], expected=1)
+    assert a.values["closing_balance"] == 116_142_036.04
+
+
+def test_a_heading_over_another_table_is_passed_over():
+    # 2080/81 prints the heading on page 197 over a table that is not the
+    # schedule; the scan must not stop there.
+    decoy = EARLIER_MARK + "\n१ कोशी प्रदेश 1.00 2.00 3.00"
+    (a,) = parse_accounts([decoy, MARK + "\n" + account()], expected=1)
+    assert a.serial == 1

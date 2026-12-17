@@ -479,6 +479,14 @@ export type BudgetYear = {
   spent: number | null;
 };
 
+/** One year of local governments' total spending, from all sources. */
+export type SpendingYear = {
+  /** "FY 2081/82", from formatPeriod. */
+  label: string;
+  periodStart: string;
+  spent: number;
+};
+
 export type Budget = {
   /** Oldest first. */
   years: BudgetYear[];
@@ -486,6 +494,9 @@ export type Budget = {
   releasedYear: BudgetYear | null;
   /** The latest year whose total spending is published. */
   spentYear: BudgetYear | null;
+  /** Every year of total spending, oldest first -- including years before
+      the first allocation, which have no BudgetYear. */
+  spending: SpendingYear[];
 };
 
 /*
@@ -548,10 +559,19 @@ export async function budgetFor(placeId: string): Promise<Budget | null> {
     };
   });
   const withRelease = years.filter((y) => y.released != null && y.allocated > 0);
+  const spending = rows
+    .filter((o) => o.indicator_id === SPENDING_INDICATOR && o.status === "actual")
+    .sort((a, b) => a.period_start.localeCompare(b.period_start))
+    .map((o) => ({
+      label: formatPeriod(o),
+      periodStart: o.period_start,
+      spent: o.value_numeric!,
+    }));
   return {
     years,
     releasedYear: withRelease.at(-1) ?? null,
     spentYear: years.filter((y) => y.spent != null).at(-1) ?? null,
+    spending,
   };
 }
 export const boundaries = () => table<PlaceBoundary>("place_boundaries.parquet");

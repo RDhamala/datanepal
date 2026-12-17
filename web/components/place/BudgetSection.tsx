@@ -342,6 +342,51 @@ export async function BudgetSection({
               />
             )}
           </QuickStatRow>
+          {budget.spending.length > 1 && (
+            <div className="mt-12 max-w-xl">
+              <ChartFrame
+                title="Spent, by fiscal year"
+                accent={ACCENT}
+                source={FCGO}
+                status="Actual expenditure, all sources"
+                about="Total expenditure from each year's consolidated financial statement, schedule 4.1. In rupees of each year, so a rise from one year to the next mixes real change with inflation."
+                table={
+                  <KitTable
+                    caption={`Total spending by ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by fiscal year, in rupees`}
+                    columns={[
+                      { label: "Fiscal year" },
+                      { label: "Spent", numeric: true },
+                    ]}
+                    rows={budget.spending.map((y) => ({
+                      key: y.label,
+                      cells: [y.label, rupees(y.spent)],
+                    }))}
+                  />
+                }
+              >
+                <ul className="space-y-3">
+                  {budget.spending.map((y) => (
+                    <li key={y.label}>
+                      <p className="text-ink mb-1 text-[13px] font-semibold">
+                        {y.label}
+                      </p>
+                      <div
+                        role="img"
+                        aria-label={`${y.label}: spent ${rupees(y.spent)}`}
+                      >
+                        <Bar
+                          width={
+                            y.spent / Math.max(...budget.spending.map((s) => s.spent))
+                          }
+                          label={`Spent ${rupees(y.spent)}`}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </ChartFrame>
+            </div>
+          )}
         </div>
       )}
 
