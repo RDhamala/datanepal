@@ -364,7 +364,8 @@ describe("observations — population", () => {
     const pop = await populationOf(local);
     expect(pop!.status).toBe("actual");
     expect(pop!.laterEstimate).toBeNull();
-    expect(pop!.bands).toEqual([]);
+    // The census age table reaches every local government: 17 bands, 0-4 to 80+.
+    expect(pop!.bands.length).toBe(17);
   });
 
   /*
@@ -386,10 +387,12 @@ describe("observations — population", () => {
     // error this platform most needs to avoid.
     expect(summary!.status).toBe("actual");
     expect(summary!.period).toBe(2021);
-    // Sex splits, but no age detail: the ingested census tables carry sex and
-    // not age at this level, so the age pyramid correctly does not render.
+    // Sex splits, and since the census age table (Indv04) landed, age detail
+    // too: the pyramid renders from 17 bands whose total is the place's own.
     expect(summary!.female + summary!.male).toBe(summary!.total);
-    expect(summary!.bands).toEqual([]);
+    expect(summary!.bands.length).toBe(17);
+    const banded = summary!.bands.reduce((sum, b) => sum + b.female + b.male, 0);
+    expect(banded).toBe(summary!.total);
   });
 
   it("gives every local unit a population, not just most of them", async () => {

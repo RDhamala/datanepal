@@ -185,21 +185,16 @@ describe("every place page has what it needs", () => {
     }
   });
 
-  it("gives every province and district an age-sex breakdown, and no local one", async () => {
-    // UNFPA publishes age detail to district level and no further. A local
-    // government page therefore has no pyramid to nest, and asserting one
-    // would make 753 correct pages fail -- which is exactly what the first
-    // version of the build-time page check did.
+  it("gives every level an age-sex breakdown, local governments included", async () => {
+    // UNFPA publishes age detail to district level; below that the census age
+    // table (Indv04) carries it, so every page down to a local government has
+    // a pyramid to nest. This asserted "no local one" until that table was
+    // ingested.
     const { provs, districts, locals } = await allPlaces();
-    for (const place of [...provs, ...districts]) {
+    for (const place of [...provs, ...districts, ...locals.slice(0, 40)]) {
       const pop = await populationOf(place);
       expect(pop, place.name_en).not.toBeNull();
       expect(pop!.bands.length, place.name_en).toBeGreaterThan(0);
-    }
-    for (const place of locals.slice(0, 40)) {
-      const pop = await populationOf(place);
-      expect(pop, place.name_en).not.toBeNull();
-      expect(pop!.bands.length, place.name_en).toBe(0);
     }
   });
 

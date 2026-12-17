@@ -121,6 +121,9 @@ describe("compare index", () => {
         o.indicator_id === "population" &&
         o.status === "actual" &&
         o.dimension_key.includes("sex=all") &&
+        // The census age table also matches on sex alone; the headline is
+        // the row without an age band.
+        !o.dimension_key.includes("age_band=") &&
         o.value_numeric !== null,
     );
     expect(value("bagmati/kathmandu")).toBe(fromSource?.value_numeric);
