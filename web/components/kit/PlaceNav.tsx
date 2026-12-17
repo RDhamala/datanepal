@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { langOf } from "@/lib/lang";
+import { ScrollHint } from "@/components/kit/ScrollHint";
 
 export type SwitchLevel = {
   label: string;
@@ -108,28 +109,32 @@ export function SectionTabs({
   return (
     <nav
       aria-label={"Sections"}
-      className="border-line bg-surface/95 z-30 -mx-4 mb-12 border-b px-4 backdrop-blur sm:-mx-6 sm:px-6 md:sticky md:top-16"
+      className="border-line bg-surface/95 z-30 -mx-4 mb-12 border-b backdrop-blur sm:-mx-6 md:sticky md:top-16"
     >
-      <ul className="m-0 flex list-none gap-6 overflow-x-auto p-0 text-[13px]">
-        {sections.map((s) => {
-          const on = s.id === current;
-          return (
-            <li key={s.id} className="shrink-0">
-              <a
-                href={`#${s.id}`}
-                aria-current={on ? "location" : undefined}
-                className={`-mb-px block border-b-2 py-3 no-underline transition-colors ${
-                  on
-                    ? "text-ink border-ink font-semibold"
-                    : "text-ink-faint hover:text-ink border-transparent"
-                }`}
-              >
-                {s.label}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+      {/* The strip scrolls on a phone, where only the first four sections
+          fit; the edge fade is what says the rest exist. */}
+      <ScrollHint className="px-4 sm:px-6">
+        <ul className="m-0 flex list-none gap-6 p-0 text-[13px]">
+          {sections.map((s) => {
+            const on = s.id === current;
+            return (
+              <li key={s.id} className="shrink-0">
+                <a
+                  href={`#${s.id}`}
+                  aria-current={on ? "location" : undefined}
+                  className={`-mb-px block border-b-2 py-3 no-underline transition-colors ${
+                    on
+                      ? "text-ink border-ink font-semibold"
+                      : "text-ink-faint hover:text-ink border-transparent"
+                  }`}
+                >
+                  {s.label}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </ScrollHint>
     </nav>
   );
 }

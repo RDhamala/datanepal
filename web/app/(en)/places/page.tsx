@@ -10,6 +10,7 @@ import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
 import { topicColor, topicRamp } from "@/components/kit/topic";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
+import { ScrollHint } from "@/components/kit/ScrollHint";
 import { SourceNote } from "@/components/ui";
 
 export const metadata: Metadata = {
@@ -139,7 +140,7 @@ export default async function PlacesIndex() {
         title="By province"
         sub="Ranked by population, 2021 census."
       >
-        <div className="overflow-x-auto">
+        <ScrollHint>
           <table className="w-full min-w-[40rem] text-[13px]">
             <caption className="sr-only">
               The seven provinces, with population, literacy rate, people per household
@@ -224,7 +225,7 @@ export default async function PlacesIndex() {
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollHint>
       </Section>
 
       <Section

@@ -168,15 +168,22 @@ export function KitTable({
   columns,
   rows,
   highlight,
+  minWidth = "",
 }: {
   caption: React.ReactNode;
   columns: { label: string; numeric?: boolean }[];
   rows: { key: string; cells: React.ReactNode[] }[];
   /** Row key to set in bold, normally the page's own place. */
   highlight?: string;
+  /**
+   * A min-w-* class for a table with enough columns that a phone would
+   * otherwise compress every cell into wrapped fragments. The wrapper must
+   * scroll (ScrollHint does) for this to do anything but overflow.
+   */
+  minWidth?: string;
 }) {
   return (
-    <table className="w-full text-[13px]">
+    <table className={`w-full text-[13px] ${minWidth}`}>
       <caption className="sr-only">{caption}</caption>
       <thead className="bg-surface sticky top-0">
         <tr className="border-ink border-b">

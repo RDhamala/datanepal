@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ScrollHint } from "@/components/kit/ScrollHint";
 import { formatWithUnit } from "@/lib/format";
 import type { Unit } from "@/lib/types";
 import { BAR, COLOR, TYPE } from "@/lib/viz";
@@ -172,7 +173,7 @@ export function ComparePanel({
         </span>
       </div>
 
-      <div className="border-line overflow-x-auto rounded-md border">
+      <ScrollHint outerClassName="border-line rounded-md border">
         <table
           className="w-full"
           style={{ fontSize: TYPE.body, minWidth: `${18 + metrics.length * 9}rem` }}
@@ -185,7 +186,7 @@ export function ComparePanel({
             <tr className="border-line border-b">
               <th
                 scope="col"
-                className="text-label text-ink-faint px-3 py-2 text-left uppercase"
+                className="text-label text-ink-faint bg-surface-raised border-line sticky left-0 z-10 border-r px-3 py-2 text-left uppercase"
               >
                 {peerLabel}
               </th>
@@ -221,7 +222,20 @@ export function ComparePanel({
                     isSubject ? "bg-selected" : isPicked ? "bg-surface-sunken" : ""
                   }`}
                 >
-                  <th scope="row" className="px-3 py-1.5 text-left font-normal">
+                  {/* The place column stays put while the metrics scroll:
+                      a row of bare numbers with its name off-screen cannot
+                      be read. The cell repeats the row's background because
+                      a sticky cell paints over the columns passing under. */}
+                  <th
+                    scope="row"
+                    className={`border-line sticky left-0 z-10 max-w-[52vw] border-r px-3 py-1.5 text-left font-normal sm:max-w-none ${
+                      isSubject
+                        ? "bg-selected"
+                        : isPicked
+                          ? "bg-surface-sunken"
+                          : "bg-surface"
+                    }`}
+                  >
                     <span className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -292,7 +306,7 @@ export function ComparePanel({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollHint>
 
       <p
         className="text-ink-faint mt-2 max-w-prose leading-relaxed"
