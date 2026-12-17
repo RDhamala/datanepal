@@ -176,12 +176,34 @@ if (!fs.existsSync(redirects)) {
 }
 
 /*
-  No page offers a file download. The site shows a data catalogue (/datasets/)
-  instead: the published tables with their sources and licences, no links to
-  the files. Charts lost their CSV buttons in the same change. The files are
-  still built into out/data/, so existing URLs keep working; this only checks
-  that no page links them, in either edition.
+  Files are linked from the data catalogue and nowhere else. Reader pages --
+  places, topics, indicators, home -- offer no downloads and their charts no
+  CSV button; /datasets/ lists each published table with its licence and
+  links its files there, beside the provenance the licence depends on.
+
+  Checked in both directions: a reader page that links a file fails, and so
+  does a catalogue that has lost its links, which would put the site back
+  where it was before -- files served at /data/ with nothing pointing to
+  them while the About page promised downloadable data.
 */
+const CATALOGUE = path.join("datasets", "index.html");
+const catalogueHtml = render("datasets");
+if (catalogueHtml) {
+  for (const f of [
+    "observations.parquet",
+    "places.parquet",
+    "observation_history.parquet",
+  ]) {
+    if (!catalogueHtml.includes(`href="/data/${f}"`)) {
+      fail("datasets", `does not link /data/${f}`);
+    }
+  }
+  for (const m of catalogueHtml.matchAll(/href="\/data\/([^"]+)"/g)) {
+    if (!fs.existsSync(path.join(OUT, "data", m[1]))) {
+      fail("datasets", `links /data/${m[1]}, which is not in the build`);
+    }
+  }
+}
 (function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, e.name);
@@ -193,7 +215,7 @@ if (!fs.existsSync(redirects)) {
         .replace(/<script[\s\S]*?<\/script>/g, "");
       const rel = path.relative(OUT, full);
       const file = html.match(/href="\/data\/[^"]+"/);
-      if (file) fail(rel, `links a data file: ${file[0]}`);
+      if (file && rel !== CATALOGUE) fail(rel, `links a data file: ${file[0]}`);
       if (/<a\b[^>]*\sdownload[\s=>]/.test(html)) fail(rel, "has a download link");
       if (html.includes("CSV ↓")) fail(rel, "has a CSV download button");
     }
@@ -210,5 +232,5 @@ if (failures.length) {
 }
 
 console.log(
-  "check-index-pages ok — indicators, places, datasets, compare, topics; no page links a download",
+  "check-index-pages ok — indicators, places, datasets, compare, topics; files linked from the catalogue only",
 );
