@@ -114,6 +114,60 @@ def test_a_name_without_a_unit_type_fails(monkeypatch):
         _run(monkeypatch, {WATER: _water_file(untype)})
 
 
+# ------------------------------------------------- household facilities
+
+FAC_COLS = list(n.FACILITY_COLUMNS)
+
+
+def _facility_file(mutate=None):
+    rows = []
+    for r in _area_rows():
+        # Two households: one owns every facility, one owns none.
+        values = {c: "1" for c in FAC_COLS}
+        row = {**r, "rowtotal": "2", "x_NoFacility": "1", "atleastOne": "1", **values}
+        if r["prov"] == "0":
+            row["rowtotal"] = str(n.PRIVATE_HOUSEHOLDS_2021)
+            row["x_NoFacility"] = "1"
+            row["atleastOne"] = str(n.PRIVATE_HOUSEHOLDS_2021 - 1)
+        rows.append(row)
+    if mutate:
+        mutate(rows)
+    header = n.AREA_COLUMNS + ["rowtotal", "x_NoFacility", "atleastOne", *FAC_COLS]
+    return rows, header
+
+
+def _run_facilities(monkeypatch, file):
+    monkeypatch.setattr(n, "CRAWL_DELAY_SECONDS", 0)
+    monkeypatch.setattr(n, "_fetch_longform", lambda table, session: file)
+    return list(n.census_household_facilities())
+
+
+def test_facilities_load_without_a_sum_to_total_check(monkeypatch):
+    rows = _run_facilities(monkeypatch, _facility_file())
+    # The columns deliberately do not sum to the total; what loads is one row
+    # per member including the none/at-least-one split and 'all'.
+    local = [r for r in rows if r["level"] == "local"]
+    assert len(local) == n.EXPECTED_LOCAL_UNITS * (len(FAC_COLS) + 3)
+    members = {r["member_id"] for r in local}
+    assert {"all", "none", "at_least_one", "radio", "air_conditioner"} <= members
+
+
+def test_facilities_split_must_partition_the_total(monkeypatch):
+    def break_split(rows):
+        rows[-1]["x_NoFacility"] = "2"
+
+    with pytest.raises(Exception, match="none .* at least one"):
+        _run_facilities(monkeypatch, _facility_file(break_split))
+
+
+def test_a_facility_cannot_exceed_the_at_least_one_count(monkeypatch):
+    def inflate(rows):
+        rows[-1]["b_TV"] = "7"
+
+    with pytest.raises(Exception, match="exceed the at-least-one"):
+        _run_facilities(monkeypatch, _facility_file(inflate))
+
+
 # ------------------------------------------------------- person tables
 
 DISABILITY = "Indv16_PopulationByDisability"

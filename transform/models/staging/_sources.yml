@@ -186,6 +186,12 @@ sources:
           and toilet type (longform tables Hhld06-09), one row per area,
           table and category, with the row total as category 'all'. Private
           households only.
+      - name: census_household_facilities
+        description: >
+          Households owning each amenity or asset (longform table Hhld10), one
+          row per area and category. Multi-response -- a household appears
+          under every facility it owns -- so the categories do not sum to
+          'all'; 'none' plus 'at_least_one' does.
       - name: census_absent_population
         description: >
           Population absent abroad by sex (longform table Hhld18), all ages,

@@ -14,3 +14,4 @@ economic_activity,Usual economic activity,आर्थिक क्रिया�
 grant_type,Grant type,अनुदानको प्रकार,"The four federal grants to a sub-national government named in the Intergovernmental Fiscal Management Act, 2074 (sections 8 to 11). 'all' is their sum.",false
 expenditure_class,Current or capital,चालु वा पुँजीगत,Whether a budget amount is for current (recurrent) or capital spending. 'all' is their sum.,false
 cpi_group,Consumer price group,उपभोक्ता मूल्य समूह,"The consumer price index's two top-level groups as NRB publishes them. 'all' is the overall index, a weighted combination of the two, not their sum.",false
+household_facility,Household amenities and assets,सुविधा/सम्पत्ति,"Amenities and assets a household owns, radio to air conditioner. Multi-response: a household is counted under every facility it owns, so members do NOT sum to 'all'; 'none' and 'at_least_one' are the only members that partition it.",false

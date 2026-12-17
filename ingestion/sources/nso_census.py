@@ -92,6 +92,9 @@ PROVINCES = {
 EXPECTED_LOCAL_UNITS = 753
 EXPECTED_DISTRICTS = 77
 NATIONAL_POPULATION_2021 = 29_164_578
+# Private households: the base of every Hhld01-10 table. 6,096 smaller than
+# Indv01's 6,666,937, which counts each institution as one household.
+PRIVATE_HOUSEHOLDS_2021 = 6_660_841
 
 # The suffix names the unit type. Ordered longest-first: "Sub-Metropolitan City"
 # ends with "Metropolitan City", and "Upa-Mahanagarpalika" contains
@@ -717,6 +720,32 @@ def _shape_areas(rows: list[dict[str, str]], table: str) -> Iterator[tuple[dict,
         yield row, area
 
 
+# Households by amenities and assets owned (Hhld10). Multi-response: a
+# household owning a radio and a television is counted in both columns, so the
+# facility columns do NOT sum to the row total and must never be read as a
+# partition. The identity that does hold -- and is asserted per row -- is
+# no-facility + at-least-one = total. "MobilePhone1" is the ordinary handset
+# and "MobilePhone2" the smartphone, per the labels on NSO's results site.
+FACILITY_TABLE = "Hhld10_HouseholdFacility"
+FACILITY_SPLIT = {"x_NoFacility": "none", "atleastOne": "at_least_one"}
+FACILITY_COLUMNS: dict[str, str] = {
+    "a_Radio": "radio",
+    "b_TV": "tv",
+    "c_LandLinePhone": "landline_phone",
+    "d_MobilePhone1": "mobile_phone_ordinary",
+    "e_MobilePhone2": "mobile_phone_smart",
+    "f_Computer": "computer",
+    "g_Internet": "internet",
+    "h_CarJeep": "car_jeep_van",
+    "i_Motorcycle": "motorcycle_scooter",
+    "j_Bicycle": "bicycle",
+    "k_ElectricFan": "electric_fan",
+    "l_Refrigerator": "refrigerator",
+    "m_WashingMachine": "washing_machine",
+    "n_AirConditionr": "air_conditioner",
+}
+
+
 def _area_key(area: dict[str, Any]) -> str:
     return "|".join(
         str(area[k]) for k in ("level", "province_name", "district_name", "base_name")
@@ -800,6 +829,73 @@ def census_household_amenities() -> Iterator[dict[str, Any]]:
             _check_levels(table, seen)
             logger.info("census %s: %s", table, seen)
             time.sleep(CRAWL_DELAY_SECONDS)
+
+
+@dlt.resource(
+    name="census_household_facilities", write_disposition="replace", primary_key="row_id"
+)
+def census_household_facilities() -> Iterator[dict[str, Any]]:
+    """Households owning each amenity or asset, radio to air conditioner.
+
+    Table Hhld10. Multi-response, so the sum-to-total assertion the partition
+    tables use would reject every row here; the identity that holds instead is
+    no-facility + at-least-one = total, asserted per row, along with every
+    facility count being at most the at-least-one count it is a subset of.
+    """
+    with httpx.Client(
+        timeout=120,
+        follow_redirects=True,
+        verify=http.verify(),
+        headers={"User-Agent": "DataNepalBot/1.0 (+https://datanepal.org)"},
+    ) as session:
+        rows, header = _fetch_longform(FACILITY_TABLE, session)
+
+    expected_header = AREA_COLUMNS + ["rowtotal", *FACILITY_SPLIT, *FACILITY_COLUMNS]
+    if header != expected_header:
+        raise ValueError(
+            f"NSO census {FACILITY_TABLE} header changed: {header} "
+            f"(expected {expected_header})"
+        )
+    seen: dict[str, int] = {}
+    national: int | None = None
+    for row, area in _shape_areas(rows, FACILITY_TABLE):
+        total = _as_int(row["rowtotal"])
+        split = {member: _as_int(row[col]) for col, member in FACILITY_SPLIT.items()}
+        values = {member: _as_int(row[col]) for col, member in FACILITY_COLUMNS.items()}
+        if total is None or None in split.values() or None in values.values():
+            raise ValueError(f"{FACILITY_TABLE}: non-numeric value in {row}")
+        if split["none"] + split["at_least_one"] != total:
+            raise ValueError(
+                f"{FACILITY_TABLE}: none {split['none']} + at least one "
+                f"{split['at_least_one']} != total {total}, for {row['gapaname']!r}"
+            )
+        over = [m for m, v in values.items() if v > split["at_least_one"]]
+        if over:
+            raise ValueError(
+                f"{FACILITY_TABLE}: {over} exceed the at-least-one count "
+                f"for {row['gapaname']!r}"
+            )
+        if area["level"] == "country":
+            national = total
+        seen[area["level"]] = seen.get(area["level"], 0) + 1
+        key = _area_key(area)
+        for member, value in [("all", total), *split.items(), *values.items()]:
+            yield {
+                "row_id": f"{FACILITY_TABLE}|{key}|{member}",
+                "table_id": FACILITY_TABLE,
+                "dimension_id": "household_facility",
+                **area,
+                "raw_name": row["gapaname"].strip(),
+                "member_id": member,
+                "households": value,
+            }
+    _check_levels(FACILITY_TABLE, seen)
+    if national != PRIVATE_HOUSEHOLDS_2021:
+        raise ValueError(
+            f"NSO census {FACILITY_TABLE}: national total {national}, "
+            f"expected {PRIVATE_HOUSEHOLDS_2021}"
+        )
+    logger.info("census %s: %s", FACILITY_TABLE, seen)
 
 
 @dlt.resource(
@@ -1167,6 +1263,7 @@ def nso_census_source():
         census_population(),
         census_literacy(),
         census_household_amenities(),
+        census_household_facilities(),
         census_absent_population(),
         census_age_sex(),
         census_person_characteristics(),

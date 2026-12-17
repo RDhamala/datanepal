@@ -6,7 +6,8 @@ description: >
   administrative level down to local government. The only authoritative source
   of statistics below district level. Ingested: population and households
   (Indv01), literacy (Indv17), household drinking water, cooking fuel, lighting
-  and toilet (Hhld06-09), population absent abroad (Hhld18), population by five-year
+  and toilet (Hhld06-09), household amenities and assets owned (Hhld10),
+  population absent abroad (Hhld18), population by five-year
   age group and sex (Indv04), and population by disability (Indv16),
   educational attainment (Indv18) and usual economic activity (Indv53).
 publisher_org_id: nso
@@ -80,6 +81,15 @@ caveats:
     "(West)". The longform rows are mapped onto the XLSX spelling by a two-row
     committed seed (transform/seeds/nso_longform_district_names.csv); every
     other district and local-unit name agrees exactly between the two formats.
+  - >
+    Household amenities and assets (Hhld10) is multi-response: a household is
+    counted under every facility it owns, so the categories do not sum to the
+    total and must never be drawn as shares of one whole. The split that does
+    partition it -- no facility vs at least one, 258,540 + 6,402,301 =
+    6,660,841 nationally -- is asserted at ingest in place of the sum-to-total
+    check the disjoint tables get. NSO's "MobilePhone1" column is the ordinary
+    handset and "MobilePhone2" the smartphone, per the labels on its results
+    site.
   - >
     The person tables (Indv16, Indv18, Indv53) report people in barracks,
     hostels, prisons and hospitals as one INSTITUTIONAL row per district. They
