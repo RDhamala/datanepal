@@ -591,6 +591,37 @@ census_housing_quality as (
 ),
 
 /*
+  Households by size. The one census household indicator whose figures above
+  local level include institutions counted as households -- that is how NSO
+  publishes Indv02 -- so its 'all' is 6,666,937 nationally where the
+  partitions above total 6,660,841. The institutional rows themselves are
+  dropped: they belong to no local unit, and a barracks is not a "household
+  of 9 or more" a reader should find in a chart.
+*/
+census_household_size as (
+    select
+        'nso-nphc-2021'                              as dataset_id,
+        'households_by_size'                         as indicator_id,
+        pl.place_id,
+        date '2021-11-25'                            as period_start,
+        date '2021-11-25'                            as period_end,
+        'instant'                                    as period_type,
+        cast(a.households as double)                 as value_numeric,
+        cast(null as varchar)                        as value_text,
+        'households'                                 as unit_id,
+        'actual'                                     as status,
+        [struct_pack(dimension_id := 'household_size', member_id := a.member_id)]
+                                                     as dimensions
+    from {{ ref('stg_nso__census_household_size') }} a
+    inner join {{ ref('stg_nso__census_places') }} pl
+        on pl.level = a.level
+       and coalesce(pl.district_name, '~') = coalesce(a.district_name, '~')
+       and coalesce(pl.base_name, '~') = coalesce(a.base_name, '~')
+       and coalesce(pl.unit_type, '~') = coalesce(a.unit_type, '~')
+    where a.level <> 'institutional'
+),
+
+/*
   Household amenities and assets owned, radio to air conditioner. NOT a
   partition: the table is multi-response, a household appearing under every
   facility it owns, so these members must never be summed or drawn as shares
@@ -1030,6 +1061,8 @@ unioned as (
     select * from census_household_amenities
     union all by name
     select * from census_housing_quality
+    union all by name
+    select * from census_household_size
     union all by name
     select * from census_household_facilities
     union all by name

@@ -92,9 +92,11 @@ PROVINCES = {
 EXPECTED_LOCAL_UNITS = 753
 EXPECTED_DISTRICTS = 77
 NATIONAL_POPULATION_2021 = 29_164_578
-# Private households: the base of every Hhld01-10 table. 6,096 smaller than
-# Indv01's 6,666,937, which counts each institution as one household.
+# Private households (the base of every Hhld01-10 table), and all households
+# including each institution counted as one (Indv01 and Indv02). The 6,096
+# difference is the institutions themselves.
 PRIVATE_HOUSEHOLDS_2021 = 6_660_841
+TOTAL_HOUSEHOLDS_2021 = 6_666_937
 
 # The suffix names the unit type. Ordered longest-first: "Sub-Metropolitan City"
 # ends with "Metropolitan City", and "Upa-Mahanagarpalika" contains
@@ -784,6 +786,22 @@ HOUSING_TABLES: dict[str, tuple[str, dict[str, str]]] = {
     ),
 }
 
+# Households by household size (Indv02). Unlike every other Hhld table this one
+# counts institutions as households -- 6,666,937 against the private 6,660,841
+# -- reported as one INSTITUTIONAL row per district, like the person tables.
+SIZE_TABLE = "Indv02_SizeOfPerson"
+SIZE_COLUMNS: dict[str, str] = {
+    "a_1person": "1",
+    "b_2person": "2",
+    "c_3person": "3",
+    "d_4person": "4",
+    "e_5person": "5",
+    "f_6person": "6",
+    "g_7person": "7",
+    "h_8person": "8",
+    "i_9person": "9_plus",
+}
+
 # Households by amenities and assets owned (Hhld10). Multi-response: a
 # household owning a radio and a television is counted in both columns, so the
 # facility columns do NOT sum to the row total and must never be read as a
@@ -942,6 +960,36 @@ def census_housing_quality() -> Iterator[dict[str, Any]]:
             rows, header = _fetch_longform(table, session)
             yield from _partition_rows(table, dimension_id, categories, rows, header)
             time.sleep(CRAWL_DELAY_SECONDS)
+
+
+@dlt.resource(
+    name="census_household_size", write_disposition="replace", primary_key="row_id"
+)
+def census_household_size() -> Iterator[dict[str, Any]]:
+    """Households by household size, 1 to 9-or-more members (Indv02).
+
+    The one household table that counts institutions as households, the way
+    Indv01 does: one INSTITUTIONAL row per district, a national total of
+    6,666,937 rather than the private 6,660,841. The institutional rows are
+    kept so the transform layer can prove each district is its local units
+    plus its institutions, and are never attached to a local unit.
+    """
+    with httpx.Client(
+        timeout=120,
+        follow_redirects=True,
+        verify=http.verify(),
+        headers={"User-Agent": "DataNepalBot/1.0 (+https://datanepal.org)"},
+    ) as session:
+        rows, header = _fetch_longform(SIZE_TABLE, session)
+    yield from _partition_rows(
+        SIZE_TABLE,
+        "household_size",
+        SIZE_COLUMNS,
+        rows,
+        header,
+        institutional=True,
+        expected_national=TOTAL_HOUSEHOLDS_2021,
+    )
 
 
 @dlt.resource(
@@ -1377,6 +1425,7 @@ def nso_census_source():
         census_literacy(),
         census_household_amenities(),
         census_housing_quality(),
+        census_household_size(),
         census_household_facilities(),
         census_absent_population(),
         census_age_sex(),

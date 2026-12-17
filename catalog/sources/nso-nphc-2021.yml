@@ -5,7 +5,7 @@ description: >
   per-province Excel tables and as national "longform" CSVs covering every
   administrative level down to local government. The only authoritative source
   of statistics below district level. Ingested: population and households
-  (Indv01), literacy (Indv17), housing ownership,
+  (Indv01), households by size (Indv02), literacy (Indv17), housing ownership,
   outer wall and roof (Hhld01, Hhld03, Hhld04), household drinking water,
   cooking fuel, lighting and toilet (Hhld06-09), household amenities and assets
   owned (Hhld10),
@@ -90,6 +90,13 @@ caveats:
     ownership -- the dwelling belongs to an institution, such as an employer's
     or school's quarters -- and has nothing to do with the INSTITUTIONAL
     population rows elsewhere in the census.
+  - >
+    Households by size (Indv02) counts each institution as one household, the
+    way Indv01 does: 6,666,937 nationally, against the 6,660,841 private
+    households of the other household tables, with the 6,096 institutions
+    reported as one row per district and attached to no local unit. Those rows
+    are not published; districts and above therefore include institutions in
+    their size bands while local units hold private households alone.
   - >
     Household amenities and assets (Hhld10) is multi-response: a household is
     counted under every facility it owns, so the categories do not sum to the

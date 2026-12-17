@@ -193,6 +193,13 @@ sources:
           category, with the row total as category 'all'. Private households
           only. Hhld01's "Institutional" is institution-owned dwellings, not
           the INSTITUTIONAL population rows.
+      - name: census_household_size
+        description: >
+          Households by household size, 1 to 9-or-more members (longform table
+          Indv02), one row per area and category with the row total as
+          category 'all'. Counts institutions as households, so it totals
+          6,666,937 rather than the private 6,660,841 and carries one row per
+          district at level 'institutional'.
       - name: census_household_facilities
         description: >
           Households owning each amenity or asset (longform table Hhld10), one

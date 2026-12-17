@@ -36,6 +36,10 @@ with areas as (
     from {{ ref('stg_nso__census_housing_quality') }}
     union
     select distinct level, district_name, base_name
+    from {{ ref('stg_nso__census_household_size') }}
+    where level <> 'institutional'
+    union
+    select distinct level, district_name, base_name
     from {{ ref('stg_nso__census_household_facilities') }}
 )
 
