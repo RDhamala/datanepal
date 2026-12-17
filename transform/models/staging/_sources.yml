@@ -190,6 +190,13 @@ sources:
         description: >
           Population absent abroad by sex (longform table Hhld18), all ages,
           for every admin level.
+      - name: census_age_sex
+        description: >
+          Population by five-year age group and sex (longform table Indv04),
+          for every admin level. NSO's 80-84, 85-89, 90-94 and 95+ groups are
+          folded into '80+' at ingest, conforming to the platform's age_band
+          vocabulary; band 'all' is the table's own all-ages row, kept for
+          reconciliation and never published as an observation.
       - name: census_person_characteristics
         description: >
           Population by disability (Indv16), educational attainment (Indv18)

@@ -585,6 +585,55 @@ census_absent_population as (
 ),
 
 /*
+  Census population by five-year age group and sex, joining the same
+  'population' indicator and age_band vocabulary the COD-PS projections use.
+  That is what puts an age pyramid on every local-government page: populationOf
+  draws bands from whichever source publishes them, and below district level
+  the census is the only one that does. Only the real bands are published --
+  band 'all' would restate Indv01's totals under a second dimension key.
+
+  Districts and provinces gain census bands too, alongside the newer projected
+  ones; each carries its own period and status, and the reader-facing choice
+  between them is made where it belongs, in the data layer, by period.
+
+  residence_type rides along exactly as it does on the Indv01 rows: a local
+  unit's census bands are its household residents, while district, province
+  and national bands include the institutional population. That is information
+  the reader of the parquet needs, and it is also what lets
+  assert_population_hierarchy_sums keep meaning something -- local units sum
+  to 239,098 less than the nation by design, and sharing the national rows'
+  dimension key would have turned that design into 51 test failures.
+*/
+census_age_sex as (
+    select
+        'nso-nphc-2021'                              as dataset_id,
+        'population'                                 as indicator_id,
+        pl.place_id,
+        date '2021-11-25'                            as period_start,
+        date '2021-11-25'                            as period_end,
+        'instant'                                    as period_type,
+        cast(a.persons as double)                    as value_numeric,
+        cast(null as varchar)                        as value_text,
+        'persons'                                    as unit_id,
+        'actual'                                     as status,
+        [
+            struct_pack(dimension_id := 'sex',      member_id := a.sex),
+            struct_pack(dimension_id := 'age_band', member_id := a.age_band),
+            struct_pack(
+                dimension_id := 'residence_type',
+                member_id := case when a.level = 'local' then 'household' else 'all' end
+            )
+        ]                                            as dimensions
+    from {{ ref('stg_nso__census_age_sex') }} a
+    inner join {{ ref('stg_nso__census_places') }} pl
+        on pl.level = a.level
+       and coalesce(pl.district_name, '~') = coalesce(a.district_name, '~')
+       and coalesce(pl.base_name, '~') = coalesce(a.base_name, '~')
+       and coalesce(pl.unit_type, '~') = coalesce(a.unit_type, '~')
+    where a.age_band != 'all'
+),
+
+/*
   Population by disability, educational attainment and usual economic
   activity, each by sex. Institutional rows never reach here: the inner join to
   the crosswalk has no place for them, which is correct -- they are counted in
@@ -920,6 +969,8 @@ unioned as (
     select * from census_household_amenities
     union all by name
     select * from census_absent_population
+    union all by name
+    select * from census_age_sex
     union all by name
     select * from census_person_characteristics
     union all by name
