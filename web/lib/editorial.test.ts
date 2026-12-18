@@ -24,6 +24,8 @@ describe("design-reset data", () => {
     // elected member) to the 165 seats. The homepages say so in words.
     // The federal-grants budget makes 16: held from observations() as a
     // fiscal year, but published for every local government.
+    // Pinned to the committed publish/dist; the next refresh publishes seven
+    // more sub-national census indicators and moves this to 23.
     expect(s.subNationalIndicators).toBe(16);
   });
 

@@ -92,6 +92,13 @@ PROVINCES = {
 EXPECTED_LOCAL_UNITS = 753
 EXPECTED_DISTRICTS = 77
 NATIONAL_POPULATION_2021 = 29_164_578
+# Private households (the base of every Hhld01-10 table), and all households
+# including each institution counted as one (Indv01 and Indv02). The 6,096
+# difference is the institutions themselves.
+PRIVATE_HOUSEHOLDS_2021 = 6_660_841
+TOTAL_HOUSEHOLDS_2021 = 6_666_937
+# People reported by their household as abroad on census day (Hhld18-21).
+ABSENT_ABROAD_2021 = 2_190_592
 
 # The suffix names the unit type. Ordered longest-first: "Sub-Metropolitan City"
 # ends with "Metropolitan City", and "Upa-Mahanagarpalika" contains
@@ -643,6 +650,29 @@ ECONOMIC_HEADER = [
 ]
 
 
+def _parse_longform(table: str, text: str) -> tuple[list[dict[str, str]], list[str]]:
+    # The housing tables (Hhld01-05) open with a human-readable title block
+    # above the CSV header; the other longform files start at the header. Find
+    # the header by its first column rather than by a per-table line count.
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if line.startswith("prov,")), None)
+    if start is None:
+        raise ValueError(f"NSO census {table}: no 'prov,...' header row")
+    reader = csv.DictReader(io.StringIO("\n".join(lines[start:])))
+    rows = [dict(row) for row in reader]
+    header = list(reader.fieldnames or [])
+    # Hhld03 ends its header line with a comma, which reads as one unnamed
+    # column. Drop it only after proving it carries nothing, so a real column
+    # that loses its name fails here instead of vanishing.
+    if header and header[-1] == "":
+        if any((row.get("") or "").strip() for row in rows):
+            raise ValueError(f"NSO census {table}: unnamed trailing column has data")
+        header.pop()
+        for row in rows:
+            row.pop("", None)
+    return rows, header
+
+
 def _fetch_longform(
     table: str, session: httpx.Client
 ) -> tuple[list[dict[str, str]], list[str]]:
@@ -650,8 +680,7 @@ def _fetch_longform(
         session, LONGFORM.format(table=table), what=f"NSO census longform {table}"
     )
     # utf-8-sig: a byte-order mark would otherwise glue itself onto "prov".
-    reader = csv.DictReader(io.StringIO(response.content.decode("utf-8-sig")))
-    return [dict(row) for row in reader], list(reader.fieldnames or [])
+    return _parse_longform(table, response.content.decode("utf-8-sig"))
 
 
 def _shape_areas(rows: list[dict[str, str]], table: str) -> Iterator[tuple[dict, dict]]:
@@ -717,6 +746,90 @@ def _shape_areas(rows: list[dict[str, str]], table: str) -> Iterator[tuple[dict,
         yield row, area
 
 
+# Housing-quality tables: the same disjoint-partition shape as Hhld06-09,
+# behind a title block that _fetch_longform skips. Hhld01's "Institutional"
+# is a category of *ownership* -- a dwelling owned by an institution -- and has
+# nothing to do with the INSTITUTIONAL population rows of the person tables.
+HOUSING_TABLES: dict[str, tuple[str, dict[str, str]]] = {
+    "Hhld01_OwnershipOfHouse": (
+        "house_ownership",
+        {
+            "a_Own": "owned",
+            "b_Rented": "rented",
+            "c_Institutnl": "institutional",
+            "d_Other": "other",
+        },
+    ),
+    "Hhld03_OuterwallOfHouse": (
+        "outer_wall_material",
+        {
+            "a_MudBondBrick": "mud_bonded_brick_stone",
+            "b_CmntBondBrick": "cement_bonded_brick_stone",
+            "c_Wood": "wood_planks",
+            "d_Bamboo": "bamboo",
+            "e_UnbakeBrick": "unbaked_brick",
+            "f_GalvSheet": "galvanized_sheet",
+            "g_Prefab": "prefabricated_sheet",
+            "h_Other": "other",
+        },
+    ),
+    "Hhld04_RoofOfHouse": (
+        "roof_material",
+        {
+            "a_GalvSheet": "galvanized_sheet",
+            "b_Cement": "rcc",
+            "c_Thatch": "thatch_straw",
+            "d_Tile": "tile",
+            "e_Stone": "stone_slate",
+            "f_Wood": "wood_planks",
+            "g_Mud": "mud",
+            "h_Other": "other",
+        },
+    ),
+}
+
+# Households by household size (Indv02). Unlike every other Hhld table this one
+# counts institutions as households -- 6,666,937 against the private 6,660,841
+# -- reported as one INSTITUTIONAL row per district, like the person tables.
+SIZE_TABLE = "Indv02_SizeOfPerson"
+SIZE_COLUMNS: dict[str, str] = {
+    "a_1person": "1",
+    "b_2person": "2",
+    "c_3person": "3",
+    "d_4person": "4",
+    "e_5person": "5",
+    "f_6person": "6",
+    "g_7person": "7",
+    "h_8person": "8",
+    "i_9person": "9_plus",
+}
+
+# Households by amenities and assets owned (Hhld10). Multi-response: a
+# household owning a radio and a television is counted in both columns, so the
+# facility columns do NOT sum to the row total and must never be read as a
+# partition. The identity that does hold -- and is asserted per row -- is
+# no-facility + at-least-one = total. "MobilePhone1" is the ordinary handset
+# and "MobilePhone2" the smartphone, per the labels on NSO's results site.
+FACILITY_TABLE = "Hhld10_HouseholdFacility"
+FACILITY_SPLIT = {"x_NoFacility": "none", "atleastOne": "at_least_one"}
+FACILITY_COLUMNS: dict[str, str] = {
+    "a_Radio": "radio",
+    "b_TV": "tv",
+    "c_LandLinePhone": "landline_phone",
+    "d_MobilePhone1": "mobile_phone_ordinary",
+    "e_MobilePhone2": "mobile_phone_smart",
+    "f_Computer": "computer",
+    "g_Internet": "internet",
+    "h_CarJeep": "car_jeep_van",
+    "i_Motorcycle": "motorcycle_scooter",
+    "j_Bicycle": "bicycle",
+    "k_ElectricFan": "electric_fan",
+    "l_Refrigerator": "refrigerator",
+    "m_WashingMachine": "washing_machine",
+    "n_AirConditionr": "air_conditioner",
+}
+
+
 def _area_key(area: dict[str, Any]) -> str:
     return "|".join(
         str(area[k]) for k in ("level", "province_name", "district_name", "base_name")
@@ -745,16 +858,71 @@ def _check_levels(
         raise ValueError(f"NSO census {table} load is wrong: " + "; ".join(problems))
 
 
+def _partition_rows(
+    table: str,
+    dimension_id: str,
+    categories: dict[str, str],
+    rows: list[dict[str, str]],
+    header: list[str],
+    *,
+    institutional: bool = False,
+    expected_national: int = PRIVATE_HOUSEHOLDS_2021,
+) -> Iterator[dict[str, Any]]:
+    """One row per area and category, for a disjoint household table.
+
+    The table's row total is carried as category 'all'. The categories are
+    exhaustive and disjoint; that is asserted per row, so a file whose columns
+    stop summing to its total fails the load rather than publishing a partition
+    with a hole in it. The national total is asserted against the externally
+    known figure, because every level being complete does not stop them all
+    being short by the same cohort.
+    """
+    expected_header = AREA_COLUMNS + ["rowtotal", *categories]
+    if header != expected_header:
+        raise ValueError(
+            f"NSO census {table} header changed: {header} "
+            f"(expected {expected_header})"
+        )
+    seen: dict[str, int] = {}
+    national: int | None = None
+    for row, area in _shape_areas(rows, table):
+        total = _as_int(row["rowtotal"])
+        values = {member: _as_int(row[col]) for col, member in categories.items()}
+        if total is None or any(v is None for v in values.values()):
+            raise ValueError(f"{table}: non-numeric value in {row}")
+        if sum(values.values()) != total:
+            raise ValueError(
+                f"{table}: categories sum to {sum(values.values())}, "
+                f"row total {total}, for {row['gapaname']!r}"
+            )
+        if area["level"] == "country":
+            national = total
+        seen[area["level"]] = seen.get(area["level"], 0) + 1
+        key = _area_key(area)
+        for member, value in [("all", total), *values.items()]:
+            yield {
+                "row_id": f"{table}|{key}|{member}",
+                "table_id": table,
+                "dimension_id": dimension_id,
+                **area,
+                "raw_name": row["gapaname"].strip(),
+                "member_id": member,
+                "households": value,
+            }
+    _check_levels(table, seen, institutional=institutional)
+    if national != expected_national:
+        raise ValueError(
+            f"NSO census {table}: national total {national}, "
+            f"expected {expected_national}"
+        )
+    logger.info("census %s: %s", table, seen)
+
+
 @dlt.resource(
     name="census_household_amenities", write_disposition="replace", primary_key="row_id"
 )
 def census_household_amenities() -> Iterator[dict[str, Any]]:
     """Households by drinking water, cooking fuel, lighting and toilet.
-
-    One row per area, table and category, with the table's row total carried as
-    category 'all'. The categories of each table are exhaustive and disjoint;
-    that is asserted here per row, so a file whose columns stop summing to its
-    total fails the load rather than publishing a partition with a hole in it.
 
     These count private households only -- 6,660,841 nationally, against
     6,666,937 in Indv01, which also counts each institution as a household. The
@@ -768,38 +936,129 @@ def census_household_amenities() -> Iterator[dict[str, Any]]:
     ) as session:
         for table, (dimension_id, categories) in HOUSEHOLD_TABLES.items():
             rows, header = _fetch_longform(table, session)
-            expected_header = AREA_COLUMNS + ["rowtotal", *categories]
-            if header != expected_header:
-                raise ValueError(
-                    f"NSO census {table} header changed: {header} "
-                    f"(expected {expected_header})"
-                )
-            seen: dict[str, int] = {}
-            for row, area in _shape_areas(rows, table):
-                total = _as_int(row["rowtotal"])
-                values = {member: _as_int(row[col]) for col, member in categories.items()}
-                if total is None or any(v is None for v in values.values()):
-                    raise ValueError(f"{table}: non-numeric value in {row}")
-                if sum(values.values()) != total:
-                    raise ValueError(
-                        f"{table}: categories sum to {sum(values.values())}, "
-                        f"row total {total}, for {row['gapaname']!r}"
-                    )
-                seen[area["level"]] = seen.get(area["level"], 0) + 1
-                key = _area_key(area)
-                for member, value in [("all", total), *values.items()]:
-                    yield {
-                        "row_id": f"{table}|{key}|{member}",
-                        "table_id": table,
-                        "dimension_id": dimension_id,
-                        **area,
-                        "raw_name": row["gapaname"].strip(),
-                        "member_id": member,
-                        "households": value,
-                    }
-            _check_levels(table, seen)
-            logger.info("census %s: %s", table, seen)
+            yield from _partition_rows(table, dimension_id, categories, rows, header)
             time.sleep(CRAWL_DELAY_SECONDS)
+
+
+@dlt.resource(
+    name="census_housing_quality", write_disposition="replace", primary_key="row_id"
+)
+def census_housing_quality() -> Iterator[dict[str, Any]]:
+    """Households by housing ownership, outer-wall material and roof material.
+
+    Tables Hhld01, Hhld03 and Hhld04: the same private-household partitions as
+    the amenity tables, behind a title block the fetch skips. Hhld02
+    (foundation) and Hhld05 (floor) are left alone deliberately -- wall and
+    roof already carry the construction-quality signal a place profile can
+    hold, and ingesting every partition NSO publishes is not the goal.
+    """
+    with httpx.Client(
+        timeout=120,
+        follow_redirects=True,
+        verify=http.verify(),
+        headers={"User-Agent": "DataNepalBot/1.0 (+https://datanepal.org)"},
+    ) as session:
+        for table, (dimension_id, categories) in HOUSING_TABLES.items():
+            rows, header = _fetch_longform(table, session)
+            yield from _partition_rows(table, dimension_id, categories, rows, header)
+            time.sleep(CRAWL_DELAY_SECONDS)
+
+
+@dlt.resource(
+    name="census_household_size", write_disposition="replace", primary_key="row_id"
+)
+def census_household_size() -> Iterator[dict[str, Any]]:
+    """Households by household size, 1 to 9-or-more members (Indv02).
+
+    The one household table that counts institutions as households, the way
+    Indv01 does: one INSTITUTIONAL row per district, a national total of
+    6,666,937 rather than the private 6,660,841. The institutional rows are
+    kept so the transform layer can prove each district is its local units
+    plus its institutions, and are never attached to a local unit.
+    """
+    with httpx.Client(
+        timeout=120,
+        follow_redirects=True,
+        verify=http.verify(),
+        headers={"User-Agent": "DataNepalBot/1.0 (+https://datanepal.org)"},
+    ) as session:
+        rows, header = _fetch_longform(SIZE_TABLE, session)
+    yield from _partition_rows(
+        SIZE_TABLE,
+        "household_size",
+        SIZE_COLUMNS,
+        rows,
+        header,
+        institutional=True,
+        expected_national=TOTAL_HOUSEHOLDS_2021,
+    )
+
+
+@dlt.resource(
+    name="census_household_facilities", write_disposition="replace", primary_key="row_id"
+)
+def census_household_facilities() -> Iterator[dict[str, Any]]:
+    """Households owning each amenity or asset, radio to air conditioner.
+
+    Table Hhld10. Multi-response, so the sum-to-total assertion the partition
+    tables use would reject every row here; the identity that holds instead is
+    no-facility + at-least-one = total, asserted per row, along with every
+    facility count being at most the at-least-one count it is a subset of.
+    """
+    with httpx.Client(
+        timeout=120,
+        follow_redirects=True,
+        verify=http.verify(),
+        headers={"User-Agent": "DataNepalBot/1.0 (+https://datanepal.org)"},
+    ) as session:
+        rows, header = _fetch_longform(FACILITY_TABLE, session)
+
+    expected_header = AREA_COLUMNS + ["rowtotal", *FACILITY_SPLIT, *FACILITY_COLUMNS]
+    if header != expected_header:
+        raise ValueError(
+            f"NSO census {FACILITY_TABLE} header changed: {header} "
+            f"(expected {expected_header})"
+        )
+    seen: dict[str, int] = {}
+    national: int | None = None
+    for row, area in _shape_areas(rows, FACILITY_TABLE):
+        total = _as_int(row["rowtotal"])
+        split = {member: _as_int(row[col]) for col, member in FACILITY_SPLIT.items()}
+        values = {member: _as_int(row[col]) for col, member in FACILITY_COLUMNS.items()}
+        if total is None or None in split.values() or None in values.values():
+            raise ValueError(f"{FACILITY_TABLE}: non-numeric value in {row}")
+        if split["none"] + split["at_least_one"] != total:
+            raise ValueError(
+                f"{FACILITY_TABLE}: none {split['none']} + at least one "
+                f"{split['at_least_one']} != total {total}, for {row['gapaname']!r}"
+            )
+        over = [m for m, v in values.items() if v > split["at_least_one"]]
+        if over:
+            raise ValueError(
+                f"{FACILITY_TABLE}: {over} exceed the at-least-one count "
+                f"for {row['gapaname']!r}"
+            )
+        if area["level"] == "country":
+            national = total
+        seen[area["level"]] = seen.get(area["level"], 0) + 1
+        key = _area_key(area)
+        for member, value in [("all", total), *split.items(), *values.items()]:
+            yield {
+                "row_id": f"{FACILITY_TABLE}|{key}|{member}",
+                "table_id": FACILITY_TABLE,
+                "dimension_id": "household_facility",
+                **area,
+                "raw_name": row["gapaname"].strip(),
+                "member_id": member,
+                "households": value,
+            }
+    _check_levels(FACILITY_TABLE, seen)
+    if national != PRIVATE_HOUSEHOLDS_2021:
+        raise ValueError(
+            f"NSO census {FACILITY_TABLE}: national total {national}, "
+            f"expected {PRIVATE_HOUSEHOLDS_2021}"
+        )
+    logger.info("census %s: %s", FACILITY_TABLE, seen)
 
 
 @dlt.resource(
@@ -847,6 +1106,121 @@ def census_absent_population() -> Iterator[dict[str, Any]]:
         }
     _check_levels(ABSENT_TABLE, seen, per_area=3)
     logger.info("census %s: %s", ABSENT_TABLE, seen)
+
+
+# Where the absent population went and why, by sex (Hhld19 and Hhld20). The
+# same column shape as the person tables, with the absent population as the
+# row total. Hhld21 also publishes the country split (crossed with reason
+# instead of age) and agrees with Hhld19 to the person on every national
+# figure; Hhld19 is used because only one copy is needed and its all-ages row
+# matches how Hhld18 is already read. NSO groups countries into regions --
+# India, then SAARC excluding it, ASEAN, the Middle East and so on -- and the
+# Nepali edition titles the axis "(gone-to) country", i.e. destination.
+ABSENT_DETAIL_TABLES: dict[str, tuple[str, dict[str, str]]] = {
+    "Hhld19_AbsentPopnByCountry": (
+        "absence_country",
+        {
+            "a_india": "india",
+            "b_saarc": "other_saarc",
+            "c_asean": "asean",
+            "d_midleast": "middle_east",
+            "e_othrasian": "other_asian",
+            "f_eucntry": "eu",
+            "g_othreuropn": "other_european",
+            "h_northamericn": "north_american",
+            "i_southamericn": "south_american_caribbean",
+            "j_african": "african",
+            "k_pacific": "pacific",
+            "l_other": "other",
+            "m_notstd": "not_stated",
+        },
+    ),
+    "Hhld20_AbsentPopnByReasonOfAbsence": (
+        "absence_reason",
+        {
+            "a_salary": "salary_wage_job",
+            "b_trade": "trade_business",
+            "c_study": "study_training",
+            "d_jobseek": "seeking_job",
+            "e_dependnt": "dependent",
+            "f_others": "other",
+            "g_notstd": "not_stated",
+        },
+    ),
+}
+
+
+@dlt.resource(
+    name="census_absent_characteristics",
+    write_disposition="replace",
+    primary_key="row_id",
+)
+def census_absent_characteristics() -> Iterator[dict[str, Any]]:
+    """Absent population abroad by destination region and by reason, by sex.
+
+    Only the all-ages row is kept, as for Hhld18: the age split is a
+    distribution no page asks for. Categories are exhaustive and disjoint --
+    someone abroad is in exactly one region and went for one recorded reason --
+    so each row's categories are asserted to sum to its total, and the national
+    total to the 2,190,592 Hhld18 already reconciles against: the two files
+    must describe the same people.
+    """
+    with httpx.Client(
+        timeout=120,
+        follow_redirects=True,
+        verify=http.verify(),
+        headers={"User-Agent": "DataNepalBot/1.0 (+https://datanepal.org)"},
+    ) as session:
+        for table, (dimension_id, categories) in ABSENT_DETAIL_TABLES.items():
+            rows, header = _fetch_longform(table, session)
+            expected = PERSON_COLUMNS + list(categories)
+            if header != expected:
+                raise ValueError(
+                    f"NSO census {table} header changed: {header} (expected {expected})"
+                )
+            seen: dict[str, int] = {}
+            national: int | None = None
+            for row, area in _shape_areas(rows, table):
+                if row["agegrp"] != "0":
+                    continue
+                if row["agegrpname"].strip().lower() not in {"total", "all ages"}:
+                    raise ValueError(
+                        f"{table}: age group 0 is {row['agegrpname']!r}, not a total"
+                    )
+                sex = SEX_MEMBERS.get(row["sexname"].strip().lower())
+                if sex is None:
+                    raise ValueError(f"{table}: unknown sex {row['sexname']!r}")
+                total = _as_int(row["rowtotal"])
+                values = {m: _as_int(row[c]) for c, m in categories.items()}
+                if total is None or any(v is None for v in values.values()):
+                    raise ValueError(f"{table}: non-numeric value in {row}")
+                if sum(values.values()) != total:
+                    raise ValueError(
+                        f"{table}: categories sum to {sum(values.values())}, "
+                        f"row total {total}, for {row['gapaname']!r} {sex}"
+                    )
+                if area["level"] == "country" and sex == "all":
+                    national = total
+                seen[area["level"]] = seen.get(area["level"], 0) + 1
+                for member, value in [("all", total), *values.items()]:
+                    yield {
+                        "row_id": f"{table}|{_area_key(area)}|{sex}|{member}",
+                        "table_id": table,
+                        "dimension_id": dimension_id,
+                        **area,
+                        "raw_name": row["gapaname"].strip(),
+                        "sex": sex,
+                        "member_id": member,
+                        "persons": value,
+                    }
+            _check_levels(table, seen, per_area=3)
+            if national != ABSENT_ABROAD_2021:
+                raise ValueError(
+                    f"NSO census {table}: national absent abroad {national}, "
+                    f"expected {ABSENT_ABROAD_2021}"
+                )
+            logger.info("census %s: %s", table, seen)
+            time.sleep(CRAWL_DELAY_SECONDS)
 
 
 def _person_rows(table: str, rows: list[dict[str, str]], header: list[str]):
@@ -1167,7 +1541,11 @@ def nso_census_source():
         census_population(),
         census_literacy(),
         census_household_amenities(),
+        census_housing_quality(),
+        census_household_size(),
+        census_household_facilities(),
         census_absent_population(),
+        census_absent_characteristics(),
         census_age_sex(),
         census_person_characteristics(),
         local_unit_names(),

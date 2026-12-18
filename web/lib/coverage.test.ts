@@ -38,6 +38,9 @@ describe("coverageByIndicator", () => {
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
+    // Pinned to the committed publish/dist. The next refresh publishes seven
+    // more census indicators, all local: 55 in all, 24 sub-national, and
+    // households_by_facility at level "local".
     expect(inds.length).toBe(48);
     expect(subNational.length).toBe(17);
     expect(coverage.get("federal_transfers_to_local_governments")?.level).toBe("local");

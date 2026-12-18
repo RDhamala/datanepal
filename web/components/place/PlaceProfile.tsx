@@ -30,6 +30,7 @@ import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
 import { SeatGrid } from "@/components/prototype/SeatGrid";
 import { Waffle } from "@/components/prototype/Waffle";
 import {
+  AbroadSection,
   AttainmentFrame,
   DisabilityFrame,
   HouseholdsSection,
@@ -92,7 +93,11 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     literacyBenchmarks,
     literacyBreakdown,
     amenities,
+    householdSize,
+    facilities,
     absentAbroad,
+    absentByCountry,
+    absentByReason,
     educationLevels,
     economicActivity,
     disability,
@@ -308,6 +313,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     literacy && { id: "education", label: "Education" },
     amenities.length > 0 && { id: "households", label: "Households" },
     economicActivity && { id: "work", label: "Work" },
+    (absentByCountry || absentByReason) && { id: "abroad", label: "Abroad" },
     hasGdp && { id: "economy", label: "Economy" },
     hasBudget && { id: "budget", label: "Budget" },
     explorer?.map && {
@@ -703,7 +709,8 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           <HouseholdsSection
             place={place}
             amenities={amenities}
-            absentAbroad={absentAbroad}
+            householdSize={householdSize}
+            facilities={facilities}
             period={literacy?.period ?? "2021"}
           />
         }
@@ -714,6 +721,13 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             period={literacy?.period ?? "2021"}
           />
         )}
+        <AbroadSection
+          place={place}
+          absentAbroad={absentAbroad}
+          absentByCountry={absentByCountry}
+          absentByReason={absentByReason}
+          period={literacy?.period ?? "2021"}
+        />
         {hasGdp && <EconomySection place={place} />}
         {hasBudget && (
           <BudgetSection

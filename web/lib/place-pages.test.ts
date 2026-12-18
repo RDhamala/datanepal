@@ -186,10 +186,11 @@ describe("every place page has what it needs", () => {
   });
 
   it("gives every province and district an age-sex breakdown, and no local one", async () => {
-    // UNFPA publishes age detail to district level and no further. A local
-    // government page therefore has no pyramid to nest, and asserting one
-    // would make 753 correct pages fail -- which is exactly what the first
-    // version of the build-time page check did.
+    // Pinned to the committed publish/dist, where age detail stops at
+    // district (UNFPA's floor). The census age table (Indv04) is ingested
+    // and reaches every local government; the next refresh publishes it,
+    // and this test must then expect 17 bands everywhere instead of zero
+    // below district.
     const { provs, districts, locals } = await allPlaces();
     for (const place of [...provs, ...districts]) {
       const pop = await populationOf(place);

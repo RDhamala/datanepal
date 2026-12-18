@@ -1,4 +1,4 @@
-import type { Place } from "@/lib/data";
+import type { CompositionData, FacilityData, Place } from "@/lib/data";
 import type { BySex, EditorialPlace } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
 import {
@@ -8,6 +8,7 @@ import {
   groupParts,
   NOT_DISABLED,
   pct,
+  SIZE_GROUPS,
   topParts,
 } from "@/lib/census";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
@@ -111,31 +112,108 @@ export function AttainmentFrame({
   );
 }
 
-/** How households get water, cook, light their homes and use a toilet. */
+/** One facility's ownership, as a labelled share-of-households bar. */
+function FacilityBars({ facilities }: { facilities: FacilityData }) {
+  const share = (v: number) => (v / facilities.total) * 100;
+  return (
+    <div
+      role="img"
+      aria-label={`Share of households owning each amenity or asset, from ${
+        facilities.items[0]?.label
+      } to ${facilities.items.at(-1)?.label}. Every value is in the table.`}
+    >
+      <ul className="m-0 list-none space-y-2 p-0">
+        {facilities.items.map((f) => (
+          <li
+            key={f.id}
+            className="grid grid-cols-[9.5rem_1fr_auto] items-center gap-3"
+          >
+            <span className="text-ink-soft truncate text-[12px]" title={f.label}>
+              {f.label}
+            </span>
+            <span className="bg-surface-sunken block h-2.5 overflow-hidden">
+              <span
+                className="block h-full"
+                style={{
+                  width: `${share(f.value).toFixed(2)}%`,
+                  minWidth: f.value > 0 ? 2 : 0,
+                  background: topicColor("infrastructure"),
+                }}
+              />
+            </span>
+            <span className="pk-share tabular">{pct(f.value, facilities.total)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** How households live: housing, utilities, size and what they own. */
 export function HouseholdsSection({
   place,
   amenities,
-  absentAbroad,
+  householdSize,
+  facilities,
   period,
 }: {
   place: Place;
   amenities: EditorialPlace["amenities"];
-  absentAbroad: EditorialPlace["absentAbroad"];
+  householdSize: CompositionData | null;
+  facilities: FacilityData | null;
   period: string;
 }) {
   if (amenities.length === 0) return null;
+  const sizeGroups = householdSize ? groupParts(householdSize, SIZE_GROUPS) : null;
   return (
     <Section
       id="households"
       title="Households"
-      sub={`Every private household, split by the census's own categories. Institutions such as barracks and hostels are not included.${
-        absentAbroad
-          ? ` Households here also reported ${formatNumber(absentAbroad.value)} members living abroad, who are not counted in the population.`
-          : ""
-      }`}
+      sub={`Every private household, split by the census's own categories. Institutions such as barracks and hostels are not included.`}
       link={{ href: "/topics/infrastructure/", label: "Infrastructure nationally" }}
     >
       <div className="grid gap-x-12 gap-y-14 md:grid-cols-2">
+        {householdSize && sizeGroups && sizeGroups.total > 0 && (
+          <ChartFrame
+            title="Household size"
+            finding={`${pct(sizeGroups.parts[1].value, sizeGroups.total)} of households have 3 or 4 members.`}
+            accent={topicColor("population")}
+            source={SOURCE}
+            status={when(period)}
+            about={
+              place.place_type === "country" ||
+              place.place_type === "province" ||
+              place.place_type === "district"
+                ? "Here the census counts each institution as one household, so the total is slightly above the private-household count the other charts use. Every size band's exact count is in the table."
+                : undefined
+            }
+            table={
+              <KitTable
+                caption={`Households by number of members, ${place.name_en}, ${period}`}
+                columns={[
+                  { label: "Members" },
+                  { label: "Households", numeric: true },
+                  { label: "Share", numeric: true },
+                ]}
+                rows={householdSize.slices.map((s) => ({
+                  key: s.id,
+                  cells: [
+                    s.label,
+                    formatNumber(s.value),
+                    pct(s.value, householdSize.total),
+                  ],
+                }))}
+              />
+            }
+          >
+            <PartsBar
+              label={`Household size, ${formatNumber(sizeGroups.total)} households`}
+              parts={sizeGroups.parts}
+              total={sizeGroups.total}
+              ramp={topicRamp("population")}
+            />
+          </ChartFrame>
+        )}
         {amenities.map((a) => {
           const top = [...a.data.slices].sort((x, y) => y.value - x.value)[0];
           return (
@@ -172,6 +250,133 @@ export function HouseholdsSection({
             </ChartFrame>
           );
         })}
+        {facilities && (
+          <ChartFrame
+            title="Amenities and assets owned"
+            finding={`${pct(facilities.atLeastOne, facilities.total)} of households own at least one of the listed amenities; ${formatNumber(facilities.none)} own none.`}
+            accent={topicColor("infrastructure")}
+            source={SOURCE}
+            status={when(period)}
+            about={`Households were asked about each amenity separately, so a household owning several is under each of them and the bars do not sum to 100%. "Mobile phone (ordinary)" and "(smart)" are the census's own split.`}
+            table={
+              <KitTable
+                caption={`Households owning each amenity or asset, ${place.name_en}, ${period}`}
+                columns={[
+                  { label: "Amenity or asset" },
+                  { label: "Households", numeric: true },
+                  { label: "Share", numeric: true },
+                ]}
+                rows={[
+                  ...facilities.items.map((f) => ({
+                    key: f.id,
+                    cells: [
+                      f.label,
+                      formatNumber(f.value),
+                      pct(f.value, facilities.total),
+                    ],
+                  })),
+                  {
+                    key: "none",
+                    cells: [
+                      "None of these",
+                      formatNumber(facilities.none),
+                      pct(facilities.none, facilities.total),
+                    ],
+                  },
+                ]}
+              />
+            }
+          >
+            <FacilityBars facilities={facilities} />
+          </ChartFrame>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+/** Household members living abroad: where they are and why they left. */
+export function AbroadSection({
+  place,
+  absentAbroad,
+  absentByCountry,
+  absentByReason,
+  period,
+}: {
+  place: Place;
+  absentAbroad: EditorialPlace["absentAbroad"];
+  absentByCountry: BySex | null;
+  absentByReason: BySex | null;
+  period: string;
+}) {
+  if (!absentByCountry && !absentByReason) return null;
+  return (
+    <Section
+      id="abroad"
+      title="Members abroad"
+      sub={`People households here reported as usual members who were living abroad on census day${
+        absentAbroad ? ` — ${formatNumber(absentAbroad.value)} in all` : ""
+      }. Not emigration: a household that left entirely reports nobody, and the census groups destinations into regions rather than naming each country.`}
+      link={{ href: "/topics/labour/", label: "Labour nationally" }}
+    >
+      <div className="grid gap-x-12 gap-y-14 md:grid-cols-2">
+        {absentByCountry && absentByCountry.all.total > 0 && (
+          <ChartFrame
+            title="Where they are"
+            finding={(() => {
+              const top = [...absentByCountry.all.slices].sort(
+                (x, y) => y.value - x.value,
+              )[0];
+              return top
+                ? `${top.label}: ${pct(top.value, absentByCountry.all.total)}.`
+                : undefined;
+            })()}
+            accent={topicColor("labour")}
+            source={SOURCE}
+            status={when(period)}
+            table={bySexTable(
+              `Absent population abroad by destination and sex, ${place.name_en}, ${period}`,
+              "Destination",
+              absentByCountry,
+            )}
+          >
+            <PartsBar
+              label={`Absent members by destination, ${formatNumber(absentByCountry.all.total)} people`}
+              parts={topParts(absentByCountry.all.slices, 3)}
+              total={absentByCountry.all.total}
+              ramp={topicRamp("labour")}
+            />
+          </ChartFrame>
+        )}
+        {absentByReason && absentByReason.all.total > 0 && (
+          <ChartFrame
+            title="Why they left"
+            finding={(() => {
+              const top = [...absentByReason.all.slices].sort(
+                (x, y) => y.value - x.value,
+              )[0];
+              return top
+                ? `${top.label}: ${pct(top.value, absentByReason.all.total)}.`
+                : undefined;
+            })()}
+            accent={topicColor("labour")}
+            source={SOURCE}
+            status={when(period)}
+            about={`The reason the household gave for the absence, in the census's own categories. Every reason, by sex, is in the table.`}
+            table={bySexTable(
+              `Absent population abroad by reason and sex, ${place.name_en}, ${period}`,
+              "Reason",
+              absentByReason,
+            )}
+          >
+            <PartsBar
+              label={`Absent members by reason, ${formatNumber(absentByReason.all.total)} people`}
+              parts={topParts(absentByReason.all.slices, 3)}
+              total={absentByReason.all.total}
+              ramp={topicRamp("labour")}
+            />
+          </ChartFrame>
+        )}
       </div>
     </Section>
   );

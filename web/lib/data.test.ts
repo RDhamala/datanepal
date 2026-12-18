@@ -364,6 +364,9 @@ describe("observations — population", () => {
     const pop = await populationOf(local);
     expect(pop!.status).toBe("actual");
     expect(pop!.laterEstimate).toBeNull();
+    // Pinned to the committed publish/dist. The ingested census age table
+    // reaches every local government; once a refresh publishes it, this
+    // becomes 17 bands, 0-4 to 80+.
     expect(pop!.bands).toEqual([]);
   });
 
@@ -386,8 +389,10 @@ describe("observations — population", () => {
     // error this platform most needs to avoid.
     expect(summary!.status).toBe("actual");
     expect(summary!.period).toBe(2021);
-    // Sex splits, but no age detail: the ingested census tables carry sex and
-    // not age at this level, so the age pyramid correctly does not render.
+    // Sex splits, but no age detail in the committed publish/dist: the
+    // census age table (Indv04) is ingested but unpublished until the next
+    // refresh, after which this becomes 17 bands whose female + male sum is
+    // the place's own total.
     expect(summary!.female + summary!.male).toBe(summary!.total);
     expect(summary!.bands).toEqual([]);
   });

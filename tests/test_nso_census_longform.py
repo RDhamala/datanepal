@@ -59,7 +59,13 @@ def _water_file(mutate=None):
     rows = []
     for r in _area_rows():
         values = {c: "1" for c in WATER_COLS}
-        rows.append({**r, "rowtotal": str(len(WATER_COLS)), **values})
+        total = len(WATER_COLS)
+        if r["prov"] == "0":
+            # The national row must carry the externally known total, which the
+            # connector asserts; the categories must still sum to it.
+            values[WATER_COLS[0]] = str(n.PRIVATE_HOUSEHOLDS_2021 - (total - 1))
+            total = n.PRIVATE_HOUSEHOLDS_2021
+        rows.append({**r, "rowtotal": str(total), **values})
     if mutate:
         mutate(rows)
     header = n.AREA_COLUMNS + ["rowtotal", *WATER_COLS]
@@ -112,6 +118,104 @@ def test_a_name_without_a_unit_type_fails(monkeypatch):
 
     with pytest.raises(Exception, match="no unit type"):
         _run(monkeypatch, {WATER: _water_file(untype)})
+
+
+def test_a_wrong_national_total_fails(monkeypatch):
+    def shrink_nepal(rows):
+        # Still internally consistent -- categories sum to the row total --
+        # just nationally short, the shape of a partial load.
+        rows[0][WATER_COLS[0]] = str(int(rows[0][WATER_COLS[0]]) - 1)
+        rows[0]["rowtotal"] = str(int(rows[0]["rowtotal"]) - 1)
+
+    with pytest.raises(Exception, match="national total"):
+        _run(monkeypatch, {WATER: _water_file(shrink_nepal)})
+
+
+# ------------------------------------------------- longform CSV parsing
+
+
+def test_parse_skips_a_title_block_above_the_header():
+    text = (
+        ',,,"Table 01: Number of households, NPHC 2021",,\n'
+        ",,,,,\n"
+        "prov,dist,gapa,provname,dname,gapaname\n"
+        '0,0,0,"NEPAL","NEPAL","NEPAL"\n'
+    )
+    rows, header = n._parse_longform("Hhld01", text)
+    assert header == n.AREA_COLUMNS
+    assert rows[0]["provname"] == "NEPAL"
+
+
+def test_parse_drops_an_empty_trailing_column():
+    text = "prov,dist,gapa,provname,dname,gapaname,rowtotal,\n0,0,0,N,N,N,5,\n"
+    rows, header = n._parse_longform("Hhld03", text)
+    assert header == n.AREA_COLUMNS + ["rowtotal"]
+    assert "" not in rows[0]
+
+
+def test_parse_refuses_a_trailing_column_that_carries_data():
+    text = "prov,dist,gapa,provname,dname,gapaname,rowtotal,\n0,0,0,N,N,N,5,oops\n"
+    with pytest.raises(ValueError, match="unnamed trailing column"):
+        n._parse_longform("Hhld03", text)
+
+
+def test_parse_refuses_a_file_with_no_header():
+    with pytest.raises(ValueError, match="no 'prov,...' header"):
+        n._parse_longform("Hhld01", "just,some,text\n1,2,3\n")
+
+
+# ------------------------------------------------- household facilities
+
+FAC_COLS = list(n.FACILITY_COLUMNS)
+
+
+def _facility_file(mutate=None):
+    rows = []
+    for r in _area_rows():
+        # Two households: one owns every facility, one owns none.
+        values = {c: "1" for c in FAC_COLS}
+        row = {**r, "rowtotal": "2", "x_NoFacility": "1", "atleastOne": "1", **values}
+        if r["prov"] == "0":
+            row["rowtotal"] = str(n.PRIVATE_HOUSEHOLDS_2021)
+            row["x_NoFacility"] = "1"
+            row["atleastOne"] = str(n.PRIVATE_HOUSEHOLDS_2021 - 1)
+        rows.append(row)
+    if mutate:
+        mutate(rows)
+    header = n.AREA_COLUMNS + ["rowtotal", "x_NoFacility", "atleastOne", *FAC_COLS]
+    return rows, header
+
+
+def _run_facilities(monkeypatch, file):
+    monkeypatch.setattr(n, "CRAWL_DELAY_SECONDS", 0)
+    monkeypatch.setattr(n, "_fetch_longform", lambda table, session: file)
+    return list(n.census_household_facilities())
+
+
+def test_facilities_load_without_a_sum_to_total_check(monkeypatch):
+    rows = _run_facilities(monkeypatch, _facility_file())
+    # The columns deliberately do not sum to the total; what loads is one row
+    # per member including the none/at-least-one split and 'all'.
+    local = [r for r in rows if r["level"] == "local"]
+    assert len(local) == n.EXPECTED_LOCAL_UNITS * (len(FAC_COLS) + 3)
+    members = {r["member_id"] for r in local}
+    assert {"all", "none", "at_least_one", "radio", "air_conditioner"} <= members
+
+
+def test_facilities_split_must_partition_the_total(monkeypatch):
+    def break_split(rows):
+        rows[-1]["x_NoFacility"] = "2"
+
+    with pytest.raises(Exception, match="none .* at least one"):
+        _run_facilities(monkeypatch, _facility_file(break_split))
+
+
+def test_a_facility_cannot_exceed_the_at_least_one_count(monkeypatch):
+    def inflate(rows):
+        rows[-1]["b_TV"] = "7"
+
+    with pytest.raises(Exception, match="exceed the at-least-one"):
+        _run_facilities(monkeypatch, _facility_file(inflate))
 
 
 # ------------------------------------------------------- person tables

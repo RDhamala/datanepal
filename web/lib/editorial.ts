@@ -2,6 +2,7 @@ import {
   OWN_VIEW_INDICATORS,
   type CompositionData,
   type Distribution,
+  type FacilityData,
   type Observation,
   type Place,
   type PopulationSummary,
@@ -11,6 +12,7 @@ import {
   budgetFor,
   budgetObservations,
   compositionFor,
+  facilitiesFor,
   country,
   districtsOf,
   distributionsFor,
@@ -751,8 +753,22 @@ export type EditorialPlace = {
    * toilet -- each over private households. Empty where none is published.
    */
   amenities: { id: string; title: string; titleNe: string; data: CompositionData }[];
+  /**
+   * Households by size, 1 to 9 or more members. At district level and above
+   * these count each institution as one household; local units hold private
+   * households alone.
+   */
+  householdSize: CompositionData | null;
+  /**
+   * Share of households owning each amenity or asset. Multi-response -- a
+   * household appears under every facility it owns -- so never a partition.
+   */
+  facilities: FacilityData | null;
   /** People a household reported as living abroad on census day. */
   absentAbroad: Figure | null;
+  /** Where the absent members are (destination region) and why they left. */
+  absentByCountry: BySex | null;
+  absentByReason: BySex | null;
   /**
    * Census person tables, each a partition by sex: all, female, male. Null
    * where the place has none.
@@ -978,6 +994,15 @@ export async function editorialPlace(
     bySex("population_by_disability", "disability"),
   ]);
 
+  /* ---- household size, facilities owned, and members abroad ---- */
+  const [householdSize, facilities, absentByCountry, absentByReason] =
+    await Promise.all([
+      compositionFor(place, "households_by_size", "household_size"),
+      facilitiesFor(place),
+      bySex("absent_population_by_country", "absence_country"),
+      bySex("absent_population_by_reason", "absence_reason"),
+    ]);
+
   /* ---- the level below, or the peers it sits among ---- */
   /* The level below on the spine only: constituencies and protected areas
      also name a district as parent. See SPINE_TYPES. */
@@ -1130,7 +1155,11 @@ export async function editorialPlace(
     literacyRank,
     literacyBreakdown,
     amenities,
+    householdSize,
+    facilities,
     absentAbroad: asFigure("absent_population_abroad"),
+    absentByCountry,
+    absentByReason,
     educationLevels,
     economicActivity,
     disability,
@@ -1179,6 +1208,27 @@ const AMENITIES = [
     dimensionId: "drinking_water_source",
     title: "Main source of drinking water",
     titleNe: "खानेपानीको मूख्य स्रोत",
+  },
+  {
+    id: "ownership",
+    indicatorId: "households_by_house_ownership",
+    dimensionId: "house_ownership",
+    title: "Ownership of housing unit",
+    titleNe: "स्वामित्व",
+  },
+  {
+    id: "wall",
+    indicatorId: "households_by_wall_material",
+    dimensionId: "outer_wall_material",
+    title: "Outer wall material",
+    titleNe: "बाहिरी पर्खाल",
+  },
+  {
+    id: "roof",
+    indicatorId: "households_by_roof_material",
+    dimensionId: "roof_material",
+    title: "Roof material",
+    titleNe: "छाना",
   },
   {
     id: "cooking",

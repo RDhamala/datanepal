@@ -79,6 +79,17 @@ export const ACTIVITY_GROUPS = [
 /** Disability members that are not a disability. */
 export const NOT_DISABLED = new Set(["none", "not_stated"]);
 
+/**
+ * Household sizes, grouped in pairs so the bar's four parts cover all nine
+ * members. The ordering is the size itself, so the groups keep it.
+ */
+export const SIZE_GROUPS = [
+  { label: "1–2 people", ids: ["1", "2"] },
+  { label: "3–4 people", ids: ["3", "4"] },
+  { label: "5–6 people", ids: ["5", "6"] },
+  { label: "7 or more", ids: ["7", "8", "9_plus"] },
+];
+
 export const pct = (part: number, whole: number) =>
   `${((part / whole) * 100).toFixed(1)}%`;
 
