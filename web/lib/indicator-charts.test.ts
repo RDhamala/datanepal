@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { breakdowns, censusShare, shareText } from "./breakdowns";
-import { annualLine, yearLabels } from "./chart-scale";
+import { annualLine, yearLabels, rangeStarts } from "./chart-scale";
 import { country, numericAt, observations } from "./data";
 
 describe("indicator breakdowns", () => {
@@ -76,4 +76,12 @@ describe("annual charts", () => {
     expect(mobile.length).toBeGreaterThan(2);
     expect(yearLabels(1960, 2025, 1024).length).toBeGreaterThan(mobile.length);
   });
+});
+
+it("offers distinct trend windows starting at real observations", () => {
+  const starts = (...years: number[]) => rangeStarts(years.map((year) => ({ year })));
+  expect(starts(1990, 2001, 2004, 2019, 2020, 2021)).toEqual([1990, 2001, 2019]);
+  expect(starts(1970, 2025)).toEqual([1970]);
+  expect(starts(1995, 2024, 2025)).toEqual([1995, 2024]);
+  expect(starts(2020, 2021)).toEqual([2020]);
 });

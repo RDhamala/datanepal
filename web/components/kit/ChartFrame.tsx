@@ -29,6 +29,7 @@ export function ChartFrame({
   table,
   getData,
   children,
+  controls,
 }: {
   title: string;
   /** One sentence, computed from the data. Omit rather than pad. */
@@ -44,6 +45,7 @@ export function ChartFrame({
    *  says when the file holds more than the chart draws. */
   getData?: { href: string; scope?: string } | null;
   children: React.ReactNode;
+  controls?: React.ReactNode;
 }) {
   const [tab, setTab] = useState<"chart" | "table">("chart");
   const id = useId().replace(/:/g, "");
@@ -118,6 +120,7 @@ export function ChartFrame({
         )}
       </div>
 
+      {controls}
       <div
         role={tabs.length > 1 ? "tabpanel" : undefined}
         id={`${id}-panel-chart`}

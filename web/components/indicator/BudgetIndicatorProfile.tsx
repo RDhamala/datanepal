@@ -57,9 +57,7 @@ export async function BudgetIndicatorProfile({
   const id = ind.indicator_id;
 
   const national = (await budgetFor(nepal.place_id))!;
-  const latest = national.years.at(-1)!;
   const rel = national.releasedYear;
-  const share = shareOf(national);
 
   const sharesOf = async (type: (p: Place) => boolean) =>
     (
@@ -101,18 +99,11 @@ export async function BudgetIndicatorProfile({
     }),
   );
 
-  const answer =
-    `Nepal's federal government allocated ${rupees(
-      latest.allocated,
-    )} in grants to its ${locals.length} local governments for ${latest.label}.` +
-    (rel && share != null
-      ? ` For ${rel.label}, ${rupees(rel.released!)} of the ${rupees(
-          rel.allocated,
-        )} allocated was released: ${share.toFixed(1)}%.`
-      : "");
-
   return (
-    <div className="indicator-story">
+    <div
+      className="indicator-story"
+      style={{ "--story-accent": ACCENT } as React.CSSProperties}
+    >
       <PageHead
         crumbs={[
           { name: "Nepal", href: "/" },
@@ -128,15 +119,6 @@ export async function BudgetIndicatorProfile({
         titleNe={ind.name_ne}
         lede="How much funding Nepal sets aside for local governments and how much it actually releases each fiscal year."
       />
-
-      <section aria-labelledby="answer">
-        <h2 id="answer" className="sr-only">
-          Latest figure
-        </h2>
-        <p className="text-ink max-w-prose text-[clamp(1.15rem,1rem+0.5vw,1.4rem)] leading-snug">
-          {answer}
-        </p>
-      </section>
 
       <BudgetSection
         place={nepal}

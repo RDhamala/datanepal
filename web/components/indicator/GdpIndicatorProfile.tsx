@@ -69,14 +69,11 @@ export async function GdpIndicatorProfile({
     }),
   );
 
-  const answer =
-    `Nepal's gross domestic product for ${latest.label} is ${rupees(
-      latest.value,
-    )} at current prices` +
-    (latest.status === "provisional" ? ", a provisional estimate." : ".");
-
   return (
-    <div className="indicator-story">
+    <div
+      className="indicator-story"
+      style={{ "--story-accent": ACCENT } as React.CSSProperties}
+    >
       <PageHead
         crumbs={[
           { name: "Nepal", href: "/" },
@@ -92,15 +89,6 @@ export async function GdpIndicatorProfile({
         titleNe={ind.name_ne}
         lede="The value of goods and services produced in Nepal each fiscal year, measured in rupees at current prices."
       />
-
-      <section aria-labelledby="answer">
-        <h2 id="answer" className="sr-only">
-          Latest figure
-        </h2>
-        <p className="text-ink max-w-prose text-[clamp(1.15rem,1rem+0.5vw,1.4rem)] leading-snug">
-          {answer}
-        </p>
-      </section>
 
       <GdpSection title="By fiscal year and by province" />
 

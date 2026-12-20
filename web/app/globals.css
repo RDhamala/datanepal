@@ -11,8 +11,8 @@
   surface and the reverse on a dark one.
 
   Validation:
-    categorical slots 1-2   light CVD dE 24.7 / normal 33.6 / contrast >= 3:1
-                            dark  CVD dE 26.8 / normal 31.8 / contrast >= 3:1
+    categorical slots 1-2   contrast >= 3:1 on the surface and bar tracks
+                            checked for separation with colour vision deficiencies
     sequential ramp         lightness monotonic, span 0.49 light / 0.56 dark
                             (sequential ramps are checked for monotonicity, not
                             adjacency CVD — the categorical validator fails them
@@ -71,7 +71,7 @@
   /* ---- categorical series: identity, fixed order, never cycled. Chart data
      only -- see the brand & action note above. ---- */
   --color-series-1: #2a78d6;
-  --color-series-2: #eb6834;
+  --color-series-2: #db5a28;
 
   /* ---- sequential ramp: magnitude, light -> dark ---- */
   --color-seq-1: #eef4fd;
@@ -235,6 +235,21 @@
   --color-seq-education-3: #ee9f66;
   --color-seq-education-4: #d46d2a;
   --color-seq-education-5: #a24a12;
+  --color-seq-infrastructure-1: #fff4d9;
+  --color-seq-infrastructure-2: #f9db8a;
+  --color-seq-infrastructure-3: #e7ad41;
+  --color-seq-infrastructure-4: #bc7e10;
+  --color-seq-infrastructure-5: #865302;
+  --color-seq-health-1: #fdf0f7;
+  --color-seq-health-2: #f4c7df;
+  --color-seq-health-3: #e68fbf;
+  --color-seq-health-4: #c35095;
+  --color-seq-health-5: #8d265f;
+  --color-seq-labour-1: #f9f0e8;
+  --color-seq-labour-2: #eacdb4;
+  --color-seq-labour-3: #d2a07b;
+  --color-seq-labour-4: #ac7046;
+  --color-seq-labour-5: #753e24;
 }
 
 @layer theme {
@@ -291,6 +306,21 @@
       --color-seq-education-3: #9a531f;
       --color-seq-education-4: #e0813c;
       --color-seq-education-5: #f7bd8f;
+      --color-seq-infrastructure-1: #2a210e;
+      --color-seq-infrastructure-2: #534011;
+      --color-seq-infrastructure-3: #8c6515;
+      --color-seq-infrastructure-4: #cc9428;
+      --color-seq-infrastructure-5: #ffdd84;
+      --color-seq-health-1: #2d1526;
+      --color-seq-health-2: #572042;
+      --color-seq-health-3: #8d3469;
+      --color-seq-health-4: #cd63a4;
+      --color-seq-health-5: #ffb8de;
+      --color-seq-labour-1: #291d15;
+      --color-seq-labour-2: #51321e;
+      --color-seq-labour-3: #855636;
+      --color-seq-labour-4: #c5895f;
+      --color-seq-labour-5: #f4c7a0;
 
       --color-rise: #5fbe8d;
       --color-fall: #e08974;

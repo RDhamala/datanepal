@@ -1,7 +1,10 @@
+import { breakdowns, censusShare } from "@/lib/breakdowns";
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 import { getDataFor } from "@/lib/exports";
 import {
   indicatorSlug,
+  numericAt,
+  observations,
   indicatorsOfTopic,
   metricMapFor,
   partyResultsFor,
@@ -107,10 +110,15 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
   const lead = figById.get(view.headline) ?? figures[0];
 
   /* -------------------------------------------------- every indicator */
+  const obs = await observations();
   const items: MeasureItem[] = await Promise.all(
     ordered.map(async (id) => {
       const ind = inds.find((i) => i.indicator_id === id)!;
       const h = await headlineOf(id);
+      const share =
+        ctx.np && h && breakdowns[id]
+          ? censusShare(id, numericAt(obs, ctx.np.place_id, id), Number(h.period))
+          : null;
       const f = figById.get(id);
       const base = f && f.points.length >= 3 ? tenYearBase(f.points) : undefined;
       const last = f?.points.at(-1);
@@ -118,11 +126,13 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
         id,
         name: ind.name_en,
         nameNe: ind.name_ne,
-        note: PARTITION_INDICATORS.has(id)
-          ? "A breakdown: the figure is the table's total. Every place page shows the parts."
-          : undefined,
+        note: share
+          ? share.label
+          : PARTITION_INDICATORS.has(id)
+            ? "A breakdown: the figure is the table's total. Every place page shows the parts."
+            : undefined,
         href: `/indicators/${indicatorSlug(id)}/`,
-        value: h ? exactValue(h.value, h.unit) : undefined,
+        value: share?.text ?? (h ? exactValue(h.value, h.unit) : undefined),
         when: h
           ? h.leading
             ? `Largest party, ${h.period}`

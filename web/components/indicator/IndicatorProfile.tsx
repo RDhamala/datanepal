@@ -1,11 +1,6 @@
+import { ValueBars } from "./ValueBars";
 import { breakdowns, censusShare } from "@/lib/breakdowns";
-import {
-  ValueBars,
-  Categories,
-  PopulationAge,
-  ProvinceBars,
-  SexComparison,
-} from "./CensusCharts";
+import { Categories, PopulationAge, ProvinceBars, SexComparison } from "./CensusCharts";
 import { ShareChart } from "./ShareChart";
 import { ConstituencyFinder } from "@/components/topic/ConstituencyFinder";
 import { finderRow } from "@/components/topic/ElectionDashboard";
@@ -31,14 +26,8 @@ import { hrefOf, nationalFigures } from "@/lib/editorial";
 import { formatNumber, formatWithUnit } from "@/lib/format";
 import { scriptAttrs } from "@/lib/lang";
 import { licenceText } from "@/lib/licence";
-import {
-  changeCell,
-  changeHeading,
-  exactValue,
-  trendFinding,
-  movement,
-  tenYearBase,
-} from "@/lib/findings";
+import { exactValue } from "@/lib/findings";
+import { TrendExplorer } from "./TrendExplorer";
 import {
   headlineOf,
   localGroupsOf,
@@ -54,28 +43,33 @@ import { RankList } from "@/components/kit/RankList";
 import { Section } from "@/components/kit/Section";
 import { QuickStat } from "@/components/kit/Stats";
 import { topicColor, topicRamp } from "@/components/kit/topic";
-import { Columns } from "@/components/prototype/Columns";
-import { LineCard } from "@/components/prototype/LineCard";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
 import { SeatGrid } from "@/components/prototype/SeatGrid";
 import { SourceNote } from "@/components/ui";
 import { ResidenceNote } from "@/components/place/ResidenceNote";
 
-/*
-  Indicator page, Phase 3 of the December 2026 UI plan.
-
-  Two templates in one component, chosen by the shape of the data rather than
-  by the indicator's name:
-
-  - a national annual series (the 28 World Bank indicators): the answer, the
-    change over ten years, one large chart, then the rest of the topic;
-  - a census measure published below the national level: the answer, the
-    highest and lowest district, the district map, then every local
-    government on one scale, province by province.
-
-  A third shape, a result by party, has no national total at all. It leads
-  with the largest party, labelled as one, and shows every party.
-*/
+// Use short explanations up front and retain the publisher's full definition
+// in Sources and methodology.
+const introductions: Partial<Record<string, string>> = {
+  literacy_rate: "Share of people aged five and older who can read and write.",
+  population: "The census counts residents. Figures for later years are projections.",
+  absent_population_abroad:
+    "People living abroad on census day whose households in Nepal reported them as members.",
+  hor_fptp_elected_member:
+    "Search by place, elected member or party to see who won each of the 165 seats in 2026.",
+  hor_fptp_votes_received:
+    "Search the 165 constituencies to compare the winning vote count and margin in the 2026 election.",
+  hor_pr_vote_share_pct:
+    "Each party’s share of the national proportional vote in the 2026 House of Representatives election.",
+  hor_pr_votes_received:
+    "Votes for each party on the proportional ballot in Nepal’s 2026 election.",
+  hor_fptp_seats_won:
+    "How Nepal’s 165 directly elected seats were divided among parties and independents in 2026.",
+  maternal_mortality_ratio:
+    "Estimated pregnancy-related deaths during pregnancy or within 42 days of its end, per 100,000 live births.",
+  life_expectancy_at_birth:
+    "How long a newborn would live if current death rates at each age stayed the same.",
+};
 
 const STATUS_WORD: Record<string, string> = {
   actual: "",
@@ -251,22 +245,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
     return null;
   })();
 
-  /* ------------------------------------------------------ series facts */
-  const last = fig?.points.at(-1);
-  const base = fig && tenYearBase(fig.points);
-  const gaps = fig?.points.some(
-    (p, i, points) => i > 0 && p.year > points[i - 1].year + 1,
-  );
-  const trendSummary = () => {
-    if (!fig || !base || !last) return;
-    if (id === "cpi_inflation_annual") return trendFinding(id, fig.points, fig.unit);
-    const change = movement(base.value, last.value, fig.unit);
-    return `${change.charAt(0).toUpperCase() + change.slice(1)} from ${exactValue(
-      base.value,
-      fig.unit,
-    )} in ${base.year}.`;
-  };
-
   /* ------------------------------------------------- subnational facts */
   const districtsHigh = districtCmp.rows[0];
   const districtsLow = districtCmp.rows.at(-1);
@@ -321,11 +299,14 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
       ]
     : map?.metrics;
   const percent = districtCmp.unit?.unit_id === "percent";
-  const prop = { id, year, accent, source: districtSource };
+  const censusProps = { id, year, accent, source: districtSource };
   const statusWord = fig ? STATUS_WORD[fig.rawStatus] : "";
 
   return (
-    <div className="indicator-story">
+    <div
+      className="indicator-story"
+      style={{ "--story-accent": accent } as React.CSSProperties}
+    >
       <PageHead
         crumbs={[
           { name: "Nepal", href: "/" },
@@ -339,12 +320,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         }
         title={ind.name_en}
         titleNe={ind.name_ne}
-        lede={
-          share?.intro ??
-          (byConstituency
-            ? "Search the 2026 House of Representatives results by constituency, party or elected member."
-            : ind.definition)
-        }
+        lede={share?.intro ?? introductions[id] ?? ind.definition}
       />
 
       {/* ------------------------------------------------------- answer */}
@@ -406,7 +382,9 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           )}
         </section>
       )}
-      {share && country && <Categories {...prop} share={share} place={country} />}
+      {share && country && (
+        <Categories {...censusProps} share={share} place={country} />
+      )}
       {byConstituency && (
         <Section
           id="constituencies"
@@ -459,71 +437,17 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
       {/* ------------------------------------------------------- series */}
       {kind === "series" && fig && (
         <Section id="trend" title="National trend">
-          <ChartFrame
-            title={`${exactValue(last!.value, fig.unit)} in ${last!.year}`}
-            finding={trendSummary()}
-            accent={accent}
-            source={sourceLine}
-            status={fig.rawStatus === "estimate" ? "Estimate" : "Annual series"}
-            about={aboutText(ind, unit)}
-            getData={getDataFor(id, "country")}
-            table={
-              <KitTable
-                caption={ind.name_en}
-                columns={[
-                  { label: "Year" },
-                  { label: ind.name_en, numeric: true },
-                  { label: changeHeading(fig.unit), numeric: true },
-                ]}
-                rows={fig.points
-                  .map((p, i) => ({
-                    key: String(p.year),
-                    cells: [
-                      p.year,
-                      exactValue(p.value, fig.unit),
-                      changeCell(fig.points[i - 1], p, fig.unit),
-                    ],
-                  }))
-                  .reverse()}
-              />
-            }
-          >
-            {gaps && (
-              <p className="axis-label">Gaps mark years without a published value.</p>
-            )}
-            <p className="axis-label">
-              {fig.unit?.name_en} · {fig.points[0].year}–{last!.year}
-            </p>
-            {id === "cpi_inflation_annual" ? (
-              <Columns
-                points={fig.points}
-                unit={fig.unit}
-                label={ind.name_en}
-                color={accent}
-                height={260}
-              />
-            ) : (
-              <LineCard
-                points={fig.points}
-                unit={fig.unit}
-                label={ind.name_en}
-                color={accent}
-                height={260}
-              />
-            )}
-          </ChartFrame>
-          <p className="chart-guide">
-            Select a year on the chart or use the arrow keys to see its value.
-          </p>
-          <ShareChart
+          <TrendExplorer
+            id={id}
             title={ind.name_en}
-            source={`${producerName} · Nepal · ${fig.unit?.name_en}`}
-            series={id === "cpi_inflation_annual" ? "columns" : "line"}
-            rows={fig.points.map((p) => ({
-              label: String(p.year),
-              value: p.value,
-              text: exactValue(p.value, fig.unit),
-            }))}
+            unit={fig.unit}
+            history={fig.points}
+            status={fig.rawStatus}
+            sourceLine={sourceLine}
+            publisher={producerName ?? ATTRIBUTION_UNAVAILABLE}
+            about={aboutText(ind, unit)}
+            accent={accent}
+            getData={getDataFor(id, "country")}
           />
         </Section>
       )}
@@ -582,7 +506,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
 
       {kind === "subnational" && (
         <ProvinceBars
-          {...prop}
+          {...censusProps}
           label={measure}
           percent={percent}
           share={!!share}
@@ -595,7 +519,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
       )}
       {kind === "subnational" && (
         <SexComparison
-          {...prop}
+          {...censusProps}
           share={share}
           places={provinceCmp.rows.map((r) => r.place)}
         />
@@ -794,19 +718,33 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
       <details className="indicator-more" id="about">
         <summary>Sources and methodology</summary>
         <div className="methods">
+          {share && (
+            <p>
+              Shares use the published total for each place. The chart table lists the
+              original category counts. The map, province bars and local comparisons all
+              use the highlighted category.
+            </p>
+          )}
+          {percent && (
+            <p>Gaps are calculated before rounding the displayed percentages.</p>
+          )}
           <p>{ind.definition}</p>
           <dl className="grid max-w-3xl gap-x-10 gap-y-5 text-[14px] sm:grid-cols-[10rem_minmax(0,1fr)]">
             <dt className="text-ink-faint">Unit</dt>
-            <dd className="text-ink m-0">{unit?.name_en ?? "Not stated"}</dd>
+            <dd className="text-ink m-0">
+              {share ? "Percentage and count" : (unit?.name_en ?? "Not stated")}
+            </dd>
             <dt className="text-ink-faint">Adding up</dt>
             <dd className="text-ink m-0">
-              {isText
-                ? "A name, not a number. It has no total, average or rate."
-                : byConstituency && ind.is_additive
-                  ? "Values add up across constituencies to Nepal. Constituencies do not nest in provinces, districts or local governments."
-                  : ind.is_additive
-                    ? "Values add up: districts sum to their province, provinces to Nepal."
-                    : "A rate or ratio. Summing it, or averaging it without weights, gives a wrong answer."}
+              {share
+                ? "Add category counts and divide by the combined population or household total to compare areas. Percentages cannot be added."
+                : isText
+                  ? "This measure records the elected member’s name."
+                  : byConstituency && ind.is_additive
+                    ? "Values add up across constituencies to Nepal. Constituencies do not nest in provinces, districts or local governments."
+                    : ind.is_additive
+                      ? "Values add up: districts sum to their province, provinces to Nepal."
+                      : "A rate or ratio. Summing it, or averaging it without weights, gives a wrong answer."}
             </dd>
             <dt className="text-ink-faint">Geography</dt>
             <dd className="text-ink m-0">

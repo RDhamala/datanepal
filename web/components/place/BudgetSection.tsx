@@ -214,11 +214,13 @@ export async function BudgetSection({
   return (
     <Section
       id="budget"
-      title="Budget"
+      title={place.place_type === "country" ? "Allocation and release" : "Budget"}
       sub={
-        isLocal
-          ? `Federal grants to ${place.name_en}: what the Ministry of Finance allocated in each year's budget, what the Financial Comptroller General Office's accounts show was actually released, and what it spent from all its sources. Nepal's fiscal year runs mid-July to mid-July.`
-          : `Federal grants to the local governments of ${place.name_en}, summed: allocated in the budget, actually released, and what they spent from all their sources. ${place.place_type === "country" ? "Grants to the seven provincial governments are not included. " : place.place_type === "province" ? "Grants to the provincial government itself are not included. " : ""}Nepal's fiscal year runs mid-July to mid-July.`
+        place.place_type === "country"
+          ? "The fiscal year runs from mid-July to mid-July. These figures exclude grants to provincial governments."
+          : isLocal
+            ? `Federal grants to ${place.name_en}: what the Ministry of Finance allocated in each year's budget, what the Financial Comptroller General Office's accounts show was actually released, and what it spent from all its sources. Nepal's fiscal year runs mid-July to mid-July.`
+            : `Federal grants to the local governments of ${place.name_en}, summed: allocated in the budget, actually released, and what they spent from all their sources. ${place.place_type === "province" ? "Grants to the provincial government itself are not included. " : ""}Nepal's fiscal year runs mid-July to mid-July.`
       }
     >
       {/*

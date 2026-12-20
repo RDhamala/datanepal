@@ -1,3 +1,4 @@
+import { ValueBars, CategoryBars } from "./ValueBars";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
 import { Pyramid } from "@/components/prototype/Pyramid";
@@ -10,31 +11,6 @@ import { ShareChart, type GraphicRow } from "./ShareChart";
 
 type Share = NonNullable<ReturnType<typeof censusShare>>;
 type Props = { id: string; accent: string; source: string; year: number };
-
-export function ValueBars({
-  rows,
-  accent,
-  ceiling,
-}: {
-  rows: GraphicRow[];
-  accent: string;
-  ceiling?: number;
-}) {
-  const max = ceiling ?? Math.max(1, ...rows.map((r) => r.value));
-  return (
-    <ol className="value-bars">
-      {rows.map((r) => (
-        <li key={r.label}>
-          <span>{r.label}</span>
-          <strong>{r.text}</strong>
-          <div aria-hidden="true">
-            <span style={{ width: (100 * r.value) / max + "%", background: accent }} />
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 export async function Categories({
   id,
@@ -49,6 +25,7 @@ export async function Categories({
     throw new Error("Census categories do not match " + id);
   const slices = [...data.slices].sort((a, b) => b.value - a.value);
   const rows = slices.map((s) => ({
+    count: s.value,
     label: s.label,
     value: (100 * s.value) / data.total,
     text: shareText((100 * s.value) / data.total),
@@ -56,39 +33,15 @@ export async function Categories({
   const title = share.title;
   return (
     <Section id="categories" title={title}>
-      <ChartFrame
-        title={`Nepal · ${year} census`}
-        finding={`${formatNumber(share.total)} ${
-          share.base
-        } in total. Each bar shows a share of that total.`}
-        accent={accent}
-        source={source}
-        status={`${year} census`}
-        getData={getDataFor(id, "country", { breakdown: true })}
-        table={
-          <KitTable
-            caption={title}
-            columns={[
-              { label: "Category" },
-              { label: "Count", numeric: true },
-              { label: "Share", numeric: true },
-            ]}
-            rows={slices.map((s, i) => ({
-              key: s.id,
-              cells: [s.label, formatNumber(s.value), rows[i].text],
-            }))}
-          />
-        }
-      >
-        <ValueBars rows={rows} accent={accent} ceiling={100} />
-      </ChartFrame>
-      <ShareChart
+      <CategoryBars
         rows={rows}
         title={title}
-        source={`${source} · Nepal, ${year} census · ${formatNumber(share.total)} ${
-          share.base
-        }`}
-        ceiling={100}
+        accent={accent}
+        base={share.base}
+        total={share.total}
+        year={year}
+        source={source}
+        getData={getDataFor(id, "country", { breakdown: true })}
       />
     </Section>
   );
@@ -240,7 +193,7 @@ export function PopulationAge({
   accent: string;
 }) {
   if (!pop?.bands.length) return null;
-  const bandYear = pop ? (pop.bandPeriod ?? pop.period) : null;
+  const bandYear = pop.bandPeriod ?? pop.period;
   const bandIsProjection = pop?.bandPeriod != null && pop.bandPeriod !== pop.period;
   const under15 = pop
     ? pop.bands
@@ -256,7 +209,7 @@ export function PopulationAge({
     <Section id="age" title="Age and sex">
       <div className="max-w-3xl">
         <ChartFrame
-          title="Population by age and sex"
+          title={`Population by age and sex · ${bandYear} ${bandIsProjection ? "projection" : "census"}`}
           getData={getDataFor("population", "country", { breakdown: true })}
           finding={under15Finding}
           accent={accent}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Readout, useSeen } from "./motion";
+import { Readout, useSeen, useViewWidth } from "./motion";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
 
@@ -41,10 +41,10 @@ export function Pyramid({
   const total = rows.reduce((s, r) => s + r.female + r.male, 0);
   const max = Math.max(...rows.flatMap((r) => [r.female, r.male]));
 
-  const W = 560;
-  const ROW = 15;
+  const W = useViewWidth(ref, 560, 260, 780);
+  const ROW = W < 460 ? 20 : 17;
   const GAP = 3;
-  const MID = 46;
+  const MID = 48;
   const TOP = 4;
   const H = TOP + rows.length * (ROW + GAP) + 20;
   const half = (W - MID) / 2;
@@ -61,7 +61,7 @@ export function Pyramid({
 
   return (
     <div ref={boxRef} className="relative">
-      <div className="mb-3 flex gap-4 text-[12px]">
+      <div className="mb-3 flex justify-between gap-4 text-[13px]">
         <Key color={FEMALE} label={WOMEN} />
         <Key color={MALE} label={MEN} />
       </div>
@@ -80,6 +80,7 @@ export function Pyramid({
           return (
             <g
               key={r.band}
+              onPointerDown={(e) => point(e, i)}
               onPointerMove={(e) => point(e, i)}
               opacity={dim ? 0.35 : 1}
               className="transition-opacity"
@@ -115,9 +116,9 @@ export function Pyramid({
               />
               <text
                 x={cx}
-                y={y + ROW - 3.5}
+                y={y + ROW / 2 + 4}
                 textAnchor="middle"
-                className="fill-ink-soft tabular text-[10.5px]"
+                className="fill-ink-soft tabular text-[12px]"
               >
                 {band(r.band)}
               </text>
@@ -125,7 +126,7 @@ export function Pyramid({
           );
         })}
         {ticks.map((t) => (
-          <g key={t} className="fill-ink-faint tabular text-[10.5px]">
+          <g key={t} className="fill-ink-faint tabular text-[12px]">
             <text x={cx - MID / 2 - len(t)} y={H - 4} textAnchor="middle">
               {N.compact(t)}
             </text>

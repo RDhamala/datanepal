@@ -133,7 +133,7 @@ const LIGHT = {
     "surface-inset": "#eeeeeb",
     "surface-accent": "#f4f8fd",
   },
-  categorical: { "series-1": "#2a78d6", "series-2": "#eb6834" },
+  categorical: { "series-1": "#2a78d6", "series-2": "#db5a28" },
   sequential: ["#eef4fd", "#c3dbf7", "#7fb0e9", "#3d84da", "#1c5aa6"],
   // Province grouping tints for the reference map. Four is enough for any
   // planar map (four-colour theorem), so no province ever shares a tint with a
@@ -157,6 +157,9 @@ const LIGHT = {
     labour: "#8c5a3c",
   },
   topicRamps: {
+    infrastructure: ["#fff4d9", "#f9db8a", "#e7ad41", "#bc7e10", "#865302"],
+    health: ["#fdf0f7", "#f4c7df", "#e68fbf", "#c35095", "#8d265f"],
+    labour: ["#f9f0e8", "#eacdb4", "#d2a07b", "#ac7046", "#753e24"],
     education: ["#fdf1e7", "#f8d0b0", "#ee9f66", "#d46d2a", "#a24a12"],
   },
 };
@@ -188,6 +191,9 @@ const DARK = {
     labour: "#c99472",
   },
   topicRamps: {
+    infrastructure: ["#2a210e", "#534011", "#8c6515", "#cc9428", "#ffdd84"],
+    health: ["#2d1526", "#572042", "#8d3469", "#cd63a4", "#ffb8de"],
+    labour: ["#291d15", "#51321e", "#855636", "#c5895f", "#f4c7a0"],
     education: ["#2b1a0e", "#5a3014", "#9a531f", "#e0813c", "#f7bd8f"],
   },
 };
@@ -217,9 +223,12 @@ function checkCategorical(name, palette) {
     }
   }
   for (const [n, c] of entries) {
-    const k = contrast(c, palette.surface);
-    if (k < 3) fail(`${name} ${n} on surface: contrast ${k.toFixed(2)} (need >= 3)`);
-    else pass(`${name} ${n} on surface: contrast ${k.toFixed(2)}`);
+    for (const bg of ["surface", "surface-inset"]) {
+      const k = contrast(c, palette.surfaces[bg]);
+      const line = `${name} ${n} on ${bg}: contrast ${k.toFixed(2)}`;
+      if (k < 3) fail(`${line} (need >= 3)`);
+      else pass(line);
+    }
   }
 }
 
@@ -332,6 +341,7 @@ function checkTopics(name, palette) {
     for (const [sn, sc] of [
       ["surface", palette.surfaces.surface],
       ["surface-raised", palette.surfaces["surface-raised"]],
+      ["surface-inset", palette.surfaces["surface-inset"]],
     ]) {
       const k = contrast(c, sc);
       const line = `${name} topic ${n} on ${sn}: contrast ${k.toFixed(2)}`;
