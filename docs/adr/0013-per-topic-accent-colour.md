@@ -47,7 +47,8 @@ ramp.** It is not a background, not a badge, not a tint behind text, and
 text never wears it. Within a chart, series identity still belongs to
 `--color-series-1/2` — the population pyramid's two sexes keep their own
 two colours because the sex distinction is the information there, not the
-topic.
+topic. (Amended 2026-12-20: women and men now have their own pair; see the
+amendment below.)
 
 **Colour is a second channel, never the only one.** A topic's name is
 always printed beside its accent. This is what makes ten colours
@@ -125,3 +126,35 @@ An eleventh topic that cannot clear 18 ΔE against the existing ten; a
 second topic earning its own map ramp (at that point ramp-minting needs a
 policy, not another exception); or usage evidence that readers do not, in
 fact, orient by the accents.
+
+## Amendment, 2026-12-20: women and men get their own pair
+
+The rule above gave the two sexes `--color-series-1/2`, and that pair
+turned out to collide with the accents this record introduced. Series-1
+sits 7.5 ΔE from the population accent in light mode and series-2 8.2 ΔE
+from education's, both under the 18 ΔE this record demands between any two
+accents. So the population pyramid read as "population blue against
+education orange", and on the Education page women's literacy wore the
+Population colour beside a section bar that meant Education. That is the
+cost named above arriving: colour meaning something else inside a topic's
+chart had not worked around the accent, it had borrowed two of them.
+
+Women and men now have `--color-women` and `--color-men`: purple and green,
+a pairing used for sex in published statistics because neither hue carries
+the pink/blue convention. Every chart that splits by sex uses them, in every
+topic. `check-palette.mjs` gained `checkSex`, which requires of the pair, in
+both modes:
+
+- worst-case CVD separation of at least 20 ΔE, as for any two series;
+- 3:1 contrast against `surface`, `surface-raised` and `surface-inset`;
+- at least 20 ΔE from every topic accent, so neither can be read as a topic;
+- lightness within 6 L* of each other, so neither sex reads as the heavier
+  bar or the default.
+
+The chosen values measure 23.8 ΔE (light) and 21.8 ΔE (dark) to the
+nearest accent, with lightness 3.9 and 0.2 L* apart.
+
+`--color-series-1/2` keep their other roles (a default single series, a
+genuine second series). An eleventh topic accent must now clear the
+women/men pair as well as the ten accents, because the check is between the
+pair and every accent.

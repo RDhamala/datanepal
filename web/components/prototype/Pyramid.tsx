@@ -7,8 +7,8 @@ import { numbers } from "@/lib/numbers";
 
 type Band = { band: string; female: number; male: number };
 
-const FEMALE = "var(--color-series-1)";
-const MALE = "var(--color-series-2)";
+const FEMALE = "var(--color-women)";
+const MALE = "var(--color-men)";
 
 /** Leading number of a band label, so "80+" and "5-9" sort as ages. */
 const startAge = (b: string) => Number(b.match(/\d+/)?.[0] ?? 0);

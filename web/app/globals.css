@@ -73,6 +73,17 @@
   --color-series-1: #2a78d6;
   --color-series-2: #db5a28;
 
+  /* ---- women and men: one pair, wherever a chart splits by sex ----
+
+    Not series-1/2. Those sit within 10 dE of the population and education
+    accents (ADR-0013), so a pyramid or a by-sex bar read as "population blue
+    against education orange" -- the same hues the page uses to mean topics.
+    Purple and green belong to no topic, keep equal lightness so neither sex
+    reads as the heavier or the default, and stay >= 20 dE from every accent.
+    `npm run palette` checks all three. ---- */
+  --color-women: #7c4096;
+  --color-men: #227220;
+
   /* ---- sequential ramp: magnitude, light -> dark ---- */
   --color-seq-1: #eef4fd;
   --color-seq-2: #c3dbf7;
@@ -277,6 +288,8 @@
 
       --color-series-1: #3987e5;
       --color-series-2: #d95926;
+      --color-women: #aa6ac4;
+      --color-men: #619130;
 
       /* Anchor flipped: dark = low on a dark surface. */
       --color-seq-1: #16283d;

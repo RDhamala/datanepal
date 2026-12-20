@@ -32,8 +32,8 @@ function splitName(name: string, budget: number): string[] {
   return [first, words.slice(i).join(" ")];
 }
 
-const WOMEN = "var(--color-series-1)";
-const MEN = "var(--color-series-2)";
+const WOMEN = "var(--color-women)";
+const MEN = "var(--color-men)";
 
 /**
  * Two rates per row, joined by a line: the length of the line is the gap.

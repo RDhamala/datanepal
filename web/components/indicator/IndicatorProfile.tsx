@@ -294,6 +294,14 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
       ]
     : map?.metrics;
   const percent = districtCmp.unit?.unit_id === "percent";
+  /* The World Bank's current release omits Nepal's 2017-2025 calendar-year
+     CPI and DataNepal keeps the figures it published earlier. Which years are
+     retained is not recorded per observation, so the page states the
+     catalogue's own caveat rather than marking individual points. */
+  const retainedNote =
+    ind.indicator_id === "cpi_inflation_annual"
+      ? sources.flatMap((s) => s.caveats).find((c) => /inflation/i.test(c))
+      : undefined;
   const censusProps = { id, year, accent, source: districtSource };
   const statusWord = fig ? STATUS_WORD[fig.rawStatus] : "";
 
@@ -744,6 +752,12 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
               <>
                 <dt className="text-ink-faint">Notes</dt>
                 <dd className="text-ink-soft m-0 max-w-prose">{ind.notes}</dd>
+              </>
+            )}
+            {retainedNote && (
+              <>
+                <dt className="text-ink-faint">Recent years</dt>
+                <dd className="text-ink-soft m-0 max-w-prose">{retainedNote}</dd>
               </>
             )}
           </dl>

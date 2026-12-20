@@ -63,6 +63,8 @@ export type Provenance = {
   licence: string;
   url: string;
   retrieved: string;
+  /** The catalogue's caveats for the whole source, as written there. */
+  caveats?: string[];
 };
 
 export type Figure = {
@@ -95,6 +97,7 @@ function provenanceOf(datasetId: string, sources: SourceDataset[]): Provenance |
     licence: s.licence,
     url: s.url,
     retrieved: s.retrieved,
+    caveats: s.caveats ?? [],
   };
 }
 
