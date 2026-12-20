@@ -24,6 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { publishedAliases } from "../lib/search-normalize.mjs";
+import { profileMeasures } from "./profile-measures.mjs";
 
 const DIST = path.join(process.cwd(), "..", "publish", "dist");
 const OUT = path.join(process.cwd(), "generated", "compare-index.json");
@@ -335,3 +336,12 @@ for (const [level, rows] of Object.entries(peers)) {
   }
   fs.writeFileSync(path.join(path.dirname(OUT), level + ".json"), JSON.stringify(rows));
 }
+
+const profiles = profileMeasures(
+  observations,
+  places.filter((p) => p.is_current && COMPARABLE.has(p.place_type)),
+  byId,
+  aliasesById,
+);
+if (profiles.length !== 838) throw new Error("Incomplete profile comparisons");
+fs.writeFileSync(path.join(path.dirname(OUT), "profile-measures.json"), JSON.stringify(profiles));

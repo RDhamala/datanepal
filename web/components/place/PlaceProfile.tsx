@@ -38,6 +38,7 @@ import {
   HouseholdsSection,
   WorkSection,
 } from "./CensusSections";
+import { LocalOverview, ProfileBody } from "./LocalOverview";
 import { BudgetSection } from "./BudgetSection";
 import { EconomySection } from "./EconomySection";
 import { budgetFor, gdpFor } from "@/lib/data";
@@ -114,7 +115,8 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
   } = data;
 
   const isNepal = place.place_type === "country";
-  const hasBudget = (await budgetFor(place.place_id)) != null;
+  const budget = await budgetFor(place.place_id);
+  const hasBudget = budget != null;
   // Provinces only: NSO publishes provincial GDP for Nepal and the seven
   // provinces, and Nepal's page covers the economy in its national topics.
   const hasGdp =
@@ -330,8 +332,33 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
 
   const nameNeMissing = !place.name_ne && !isNepal;
 
-  return (
-    <div className="place-profile">
+  const about = (
+    <p className="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <span>{locatorSentence}</span>
+      {place.ocha_pcode && (
+        <span>
+          <span className="text-ink-faint">OCHA P-code </span>
+          <span className="bg-surface-sunken text-ink-faint rounded-[2px] px-1.5 py-0.5 font-mono text-[11px]">
+            {place.ocha_pcode}
+          </span>
+        </span>
+      )}
+    </p>
+  );
+  const header =
+    level && parent && nepal ? (
+      <LocalOverview
+        data={data}
+        parent={parent}
+        nepal={nepal}
+        href={href}
+        locator={locator}
+        eyebrow={eyebrow}
+        budget={budget}
+        levels={levels}
+        about={about}
+      />
+    ) : (
       <PlaceHeader
         name={`${place.name_en}${suffix}`}
         nameNe={place.name_ne}
@@ -438,19 +465,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               }
             : undefined
         }
-        details={
-          <p className="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span>{locatorSentence}</span>
-            {place.ocha_pcode && (
-              <span>
-                <span className="text-ink-faint">OCHA P-code </span>
-                <span className="bg-surface-sunken text-ink-faint rounded-[2px] px-1.5 py-0.5 font-mono text-[11px]">
-                  {place.ocha_pcode}
-                </span>
-              </span>
-            )}
-          </p>
-        }
+        details={about}
         levels={levels}
         sections={sections}
         locator={locator ?? undefined}
@@ -465,8 +480,11 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
         }
         compareLabel={isNepal ? "Compare places" : `Compare ${place.name_en}${suffix}`}
       />
-
-      <div className="place-content">
+    );
+  return (
+    <div className="place-profile">
+      {header}
+      <ProfileBody sections={level ? sections : null}>
         {/* --------------------------------- Population & Demographics */}
         {pop && (
           <Section
@@ -985,7 +1003,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             <Link href="/indicators/">All indicators and their coverage →</Link>
           </p>
         </Section>
-      </div>
+      </ProfileBody>
     </div>
   );
 }

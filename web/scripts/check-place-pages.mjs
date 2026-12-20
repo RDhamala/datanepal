@@ -80,7 +80,7 @@ function checkPlaceLinks(page, html) {
 function checkCommon(
   page,
   html,
-  { name, requireBenchmark = true, province = false },
+  { name, requireBenchmark = true, province = false, localProfile = false },
 ) {
   if (!new RegExp(`<h1[^>]*>${name}`).test(html)) {
     fail(page, `h1 does not open with "${name}"`);
@@ -112,7 +112,17 @@ function checkCommon(
     /above the national figure|below the national figure|matches the national figure/i.test(
       html,
     );
-  if (requireBenchmark && !hasBenchmark) {
+  if (localProfile) {
+    const chart = html.split('aria-label="Explore this place"')[1]?.split("</section>")[0] ?? "";
+    if ((chart.match(/class="lp-bar"/g) ?? []).length !== 3 ||
+        (chart.match(/class="lp-bar" data-current="true"/g) ?? []).length !== 1 ||
+        !chart.includes(">Nepal</span>") || !chart.includes("percentage point"))
+      fail(page, "expected the current place, its parent, Nepal and a literacy gap");
+    for (const topic of ["Literacy", "Homes", "Work", "Abroad", "Grants"])
+      if (!chart.includes(topic + "</button>")) fail(page, "missing topic control " + topic);
+    if (!html.includes('id="local-list"') || !html.includes('class="lp-full"'))
+      fail(page, "missing local navigation or detailed profile");
+  } else if (requireBenchmark && !hasBenchmark) {
     fail(page, "no benchmark against the national figure");
   }
   if (!requireBenchmark && hasBenchmark) {
@@ -192,7 +202,7 @@ function checkCommon(
   );
   for (const s of summaries) {
     if (
-      !/^(View all \d+ [a-z ]+|View the numbers|What these measure|About this data\s*›?|Change place\s*›?|About this place\s*›?|\d+ more)$/.test(
+      !/^(Counts, definitions and source|Exact amounts and sources|All charts, maps and sources|View all \d+ [a-z ]+|View the numbers|What these measure|About this data\s*›?|Change place\s*›?|About this place\s*›?|\d+ more)$/.test(
         s,
       )
     ) {
@@ -300,7 +310,7 @@ for (const prov of provinceDirs) {
       "",
     );
 
-    checkCommon(dPage, dHtml, { name: dName });
+    checkCommon(dPage, dHtml, { name: dName, localProfile: true });
 
     if (!/<h1[^>]*>[^<]+ District</.test(dHtml))
       fail(dPage, 'h1 does not end "District"');
@@ -334,7 +344,7 @@ for (const prov of provinceDirs) {
       const lHtml = render(lFile);
       const lName = (lHtml.match(/<h1[^>]*>([^<]+)</) ?? [])[1] ?? "";
 
-      checkCommon(lPage, lHtml, { name: lName });
+      checkCommon(lPage, lHtml, { name: lName, localProfile: true });
 
       // The eyebrow carries the legal type. A municipality and a rural
       // municipality are different kinds of thing, and the ranking this page
