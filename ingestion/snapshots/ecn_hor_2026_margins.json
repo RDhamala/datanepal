@@ -1,0 +1,29 @@
+[
+  {
+    "contest": "21-3",
+    "placeId": "pl_6908f0f4071a",
+    "independentTotal": 9549,
+    "winningVotes": 32451,
+    "margin": 26482,
+    "runnerUpParty": "party_2567",
+    "source": "https://election.ekantipur.com/pradesh-2/district-mahottari/constituency-3?lng=eng"
+  },
+  {
+    "contest": "47-1",
+    "placeId": "pl_a3134a633d90",
+    "independentTotal": 16247,
+    "winningVotes": 34148,
+    "margin": 18288,
+    "runnerUpParty": "independent",
+    "source": "https://generalelection.ekantipur.com/pradesh-5/district-kapilvastu/constituency-1?lng=eng"
+  },
+  {
+    "contest": "49-1",
+    "placeId": "pl_1ddec144b780",
+    "independentTotal": 22850,
+    "winningVotes": 22850,
+    "margin": 14931,
+    "runnerUpParty": "party_2598",
+    "source": "https://election.ekantipur.com/pradesh-4/district-myagdi/constituency-1?lng=eng"
+  }
+]

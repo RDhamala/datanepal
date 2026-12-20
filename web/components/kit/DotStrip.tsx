@@ -153,7 +153,7 @@ export function DotStrip({
       load(source).then((rows) => live && setLoaded(rows));
     };
     // Hidden charts can wait until the reader opens this topic.
-    const topic = ref.current?.closest<HTMLDetailsElement>("details.profile-topic");
+    const topic = ref.current?.closest<HTMLDetailsElement>("details.profile-more");
     if (topic && !topic.open) topic.addEventListener("toggle", request, { once: true });
     else request();
     return () => {

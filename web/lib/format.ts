@@ -106,6 +106,7 @@ export function formatWithUnit(value: number, unit: Unit | undefined): string {
 
   switch (unit.unit_kind) {
     case "ratio":
+      if (unit.unit_id === "tonnes_co2_per_capita") return join(value.toFixed(2));
       // 3,521 kg/ha, not 3521.0 kg/ha: past a thousand the decimal is noise
       // and the missing separator makes the magnitude hard to read.
       return join(Math.abs(value) >= 1000 ? formatNumber(value) : value.toFixed(1));

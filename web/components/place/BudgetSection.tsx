@@ -209,6 +209,83 @@ export async function BudgetSection({
   const pct = (v: number, of: number) =>
     of > 0 ? `${((v / of) * 100).toFixed(1)}%` : "—";
 
+  // On a place profile this chart leads the topic, ahead of the headline
+  // figures; it carries the allocation/release split year by year.
+  const allocChart = (
+    <ChartFrame
+      title="Allocated and released, by fiscal year"
+      finding={
+        rel && share != null
+          ? `${share.toFixed(1)}% of the ${rel.label} allocation was released.`
+          : undefined
+      }
+      accent={ACCENT}
+      source={`${MOF} (allocation) · ${FCGO} (release)`}
+      status="Allocations and actual releases, never summed"
+      about="An allocation is what the federal budget assigned at the start of the year. A release is what left the federal treasury for these local governments during it, from FCGO's consolidated financial statement. Releases are published for years whose statement can be read: FCGO's 2080/81 statement prints its ledger as scanned images, so that year has no release."
+      table={
+        <KitTable
+          caption={`Federal grants to ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by fiscal year, in rupees`}
+          minWidth="min-w-[28rem]"
+          columns={[
+            { label: "Fiscal year" },
+            { label: "Allocated", numeric: true },
+            { label: "Released", numeric: true },
+            { label: "Share released", numeric: true },
+          ]}
+          rows={budget.years.map((y) => ({
+            key: y.label,
+            cells: [
+              y.label,
+              rupees(y.allocated),
+              y.released != null ? rupees(y.released) : noRelease(y),
+              y.released != null ? pct(y.released, y.allocated) : "Not calculated",
+            ],
+          }))}
+        />
+      }
+    >
+      <ul className="space-y-5">
+        {budget.years.map((y) => (
+          <li key={y.label}>
+            <p className="text-ink mb-1.5 text-[13px] font-semibold">{y.label}</p>
+            <div
+              role="img"
+              aria-label={`${y.label}: allocated ${rupees(y.allocated)}${y.released != null ? `, released ${rupees(y.released)}` : `, release ${noRelease(y).toLowerCase()}`}`}
+              className="space-y-1"
+            >
+              <Bar
+                width={y.allocated / max}
+                hollow
+                label={`Allocated ${rupees(y.allocated)}`}
+              />
+              {y.released != null ? (
+                <Bar
+                  width={y.released / max}
+                  label={`Released ${rupees(y.released)}`}
+                />
+              ) : (
+                <p className="text-ink-faint text-[12px]">
+                  Release {noRelease(y).toLowerCase()}
+                </p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <ul className="mt-5 flex gap-5 text-[12px]" aria-hidden="true">
+        <li className="flex items-center gap-1.5">
+          <span className="h-2.5 w-4 border-[1.5px]" style={{ borderColor: ACCENT }} />
+          <span className="text-ink-soft">Allocated</span>
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="h-2.5 w-4" style={{ background: ACCENT }} />
+          <span className="text-ink-soft">Released</span>
+        </li>
+      </ul>
+    </ChartFrame>
+  );
+
   return (
     <Section
       id="budget"
@@ -237,6 +314,7 @@ export async function BudgetSection({
         Share released is computed only from same-year, unrounded amounts
         (shareOf), and is not capped: more than 100% is a real outcome.
       */}
+      {compact && allocChart}
       <div className="mb-14 space-y-10">
         <QuickStatRow>
           <QuickStat
@@ -307,82 +385,8 @@ export async function BudgetSection({
         )}
       </div>
 
-      <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
-        <ChartFrame
-          title="Allocated and released, by fiscal year"
-          finding={
-            rel && share != null
-              ? `${share.toFixed(1)}% of the ${rel.label} allocation was released.`
-              : undefined
-          }
-          accent={ACCENT}
-          source={`${MOF} (allocation) · ${FCGO} (release)`}
-          status="Allocations and actual releases, never summed"
-          about="An allocation is what the federal budget assigned at the start of the year. A release is what left the federal treasury for these local governments during it, from FCGO's consolidated financial statement. Releases are published for years whose statement can be read: FCGO's 2080/81 statement prints its ledger as scanned images, so that year has no release."
-          table={
-            <KitTable
-              caption={`Federal grants to ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by fiscal year, in rupees`}
-              minWidth="min-w-[28rem]"
-              columns={[
-                { label: "Fiscal year" },
-                { label: "Allocated", numeric: true },
-                { label: "Released", numeric: true },
-                { label: "Share released", numeric: true },
-              ]}
-              rows={budget.years.map((y) => ({
-                key: y.label,
-                cells: [
-                  y.label,
-                  rupees(y.allocated),
-                  y.released != null ? rupees(y.released) : noRelease(y),
-                  y.released != null ? pct(y.released, y.allocated) : "Not calculated",
-                ],
-              }))}
-            />
-          }
-        >
-          <ul className="space-y-5">
-            {budget.years.map((y) => (
-              <li key={y.label}>
-                <p className="text-ink mb-1.5 text-[13px] font-semibold">{y.label}</p>
-                <div
-                  role="img"
-                  aria-label={`${y.label}: allocated ${rupees(y.allocated)}${y.released != null ? `, released ${rupees(y.released)}` : `, release ${noRelease(y).toLowerCase()}`}`}
-                  className="space-y-1"
-                >
-                  <Bar
-                    width={y.allocated / max}
-                    hollow
-                    label={`Allocated ${rupees(y.allocated)}`}
-                  />
-                  {y.released != null ? (
-                    <Bar
-                      width={y.released / max}
-                      label={`Released ${rupees(y.released)}`}
-                    />
-                  ) : (
-                    <p className="text-ink-faint text-[12px]">
-                      Release {noRelease(y).toLowerCase()}
-                    </p>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-          <ul className="mt-5 flex gap-5 text-[12px]" aria-hidden="true">
-            <li className="flex items-center gap-1.5">
-              <span
-                className="h-2.5 w-4 border-[1.5px]"
-                style={{ borderColor: ACCENT }}
-              />
-              <span className="text-ink-soft">Allocated</span>
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span className="h-2.5 w-4" style={{ background: ACCENT }} />
-              <span className="text-ink-soft">Released</span>
-            </li>
-          </ul>
-        </ChartFrame>
+      <div className={compact ? "max-w-3xl" : "grid gap-x-14 gap-y-16 lg:grid-cols-2"}>
+        {!compact && allocChart}
 
         <ChartFrame
           title={`What the ${latest.label} allocation is for`}

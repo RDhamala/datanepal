@@ -157,14 +157,25 @@ function checkCommon(
     if (html.includes(`>${bad}<`)) fail(page, `renders "${bad}"`);
   }
 
-  // A topic must have a name, an at-a-glance fact, and a direct link.
+  // A topic must have a name, an at-a-glance fact, and a direct link. Every
+  // topic but Sources shows its first chart open: six closed topics read as a
+  // list of sentences and no data.
   for (const id of ["population", "education", "households", "work", "abroad", "budget", "sources"]) {
-    if (!html.includes(`<details id="${id}" class="profile-topic"`) || !html.includes(`href="#${id}"`)) fail(page, `missing topic or link: ${id}`);
+    const at = html.indexOf(`<section id="${id}" class="profile-topic"`);
+    if (at < 0 || !html.includes(`href="#${id}"`)) {
+      fail(page, `missing topic or link: ${id}`);
+      continue;
+    }
+    const topic = html.slice(at, html.indexOf("</section>", at));
+    if (!/<div class="profile-head"><h2[^>]*>[^<]+<\/h2><p>[^<]+<\/p><\/div>/.test(topic)) fail(page, `incomplete topic heading: ${id}`);
+    const lead = topic.indexOf('class="profile-lead"');
+    const more = topic.indexOf('class="profile-more"');
+    if (id !== "sources" && (lead < 0 || (more >= 0 && more < lead))) fail(page, `topic shows no chart before "More": ${id}`);
   }
   if (!html.includes("Household members living abroad, by sex")) fail(page, "missing household members abroad");
   if ((html.match(/class="place-facts"/g) ?? []).length !== 1) fail(page, "expected one overview");
   for (const [, body] of html.matchAll(/<summary class="profile-summary">([\s\S]*?)<\/summary>/g)) {
-    if (!/<h2[^>]*><span>[^<]+<\/span><span>[^<]+<\/span><\/h2>/.test(body)) fail(page, "incomplete topic summary");
+    if (!/^(More on [A-Z][^<]+|Show sources and coverage)$/.test(body.trim())) fail(page, `unrecognised topic disclosure "${body}"`);
   }
   // One disclosure vocabulary. Five labels for the same control was the defect.
   // "Change place" and "About this place" are the place header's two: the

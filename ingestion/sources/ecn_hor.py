@@ -83,6 +83,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import logging
 import sys
 import time
@@ -324,10 +325,22 @@ def ecn_districts() -> Iterator[dict[str, Any]]:
         }
 
 
+def contest_margin(rows: list[dict[str, Any]]) -> tuple[int, int, str]:
+    """Compute the seat result before pooling independents. Keep no losing names."""
+    first, second = sorted(rows, key=lambda r: int(r["TotalVoteReceived"]), reverse=True)[:2]
+    votes = int(first["TotalVoteReceived"])
+    party = (second.get("PoliticalPartyName") or "").strip()
+    independent = party == INDEPENDENT_PARTY_NAME_NE or not second.get("SymbolID")
+    runner = INDEPENDENT_PARTY_ID if independent else _party_id(second["SymbolID"])
+    return votes, votes - int(second["TotalVoteReceived"]), runner
+
+
 def crawl_constituencies() -> list[dict[str, Any]]:
     """Fetch and project all 165 constituency files. Candidate rows never
     leave this function: each file is projected and dropped before the next
     is fetched."""
+    reviewed = json.loads(SNAPSHOT.with_name("ecn_hor_2026_margins.json").read_text())
+    checks = {r["contest"]: r for r in reviewed}
     out: list[dict[str, Any]] = []
     with httpx.Client(timeout=30, follow_redirects=True, verify=http.verify()) as client:
         token = _session(client)
@@ -352,8 +365,27 @@ def crawl_constituencies() -> list[dict[str, Any]]:
                 time.sleep(REQUEST_PAUSE_SECONDS)
                 file = CONSTITUENCY_FILE.format(district=dist, constituency=n)
                 rows = _fetch_json(client, token, file)
-                out.extend(project_constituency(rows, dist, n))
+                projected = project_constituency(rows, dist, n)
+                # Ranking the party rows is safe only when the pooled independent
+                # total cannot contend for either position. Recheck on every refresh.
+                ranked = sorted(projected, key=lambda r: r["votes"], reverse=True)
+                key = f"{dist}-{n}"
+                reviewed_seat = checks.pop(key, None)
+                if reviewed_seat:
+                    expected = (
+                        reviewed_seat["winningVotes"],
+                        reviewed_seat["margin"],
+                        reviewed_seat["runnerUpParty"],
+                    )
+                else:
+                    top = ranked[0]["votes"]
+                    expected = (top, top - ranked[1]["votes"], ranked[1]["party_id"])
+                if contest_margin(rows) != expected:
+                    raise ValueError(f"Review the candidate margin for ECN seat {key}.")
+                out.extend(projected)
                 del rows  # nothing else from the candidate rows is kept
+    if checks:
+        raise ValueError("Reviewed seats missing from the ECN refresh.")
     validate_constituency_rows(out)
     return out
 
