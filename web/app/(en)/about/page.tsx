@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/kit/PlaceNav";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { manifest } from "@/lib/data";
@@ -63,7 +64,16 @@ export default function About() {
         crumbs={[{ name: "Nepal", href: "/" }]}
         title="About DataNepal"
         titleNe="डेटानेपालको बारेमा"
-        lede="Nepal's public statistics come from many institutions, each with its own codes, formats and release cycles. DataNepal joins them on one geographic spine and publishes the result as open, documented, downloadable data."
+        lede="DataNepal brings public statistics about Nepal together by place and topic. Explore the figures, check their sources and download the data."
+      />
+      <SectionTabs
+        sections={[
+          { id: "rules", label: "Principles" },
+          { id: "pipeline", label: "Data process" },
+          { id: "maps", label: "Map boundaries" },
+          { id: "corrections", label: "Corrections" },
+          { id: "licences", label: "Licences" },
+        ]}
       />
 
       <div className="grid gap-x-16 gap-y-16 lg:grid-cols-[minmax(0,40rem)_16rem] lg:justify-start">
@@ -132,7 +142,7 @@ export default function About() {
           </Section>
         </div>
 
-        <aside className="lg:border-line lg:border-l lg:pl-8">
+        <aside className="about-facts">
           <dl className="m-0 space-y-5 text-[13px]">
             <div>
               <dt className="text-ink-faint">Source datasets</dt>

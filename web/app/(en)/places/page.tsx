@@ -66,22 +66,22 @@ export default async function PlacesIndex() {
 
   return (
     <div className="space-y-16">
-      <div>
+      <div className="places-intro">
         <PageHead
           crumbs={[{ name: "Nepal", href: "/" }]}
           title="Places"
           titleNe="स्थानहरू"
-          lede={`Nepal, 7 provinces, 77 districts and ${locals.length} local governments, each with its own page.`}
+          lede={`Browse 7 provinces, 77 districts and ${locals.length} local governments.`}
         />
         <div className="mt-8 max-w-xl">
           <Search
             size="large"
-            placeholder="Find a province, district or local government"
+            placeholder="Find a place"
             examples={["Kathmandu", "Dhanusa", "Pokhara", "Humla"]}
           />
           <p className="text-ink-faint mt-3 text-[13px]">
             <Link href="/np/" className="text-ink-soft no-underline hover:underline">
-              Nepal as a whole
+              Nepal overview
             </Link>
             {" · "}
             <Link
@@ -90,6 +90,8 @@ export default async function PlacesIndex() {
             >
               Compare places
             </Link>
+            {" · "}
+            <a href="#every-place">Place directory</a>
           </p>
         </div>
       </div>

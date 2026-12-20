@@ -20,21 +20,21 @@ export function PageHead({
   lede?: string | null;
 }) {
   return (
-    <header className="border-ink border-b-2 pb-6">
+    <header className="page-head">
       <nav aria-label="Breadcrumb" className="text-ink-faint mb-4 text-[13px]">
         <ol className="m-0 flex list-none flex-wrap gap-x-2 p-0">
           {crumbs.map((c, i) => (
             <li key={c.href} className="flex gap-2">
               {i > 0 && <span aria-hidden>›</span>}
               <Link href={c.href} className="hover:text-ink no-underline">
-                {c.name}
+                {c.href === "/" ? "Home" : c.name}
               </Link>
             </li>
           ))}
         </ol>
       </nav>
 
-      {eyebrow && (
+      {eyebrow && eyebrow.href !== crumbs.at(-1)?.href && (
         <p className="text-ink-soft mb-2 flex items-center gap-2 text-[13px]">
           {eyebrow.accent && (
             <span

@@ -56,6 +56,11 @@ if (!home) {
     [...map.matchAll(/href="(\/np\/[^"/]+\/[^"/]+\/)"/g)].map((m) => m[1]),
   );
   if (districts.size !== 77) fail("", `map links to ${districts.size} of 77 districts`);
+  const labels = (map.match(/<text\b/g) ?? []).length;
+  if (labels !== 77) fail("", `map renders ${labels} of 77 district labels`);
+  if (!home.includes('aria-label="Find a district on the map"')) {
+    fail("", "missing district picker");
+  }
   if (!home.includes('href="/about/#maps"')) fail("", "missing map credits");
 }
 

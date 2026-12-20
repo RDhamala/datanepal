@@ -158,7 +158,7 @@ export default async function IndicatorsIndex() {
         crumbs={[{ name: "Nepal", href: "/" }]}
         title="Statistics by topic"
         titleNe="सूचकहरू"
-        lede={`${inds.length} indicators across ${topicOptions.length} topics, ${subNational} of them published below the national level. Values shown are national, latest available period.`}
+        lede={`${inds.length} indicators across ${topicOptions.length} topics. ${subNational} include data below the national level. Figures show the latest national values.`}
       />
       <div className="mt-8" />
 

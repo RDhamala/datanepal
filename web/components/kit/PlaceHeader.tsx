@@ -71,7 +71,7 @@ export function PlaceHeader({
 }) {
   return (
     <>
-      <header className="border-ink border-b-2 pb-5 sm:pb-6">
+      <header className="place-head">
         <nav
           aria-label={"Breadcrumb"}
           className="text-ink-faint mb-3 text-[13px] sm:mb-4"
@@ -161,7 +161,7 @@ export function PlaceHeader({
           </dl>
         )}
 
-        <div className="print-hide mt-3 flex flex-wrap items-center gap-x-5 sm:mt-6 sm:items-end">
+        <div className="place-actions print-hide">
           {compareHref && (
             <Link
               href={compareHref}

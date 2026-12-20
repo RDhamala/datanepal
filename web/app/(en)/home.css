@@ -1,6 +1,6 @@
 /* The homepage search and section spacing are scoped to this route. */
 #main:has(> .dn-home) {
-  padding-top: clamp(1.5rem, 4.6vw, 3.5rem);
+  padding-top: clamp(1rem, 3vw, 2.6rem);
 }
 
 .home-intro {
@@ -68,7 +68,6 @@
 }
 
 .home-search button span:last-child,
-.home-menu,
 .home-all {
   display: none;
 }
@@ -108,11 +107,11 @@
 }
 
 .dn-home .sec {
-  margin-top: 2rem;
+  margin-top: 1.65rem;
 }
 
 .home-intro + .sec {
-  margin-top: clamp(2rem, 4.5vw, 3.5rem);
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
 }
 
 .dn-home .sec-head {
@@ -174,7 +173,7 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  padding-block: 0.875rem;
+  padding-block: 0.65rem;
   height: 100%;
   font-size: 0.875rem;
   font-weight: 550;
@@ -186,7 +185,7 @@
   display: block;
   margin-top: 0.25rem;
   color: var(--color-ink-soft);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 400;
   line-height: 1.4;
 }
@@ -199,25 +198,6 @@
   border-radius: 50%;
   background: var(--color-surface-accent);
   color: var(--color-brand);
-}
-
-.dn-home .district-explorer {
-  --map-line: var(--color-surface);
-}
-
-.dn-home .district-explorer svg > g.pointer-events-none {
-  display: none;
-}
-
-@media (min-width: 48rem) {
-  .dn-home .district-explorer > .grid {
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-  }
-
-  header[data-home] > div > nav {
-    margin-left: auto;
-    width: auto;
-  }
 }
 
 @media (max-width: 62rem) {
@@ -255,50 +235,13 @@
 }
 
 @media (width < 48rem) {
-  header[data-home] > div {
-    padding-block: 0.5rem;
-    column-gap: 0.5rem;
-  }
-
-  header[data-home] > div > nav,
   .home-coverage {
     display: none;
   }
 
-  .home-menu {
-    display: block;
-    position: relative;
-    margin-left: auto;
-    font-size: 0.875rem;
-  }
-
-  .home-menu summary,
-  .home-menu a {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    cursor: pointer;
-    list-style: none;
-  }
-
-  .home-menu summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .home-menu nav {
-    position: absolute;
-    right: 0;
-    width: 12rem;
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--color-line);
-    border-radius: 0.5rem;
-    background: var(--color-surface);
-  }
-
   .home-intro {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 1.125rem;
+    row-gap: 0.875rem;
   }
 
   .home-intro h1 {
@@ -330,7 +273,7 @@
   }
 
   .home-facts {
-    row-gap: 1.25rem;
+    row-gap: 0.875rem;
   }
 
   .home-facts a:nth-child(odd) {

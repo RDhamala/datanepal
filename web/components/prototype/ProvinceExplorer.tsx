@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Metric, MetricMapFeature } from "@/components/MetricMap";
 import { MapLabelLayer } from "@/components/MapLabels";
 import { langOf } from "@/lib/lang";
-import { Readout, useSeen } from "./motion";
+import { visibleLabels } from "@/lib/visible-labels";
+import { Readout, useSeen, useViewWidth } from "./motion";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
 
@@ -80,6 +81,34 @@ export function ProvinceExplorer({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
+  const pixels = useViewWidth(mapRef, width, 200, 1500);
+  const [enlarged, setEnlarged] = useState(false);
+  const [selected, setSelected] = useState("");
+  const finder = noun === "districts" && rows.length > 1;
+  const showLarge = enlarged && pixels < 1100;
+  // Keep nearby labels stable as the pointer moves across the map.
+  const highlighted = selected || focusId;
+  const labels = useMemo(
+    () =>
+      visibleLabels(features, width, height, showLarge ? width : pixels, highlighted),
+    [features, width, height, showLarge, pixels, highlighted],
+  );
+  const alphabetical = useMemo(
+    () => [...rows].sort((a, b) => a.name.localeCompare(b.name, "en")),
+    [rows],
+  );
+
+  useEffect(() => {
+    const frame = mapRef.current;
+    if (!frame || !showLarge) return;
+    const f = features.find((item) => item.placeId === selected);
+    const point = f?.label ?? f?.dot;
+    const x = point ? point.x / width : 0.5;
+    const y = point ? point.y / height : 0.5;
+    frame.scrollLeft = frame.scrollWidth * x - frame.clientWidth / 2;
+    frame.scrollTop = frame.scrollHeight * y - frame.clientHeight / 2;
+  }, [features, height, selected, showLarge, width]);
+
   const [barsRef, seen] = useSeen<HTMLDivElement>();
 
   const metric = metrics.find((m) => m.id === metricId) ?? metrics[0];
@@ -122,7 +151,7 @@ export function ProvinceExplorer({
   const fmt = (v: number | undefined, m: Metric = metric) =>
     v === undefined ? "no data" : N.withUnit(v, m.unit);
 
-  const active = rows.find((r) => r.placeId === activeId);
+  const active = rows.find((r) => r.placeId === (activeId ?? selected));
 
   /*
     The summary is derived from the measure on screen, never passed in.
@@ -153,7 +182,7 @@ export function ProvinceExplorer({
   const listRows = collapsed ? previewRows + (focusBeyond ? 1 : 0) : ranked.length;
 
   return (
-    <div className="district-explorer">
+    <div className="district-explorer" data-large={showLarge}>
       {(summary || note) && (
         <div className="mb-3 max-w-prose" aria-live="polite">
           {summary && summaryText && (
@@ -192,7 +221,46 @@ export function ProvinceExplorer({
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         {/* ------------------------------------------------------------ map */}
         <div>
-          <div ref={mapRef} className="relative">
+          {finder && (
+            <div className="map-tools">
+              <select
+                aria-label="Find a district on the map"
+                value={selected}
+                onChange={(event) => {
+                  setActiveId(null);
+                  setSelected(event.target.value);
+                }}
+              >
+                <option value="">Find a district</option>
+                {alphabetical.map((r) => (
+                  <option key={r.placeId} value={r.placeId}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+              {pixels < 1100 && (
+                <button
+                  type="button"
+                  aria-pressed={showLarge}
+                  onClick={() => setEnlarged(!showLarge)}
+                >
+                  {showLarge ? "Fit map" : "Enlarge map"}
+                </button>
+              )}
+            </div>
+          )}
+          {showLarge && (
+            <p className="map-hint">
+              Scroll to see more of the map, or choose a district to centre it.
+            </p>
+          )}
+          <div
+            ref={mapRef}
+            className="map-frame"
+            role={showLarge ? "region" : undefined}
+            aria-label={showLarge ? "Enlarged district map" : undefined}
+            tabIndex={showLarge ? 0 : undefined}
+          >
             <svg
               viewBox={`0 0 ${width} ${height}`}
               className="block h-auto w-full"
@@ -212,7 +280,7 @@ export function ProvinceExplorer({
                 {features.map((f) => {
                   const v = metric.values[f.placeId];
                   const bin = binOf(v);
-                  const on = f.placeId === activeId;
+                  const on = f.placeId === (activeId ?? selected);
                   const mine = f.placeId === focusId;
                   const shape = (
                     <path
@@ -244,29 +312,28 @@ export function ProvinceExplorer({
                   );
                 })}
               </g>
-              <g className="pointer-events-none hidden sm:block">
+              <g className="pointer-events-none">
                 <MapLabelLayer
-                  labels={features
-                    .filter((f) => f.label)
-                    .map((f) => ({
-                      at: { x: f.label!.x, y: f.label!.y },
-                      lines: f.label!.lines,
-                      fontSize: f.label!.fontSize,
-                    }))}
+                  labels={labels.map((label) => ({
+                    at: { x: label.x, y: label.y },
+                    lines: label.lines,
+                    fontSize: label.fontSize,
+                  }))}
                   dots={features
                     .filter((f) => f.dot)
                     .map((f) => ({ x: f.dot!.x, y: f.dot!.y }))}
                 />
               </g>
             </svg>
-
-            <Readout lines={2}>
-              {active && (
+          </div>
+          <div className="map-detail">
+            <Readout lines={finder ? 2 : 1}>
+              {active ? (
                 <>
-                  <span className="text-ink font-semibold" lang={langOf(active.name)}>
+                  <Link href={active.href} lang={langOf(active.name)}>
                     {active.name}
-                  </span>
-                  {" — "}
+                  </Link>
+                  {" · "}
                   {metrics.map((m, mi) => (
                     <span key={m.id}>
                       {mi > 0 && " · "}
@@ -287,11 +354,17 @@ export function ProvinceExplorer({
                     )}
                   </span>
                 </>
+              ) : (
+                <span>
+                  {finder
+                    ? "Choose a district to see its values. Select a map area to open its profile."
+                    : "Select an area to open its profile."}
+                </span>
               )}
             </Readout>
           </div>
 
-          <div className="mt-4 max-w-sm">
+          <div className="map-key">
             <p className="text-ink-faint mt-0 mb-1.5 text-[11px]">
               {metric.label}
               {metric.unit?.name_en &&
@@ -342,7 +415,7 @@ export function ProvinceExplorer({
                 as ranked; `top` is what animates when the order changes. */}
             {ranked.map((r, i) => {
               const v = metric.values[r.placeId];
-              const on = r.placeId === activeId;
+              const on = r.placeId === (activeId ?? selected);
               // While collapsed, the page's own place stays visible below the
               // cut, in the slot after the top rows; its rank number says how
               // far down it really sits.
@@ -355,7 +428,7 @@ export function ProvinceExplorer({
                   key={r.placeId}
                   className="proto-slide absolute inset-x-0"
                   style={{
-                    top: slot * ROW_H,
+                    top: hidden ? 0 : slot * ROW_H,
                     height: ROW_H,
                     ...(hidden && { visibility: "hidden" as const }),
                   }}

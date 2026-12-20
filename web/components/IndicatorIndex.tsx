@@ -107,7 +107,7 @@ function CoverageStrip({
   return (
     <figure className={`m-0 ${className}`}>
       <figcaption className="text-label text-ink-faint mb-3 uppercase">
-        How deep the data goes
+        Geographic coverage
       </figcaption>
       <ul className="space-y-1.5">
         {counts.map((c) => (
@@ -275,20 +275,23 @@ export function IndicatorIndex({
     unfiltered list -- which is exactly what a crawler should see -- in the
     static HTML.
   */
+  const [query, setQuery] = useState("");
   const [topic, setTopic] = useState("all");
   const [coverage, setCoverage] = useState("all");
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
+    setQuery(p.get("q") ?? "");
     setTopic(p.get("topic") ?? "all");
     setCoverage(p.get("coverage") ?? "all");
   }, []);
 
   const setParam = (key: string, value: string) => {
     if (key === "topic") setTopic(value);
+    else if (key === "q") setQuery(value);
     else setCoverage(value);
     const next = new URLSearchParams(window.location.search);
-    if (value === "all") next.delete(key);
+    if (key === "q" ? !value : value === "all") next.delete(key);
     else next.set(key, value);
     const query = next.toString();
     // replaceState, not push: filtering is adjusting one destination, and a
@@ -302,19 +305,22 @@ export function IndicatorIndex({
   };
 
   const clear = () => {
+    setQuery("");
     setTopic("all");
     setCoverage("all");
     window.history.replaceState(null, "", window.location.pathname);
   };
 
+  const term = query.trim().toLowerCase();
   const shown = useMemo(
     () =>
       rows.filter(
         (r) =>
           (topic === "all" || r.topicId === topic) &&
-          matchesCoverage(r.coverageLevel, coverage),
+          matchesCoverage(r.coverageLevel, coverage) &&
+          [r.name, r.nameNe, r.publisher].some((v) => v?.toLowerCase().includes(term)),
       ),
-    [rows, topic, coverage],
+    [rows, topic, coverage, term],
   );
 
   // Topics that still have something in them after filtering. A heading over
@@ -367,25 +373,22 @@ export function IndicatorIndex({
       : { from: 0, to: 1 };
   }, [rows]);
 
-  const filtered = topic !== "all" || coverage !== "all";
+  const filtered = topic !== "all" || coverage !== "all" || query !== "";
 
   return (
     <>
       {/* ------------------------------------------------------- controls */}
-      {/*
-        A bottom rule only. PageHeader already closes with one, and two rules
-        a few pixels apart with nothing between them read as an empty section
-        rather than as separation -- the same thing that went wrong under the
-        place-page metric strip.
-
-        The coverage strip shares this band rather than sitting alone under
-        it: at a laptop width the strip is 28rem of a 84rem container, and a
-        half-empty row between the filters and the list read as a gap in the
-        page rather than as a figure. Beside the filters, the two things that
-        respond to each other sit together.
-      */}
-      <div className="border-line mb-10 grid max-w-[61rem] gap-x-12 gap-y-8 border-b pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:items-start">
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+      <div className="indicator-tools">
+        <div className="indicator-fields">
+          <label>
+            Find an indicator
+            <input
+              type="search"
+              value={query}
+              placeholder="Name or publisher"
+              onChange={(event) => setParam("q", event.target.value)}
+            />
+          </label>
           <div className="flex items-center gap-2">
             <label
               htmlFor="topic-filter"
@@ -453,8 +456,7 @@ export function IndicatorIndex({
       {/* ---------------------------------------------------------- list */}
       {grouped.length === 0 && (
         <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
-          Nothing is published at that combination — clear a filter to see all{" "}
-          {rows.length} indicators.
+          No indicators match. Try another name or clear the filters.
         </p>
       )}
 
@@ -487,7 +489,7 @@ export function IndicatorIndex({
             measure's name and its value -- the same stretch that left the
             About page's sidebar floating away from its prose.
           */
-          className="border-ink max-w-[61rem] border-t-2 pt-4 pb-2"
+          className="indicator-group"
         >
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2

@@ -1,3 +1,4 @@
+import { ExportFinder } from "./ExportFinder";
 import { manifest } from "@/lib/data";
 import { exportAnchor, exportSelections, type ExportSelection } from "@/lib/exports";
 import { formatNumber } from "@/lib/format";
@@ -10,8 +11,8 @@ import { CopyLink } from "@/components/kit/CopyLink";
  * A chart's "Get data" link lands on one of these rows (`#export-<id>`), and
  * the row keeps together what the file needs to be used correctly: who
  * produced it, where its caveats are, its licence, the periods and statuses
- * it holds, and what a level's totals actually are. A server component: the
- * list is static HTML, with only the copy buttons hydrated.
+ * it holds, and what a level's totals actually are. Render the rows on the
+ * server so the complete catalogue is available before filtering starts.
  */
 export function ExportList() {
   const sources = new Map(manifest().sources.map((s) => [s.dataset_id, s]));
@@ -26,28 +27,32 @@ export function ExportList() {
   );
 
   return (
-    <ul className="m-0 list-none p-0">
-      {groups.map((list) => (
-        <li key={list[0].indicatorId} className="border-line border-b py-4">
-          <h3 className="text-ink m-0 text-[15px] font-medium">
-            <a href={`/indicators/${list[0].slug}/`} className="text-ink">
-              {list[0].name}
-            </a>
-            {list[0].unit && (
-              <span className="text-ink-faint text-[13px] font-normal">
-                {" "}
-                · {list[0].unit}
-              </span>
-            )}
-          </h3>
-          <ul className="m-0 mt-2 list-none space-y-1 p-0">
-            {list.map((s) => (
-              <Row key={s.id} s={s} sources={sources} />
-            ))}
-          </ul>
-        </li>
-      ))}
-    </ul>
+    <ExportFinder
+      groups={groups.map((list) => ({
+        id: list[0].indicatorId,
+        name: list[0].name,
+        content: (
+          <>
+            <h3 className="text-ink m-0 text-[15px] font-medium">
+              <a href={`/indicators/${list[0].slug}/`} className="text-ink">
+                {list[0].name}
+              </a>
+              {list[0].unit && (
+                <span className="text-ink-faint text-[13px] font-normal">
+                  {" "}
+                  · {list[0].unit}
+                </span>
+              )}
+            </h3>
+            <ul className="m-0 mt-2 list-none space-y-1 p-0">
+              {list.map((s) => (
+                <Row key={s.id} s={s} sources={sources} />
+              ))}
+            </ul>
+          </>
+        ),
+      }))}
+    />
   );
 }
 
@@ -62,7 +67,9 @@ function Row({
   const datasets = [
     ...new Set([...(s.total?.datasets ?? []), ...(s.breakdown?.datasets ?? [])]),
   ];
-  const coverage = `${formatNumber(file.places)} ${file.places === 1 ? s.levelLabel.toLowerCase() : s.levelPlural}`;
+  const coverage = `${formatNumber(file.places)} ${
+    file.places === 1 ? s.levelLabel.toLowerCase() : s.levelPlural
+  }`;
   const periods =
     file.periods.length === 1
       ? file.periods[0]
@@ -109,7 +116,9 @@ function Row({
       <div className="exp-meta">
         {datasets.map((id, i) => {
           const src = sources.get(id);
-          const who = `${i > 0 ? "; " : ""}${src?.publisher ?? "Attribution unavailable"} (${licenceText(src?.licence ?? "unknown")}), `;
+          const who = `${i > 0 ? "; " : ""}${
+            src?.publisher ?? "Attribution unavailable"
+          } (${licenceText(src?.licence ?? "unknown")}), `;
           return (
             <span key={id}>
               {who}

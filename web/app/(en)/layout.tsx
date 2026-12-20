@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "../globals.css";
+import "../site.css";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { SITE_ORIGIN } from "@/lib/site";
 
