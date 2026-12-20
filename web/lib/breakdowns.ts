@@ -61,7 +61,7 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     base: "people in the education table",
     title: "Highest level completed",
     intro:
-      "Shares use the population in census table 25 on completed education. Literacy uses everyone aged five and over. Grade ranges follow the national report.",
+      "Shares use the total in Table 18 of the NSO census results portal. Grade labels follow Table 25 of the national census report. Literacy uses everyone aged five and over.",
   },
   population_by_economic_activity: {
     dimension: "economic_activity",
