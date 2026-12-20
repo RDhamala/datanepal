@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { SourceDataset } from "@/lib/data";
+import { licenceText, termsUrl } from "@/lib/licence";
 import { TYPE } from "@/lib/viz";
 
 /*
@@ -83,5 +85,29 @@ export function PeriodChip({
       <span className="tabular">{period}</span>
       {status && <span className="uppercase">{status}</span>}
     </span>
+  );
+}
+
+export function SourceDetail({
+  s,
+  label = s.title,
+}: {
+  s: SourceDataset;
+  label?: string;
+}) {
+  return (
+    <>
+      <div>
+        <a href={s.url}>
+          {label}
+          <span aria-hidden> ↗</span>
+        </a>
+        <p>{s.publisher}</p>
+      </div>
+      <div>
+        <span>{s.vintage}</span>
+        <a href={termsUrl(s)}>{licenceText(s.licence)}</a>
+      </div>
+    </>
   );
 }

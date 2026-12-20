@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { manifest } from "@/lib/data";
-import { licenceText, termsUrl } from "@/lib/licence";
+import { SourceDetail } from "@/components/viz/SourceLine";
 import { PageHead } from "@/components/kit/PageHead";
 
 export const metadata: Metadata = {
@@ -38,17 +38,7 @@ export default function DatasetsIndex() {
       <ul id="sources" aria-label="Data sources">
         {sources.map((s) => (
           <li key={s.dataset_id} id={s.dataset_id}>
-            <div>
-              <a href={s.url}>
-                {s.label}
-                <span aria-hidden> ↗</span>
-              </a>
-              <p>{s.publisher}</p>
-            </div>
-            <div>
-              <span>{s.vintage}</span>
-              <a href={termsUrl(s)}>{licenceText(s.licence)}</a>
-            </div>
+            <SourceDetail s={s} label={s.label} />
           </li>
         ))}
       </ul>
