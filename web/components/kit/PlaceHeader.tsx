@@ -37,7 +37,7 @@ export function PlaceHeader({
   locator?: { width: number; height: number; shapes: LocatorShape[]; label: string };
   compareHref?: string;
   compareLabel?: string;
-  overview: React.ReactNode;
+  overview?: React.ReactNode;
   /** A direct link to the places below this one ("11 local governments"). */
   jump?: { label: string; href: string };
   /** Secondary detail behind a disclosure: description, P-code. */
@@ -45,7 +45,13 @@ export function PlaceHeader({
 }) {
   return (
     <>
-      <header className="place-head" id="overview">
+      <header
+        className="place-head"
+        id={overview ? "overview" : undefined}
+        data-long-name={
+          name.length > 17 || name.split(" ").some((word) => word.length > 10)
+        }
+      >
         <nav
           aria-label={"Breadcrumb"}
           className="text-ink-faint mb-3 text-[13px] sm:mb-4"
@@ -166,7 +172,7 @@ export function PlaceHeader({
         </div>
       </header>
 
-      <SectionTabs sections={sections} profile />
+      <SectionTabs sections={sections} profile={Boolean(overview)} />
     </>
   );
 }

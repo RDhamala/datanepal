@@ -92,6 +92,7 @@ export async function BudgetSection({
   ancestors,
   peers,
   peerNoun,
+  compact = false,
   parentName,
   isLocal,
 }: {
@@ -102,6 +103,7 @@ export async function BudgetSection({
   peers: Pick<LocalUnitRow, "placeId" | "name" | "href">[] | null;
   /** Plural, lower case: "local governments", "districts". */
   peerNoun: string;
+  compact?: boolean;
   parentName?: string;
   isLocal: boolean;
 }) {
@@ -215,14 +217,14 @@ export async function BudgetSection({
     <Section
       id="budget"
       preview={
-        place.place_type === "country"
+        !compact
           ? undefined
           : {
               topic: "government",
               text: `${rupees(latest.allocated)} in federal grants allocated ${isLocal ? "to this local government" : "to local governments here"} for ${latest.label}.`,
             }
       }
-      title={place.place_type === "country" ? "Allocation and release" : "Budget"}
+      title={compact ? "Budget" : "Allocation and release"}
       sub={
         place.place_type === "country"
           ? "The fiscal year runs from mid-July to mid-July. These figures exclude grants to provincial governments."

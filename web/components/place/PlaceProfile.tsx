@@ -417,7 +417,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                         return { label: area ? nmq(area) : b.label, value: b.value };
                       }),
                   ].map(({ label, value }) => (
-                    <li key={label}>
+                    <li key={label} data-wide={label.length > 12}>
                       <span>{label}</span>
                       <span aria-hidden="true">
                         <span style={{ width: value + "%" }} />
@@ -782,6 +782,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
         {hasGdp && <EconomySection place={place} />}
         {hasBudget && (
           <BudgetSection
+            compact
             place={place}
             ancestors={ancestors}
             peers={(children ?? siblings)?.rows ?? null}

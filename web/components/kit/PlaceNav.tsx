@@ -210,7 +210,7 @@ export function SectionTabs({
             }}
           >
             <option value="" disabled>
-              {sections.find((s) => s.id === current)?.label ?? "Choose a topic"}
+              Choose a topic
             </option>
             {sections.map((s) => (
               <option key={s.id} value={s.id}>

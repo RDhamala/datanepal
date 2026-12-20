@@ -1248,3 +1248,21 @@
   .comparison .compare-controls, .comparison-export { display: none; }
   .comparison-bars li { break-inside: avoid; print-color-adjust: exact; }
 }
+
+/* Long place names use a full line, so every comparison keeps the same scale. */
+@media (width < 30rem) {
+  .place-head[data-long-name="true"] > div:has(h1) { display: block; }
+  .place-head[data-long-name="true"] > div:has(h1) > svg { display: none; }
+  #main .place-head[data-long-name="true"] h1 { font-size: clamp(1.72rem, 8.5vw, 2.15rem); }
+  .place-benchmark ul:has([data-wide="true"]) li {
+    grid-template-columns: minmax(0,1fr) auto;
+    row-gap: 0.15rem;
+    margin-block: 0.55rem;
+  }
+  .place-benchmark ul:has([data-wide="true"]) li > span[aria-hidden] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .place-benchmark ul:has([data-wide="true"]) li span span { height: 0.45rem; }
+  .place-actions :is(a, button, summary) { min-height: 2.75rem; }
+}
