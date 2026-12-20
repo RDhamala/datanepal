@@ -1,16 +1,69 @@
 /**
- * A licence id as a short reader-facing name. Creative Commons ids read as
- * their badge ("CC BY 4.0"); the rest are the names in licences.json, cut
- * before their parenthetical.
+ * Licence wording, kept apart from DataNepal's own reuse decision.
+ *
+ * Three identifiers in the catalogue are not licences at all: `gov-open`,
+ * `nso-official-statistics` and `unknown`. Each records that the publisher
+ * states no open-licence grant, and the first two record a project decision
+ * to republish aggregates with attribution anyway. Printing them as
+ * "Government open data" or "NSO official statistics" in a licence column
+ * read as a grant the publisher never made. So a reader sees "No open licence
+ * stated" there, with the publisher's own terms linked, and DataNepal's
+ * assessment is worded as an assessment wherever it appears.
+ *
+ * Pure, so client components can use it. The set of real licences is the
+ * licences with an SPDX id; `lib/data.test.ts` checks this list against
+ * licences.parquet so the two cannot drift.
  */
-const LICENCE_NAME: Record<string, string> = {
-  "gov-open": "Government open data",
-  unknown: "Reuse terms unknown",
-  "nso-official-statistics": "NSO official statistics",
-  "odbl-1.0": "ODbL 1.0",
-};
-export function licenceText(id: string) {
-  if (LICENCE_NAME[id]) return LICENCE_NAME[id];
-  if (/^cc/i.test(id)) return id.toUpperCase().replace(/-/g, " ");
-  return id;
+
+/** Licence ids that are real open-licence grants (an SPDX id exists). */
+export const OPEN_LICENCES: ReadonlySet<string> = new Set([
+  "cc0-1.0",
+  "cc-by-4.0",
+  "cc-by-igo-3.0",
+  "cc-by-sa-4.0",
+  "odbl-1.0",
+]);
+
+export const NO_OPEN_LICENCE = "No open licence stated";
+
+export function isOpenLicence(id: string): boolean {
+  return OPEN_LICENCES.has(id);
+}
+
+/**
+ * A licence id as a short reader-facing name. Creative Commons ids read as
+ * their badge ("CC BY 4.0"), unchanged from before; anything that is not a
+ * grant reads "No open licence stated".
+ */
+export function licenceText(id: string): string {
+  if (id === "odbl-1.0") return "ODbL 1.0";
+  if (isOpenLicence(id)) return id.toUpperCase().replace(/-/g, " ");
+  return NO_OPEN_LICENCE;
+}
+
+/**
+ * DataNepal's reuse assessment for a source with no open licence, worded as
+ * the project's decision and not as the publisher's term.
+ */
+export const REUSE_ASSESSMENT =
+  "DataNepal's assessment, not a licence from the publisher: these official figures are republished as aggregates, with attribution. Check the publisher's terms before commercial reuse.";
+
+/** Where a reader checks the terms for one source: the publisher's licence
+    or terms page if the catalogue records one, otherwise the source page. */
+export function termsUrl(s: {
+  licence_statement_url: string | null;
+  url: string;
+}): string {
+  return s.licence_statement_url || s.url;
+}
+
+/**
+ * The commercial-reuse line for one source. Stated as permitted only under a
+ * real grant that permits it; otherwise it says the publisher states nothing,
+ * whatever the catalogue's own assessment field holds.
+ */
+export function commercialText(licenceId: string): string {
+  if (isOpenLicence(licenceId))
+    return `Permitted under ${licenceText(licenceId)}${licenceId === "cc0-1.0" ? "" : ", with attribution"}`;
+  return "Not stated by the publisher";
 }

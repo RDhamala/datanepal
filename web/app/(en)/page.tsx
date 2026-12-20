@@ -1,4 +1,6 @@
+import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 import Link from "next/link";
+import { licenceText } from "@/lib/licence";
 import {
   geographyScale,
   nationalFigures,
@@ -7,22 +9,22 @@ import {
 } from "@/lib/editorial";
 import {
   country,
+  indicatorSlug,
   indicators,
   liveTopics,
   metricMapFor,
-  partyResultsFor,
-  placeProfile,
   places,
-  populationOf,
-  provinces,
+  residenceReconciliation,
   type Place,
 } from "@/lib/data";
-import { formatChange, formatNumber, formatWithUnit } from "@/lib/format";
-import { exactValue, trendFinding } from "@/lib/findings";
+import { formatChange } from "@/lib/format";
+import { residenceSentence } from "@/components/place/ResidenceNote";
+import { changeCell, changeHeading, exactValue, trendFinding } from "@/lib/findings";
 import { figureText } from "@/components/editorial/format";
 import { ROLE } from "@/components/editorial/system";
 import { Search } from "@/components/Search";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
+import { getDataFor } from "@/lib/exports";
 import { Section } from "@/components/kit/Section";
 import { topicColor as topic, topicRamp as RAMP } from "@/components/kit/topic";
 import { QuickStat } from "@/components/kit/Stats";
@@ -30,9 +32,6 @@ import { LineCard } from "@/components/prototype/LineCard";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
 import { Spark } from "@/components/prototype/Spark";
 import { Columns } from "@/components/prototype/Columns";
-import { Dumbbell } from "@/components/prototype/Dumbbell";
-import { Pyramid } from "@/components/prototype/Pyramid";
-import { SeatGrid } from "@/components/prototype/SeatGrid";
 
 /*
   Homepage, Phase 1 of the December 2026 UI plan (docs/design/ui-plan-2026-12.md).
@@ -83,30 +82,11 @@ export default async function Home() {
       : `${href(byId.get(p.parent_place_id!)!)}${p.slug}/`;
   const districts = all.filter((p) => p.place_type === "district");
 
-  const [pop, seats, provs, map] = await Promise.all([
-    np ? populationOf(np) : null,
-    partyResultsFor("hor_fptp_seats_won"),
-    provinces(),
-    metricMapFor(districts, ["literacy_rate", "population", "households"], {
-      maxWidth: 840,
-      maxHeight: 560,
-    }),
-  ]);
-
-  const literacyGap = (
-    await Promise.all(
-      provs.map(async (p) => {
-        const m = (await placeProfile(p))
-          .flatMap((t) => t.metrics)
-          .find((x) => x.indicatorId === "literacy_rate");
-        const women = m?.bySex.find((b) => b.sex === "female")?.value;
-        const men = m?.bySex.find((b) => b.sex === "male")?.value;
-        return women !== undefined && men !== undefined
-          ? { name: p.name_en, women, men }
-          : null;
-      }),
-    )
-  ).filter((r): r is NonNullable<typeof r> => r !== null);
+  const map = await metricMapFor(
+    districts,
+    ["literacy_rate", "population", "households"],
+    { maxWidth: 840, maxHeight: 560 },
+  );
 
   const slugByTopicId = new Map(ts.map((t) => [t.topic_id, t.slug]));
   const topicOf = (indicatorId: string) => {
@@ -116,36 +96,16 @@ export default async function Home() {
 
   /* ------------------------------------------------- computed findings */
 
-  const lit = map?.metrics.find((m) => m.id === "literacy_rate");
-  const litRanked = lit ? Object.entries(lit.values).sort((a, b) => b[1] - a[1]) : [];
-  const mapFinding =
-    litRanked.length > 1
-      ? `Literacy runs from ${formatWithUnit(litRanked.at(-1)![1], lit!.unit)} in ${byId.get(litRanked.at(-1)![0])?.name_en} to ${formatWithUnit(litRanked[0][1], lit!.unit)} in ${byId.get(litRanked[0][0])?.name_en}.`
-      : undefined;
-
-  const totalSeats = seats.reduce((s, p) => s + p.value, 0);
-  const winner = seats[0];
-  const menAheadEverywhere =
-    literacyGap.length > 0 && literacyGap.every((r) => r.men > r.women);
-  const widest = [...literacyGap].sort(
-    (a, b) => b.men - b.women - (a.men - a.women),
-  )[0];
-  const bandYear = pop ? (pop.bandPeriod ?? pop.period) : null;
-  const bandIsProjection = pop?.bandPeriod != null && pop.bandPeriod !== pop.period;
-  const under15 = pop
-    ? pop.bands
-        .filter((b) => /^(0|5|10)-/.test(b.band))
-        .reduce((s, b) => s + b.female + b.male, 0)
-    : 0;
-  const bandTotal = pop ? pop.bands.reduce((s, b) => s + b.female + b.male, 0) : 0;
-  /* Plain strings, so each drawing's aria-label can carry its finding too. */
-  const under15Finding = bandTotal
-    ? `${Math.round((under15 / bandTotal) * 100)} in every 100 people are under 15.`
-    : undefined;
-  const sexGapFinding =
-    menAheadEverywhere && widest
-      ? `Men are more literate than women in all ${literacyGap.length} provinces. The gap is widest in ${widest.name}, at ${(widest.men - widest.women).toFixed(1)} points.`
-      : undefined;
+  /*
+    The map's caption is computed inside ProvinceExplorer from whichever
+    measure is selected. It used to be a literacy sentence computed here,
+    which stayed on screen over the Population and Households maps.
+  */
+  const residence = np ? await residenceReconciliation(np.place_id) : null;
+  const mapNotes: Record<string, string> =
+    residence && np && residence.institutional > 0
+      ? { population: residenceSentence(residence, np, "districts") }
+      : {};
 
   return (
     <div className="space-y-20">
@@ -174,7 +134,12 @@ export default async function Home() {
           <Search
             size="large"
             placeholder="Search a place, topic or dataset"
-            examples={["Kathmandu", "literacy", "inflation", "Karnali"]}
+            examples={[
+              "Kathmandu",
+              "Simkot literacy",
+              "inflation",
+              "Kathmandu District vs Humla District",
+            ]}
           />
           <p className="text-ink-faint mt-3 text-[13px]">
             <Link
@@ -208,10 +173,10 @@ export default async function Home() {
         </div>
       </header>
 
-      {/* ---------------------------------------------------- Nepal today */}
+      {/* ----------------------------------------------- Nepal at a glance */}
       <Section
-        title="Nepal today"
-        link={{ href: "/indicators/", label: "All indicators" }}
+        title="Nepal at a glance"
+        link={{ href: "/indicators/", label: "All statistics" }}
       >
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4">
           {snapshot.map((f) => {
@@ -227,12 +192,21 @@ export default async function Home() {
                 text={exactValue(f.value, f.unit)}
                 when={when(f)}
                 accent={topic(topicOf(f.indicatorId))}
+                href={`/indicators/${indicatorSlug(f.indicatorId)}/`}
                 extra={
                   <div className="flex items-end justify-between gap-3">
                     <span className="text-ink-faint">
                       {change && change.direction !== "flat" ? (
                         <>
-                          <span className="text-ink-soft tabular">{change.text}</span>{" "}
+                          <span className="text-ink-soft tabular">
+                            {change.text.replace(/ pp$/, "")}
+                            {/ pp$/.test(change.text) && (
+                              <>
+                                {" "}
+                                <abbr title="percentage points">pp</abbr>
+                              </>
+                            )}
+                          </span>{" "}
                           on {f.change!.fromYear}
                         </>
                       ) : (
@@ -255,212 +229,12 @@ export default async function Home() {
         </div>
       </Section>
 
-      {/* ------------------------------------------------------ districts */}
-      {map && (
-        <Section
-          title="The 77 districts"
-          sub={mapFinding}
-          link={{ href: "/places/", label: "All places" }}
-        >
-          <ProvinceExplorer
-            features={map.features}
-            metrics={map.metrics}
-            rows={districts.map((d) => ({
-              placeId: d.place_id,
-              name: d.name_en,
-              nameNe: d.name_ne,
-              href: href(d),
-            }))}
-            width={map.width}
-            height={map.height}
-            noun="districts"
-            bins="quantile"
-            styles={{
-              population: {
-                accent: topic("population"),
-                ramp: RAMP(),
-                topic: "population",
-              },
-              households: {
-                accent: topic("population"),
-                ramp: RAMP(),
-                topic: "population",
-              },
-              literacy_rate: {
-                accent: topic("education"),
-                ramp: RAMP("education"),
-                topic: "education",
-              },
-            }}
-          />
-        </Section>
-      )}
-
-      {/* --------------------------------------------------------- trends */}
-      <Section title="Over time" link={{ href: "/indicators/", label: "All series" }}>
-        <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
-          {trends.map((f) => {
-            const t = topicOf(f.indicatorId);
-            return (
-              <div key={f.indicatorId}>
-                <ChartFrame
-                  title={`${f.label}, ${f.points[0]?.year} to ${f.points.at(-1)?.year}`}
-                  finding={trendFinding(f.indicatorId, f.points, f.unit)}
-                  accent={topic(t)}
-                  source={
-                    f.source
-                      ? `${f.source.publisher}, ${f.source.licence.toUpperCase().replace(/-/g, " ")}`
-                      : "World Bank"
-                  }
-                  status={statusText(f)}
-                  about={f.definition ?? undefined}
-                  table={
-                    <KitTable
-                      caption={f.label}
-                      columns={[{ label: "Year" }, { label: f.label, numeric: true }]}
-                      rows={[...f.points].reverse().map((p) => ({
-                        key: String(p.year),
-                        cells: [p.year, exactValue(p.value, f.unit)],
-                      }))}
-                    />
-                  }
-                >
-                  {f.indicatorId === "cpi_inflation_annual" ? (
-                    <Columns
-                      points={f.points}
-                      unit={f.unit}
-                      label={f.label}
-                      color={topic(t)}
-                    />
-                  ) : (
-                    <LineCard
-                      points={f.points}
-                      unit={f.unit}
-                      label={f.label}
-                      color={topic(t)}
-                    />
-                  )}
-                </ChartFrame>
-              </div>
-            );
-          })}
-        </div>
-      </Section>
-
-      {/* ----------------------------------------------- people, the vote */}
-      <Section title="People and the vote">
-        <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
-          {pop && pop.bands.length > 0 && (
-            <ChartFrame
-              title="Population by age and sex"
-              finding={under15Finding}
-              accent={topic("population")}
-              source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
-              status={
-                bandIsProjection ? `${bandYear} projection` : `${bandYear} census`
-              }
-              about={
-                bandIsProjection
-                  ? `Age bands come from UNFPA's ${bandYear} projection. The headline population is the ${pop.period} census count, so the two totals differ.`
-                  : undefined
-              }
-              table={
-                <KitTable
-                  caption="Population by age and sex"
-                  columns={[
-                    { label: "Age" },
-                    { label: "Women", numeric: true },
-                    { label: "Men", numeric: true },
-                  ]}
-                  rows={pop.bands.map((b) => ({
-                    key: b.band,
-                    cells: [b.band, formatNumber(b.female), formatNumber(b.male)],
-                  }))}
-                />
-              }
-            >
-              <Pyramid
-                bands={pop.bands}
-                caption={`Nepal's population by five-year age group and sex, ${bandYear}`}
-                finding={under15Finding}
-              />
-            </ChartFrame>
-          )}
-
-          {literacyGap.length > 0 && (
-            <ChartFrame
-              title="Literacy of women and men, by province"
-              finding={sexGapFinding}
-              accent={topic("education")}
-              source="National Statistics Office"
-              status="2021 census"
-              about="Share of people aged 5 and over who can read and write. The gap is men minus women, in percentage points."
-              table={
-                <KitTable
-                  caption="Literacy of women and men, by province"
-                  columns={[
-                    { label: "Province" },
-                    { label: "Women", numeric: true },
-                    { label: "Men", numeric: true },
-                    { label: "Gap (points)", numeric: true },
-                  ]}
-                  rows={literacyGap.map((r) => ({
-                    key: r.name,
-                    cells: [
-                      r.name,
-                      `${r.women.toFixed(1)}%`,
-                      `${r.men.toFixed(1)}%`,
-                      (r.men - r.women).toFixed(1),
-                    ],
-                  }))}
-                />
-              }
-            >
-              <Dumbbell
-                items={literacyGap}
-                caption="Literacy rate of women and men in each province, 2021 census"
-                finding={sexGapFinding}
-              />
-            </ChartFrame>
-          )}
-
-          {winner && (
-            <div className="lg:col-span-2">
-              <ChartFrame
-                title="Directly elected seats, House of Representatives"
-                finding={`${winner.name} won ${winner.value} of ${totalSeats} seats.`}
-                accent={topic("elections")}
-                source="Election Commission Nepal"
-                status="Election result"
-                about="First past the post seats only. One square is one seat. Proportional seats are allocated separately."
-                table={
-                  <KitTable
-                    caption="Seats won by party"
-                    columns={[{ label: "Party" }, { label: "Seats", numeric: true }]}
-                    rows={seats.map((p) => ({
-                      key: p.partyId,
-                      cells: [p.name, p.value],
-                    }))}
-                  />
-                }
-              >
-                <SeatGrid
-                  caption="Seats won by party"
-                  color={topic("elections")}
-                  parties={seats.map((p) => ({
-                    id: p.partyId,
-                    name: p.name,
-                    seats: p.value,
-                  }))}
-                />
-              </ChartFrame>
-            </div>
-          )}
-        </div>
-      </Section>
-
       {/* --------------------------------------------------------- topics */}
-      <Section title="Topics" link={{ href: "/indicators/", label: "All indicators" }}>
+      <Section
+        title="Statistics by topic"
+        sub="Each topic gathers its charts, rankings and every indicator behind them."
+        link={{ href: "/indicators/", label: "All topics" }}
+      >
         <ul className="m-0 grid list-none gap-x-12 p-0 md:grid-cols-2">
           {topics.map((t) => (
             <li key={t.id} className="border-line border-b">
@@ -513,6 +287,125 @@ export default async function Home() {
           ))}
         </ul>
       </Section>
+      {/* ------------------------------------------------------ districts */}
+      {map && (
+        <Section
+          title="Compare the 77 districts"
+          sub="Choose a measure to map and rank every district. Select a district for its full profile."
+          link={{ href: "/places/", label: "All places" }}
+        >
+          <ProvinceExplorer
+            features={map.features}
+            metrics={map.metrics}
+            rows={districts.map((d) => ({
+              placeId: d.place_id,
+              name: d.name_en,
+              nameNe: d.name_ne,
+              href: href(d),
+            }))}
+            width={map.width}
+            height={map.height}
+            noun="districts"
+            bins="quantile"
+            summary
+            notes={mapNotes}
+            getData={Object.fromEntries(
+              map.metrics.map((m) => [
+                m.id,
+                getDataFor(m.id, "district", { chartShowsAll: true }),
+              ]),
+            )}
+            styles={{
+              population: {
+                accent: topic("population"),
+                ramp: RAMP(),
+                topic: "population",
+              },
+              households: {
+                accent: topic("population"),
+                ramp: RAMP(),
+                topic: "population",
+              },
+              literacy_rate: {
+                accent: topic("education"),
+                ramp: RAMP("education"),
+                topic: "education",
+              },
+            }}
+          />
+        </Section>
+      )}
+
+      {/* --------------------------------------------------------- trends */}
+      <Section
+        title="How Nepal has changed"
+        link={{ href: "/indicators/", label: "All series" }}
+      >
+        <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
+          {trends.map((f) => {
+            const t = topicOf(f.indicatorId);
+            return (
+              <div key={f.indicatorId}>
+                <ChartFrame
+                  title={`${f.label}, ${f.points[0]?.year} to ${f.points.at(-1)?.year}`}
+                  finding={trendFinding(f.indicatorId, f.points, f.unit)}
+                  accent={topic(t)}
+                  source={
+                    f.source
+                      ? `${f.source.publisher}, ${licenceText(f.source.licence)}`
+                      : ATTRIBUTION_UNAVAILABLE
+                  }
+                  status={statusText(f)}
+                  about={f.definition ?? undefined}
+                  getData={getDataFor(f.indicatorId, "country")}
+                  table={
+                    <KitTable
+                      caption={f.label}
+                      columns={[
+                        { label: "Year" },
+                        { label: f.label, numeric: true },
+                        { label: changeHeading(f.unit), numeric: true },
+                      ]}
+                      rows={f.points
+                        .map((p, i) => ({
+                          key: String(p.year),
+                          cells: [
+                            p.year,
+                            exactValue(p.value, f.unit),
+                            changeCell(f.points[i - 1], p, f.unit),
+                          ],
+                        }))
+                        .reverse()}
+                    />
+                  }
+                >
+                  {f.indicatorId === "cpi_inflation_annual" ? (
+                    <Columns
+                      points={f.points}
+                      unit={f.unit}
+                      label={f.label}
+                      color={topic(t)}
+                    />
+                  ) : (
+                    <LineCard
+                      points={f.points}
+                      unit={f.unit}
+                      label={f.label}
+                      color={topic(t)}
+                    />
+                  )}
+                </ChartFrame>
+              </div>
+            );
+          })}
+        </div>
+      </Section>
+
+      {/*
+        The population pyramid, the literacy gap by sex and the seat grid were
+        here. Each is on its topic page, linked from "Statistics by topic"
+        above; the homepage keeps the trends and stays short.
+      */}
     </div>
   );
 }

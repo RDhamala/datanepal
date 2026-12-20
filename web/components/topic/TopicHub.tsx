@@ -1,3 +1,5 @@
+import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
+import { getDataFor } from "@/lib/exports";
 import {
   indicatorSlug,
   indicatorsOfTopic,
@@ -11,7 +13,14 @@ import {
 } from "@/lib/data";
 import { hrefOf, nationalFigures } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
-import { exactValue, movement, tenYearBase, trendFinding } from "@/lib/findings";
+import {
+  changeCell,
+  changeHeading,
+  exactValue,
+  movement,
+  tenYearBase,
+  trendFinding,
+} from "@/lib/findings";
 import { headlineOf, nationalContext, sourcesOfIndicator } from "@/lib/indicator";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
@@ -184,7 +193,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
     : undefined;
   const sexGapFinding =
     widest && literacyGap.every((r) => r.men > r.women)
-      ? `Men are more literate than women in all ${literacyGap.length} provinces. The gap is widest in ${widest.name}, at ${(widest.men - widest.women).toFixed(1)} points.`
+      ? `Men are more literate than women in all ${literacyGap.length} provinces. The gap is widest in ${widest.name}, at ${(widest.men - widest.women).toFixed(1)} percentage points.`
       : undefined;
 
   const seriesLead =
@@ -219,7 +228,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       <PageHead
         crumbs={[
           { name: "Nepal", href: "/" },
-          { name: "Indicators", href: "/indicators/" },
+          { name: "Topics", href: "/indicators/" },
         ]}
         eyebrow={{ label: "Topic", accent }}
         title={t.name_en}
@@ -268,6 +277,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
         <Section id="seats" title="Seats by party">
           <ChartFrame
             title="Directly elected seats, House of Representatives"
+            getData={getDataFor("hor_fptp_seats_won", "country", { breakdown: true })}
             finding={`${seats[0].name} won ${seats[0].value} of ${totalSeats} seats.`}
             accent={accent}
             source="Election Commission Nepal"
@@ -312,13 +322,14 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
         >
           <ChartFrame
             title={`${seriesLead.label}, ${seriesLead.points[0].year} to ${seriesLead.points.at(-1)!.year}`}
+            getData={getDataFor(seriesLead.indicatorId, "country")}
             finding={trendFinding(
               seriesLead.indicatorId,
               seriesLead.points,
               seriesLead.unit,
             )}
             accent={accent}
-            source={seriesLead.source?.publisher ?? "World Bank"}
+            source={seriesLead.source?.publisher ?? ATTRIBUTION_UNAVAILABLE}
             status={seriesLead.rawStatus === "estimate" ? "Estimate" : "Annual series"}
             about={seriesLead.definition ?? undefined}
             table={
@@ -327,11 +338,18 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
                 columns={[
                   { label: "Year" },
                   { label: seriesLead.label, numeric: true },
+                  { label: changeHeading(seriesLead.unit), numeric: true },
                 ]}
-                rows={[...seriesLead.points].reverse().map((p) => ({
-                  key: String(p.year),
-                  cells: [p.year, exactValue(p.value, seriesLead.unit)],
-                }))}
+                rows={seriesLead.points
+                  .map((p, i) => ({
+                    key: String(p.year),
+                    cells: [
+                      p.year,
+                      exactValue(p.value, seriesLead.unit),
+                      changeCell(seriesLead.points[i - 1], p, seriesLead.unit),
+                    ],
+                  }))
+                  .reverse()}
               />
             }
           >
@@ -362,6 +380,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           <div className="max-w-3xl">
             <ChartFrame
               title="Population by age and sex"
+              getData={getDataFor("population", "country", { breakdown: true })}
               finding={under15Finding}
               accent={accent}
               source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
@@ -403,6 +422,10 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           <div className="max-w-3xl">
             <ChartFrame
               title="Literacy of women and men, by province"
+              getData={getDataFor("literacy_rate", "province", {
+                breakdown: true,
+                chartShowsAll: true,
+              })}
               finding={sexGapFinding}
               accent={accent}
               source="National Statistics Office"

@@ -474,8 +474,12 @@ export type BudgetYear = {
   byGrant: Record<GrantType, number>;
   current: number;
   capital: number;
+  /** The dataset that published this year's allocation (ADR-0011: MoF). */
+  datasetId: string;
   /** FCGO's release for the same year, where the statement is ingested. */
   released: number | null;
+  /** The dataset that published the release, where there is one. */
+  releaseDatasetId: string | null;
   /** Total spent by the local governments that year, from all sources. */
   spent: number | null;
 };
@@ -546,9 +550,16 @@ export async function budgetFor(placeId: string): Promise<Budget | null> {
   const years: BudgetYear[] = starts.map((start) => {
     const v = (key: string) => member("allocation", key, start) ?? 0;
     const sample = allocations.find((o) => o.period_start === start)!;
+    const releaseRow = grants.find(
+      (o) =>
+        o.status === "actual" &&
+        o.dimension_key === "expenditure_class=all|grant_type=all" &&
+        o.period_start === start,
+    );
     return {
       label: formatPeriod(sample),
       periodStart: start,
+      datasetId: sample.dataset_id,
       allocated: v("expenditure_class=all|grant_type=all"),
       byGrant: Object.fromEntries(
         GRANT_TYPES.map((g) => [g, v(`expenditure_class=all|grant_type=${g}`)]),
@@ -556,6 +567,7 @@ export async function budgetFor(placeId: string): Promise<Budget | null> {
       current: v("expenditure_class=current|grant_type=all"),
       capital: v("expenditure_class=capital|grant_type=all"),
       released: member("actual", "expenditure_class=all|grant_type=all", start),
+      releaseDatasetId: releaseRow?.dataset_id ?? null,
       spent: spentIn(start),
     };
   });
@@ -588,6 +600,8 @@ export type GdpYear = {
   value: number;
   /** "actual", or "provisional" for the year NRB flags P. */
   status: string;
+  /** The dataset that published this figure. */
+  datasetId: string;
 };
 
 export type Gdp = {
@@ -635,6 +649,7 @@ export async function gdpFor(placeId: string): Promise<Gdp | null> {
       periodStart: o.period_start,
       value: o.value_numeric!,
       status: o.status,
+      datasetId: o.dataset_id,
     }));
   return years.length ? { years, latest: years.at(-1)! } : null;
 }
@@ -678,6 +693,107 @@ export const householdPopulation = async (placeId: string): Promise<number | nul
       },
     ))
   ).get(placeId) ?? null;
+
+/*
+  How a district-level census count reconciles with its local governments.
+
+  NSO counts people living in institutions (barracks, hostels, prisons,
+  hospitals) at district level only, as a separate row. So a district's
+  total is its local governments' household population plus that row, and a
+  district ranking is not the sum of the local figures beneath it. This says
+  so from the data: every number is read here, none is written in the UI,
+  and `unexplained` is whatever the identity leaves over -- zero when the
+  source's own accounting holds, and a flag on the page when it does not.
+*/
+export type ResidenceReconciliation = {
+  /** The census total for the place, all residence types. */
+  total: number;
+  /** People living in institutions, summed over the place's districts. */
+  institutional: number;
+  /** People living in households, summed over the place's local governments. */
+  localSum: number;
+  /** How many local governments that sum covers. */
+  localCount: number;
+  /** total - institutional - localSum. Zero when the source reconciles. */
+  unexplained: number;
+  period: number;
+  datasetId: string;
+};
+
+const INSTITUTIONAL_POPULATION = "residence_type=institutional|sex=all";
+const ALL_RESIDENCE_POPULATION = "residence_type=all|sex=all";
+let institutionalIndex: Promise<Map<string, number>> | undefined;
+const institutionalPopulation = async (placeId: string): Promise<number> =>
+  (
+    await (institutionalIndex ??= Promise.all([observations(), places()]).then(
+      ([obs, all]) => {
+        const byId = new Map(all.map((p) => [p.place_id, p]));
+        const sums = new Map<string, number>();
+        for (const o of obs) {
+          if (
+            o.indicator_id !== "population" ||
+            o.status !== "actual" ||
+            o.dimension_key !== INSTITUTIONAL_POPULATION ||
+            o.value_numeric == null ||
+            !o.place_id
+          )
+            continue;
+          for (
+            let p = byId.get(o.place_id);
+            p;
+            p = p.parent_place_id ? byId.get(p.parent_place_id) : undefined
+          )
+            sums.set(p.place_id, (sums.get(p.place_id) ?? 0) + o.value_numeric);
+        }
+        return sums;
+      },
+    ))
+  ).get(placeId) ?? 0;
+
+/** The reconciliation for a district, province or Nepal; null for a local
+    government (it has no institutional row) or where the census total is
+    not published. */
+export async function residenceReconciliation(
+  placeId: string,
+): Promise<ResidenceReconciliation | null> {
+  const [obs, all] = await Promise.all([observations(), places()]);
+  const place = all.find((p) => p.place_id === placeId);
+  if (!place || !["country", "province", "district"].includes(place.place_type))
+    return null;
+  const totalRow = numericAt(obs, placeId, "population").find(
+    (o) => o.status === "actual" && o.dimension_key === ALL_RESIDENCE_POPULATION,
+  );
+  if (!totalRow || totalRow.value_numeric == null) return null;
+  const localSum = (await householdPopulation(placeId)) ?? 0;
+  const institutional = await institutionalPopulation(placeId);
+  const byId = new Map(all.map((p) => [p.place_id, p]));
+  const under = (p: Place): boolean => {
+    for (let c: Place | undefined = p; c;) {
+      if (c.place_id === placeId) return true;
+      c = c.parent_place_id ? byId.get(c.parent_place_id) : undefined;
+    }
+    return false;
+  };
+  const localCount = all.filter(
+    (p) => LOCAL_UNIT_PLACE_TYPES.has(p.place_type) && under(p),
+  ).length;
+  return {
+    total: totalRow.value_numeric,
+    institutional,
+    localSum,
+    localCount,
+    unexplained: totalRow.value_numeric - institutional - localSum,
+    period: Number(totalRow.period_start.slice(0, 4)),
+    datasetId: totalRow.dataset_id,
+  };
+}
+
+const LOCAL_UNIT_PLACE_TYPES: ReadonlySet<string> = new Set([
+  "metropolitan",
+  "sub_metropolitan",
+  "municipality",
+  "rural_municipality",
+]);
 
 export const boundaries = () => table<PlaceBoundary>("place_boundaries.parquet");
 
@@ -775,6 +891,8 @@ export async function comparisonFor(
   period: number;
   unit: Unit | undefined;
   rows: { place: Place; value: number }[];
+  /** The datasets the compared rows came from, for attribution. */
+  datasetIds: string[];
 }> {
   const [obs, all, us, inds] = await Promise.all([
     observations(),
@@ -789,7 +907,7 @@ export async function comparisonFor(
     (o) => o.place_id !== null && byId.get(o.place_id)?.place_type === placeType,
   );
   if (!relevant.length) {
-    return { period: 0, unit: undefined, rows: [] };
+    return { period: 0, unit: undefined, rows: [], datasetIds: [] };
   }
 
   /*
@@ -819,8 +937,10 @@ export async function comparisonFor(
           .filter((y) => y > 0),
       )
     : 0;
-  const rows = picked
-    .filter((p) => p.row && Number(p.row.period_start.slice(0, 4)) === period)
+  const chosen = picked.filter(
+    (p) => p.row && Number(p.row.period_start.slice(0, 4)) === period,
+  );
+  const rows = chosen
     .map((p) => ({
       place: p.place,
       value: p.row!.value_numeric ?? null,
@@ -834,6 +954,7 @@ export async function comparisonFor(
     period,
     unit: us.find((u) => u.unit_id === indicator?.default_unit_id),
     rows,
+    datasetIds: [...new Set(chosen.map((p) => p.row!.dataset_id))].sort(),
   };
 }
 
@@ -921,6 +1042,9 @@ export async function placeBySlug(
 export type PopulationSummary = {
   period: number;
   status: string;
+  /** The dataset the headline count came from: NSO's census, not UNFPA's
+      projection, wherever the census exists. Attribution follows this. */
+  datasetId: string;
   total: number;
   female: number;
   male: number;
@@ -931,7 +1055,12 @@ export type PopulationSummary = {
   /** Reference period of the age bands, which may differ from the headline. */
   bandPeriod: number | null;
   /** A later modelled figure, where the publisher offers one. */
-  laterEstimate: { value: number; period: number; status: string } | null;
+  laterEstimate: {
+    value: number;
+    period: number;
+    status: string;
+    datasetId: string;
+  } | null;
 };
 
 export async function populationOf(place: Place): Promise<PopulationSummary | null> {
@@ -1011,6 +1140,7 @@ export async function populationOf(place: Place): Promise<PopulationSummary | nu
     // Surfacing this is not cosmetic: presenting a projection as a census count
     // is the error that destroys trust in a statistics site.
     status: headline.status,
+    datasetId: headline.dataset_id,
     total,
     female,
     male,
@@ -1028,12 +1158,20 @@ export async function populationOf(place: Place): Promise<PopulationSummary | nu
             value: later.value_numeric,
             period: Number(later.period_start.slice(0, 4)),
             status: later.status,
+            datasetId: later.dataset_id,
           }
         : null,
   };
 }
 
-export type SeriesPoint = { year: number; value: number; status: string };
+export type SeriesPoint = {
+  year: number;
+  value: number;
+  status: string;
+  /** The dataset this point came from. Set by seriesFor; optional because
+      charts build points of their own. */
+  datasetId?: string;
+};
 
 export type IndicatorSeries = {
   indicator: Indicator;
@@ -1063,7 +1201,12 @@ export async function seriesFor(place: Place): Promise<IndicatorSeries[]> {
   for (const o of scalar) {
     const year = Number(o.period_start.slice(0, 4));
     const list = grouped.get(o.indicator_id) ?? [];
-    list.push({ year, value: o.value_numeric!, status: o.status });
+    list.push({
+      year,
+      value: o.value_numeric!,
+      status: o.status,
+      datasetId: o.dataset_id,
+    });
     grouped.set(o.indicator_id, list);
   }
 
@@ -1149,6 +1292,18 @@ export async function datasetsOf(indicatorIds: Iterable<string>): Promise<string
     if (wanted.has(o.indicator_id)) ids.add(o.dataset_id);
   }
   return [...ids];
+}
+
+/**
+ * The source dataset that produced a figure, from the dataset id the figure's
+ * own observation carries. Null when the id is missing or names no source in
+ * the manifest: a caller shows an honest "attribution unavailable" rather
+ * than borrowing another source's name. Looked up by id, so the order of
+ * `manifest().sources` cannot change the answer.
+ */
+export function producerOf(datasetId: string | null | undefined): SourceDataset | null {
+  if (!datasetId) return null;
+  return manifest().sources.find((s) => s.dataset_id === datasetId) ?? null;
 }
 
 export type Licence = {
@@ -1554,6 +1709,8 @@ export type Distribution = {
   unitId: string;
   period: number;
   status: string;
+  /** The dataset the current period's rows came from. */
+  datasetId: string;
   /** Descending by value. */
   members: DistributionMember[];
 };
@@ -1644,6 +1801,7 @@ export async function distributionsFor(placeId: string): Promise<Distribution[]>
       unitId: unitOfIndicator.get(indicatorId) ?? "count",
       period: latest,
       status: current[0].status,
+      datasetId: current[0].dataset_id,
       members: ranked,
     });
   }
@@ -1655,6 +1813,13 @@ export type NationalHeadline = {
   unit: Unit | undefined;
   period: string;
   status: string | null;
+  /**
+   * The dataset that supplied `value`, for its period and status. Attribution
+   * resolves from this through `producerOf`, never from the indicator's
+   * nominal dataset or from whichever source sorts first: population's
+   * indicator row names UNFPA, but its headline is NSO's census.
+   */
+  datasetId: string | null;
   /** Empty when the indicator has no series to plot -- population's headline
    * comes from `populationOf`, which does not expose one. */
   points: SeriesPoint[];
@@ -1722,6 +1887,7 @@ export function nationalHeadline(
           unit: unit && { ...unit, symbol: "Rs " },
           period: latest.label,
           status: "allocation",
+          datasetId: latest.datasetId,
           points: [],
         }
       : null;
@@ -1738,6 +1904,7 @@ export function nationalHeadline(
           unit: unit && { ...unit, symbol: "Rs " },
           period: latest.label,
           status: statusLabel(latest.status),
+          datasetId: latest.datasetId,
           points: [],
         }
       : null;
@@ -1748,6 +1915,7 @@ export function nationalHeadline(
       unit: ctx.units.find((u) => u.unit_id === "persons"),
       period: String(ctx.pop.period),
       status: statusLabel(ctx.pop.status),
+      datasetId: ctx.pop.datasetId,
       points: [],
     };
   }
@@ -1759,6 +1927,7 @@ export function nationalHeadline(
       unit: s.unit,
       period: String(s.latest.year),
       status: statusLabel(s.latest.status),
+      datasetId: s.latest.datasetId ?? null,
       points: s.points,
     };
   }
@@ -1772,6 +1941,7 @@ export function nationalHeadline(
       unit: m.unit,
       period: String(m.period),
       status: statusLabel(m.status),
+      datasetId: m.datasetId,
       points: [],
     };
   }
@@ -1787,6 +1957,7 @@ export function nationalHeadline(
       unit: ctx.units.find((u) => u.unit_id === d.unitId),
       period: String(d.period),
       status: statusLabel(d.status),
+      datasetId: d.datasetId,
       points: [],
       leading: {
         dimensionId: d.dimensionId,

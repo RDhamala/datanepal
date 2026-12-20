@@ -5,6 +5,7 @@ import {
   type ConstituencyResult,
 } from "@/lib/data";
 import { formatNumber } from "@/lib/format";
+import { getDataFor } from "@/lib/exports";
 import { scriptAttrs } from "@/lib/lang";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { ScrollHint } from "@/components/kit/ScrollHint";
@@ -129,6 +130,9 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
       <Section id="provinces" title="Seats by province">
         <ChartFrame
           title="Directly elected seats won in each province"
+          getData={getDataFor("hor_fptp_elected_member", "constituency", {
+            chartShowsAll: true,
+          })}
           finding={provinceFinding}
           accent={accent}
           source="Election Commission Nepal"

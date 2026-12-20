@@ -111,7 +111,7 @@ export async function BudgetIndicatorProfile({
       <PageHead
         crumbs={[
           { name: "Nepal", href: "/" },
-          { name: "Indicators", href: "/indicators/" },
+          { name: "Topics", href: "/indicators/" },
           ...(topic ? [{ name: topic.name_en, href: `/topics/${topic.slug}/` }] : []),
         ]}
         eyebrow={

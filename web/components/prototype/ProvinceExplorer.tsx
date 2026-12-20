@@ -40,6 +40,9 @@ export function ProvinceExplorer({
   source,
   bins = "linear",
   focusId,
+  summary = false,
+  notes,
+  getData,
 }: {
   features: MetricMapFeature[];
   metrics: Metric[];
@@ -58,6 +61,16 @@ export function ProvinceExplorer({
   bins?: "linear" | "quantile";
   /** The page's own place, outlined on the map and set in bold in the list. */
   focusId?: string;
+  /**
+   * Print the range of the selected measure above the map, recomputed when
+   * the measure changes. Off where the page's own heading already states a
+   * finding for a single measure.
+   */
+  summary?: boolean;
+  /** A caveat per measure id, shown with that measure only. */
+  notes?: Record<string, string>;
+  /** The catalogue selection per measure id, from getDataFor(). */
+  getData?: Record<string, { href: string; scope?: string } | null>;
 }) {
   const N = numbers;
   const sourceLine = source ?? "National Statistics Office, 2021 census";
@@ -109,6 +122,23 @@ export function ProvinceExplorer({
 
   const active = rows.find((r) => r.placeId === activeId);
 
+  /*
+    The summary is derived from the measure on screen, never passed in.
+    The homepage used to caption this map with a literacy sentence computed
+    outside it, so switching to Population or Households kept a literacy
+    caption over a population map.
+  */
+  const nameOf = (id: string | undefined) => rows.find((r) => r.placeId === id)?.name;
+  const top = ranked.find((r) => metric.values[r.placeId] !== undefined);
+  const bottom = [...ranked]
+    .reverse()
+    .find((r) => metric.values[r.placeId] !== undefined);
+  const summaryText =
+    top && bottom && top !== bottom
+      ? `${metric.label} runs from ${fmt(metric.values[bottom.placeId])} in ${nameOf(bottom.placeId)} to ${fmt(metric.values[top.placeId])} in ${nameOf(top.placeId)}.`
+      : null;
+  const note = notes?.[metric.id];
+
   // Collapse only when it saves a real stretch of rows: a district of eleven
   // local governments reads better whole than cut at ten with one behind a
   // button.
@@ -147,6 +177,15 @@ export function ProvinceExplorer({
           );
         })}
       </div>
+
+      {(summary || note) && (
+        <div className="-mt-3 mb-6 max-w-prose" aria-live="polite">
+          {summary && summaryText && (
+            <p className="text-ink-soft m-0 text-[14px]">{summaryText}</p>
+          )}
+          {note && <p className="text-ink-faint mt-1.5 mb-0 text-[12px]">{note}</p>}
+        </div>
+      )}
 
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         {/* ------------------------------------------------------------ map */}
@@ -251,6 +290,13 @@ export function ProvinceExplorer({
           </div>
 
           <div className="mt-4 max-w-sm">
+            <p className="text-ink-faint mt-0 mb-1.5 text-[11px]">
+              {metric.label}
+              {metric.unit?.name_en &&
+              metric.unit.name_en.toLowerCase() !== metric.label.toLowerCase()
+                ? `, ${metric.unit.name_en.toLowerCase()}`
+                : ""}
+            </p>
             <div className="flex h-2 overflow-hidden">
               {style.ramp.map((c) => (
                 <span key={c} className="proto-fill flex-1" style={{ background: c }} />
@@ -357,8 +403,15 @@ export function ProvinceExplorer({
               </span>
             </button>
           )}
-          <p className="border-line text-ink-faint mt-4 border-t pt-2 text-[11px]">
-            {"Source"}: {sourceLine}
+          <p className="border-line text-ink-faint mt-4 flex flex-wrap justify-between gap-x-4 border-t pt-2 text-[11px]">
+            <span>
+              {"Source"}: {sourceLine}
+            </span>
+            {getData?.[metric.id] && (
+              <a href={getData[metric.id]!.href} className="cf-getdata">
+                {"Get data"}
+              </a>
+            )}
           </p>
         </div>
       </div>

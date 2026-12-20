@@ -1,5 +1,13 @@
 import Link from "next/link";
 import type { SourceDataset } from "@/lib/data";
+import {
+  NO_OPEN_LICENCE,
+  REUSE_ASSESSMENT,
+  commercialText,
+  isOpenLicence,
+  licenceText,
+  termsUrl,
+} from "@/lib/licence";
 import { TYPE } from "@/lib/viz";
 
 /*
@@ -175,23 +183,28 @@ export function SourceDetail({ s }: { s: SourceDataset }) {
         </div>
 
         <div>
-          <dt className="text-label text-ink-faint uppercase">Reuse</dt>
+          <dt className="text-label text-ink-faint uppercase">Licence</dt>
           <dd className="text-ink mt-0.5">
-            {s.licence_statement_url ? (
-              <a
-                href={s.licence_statement_url}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                {s.licence}
+            {isOpenLicence(s.licence) ? (
+              <a href={termsUrl(s)} rel="noopener noreferrer license" target="_blank">
+                {licenceText(s.licence)}
               </a>
             ) : (
-              s.licence
+              <>
+                {NO_OPEN_LICENCE}
+                {" · "}
+                <a href={termsUrl(s)} rel="noopener noreferrer" target="_blank">
+                  {s.licence_statement_url ? "Publisher\u2019s terms" : "Source"}
+                </a>
+              </>
             )}
           </dd>
           <dd className="text-ink-faint mt-0.5 text-[12px]">
-            Commercial use: {(s.commercial_reuse ?? "unclear").replace(/_/g, " ")}
+            Commercial use: {commercialText(s.licence)}
           </dd>
+          {!isOpenLicence(s.licence) && (
+            <dd className="text-ink-faint mt-0.5 text-[12px]">{REUSE_ASSESSMENT}</dd>
+          )}
         </div>
       </dl>
 

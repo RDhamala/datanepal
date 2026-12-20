@@ -1,21 +1,31 @@
 import Link from "next/link";
 import {
   comparisonFor,
+  datasetsOf,
   indicatorSlug,
   indicatorsOfTopic,
   metricMapFor,
   observations,
   partyResultsFor,
   places,
+  producerOf,
   topics,
   units,
   type Indicator,
 } from "@/lib/data";
+import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 import { hrefOf, nationalFigures } from "@/lib/editorial";
 import { formatNumber, formatWithUnit } from "@/lib/format";
 import { scriptAttrs } from "@/lib/lang";
 import { licenceText } from "@/lib/licence";
-import { exactValue, movement, tenYearBase, trendFinding } from "@/lib/findings";
+import {
+  changeCell,
+  changeHeading,
+  exactValue,
+  movement,
+  tenYearBase,
+  trendFinding,
+} from "@/lib/findings";
 import {
   headlineOf,
   localGroupsOf,
@@ -23,6 +33,7 @@ import {
   sourcesOfIndicator,
 } from "@/lib/indicator";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
+import { getDataFor } from "@/lib/exports";
 import { DotStrip, StripGroup } from "@/components/kit/DotStrip";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
@@ -35,6 +46,7 @@ import { LineCard } from "@/components/prototype/LineCard";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
 import { SeatGrid } from "@/components/prototype/SeatGrid";
 import { SourceNote } from "@/components/ui";
+import { ResidenceNote } from "@/components/place/ResidenceNote";
 
 /*
   Indicator page, Phase 3 of the December 2026 UI plan.
@@ -68,6 +80,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
     nationalContext(),
   ]);
   const byId = new Map(all.map((p) => [p.place_id, p]));
+  const country = all.find((p) => p.place_type === "country");
   const unit = us.find((u) => u.unit_id === ind.default_unit_id);
   const topic = allTopics.find((t) => t.topic_id === ind.topic_id);
   const accent = topicColor(topic?.slug ?? "population");
@@ -102,9 +115,32 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         ? "series"
         : "single";
 
-  const sourceLine = fig?.source
-    ? `${fig.source.publisher}, ${licenceText(fig.source.licence)}`
-    : (sources[0]?.publisher ?? "Source not stated");
+  /*
+    The producer of the figures on this page, resolved from the observations
+    that supplied them -- the headline's own dataset, then (for a measure with
+    no national value, like a seat's elected member) the one dataset every
+    observation of it came from. Never `sources[0]`: that list also carries
+    the boundary and name publishers, and the constituency pages credited
+    OCHA for the Election Commission's results by taking its first entry.
+  */
+  const observedFrom = await datasetsOf([id]);
+  const producer =
+    producerOf(headline?.datasetId) ??
+    (observedFrom.length === 1 ? producerOf(observedFrom[0]) : null);
+  const producerName = fig?.source?.publisher ?? producer?.publisher ?? null;
+  const producerLicence = fig?.source?.licence ?? producer?.licence ?? null;
+  const sourceLine = producerName
+    ? `${producerName}, ${licenceText(producerLicence ?? "unknown")}`
+    : ATTRIBUTION_UNAVAILABLE;
+  // A measure held as text (a seat's elected member) has no arithmetic at all.
+  const isText = ind.value_type === "text";
+  // Districts and local governments are compared on the census where it
+  // exists; credit whoever published the rows actually drawn.
+  const districtSource =
+    districtCmp.datasetIds
+      .map((d) => producerOf(d)?.publisher)
+      .filter(Boolean)
+      .join(" and ") || ATTRIBUTION_UNAVAILABLE;
 
   /* -------------------------------------------------- related measures */
   const siblings = (await indicatorsOfTopic(ind.topic_id)).filter(
@@ -190,7 +226,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
       <PageHead
         crumbs={[
           { name: "Nepal", href: "/" },
-          { name: "Indicators", href: "/indicators/" },
+          { name: "Topics", href: "/indicators/" },
           ...(topic ? [{ name: topic.name_en, href: `/topics/${topic.slug}/` }] : []),
         ]}
         eyebrow={
@@ -211,6 +247,19 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         {answer && (
           <p className="text-ink mb-8 max-w-prose text-[clamp(1.15rem,1rem+0.5vw,1.4rem)] leading-snug">
             {answer}
+          </p>
+        )}
+        {/*
+          A result published seat by seat has no national value to lead with.
+          An empty "latest figure" read as missing data; the answer a reader
+          wants is one seat's result, and the finder is where that is.
+        */}
+        {!answer && byConstituency && (
+          <p className="text-ink mb-8 max-w-prose text-[clamp(1.15rem,1rem+0.5vw,1.4rem)] leading-snug">
+            Published for each of the 165 constituencies, with no national figure.{" "}
+            <Link href={`/topics/${topic?.slug ?? "elections"}/#constituencies`}>
+              Find a constituency&rsquo;s result
+            </Link>
           </p>
         )}
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4">
@@ -298,13 +347,13 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           <div className="min-w-0 text-[13px]">
             <div className="text-ink-soft">Source</div>
             <div className="text-ink mt-1.5 text-[15px] font-medium">
-              {fig?.source?.publisher ?? sources[0]?.publisher ?? "Not stated"}
+              {producerName ?? ATTRIBUTION_UNAVAILABLE}
             </div>
             <div className="text-ink-faint mt-1 text-[12px]">
               {fig?.source
                 ? `${licenceText(fig.source.licence)} · retrieved ${fig.source.retrieved.slice(0, 10)}`
-                : sources[0]
-                  ? licenceText(sources[0].licence)
+                : producer
+                  ? `${licenceText(producer.licence)} · retrieved ${producer.retrieved.slice(0, 10)}`
                   : null}
             </div>
           </div>
@@ -321,14 +370,25 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             source={sourceLine}
             status={fig.rawStatus === "estimate" ? "Estimate" : "Annual series"}
             about={aboutText(ind, unit)}
+            getData={getDataFor(id, "country")}
             table={
               <KitTable
                 caption={ind.name_en}
-                columns={[{ label: "Year" }, { label: ind.name_en, numeric: true }]}
-                rows={[...fig.points].reverse().map((p) => ({
-                  key: String(p.year),
-                  cells: [p.year, exactValue(p.value, fig.unit)],
-                }))}
+                columns={[
+                  { label: "Year" },
+                  { label: ind.name_en, numeric: true },
+                  { label: changeHeading(fig.unit), numeric: true },
+                ]}
+                rows={fig.points
+                  .map((p, i) => ({
+                    key: String(p.year),
+                    cells: [
+                      p.year,
+                      exactValue(p.value, fig.unit),
+                      changeCell(fig.points[i - 1], p, fig.unit),
+                    ],
+                  }))
+                  .reverse()}
               />
             }
           >
@@ -377,7 +437,8 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             height={map.height}
             noun="districts"
             bins="quantile"
-            source={`National Statistics Office, ${censusWhen}`}
+            source={`${districtSource}, ${censusWhen}`}
+            getData={{ [id]: getDataFor(id, "district", { chartShowsAll: true }) }}
             styles={Object.fromEntries(
               map.metrics.map((m) => [
                 m.id,
@@ -385,6 +446,9 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
               ]),
             )}
           />
+          {id === "population" && country && (
+            <ResidenceNote place={country} mode="districts" className="mt-4" />
+          )}
         </Section>
       )}
 
@@ -397,9 +461,12 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           <ChartFrame
             title={`${ind.name_en}, every ${levelNoun === "districts" ? "district" : "local government"}`}
             accent={accent}
-            source={`National Statistics Office, ${censusWhen}`}
+            source={`${districtSource}, ${censusWhen}`}
             status="Census count"
             about={aboutText(ind, unit)}
+            getData={getDataFor(id, levelNoun === "districts" ? "district" : "local", {
+              chartShowsAll: true,
+            })}
             table={
               <KitTable
                 caption={`${ind.name_en} across the ${levelNoun} of each province`}
@@ -482,6 +549,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             accent={accent}
             source="Election Commission Nepal"
             status="Election result"
+            getData={getDataFor(id, "country", { breakdown: true })}
             about={`${aboutText(ind, unit)} These are parts, not a total: each party's figure is its own result.`}
             table={
               <KitTable
@@ -536,9 +604,13 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           <dd className="text-ink m-0">{unit?.name_en ?? "Not stated"}</dd>
           <dt className="text-ink-faint">Adding up</dt>
           <dd className="text-ink m-0">
-            {ind.is_additive
-              ? "Values add up: districts sum to their province, provinces to Nepal."
-              : "A rate or ratio. Summing it, or averaging it without weights, gives a wrong answer."}
+            {isText
+              ? "A name, not a number. It has no total, average or rate."
+              : byConstituency && ind.is_additive
+                ? "Values add up across constituencies to Nepal. Constituencies do not nest in provinces, districts or local governments."
+                : ind.is_additive
+                  ? "Values add up: districts sum to their province, provinces to Nepal."
+                  : "A rate or ratio. Summing it, or averaging it without weights, gives a wrong answer."}
           </dd>
           <dt className="text-ink-faint">Geography</dt>
           <dd className="text-ink m-0">
@@ -565,14 +637,29 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
               <dd className="text-ink-soft m-0 max-w-prose">{ind.notes}</dd>
             </>
           )}
-          {fig?.source && (
+          {(fig?.source || producer) && (
             <>
               <dt className="text-ink-faint">Source</dt>
               <dd className="text-ink m-0">
-                <a href={fig.source.url} rel="noopener noreferrer" target="_blank">
-                  {fig.source.publisher}
-                </a>
-                {fig.source.acquiredIndirectly && ` (via ${fig.source.acquiredFrom})`}
+                {fig?.source ? (
+                  <>
+                    <a href={fig.source.url} rel="noopener noreferrer" target="_blank">
+                      {fig.source.publisher}
+                    </a>
+                    {fig.source.acquiredIndirectly &&
+                      ` (via ${fig.source.acquiredFrom})`}
+                  </>
+                ) : (
+                  producer && (
+                    <>
+                      <a href={producer.url} rel="noopener noreferrer" target="_blank">
+                        {producer.publisher}
+                      </a>
+                      {producer.acquired_indirectly &&
+                        ` (via ${producer.acquired_from})`}
+                    </>
+                  )
+                )}
               </dd>
             </>
           )}

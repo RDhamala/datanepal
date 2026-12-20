@@ -22,14 +22,18 @@ export type SwitchLevel = {
 export function PlaceSwitcher({ levels }: { levels: SwitchLevel[] }) {
   const router = useRouter();
   return (
-    <div className="flex flex-wrap gap-3" role="group" aria-label={"Switch place"}>
+    <div
+      className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:flex md:flex-wrap"
+      role="group"
+      aria-label={"Switch place"}
+    >
       {levels.map((lv) => (
-        <label key={lv.label} className="flex flex-col gap-1">
+        <label key={lv.label} className="flex min-w-0 flex-col gap-1">
           <span className="text-ink-faint text-[11px]">{lv.label}</span>
           <select
             value={lv.current}
             onChange={(e) => e.target.value && router.push(e.target.value)}
-            className="border-line-strong bg-surface text-ink focus-visible:outline-ink min-w-[10rem] rounded-[2px] border px-2 py-1.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="border-line-strong bg-surface text-ink focus-visible:outline-ink min-h-11 w-full rounded-[2px] border px-2 py-1.5 text-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 md:min-h-0 md:w-auto md:min-w-[10rem] md:text-[13px]"
           >
             {!lv.current && <option value="">{"Choose…"}</option>}
             {lv.options.map((o) => (

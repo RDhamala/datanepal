@@ -3,6 +3,8 @@ import { indicators, manifest, topics } from "@/lib/data";
 import { formatNumber } from "@/lib/format";
 import { licenceText } from "@/lib/licence";
 import { DatasetTable, type DatasetRow } from "@/components/DatasetTable";
+import { ExportHashNotice } from "@/components/ExportHashNotice";
+import { ExportList } from "@/components/ExportList";
 import { KitTable } from "@/components/kit/ChartFrame";
 import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
@@ -82,14 +84,24 @@ export default async function DatasetsIndex() {
         lede={`${m.sources.length} source datasets and the ${m.table_count} tables published from them. Each records who produced the data and where this copy came from.`}
       />
 
+      <ExportHashNotice />
+
+      <Section
+        id="exports"
+        title="Get the data"
+        sub="Each measure as a CSV, by level of geography: every published period, with its status, source and licence on every row. Totals and their components are in separate files; in a breakdown file, row_kind marks which is which, and summing both counts every value twice. Numbers are as published, unrounded."
+      >
+        <ExportList />
+      </Section>
+
       <Section id="sources" title="Source datasets">
         <DatasetTable rows={rows} topics={usedTopics} />
       </Section>
 
       <Section
         id="provenance"
-        title="Provenance"
-        sub="Publisher, acquisition path, licence and reuse terms for each source."
+        title="Data sources"
+        sub="Who published each source, how DataNepal obtained it, its licence and its caveats."
       >
         <ul className="m-0 list-none p-0">
           {m.sources.map((s) => (

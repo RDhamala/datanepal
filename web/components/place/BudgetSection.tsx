@@ -1,4 +1,5 @@
 import type { Place } from "@/lib/data";
+import { exportLevelOf, getDataFor } from "@/lib/exports";
 import {
   budgetFor,
   householdPopulation,
@@ -7,6 +8,7 @@ import {
   type BudgetYear,
   type GrantType,
 } from "@/lib/data";
+import { grantsToSpending, shareOf } from "@/lib/budget";
 import type { LocalUnitRow } from "@/lib/editorial";
 import type { Unit } from "@/lib/types";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
@@ -62,17 +64,7 @@ export function rupees(n: number): string {
   return `Rs ${Math.round(n).toLocaleString("en-US")}`;
 }
 
-/** Release ÷ allocation for the latest year that has both, in percent. */
-export const shareOf = (b: Budget | null) =>
-  b?.releasedYear && b.releasedYear.released != null
-    ? (b.releasedYear.released / b.releasedYear.allocated) * 100
-    : null;
-
-/** Federal grants released ÷ total spent, for the latest year with both. */
-export const grantsToSpending = (b: Budget | null) => {
-  const y = b?.spentYear;
-  return y && y.spent && y.released != null ? (y.released / y.spent) * 100 : null;
-};
+export { grantsToSpending, shareOf };
 
 /** Rs 19,345: per-person sums are small enough to print in full. */
 const rupeesExact = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
@@ -113,11 +105,16 @@ export async function BudgetSection({
   parentName?: string;
   isLocal: boolean;
 }) {
+  const exportLevel = exportLevelOf(place.place_type);
+  const budgetData = (indicatorId: string, breakdown = false) =>
+    exportLevel ? getDataFor(indicatorId, exportLevel, { breakdown }) : null;
   const budget = await budgetFor(place.place_id);
   if (!budget) return null;
   const latest = budget.years.at(-1)!;
   const rel = budget.releasedYear;
   const share = shareOf(budget);
+  // Whether the newest allocation already has its release.
+  const latestComplete = rel != null && rel.periodStart === latest.periodStart;
   const spentYear = budget.spentYear;
   const toSpending = grantsToSpending(budget);
   // A year with no release before the latest one that has a release is not
@@ -197,7 +194,12 @@ export async function BudgetSection({
       ),
     });
 
-  const max = Math.max(...budget.years.map((y) => y.allocated));
+  // Scaled to the larger of allocation and release, so a release above its
+  // allocation is drawn longer, not clipped at the frame.
+  const max = Math.max(
+    ...budget.years.flatMap((y) => [y.allocated, y.released ?? 0]),
+    1,
+  );
   const grants = GRANT_TYPES.filter((g) => latest.byGrant[g] > 0).map((g) => ({
     label: GRANT_NAME[g],
     value: latest.byGrant[g],
@@ -206,7 +208,8 @@ export async function BudgetSection({
     { label: "Current", value: latest.current },
     { label: "Capital", value: latest.capital },
   ];
-  const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(1)}%`;
+  const pct = (v: number, of: number) =>
+    of > 0 ? `${((v / of) * 100).toFixed(1)}%` : "—";
 
   return (
     <Section
@@ -218,25 +221,43 @@ export async function BudgetSection({
           : `Federal grants to the local governments of ${place.name_en}, summed: allocated in the budget, actually released, and what they spent from all their sources. ${place.place_type === "country" ? "Grants to the seven provincial governments are not included. " : place.place_type === "province" ? "Grants to the provincial government itself are not included. " : ""}Nepal's fiscal year runs mid-July to mid-July.`
       }
     >
-      <div className="mb-14">
+      {/*
+        The latest allocation and the last complete comparison are kept
+        apart. FCGO publishes a year's release only after the year closes, so
+        the newest allocation (FY 2082/83) has none yet, and putting it in one
+        row with FY 2081/82's release and share read as one year's story.
+        Share released is computed only from same-year, unrounded amounts
+        (shareOf), and is not capped: more than 100% is a real outcome.
+      */}
+      <div className="mb-14 space-y-10">
         <QuickStatRow>
           <QuickStat
-            label="Allocated"
+            label={latestComplete ? "Allocated" : "Latest allocation"}
             value={latest.allocated}
             text={rupees(latest.allocated)}
             when={`${latest.label} · allocation`}
             accent={ACCENT}
+            extra={
+              latestComplete ? undefined : `Release ${noRelease(latest).toLowerCase()}`
+            }
           />
-          {rel && rel.released != null && (
+          {latest.allocated > 0 && (
+            <QuickStat
+              label="For capital spending"
+              value={(latest.capital / latest.allocated) * 100}
+              unit={PERCENT}
+              when={`${latest.label} · share of allocation`}
+            />
+          )}
+          {latestComplete && rel && rel.released != null && (
             <QuickStat
               label="Released"
               value={rel.released}
               text={rupees(rel.released)}
               when={`${rel.label} · actual release`}
-              extra={`Of ${rupees(rel.allocated)} allocated for ${rel.label}`}
             />
           )}
-          {share != null && rel && (
+          {latestComplete && share != null && rel && (
             <QuickStat
               label="Share released"
               value={share}
@@ -245,18 +266,43 @@ export async function BudgetSection({
               compare={lineageOf(shareOf)}
             />
           )}
-          <QuickStat
-            label="For capital spending"
-            value={(latest.capital / latest.allocated) * 100}
-            unit={PERCENT}
-            when={`${latest.label} · share of allocation`}
-          />
         </QuickStatRow>
+        {!latestComplete && rel && rel.released != null && (
+          <div>
+            <h3 className="text-ink mb-4 text-[15px] font-semibold">
+              Last year with a published release: {rel.label}
+            </h3>
+            <QuickStatRow>
+              <QuickStat
+                label="Allocated"
+                value={rel.allocated}
+                text={rupees(rel.allocated)}
+                when={`${rel.label} · allocation`}
+              />
+              <QuickStat
+                label="Released"
+                value={rel.released}
+                text={rupees(rel.released)}
+                when={`${rel.label} · actual release`}
+              />
+              {share != null && (
+                <QuickStat
+                  label="Share released"
+                  value={share}
+                  unit={PERCENT}
+                  when={`${rel.label} · release ÷ allocation`}
+                  compare={lineageOf(shareOf)}
+                />
+              )}
+            </QuickStatRow>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
         <ChartFrame
           title="Allocated and released, by fiscal year"
+          getData={budgetData("federal_transfers_to_local_governments")}
           finding={
             rel && share != null
               ? `${share.toFixed(1)}% of the ${rel.label} allocation was released.`
@@ -282,7 +328,7 @@ export async function BudgetSection({
                   y.label,
                   rupees(y.allocated),
                   y.released != null ? rupees(y.released) : noRelease(y),
-                  y.released != null ? pct(y.released, y.allocated) : "—",
+                  y.released != null ? pct(y.released, y.allocated) : "Not calculated",
                 ],
               }))}
             />
@@ -333,6 +379,7 @@ export async function BudgetSection({
 
         <ChartFrame
           title={`What the ${latest.label} allocation is for`}
+          getData={budgetData("federal_transfers_to_local_governments", true)}
           finding={
             grants[0]
               ? `${pct(Math.max(...grants.map((g) => g.value)), latest.allocated)} is ${grants.reduce((a, b) => (b.value > a.value ? b : a)).label.toLowerCase()} grant.`
@@ -427,6 +474,7 @@ export async function BudgetSection({
             <div className="mt-12 max-w-xl">
               <ChartFrame
                 title="Spent, by fiscal year"
+                getData={budgetData("local_government_expenditure")}
                 accent={ACCENT}
                 source={FCGO}
                 status="Actual expenditure, all sources"

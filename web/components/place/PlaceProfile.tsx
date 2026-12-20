@@ -1,8 +1,12 @@
 import { INLINE_MAX, levelOf, stripSource, type StripMeasure } from "@/lib/strips";
+import { licenceText } from "@/lib/licence";
+import { exportLevelOf, getDataFor } from "@/lib/exports";
+import { ResidenceNote } from "@/components/place/ResidenceNote";
 import Link from "next/link";
 import {
   childrenOf,
   formatNumber,
+  formatWithUnit,
   indicatorSlug,
   places,
   provinces,
@@ -113,6 +117,10 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
   } = data;
 
   const isNepal = place.place_type === "country";
+  /** A chart's selection in the catalogue, at this place's level. */
+  const exportLevel = exportLevelOf(place.place_type);
+  const placeData = (indicatorId: string, breakdown = false) =>
+    exportLevel ? getDataFor(indicatorId, exportLevel, { breakdown }) : null;
   const hasBudget = (await budgetFor(place.place_id)) != null;
   // Provinces only: NSO publishes provincial GDP for Nepal and the seven
   // provinces, and Nepal's page covers the economy in its national topics.
@@ -344,24 +352,60 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           ...lineage.map((a) => ({ name: nm(a), href: href(a) })),
         ]}
         meta={
-          <>
-            <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <span>{locatorSentence}</span>
-              <span className="bg-surface-sunken text-ink-faint rounded-[2px] px-1.5 py-0.5 font-mono text-[11px]">
-                {place.ocha_pcode}
-              </span>
+          nameNeMissing ? (
+            <p className="text-ink-faint m-0 text-[12px]">
+              {"No Nepali name is published for this place."}
             </p>
-            {nameNeMissing && (
-              <p className="text-ink-faint mt-1.5 text-[12px]">
-                {"No Nepali name is published for this place."}
-              </p>
+          ) : undefined
+        }
+        facts={known([
+          pop && {
+            label: "Population",
+            value: formatNumber(pop.total),
+            when: `${pop.period} ${pop.status === "actual" ? "census" : pop.status}`,
+            href: "#population",
+          },
+          literacy && {
+            label: "Literacy rate",
+            value: formatWithUnit(literacy.value, literacy.unit),
+            when: `${literacy.period} census, aged 5+`,
+            href: "#education",
+          },
+        ])}
+        jump={
+          children && explorer?.map
+            ? {
+                label: `${formatNumber(children.rows.length)} ${children.noun}`,
+                href: "#places",
+              }
+            : undefined
+        }
+        details={
+          <p className="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span>{locatorSentence}</span>
+            {place.ocha_pcode && (
+              <span>
+                <span className="text-ink-faint">OCHA P-code </span>
+                <span className="bg-surface-sunken text-ink-faint rounded-[2px] px-1.5 py-0.5 font-mono text-[11px]">
+                  {place.ocha_pcode}
+                </span>
+              </span>
             )}
-          </>
+          </p>
         }
         levels={levels}
         sections={sections}
         locator={locator ?? undefined}
-        compareHref={"/compare/"}
+        compareHref={
+          isNepal
+            ? "/compare/"
+            : `/compare/?p=${encodeURI(
+                href(place)
+                  .replace(/^\/np\//, "")
+                  .replace(/\/$/, ""),
+              )}`
+        }
+        compareLabel={isNepal ? "Compare places" : `Compare ${place.name_en}${suffix}`}
       />
 
       <div className="space-y-20">
@@ -502,6 +546,9 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                     "Source: National Statistics Office, 2021 census · Census count. People per household is population divided by households."
                   }
                 </p>
+                {place.place_type === "district" && (
+                  <ResidenceNote place={place} mode="children" className="mt-2" />
+                )}
               </div>
             )}
 
@@ -509,6 +556,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               <div className="max-w-3xl">
                 <ChartFrame
                   title={"Age and sex structure"}
+                  getData={placeData("population", true)}
                   finding={under15Text}
                   accent={topic("population")}
                   source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
@@ -611,6 +659,14 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                       ? "Literacy of women and men, by province"
                       : "Literacy of women and men"
                   }
+                  getData={
+                    isNepal
+                      ? getDataFor("literacy_rate", "province", {
+                          breakdown: true,
+                          chartShowsAll: true,
+                        })
+                      : placeData("literacy_rate", true)
+                  }
                   finding={sexFindingText}
                   accent={topic("education")}
                   source={"National Statistics Office"}
@@ -653,6 +709,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               {literacyBreakdown.length > 0 && (
                 <ChartFrame
                   title={"Literacy, out of every 100 people"}
+                  getData={placeData("population_5plus", true)}
                   finding={canReadWriteText}
                   accent={topic("education")}
                   source={"National Statistics Office"}
@@ -794,6 +851,12 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 },
               }}
             />
+            {children && place.place_type === "district" && (
+              <ResidenceNote place={place} mode="children" className="mt-4" />
+            )}
+            {children && place.place_type === "province" && (
+              <ResidenceNote place={place} mode="districts" className="mt-4" />
+            )}
             <div className="mt-6">
               <DataDisclosure
                 count={explorer.rows.length}
@@ -874,6 +937,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               <div className="mt-16">
                 <ChartFrame
                   title={`Elections: ${distributions[0].dimensionName.toLowerCase()} results, ${distributions[0].period}`}
+                  getData={placeData(distributions[0].indicatorId, true)}
                   finding={`${distributions[0].members[0].name} won ${distributions[0].members[0].value} of ${distributions[0].members.reduce((s, m) => s + m.value, 0)}.`}
                   accent={topic("elections")}
                   source={"Election Commission Nepal"}
@@ -923,7 +987,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 <span className="text-ink">{s.title}</span>
                 <span className="text-ink-faint text-[12px]">{s.publisher}</span>
                 <span className="text-ink-faint tabular ml-auto text-[11px]">
-                  {s.licence}
+                  {licenceText(s.licence)}
                 </span>
               </li>
             ))}

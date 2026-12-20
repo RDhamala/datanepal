@@ -1,6 +1,7 @@
 import type { CompositionData, FacilityData, Place } from "@/lib/data";
 import type { BySex, EditorialPlace } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
+import { exportLevelOf, getDataFor } from "@/lib/exports";
 import {
   ACTIVITY_GROUPS,
   bySexRows,
@@ -39,6 +40,12 @@ function bySexTable(caption: string, first: string, d: BySex) {
   );
 }
 
+/** The catalogue selection for one of these tables at the place's level. */
+function breakdownLink(place: Place, indicatorId: string) {
+  const level = exportLevelOf(place.place_type);
+  return level ? getDataFor(indicatorId, level, { breakdown: true }) : null;
+}
+
 /** People with a disability, by type: a part of the population section. */
 export function DisabilityFrame({
   place,
@@ -55,6 +62,7 @@ export function DisabilityFrame({
   return (
     <ChartFrame
       title="People with a disability, by type"
+      getData={breakdownLink(place, "population_by_disability")}
       finding={`${formatNumber(total)} people (${pct(total, disability.all.total)}) reported a disability.`}
       accent={topicColor("population")}
       source={SOURCE}
@@ -91,6 +99,7 @@ export function AttainmentFrame({
   return (
     <ChartFrame
       title="Highest level of education completed"
+      getData={breakdownLink(place, "population_by_education_level")}
       finding={`${pct(g.parts[3].value, g.total)} of people with a stated level are graduates or above.`}
       accent={topicColor("education")}
       source={SOURCE}
@@ -176,6 +185,7 @@ export function HouseholdsSection({
         {householdSize && sizeGroups && sizeGroups.total > 0 && (
           <ChartFrame
             title="Household size"
+            getData={breakdownLink(place, "households_by_size")}
             finding={`${pct(sizeGroups.parts[1].value, sizeGroups.total)} of households have 3 or 4 members.`}
             accent={topicColor("population")}
             source={SOURCE}
@@ -220,6 +230,7 @@ export function HouseholdsSection({
             <ChartFrame
               key={a.id}
               title={a.title}
+              getData={breakdownLink(place, a.indicatorId)}
               finding={
                 top ? `${top.label}: ${pct(top.value, a.data.total)}.` : undefined
               }
@@ -253,6 +264,7 @@ export function HouseholdsSection({
         {facilities && (
           <ChartFrame
             title="Amenities and assets owned"
+            getData={breakdownLink(place, "households_by_facility")}
             finding={`${pct(facilities.atLeastOne, facilities.total)} of households own at least one of the listed amenities; ${formatNumber(facilities.none)} own none.`}
             accent={topicColor("infrastructure")}
             source={SOURCE}
@@ -323,6 +335,7 @@ export function AbroadSection({
         {absentByCountry && absentByCountry.all.total > 0 && (
           <ChartFrame
             title="Where they are"
+            getData={breakdownLink(place, "absent_population_by_country")}
             finding={(() => {
               const top = [...absentByCountry.all.slices].sort(
                 (x, y) => y.value - x.value,
@@ -351,6 +364,7 @@ export function AbroadSection({
         {absentByReason && absentByReason.all.total > 0 && (
           <ChartFrame
             title="Why they left"
+            getData={breakdownLink(place, "absent_population_by_reason")}
             finding={(() => {
               const top = [...absentByReason.all.slices].sort(
                 (x, y) => y.value - x.value,
@@ -406,6 +420,7 @@ export function WorkSection({
       <div className="max-w-3xl">
         <ChartFrame
           title="Usual economic activity, women and men"
+          getData={breakdownLink(place, "population_by_economic_activity")}
           finding={`Of ${formatNumber(economicActivity.all.total)} people aged 10 and over, ${pct(all.parts[0].value, economicActivity.all.total)} were usually employed: ${pct(female.parts[0].value, economicActivity.female.total)} of women and ${pct(male.parts[0].value, economicActivity.male.total)} of men.`}
           accent={topicColor("labour")}
           source={SOURCE}
