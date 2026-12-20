@@ -7,7 +7,7 @@
  * other, and the figures would be from the wrong year or the wrong dimension
  * with nothing on screen to say so.
  *
- * Read from public/compare-index.json rather than regenerated here, so these
+ * Read from generated/compare-index.json rather than regenerated here, so these
  * assert what actually ships.
  */
 
@@ -34,7 +34,7 @@ type Index = {
   places: Row[];
 };
 
-const FILE = path.join(process.cwd(), "public", "compare-index.json");
+const FILE = path.join(process.cwd(), "generated", "compare-index.json");
 
 /*
   The index is a build artifact and is not committed -- it is 141 KB derived
@@ -54,7 +54,7 @@ const FILE = path.join(process.cwd(), "public", "compare-index.json");
 const load = (): Index => {
   if (!fs.existsSync(FILE)) {
     throw new Error(
-      "public/compare-index.json is missing. `npm test` builds it via pretest; " +
+      "generated/compare-index.json is missing. `npm test` builds it via pretest; " +
         "running vitest directly skips that, so run " +
         "`node scripts/build-compare-index.mjs` first.",
     );
@@ -294,5 +294,28 @@ describe("choosing places and a measure", () => {
     );
     expect(five.every(Boolean)).toBe(true);
     expect(pickMeasure(index.measures, five, null).measure).toBe("literacy_rate");
+  });
+});
+
+describe("peer charts", () => {
+  it("uses the same census values for the charts and comparison page", async () => {
+    const { peersOf, LOCAL_TYPES } = await import("./place");
+    for (const level of ["district", "local"]) {
+      const type = level === "district" ? "district" : LOCAL_TYPES[0];
+      const rows: [string, string, number, number, number][] = JSON.parse(
+        fs.readFileSync(path.join(process.cwd(), "generated", level + ".json"), "utf8"),
+      );
+      expect(new Set(rows.map(([id]) => id)).size).toBe(
+        level === "district" ? 77 : 753,
+      );
+      for (const [key, column] of [
+        ["population", 2],
+        ["households", 3],
+        ["literacy_rate", 4],
+      ] as const) {
+        const values = await peersOf(key, type);
+        expect(rows.filter((r) => values.get(r[0]) !== r[column])).toEqual([]);
+      }
+    }
   });
 });

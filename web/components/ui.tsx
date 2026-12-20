@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ROLE } from "@/components/editorial/system";
-import { type Licence, licences, type SourceDataset } from "@/lib/data";
+import type { SourceDataset } from "@/lib/data";
 
 /* -------------------------------------------------------------- breadcrumb */
 
@@ -166,67 +166,12 @@ export function Section({
 
 /* --------------------------------------------------------------- provenance */
 
-/*
-  Provenance comes in two levels, deliberately.
-
-  Level 1 (`SourceNote`) goes on every public page: who published this, for what
-  period, under what terms, and where the full record lives. It is a short
-  paragraph, because a reader checking whether a number is trustworthy needs an
-  answer in one glance, not an audit trail.
-
-  Level 2 is the audit trail — retrieval dates, acquisition path, source tier,
-  methodology links, revision policy, commercial-reuse status, per-source
-  caveats — and lives on /datasets, where someone has come specifically to
-  interrogate the data. It is rendered there directly rather than by a shared
-  component, because that page needs every field and no other page does.
-
-  The old design put Level 2 on every page. That is not more honest; it is the
-  same information presented so heavily that readers stop reading it, which is
-  how provenance theatre replaces provenance. Nothing is removed here — it moved
-  to where it gets read.
-*/
-
-const list = new Intl.ListFormat("en", { type: "conjunction" });
-
-/**
- * Level 1 provenance: a compact "Sources & methodology" summary.
- *
- * Names the publishers of the figures on this page -- not every publisher on
- * the platform -- with their reference periods, states the reuse terms that
- * actually apply, and routes to the full record. Files are not listed here:
- * a reader of a topic or indicator page wants the figure and where it came
- * from, not a row of filenames. Getting the data is still a promise of the
- * platform, kept in one place -- /datasets -- which this links to.
- *
- * Licence names come from the licences table, not from identifiers. Two of
- * the identifiers in use, `gov-open` and `nso-official-statistics`, are not
- * licences at all: those publishers offer no grant, and republishing their
- * figures is a project decision. Saying "reusable under gov-open" dressed
- * that decision up as the publisher's term, so those sources get a sentence
- * that says what is actually true.
- */
-export async function SourceNote({ sources }: { sources: SourceDataset[] }) {
+export function SourceNote({ sources }: { sources: SourceDataset[] }) {
   if (!sources.length) return null;
-
-  const byId = new Map((await licences()).map((l) => [l.licence_id, l]));
-  const granted = [...new Set(sources.map((s) => s.licence))]
-    .map((id) => byId.get(id))
-    .filter((l): l is Licence => !!l?.spdx_id);
-  const ungranted = sources.filter((s) => !byId.get(s.licence)?.spdx_id);
-  const unknown = ungranted.filter((s) => s.licence === "unknown");
-  const official = ungranted.filter((s) => s.licence !== "unknown");
-  const publishers = (ss: SourceDataset[]) => [...new Set(ss.map((s) => s.publisher))];
-  const shareAlike = sources.some((s) => byId.get(s.licence)?.share_alike);
-  const attribution = granted.some((l) => l.attribution_required);
-  const retrieved = sources
-    .map((s) => s.retrieved)
-    .sort()
-    .at(-1);
-
   return (
     <section aria-labelledby="sources-note" className="border-line mt-16 border-t pt-8">
       <h2 id="sources-note" className="text-label text-ink-faint mb-3 uppercase">
-        Sources &amp; methodology
+        Sources
       </h2>
 
       <p className="text-ink-soft max-w-prose text-[13px] leading-relaxed">
@@ -241,36 +186,9 @@ export async function SourceNote({ sources }: { sources: SourceDataset[] }) {
         ))}
       </p>
 
-      <p className="text-ink-faint mt-2 max-w-prose text-[13px] leading-relaxed">
-        {granted.length > 0 && (
-          <>
-            Reusable under{" "}
-            {granted.map((l, i) => (
-              <span key={l.licence_id}>
-                {i > 0 && (i === granted.length - 1 ? " and " : ", ")}
-                {l.url ? (
-                  <a href={l.url} rel="noopener noreferrer license" target="_blank">
-                    {l.name}
-                  </a>
-                ) : (
-                  l.name
-                )}
-              </span>
-            ))}
-            {attribution && " with attribution"}
-            {shareAlike && "; share-alike terms apply"}.{" "}
-          </>
-        )}
-        {official.length > 0 &&
-          `No open licence stated by ${list.format(publishers(official))}. ` +
-            "DataNepal republishes these official figures as aggregates, with attribution: that is the project\u2019s assessment, not a licence from the publisher. "}
-        {unknown.length > 0 &&
-          `No open licence stated by ${list.format(publishers(unknown))}, and reuse terms are unknown. `}
-        {retrieved && `Retrieved ${retrieved}. `}
-        <Link href="/datasets/">
-          Full metadata, caveats and licences in the data catalogue →
-        </Link>
-      </p>
+      <Link className="text-[13px]" href="/datasets/">
+        Data catalogue and licences
+      </Link>
     </section>
   );
 }

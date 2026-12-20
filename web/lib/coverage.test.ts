@@ -1,13 +1,4 @@
-/**
- * Tests for geographic coverage.
- *
- * Coverage is derived rather than declared, which is the point -- a
- * hand-maintained list of "which indicators go to district level" would be
- * wrong the first time a source deepened and nobody remembered. That makes
- * the derivation worth testing against the real warehouse, and against the
- * externally known shape of the data: 5 of 36 indicators reach below the
- * national level, and all 5 are census measures.
- */
+/** Check coverage against the published census and national series. */
 
 import { describe, expect, it } from "vitest";
 import { coverageAtPlace, coverageByIndicator } from "./coverage";
@@ -33,16 +24,24 @@ const load = async () => {
 };
 
 describe("coverageByIndicator", () => {
-  it("matches the known split: 17 sub-national, 31 national-only", async () => {
+  it("matches the known split: 24 sub-national, 31 national-only", async () => {
     const { coverage, inds } = await load();
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
-    // Pinned to the committed publish/dist. The next refresh publishes seven
-    // more census indicators, all local: 55 in all, 24 sub-national, and
-    // households_by_facility at level "local".
-    expect(inds.length).toBe(48);
-    expect(subNational.length).toBe(17);
+    expect(inds.length).toBe(55);
+    expect(subNational.length).toBe(24);
+    for (const id of [
+      "households_by_facility",
+      "households_by_house_ownership",
+      "households_by_wall_material",
+      "households_by_roof_material",
+      "households_by_size",
+      "absent_population_by_reason",
+      "absent_population_by_country",
+    ]) {
+      expect(coverage.get(id)?.level, id).toBe("local");
+    }
     expect(coverage.get("federal_transfers_to_local_governments")?.level).toBe("local");
     expect(coverage.get("gdp_current_npr")?.level).toBe("province");
     expect(inds.length - subNational.length).toBe(31);

@@ -133,8 +133,7 @@ export function SiteFooter() {
               </span>
             </div>
             <p className="text-ink-faint mt-2 max-w-xs text-[13px]">
-              Open public data for Nepal. We publish aggregate statistics and protect
-              personal privacy.
+              Public statistics for Nepal.
             </p>
           </div>
 
@@ -159,12 +158,6 @@ export function SiteFooter() {
               <li>
                 <Link href="/datasets/">Data catalogue</Link>
               </li>
-              <li>
-                <Link href="/datasets/#exports">Download CSVs</Link>
-              </li>
-              <li>
-                <Link href="/datasets/#sources">Source datasets</Link>
-              </li>
             </ul>
           </div>
 
@@ -180,23 +173,9 @@ export function SiteFooter() {
               <li>
                 <Link href="/about/#corrections">Report a wrong figure</Link>
               </li>
-              <li>
-                <a
-                  href="https://github.com/RDhamala/datanepal"
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  Source code
-                </a>
-              </li>
             </ul>
           </div>
         </div>
-
-        <p className="border-line text-ink-faint mt-8 border-t pt-6 text-[12px]">
-          Code is MIT-licensed. Each dataset carries its own licence and attribution,
-          listed on every page that uses it and in the dataset catalogue.
-        </p>
       </div>
     </footer>
   );

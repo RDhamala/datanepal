@@ -342,18 +342,14 @@ describe("observations — population", () => {
     expect(pop!.laterEstimate!.value).toBeGreaterThan(pop!.total);
   });
 
-  it("keeps age bands on their own period, since the census carries no age detail", async () => {
-    // The bands come from UNFPA and the headline from NSO, so they legitimately
-    // disagree on period. That must be visible rather than silently mixed --
-    // and any share derived from the bands has to use the band total, not the
-    // census total.
+  it("uses the census age bands even where a newer projection exists", async () => {
     const bagmati = await placeBySlug("province", "bagmati");
     const ktm = await placeBySlug("district", "kathmandu", bagmati!.place_id);
     const pop = await populationOf(ktm!);
 
     expect(pop!.bands).toHaveLength(AGE_BANDS.length);
-    expect(pop!.bandPeriod).toBe(2023);
-    expect(pop!.bandPeriod).not.toBe(pop!.period);
+    expect(pop!.bandPeriod).toBe(2021);
+    expect(pop!.bandPeriod).toBe(pop!.period);
     expect(pop!.workingAgeShare).toBeGreaterThan(0.5);
     expect(pop!.workingAgeShare).toBeLessThan(0.9);
   });
@@ -364,10 +360,7 @@ describe("observations — population", () => {
     const pop = await populationOf(local);
     expect(pop!.status).toBe("actual");
     expect(pop!.laterEstimate).toBeNull();
-    // Pinned to the committed publish/dist. The ingested census age table
-    // reaches every local government; once a refresh publishes it, this
-    // becomes 17 bands, 0-4 to 80+.
-    expect(pop!.bands).toEqual([]);
+    expect(pop!.bands).toHaveLength(17);
   });
 
   /*
@@ -389,12 +382,8 @@ describe("observations — population", () => {
     // error this platform most needs to avoid.
     expect(summary!.status).toBe("actual");
     expect(summary!.period).toBe(2021);
-    // Sex splits, but no age detail in the committed publish/dist: the
-    // census age table (Indv04) is ingested but unpublished until the next
-    // refresh, after which this becomes 17 bands whose female + male sum is
-    // the place's own total.
     expect(summary!.female + summary!.male).toBe(summary!.total);
-    expect(summary!.bands).toEqual([]);
+    expect(summary!.bands).toHaveLength(17);
   });
 
   it("gives every local unit a population, not just most of them", async () => {
@@ -779,7 +768,7 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // renderer of its own (gdpFor, on its indicator page and the Economy
     // hub), so it is listed and gets a page.
     expect(ids.has(GDP_INDICATOR)).toBe(true);
-    // Fiscal-year CPI inflation is published and downloadable, but has no
+    // Fiscal-year CPI inflation is published, but has no
     // renderer of its own yet, so the holding model keeps it off every list
     // and page until that view is built.
     expect(ids.has("cpi_inflation_fiscal_year")).toBe(false);

@@ -1,6 +1,5 @@
 import { gdpFor, places, type Gdp, type Place } from "@/lib/data";
 import { hrefOf } from "@/lib/editorial";
-import { getDataFor } from "@/lib/exports";
 import type { Unit } from "@/lib/types";
 import {
   GDP_SOURCE,
@@ -143,7 +142,6 @@ export async function EconomySection({ place }: { place: Place }) {
       <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
         <ChartFrame
           title="GDP by fiscal year"
-          getData={getDataFor("gdp_current_npr", "province")}
           finding={shareFinding}
           accent={ACCENT}
           source={GDP_SOURCE}
@@ -175,7 +173,6 @@ export async function EconomySection({ place }: { place: Place }) {
 
         <ChartFrame
           title={`Among the provinces, ${latest.label}`}
-          getData={getDataFor("gdp_current_npr", "province", { chartShowsAll: true })}
           finding={
             shareLatest != null
               ? `${place.name_en} has the ${ORDINAL[rank - 1] ?? `${rank}th largest`} provincial economy, at ${shareLatest.toFixed(1)}% of Nepal's GDP.`

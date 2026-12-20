@@ -87,24 +87,14 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
     ].slice(0, MAX);
   }, [params, initial, index]);
 
-  /*
-    The index is fetched on mount rather than embedded in the page.
-
-    141 KB of places is most of this route's weight and none of its first
-    impression, and the same bargain the search index strikes: the page renders
-    immediately, the data arrives behind it.
-  */
+  // Load just the comparison UI's measures on this route.
   useEffect(() => {
     let cancelled = false;
     setLoadState("loading");
-    fetch("/compare-index.json")
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        return r.json();
-      })
-      .then((data: Index) => {
+    import("@/generated/compare-index.json")
+      .then(({ default: data }) => {
         if (!cancelled) {
-          setIndex(data);
+          setIndex(data as unknown as Index);
           setLoadState("idle");
         }
       })
@@ -354,21 +344,6 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
           )
           .slice(0, 3)
       : [];
-  const csv = [
-    [
-      "Place",
-      "Type",
-      "Path",
-      "Census year",
-      ...measures.map((m) => m.label + (m.unitSymbol ? " (" + m.unitSymbol + ")" : "")),
-    ],
-    ...rows.map((r) => [r[1], typeLabelOf(r), r[0], index?.period, ...r[5]]),
-  ]
-    .map((row) =>
-      row.map((v) => '"' + String(v ?? "").replaceAll('"', '""') + '"').join(","),
-    )
-    .join("\r\n");
-
   return (
     <div className="comparison">
       {/* ------------------------------------------------------ selection */}
@@ -633,17 +608,6 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
               setSortBy={chooseMeasure}
             />
           </details>
-          <div className="comparison-export">
-            <a
-              download={`datanepal-comparison-${index.period}.csv`}
-              href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv)}
-            >
-              Download CSV
-            </a>
-            <button type="button" onClick={() => window.print()}>
-              Print or save as PDF
-            </button>
-          </div>
         </section>
       )}
     </div>

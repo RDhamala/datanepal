@@ -1,6 +1,7 @@
 import type { Observation } from "./data";
 
 type Breakdown = {
+  heading?: string;
   dimension: string;
   member: string;
   label: string;
@@ -9,7 +10,7 @@ type Breakdown = {
   intro: string;
 };
 
-// Only mutually exclusive census categories. Each map names the numerator.
+// Each map names the numerator. Facilities allow multiple responses.
 // The education table has its own population, distinct from the literacy table.
 export const breakdowns: Partial<Record<string, Breakdown>> = {
   households_by_drinking_water: {
@@ -71,6 +72,70 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     intro:
       "The census groups people aged 10 and over by their usual activity. This share uses the whole age group, including people outside the labour force.",
   },
+  households_by_house_ownership: {
+    heading: "Home ownership",
+    dimension: "house_ownership",
+    member: "owned",
+    label: "Living in an owned home",
+    base: "private households",
+    title: "Owned, rented and other homes",
+    intro: "How households occupy their homes.",
+  },
+  households_by_wall_material: {
+    heading: "Outer wall materials",
+    dimension: "outer_wall_material",
+    member: "cement_bonded_brick_stone",
+    label: "Brick or stone walls with cement",
+    base: "private households",
+    title: "Materials by household",
+    intro: "The main material used for exterior walls.",
+  },
+  households_by_roof_material: {
+    heading: "Roof materials",
+    dimension: "roof_material",
+    member: "galvanized_sheet",
+    label: "Galvanized sheet roofs",
+    base: "private households",
+    title: "Materials by household",
+    intro: "The main roofing material reported by each household.",
+  },
+  households_by_size: {
+    heading: "Household size",
+    dimension: "household_size",
+    member: "4",
+    label: "Four-person households",
+    base: "households",
+    title: "Households by number of members",
+    intro: "The census counts each institution as one household.",
+  },
+  households_by_facility: {
+    heading: "Household amenities",
+    dimension: "household_facility",
+    member: "internet",
+    label: "Internet at home",
+    base: "private households",
+    title: "Household amenities and assets",
+    intro:
+      "Households could report more than one item, so percentages can add up to more than 100%.",
+  },
+  absent_population_by_country: {
+    heading: "Household members abroad by destination",
+    dimension: "absence_country",
+    member: "middle_east",
+    label: "Living in the Middle East",
+    base: "household members abroad",
+    title: "Where household members lived abroad",
+    intro: "Destinations reported by households in Nepal on census day.",
+  },
+  absent_population_by_reason: {
+    heading: "Reasons for living abroad",
+    dimension: "absence_reason",
+    member: "salary_wage_job",
+    label: "Abroad for paid work",
+    base: "household members abroad",
+    title: "Why household members went abroad",
+    intro: "The main reason households gave for a member living abroad.",
+  },
 };
 
 export function shareText(n: number) {
@@ -114,7 +179,13 @@ export function censusShare(
   const total = cells.get("all");
   if (!total) return null;
   cells.delete("all");
-  if ([...cells.values()].reduce((a, b) => a + b, 0) !== total) return null;
+  if (spec.dimension === "household_facility") {
+    const none = cells.get("none"),
+      any = cells.get("at_least_one");
+    if (none === undefined || any === undefined || none + any !== total) return null;
+    cells.delete("none");
+    if ([...cells.values()].some((v) => v > any)) return null;
+  } else if ([...cells.values()].reduce((a, b) => a + b, 0) !== total) return null;
   let count = cells.get(spec.member);
   if (spec.dimension === "disability") {
     const none = cells.get("none"),

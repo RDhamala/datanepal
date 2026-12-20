@@ -1,15 +1,4 @@
-/**
- * Peer values for dot strips, as shared static files.
- *
- * Every local-government page used to carry all 753 peers of each of its
- * three strips inline, twice: once as circles, once in the RSC payload. The
- * values are the same on every page at a level, so they are written once to
- * /strips/<measure>-<level>.json and fetched by the strip after hydration.
- * The page keeps what differs per place: its own value, its rank, the range.
- */
-
-import { places } from "./data";
-import { householdSizeOf, LOCAL_TYPES, peersOf } from "./place";
+import { LOCAL_TYPES } from "./place";
 import type { StripSource } from "@/components/kit/DotStrip";
 
 export const STRIP_MEASURES = [
@@ -31,25 +20,6 @@ export const levelOf = (placeType: string): StripLevel | null =>
       ? "district"
       : null;
 
-export const stripSrc = (measure: StripMeasure, level: StripLevel) =>
-  `/strips/${measure}-${level}.json`;
-
-async function valuesOf(measure: StripMeasure, level: StripLevel) {
-  const placeType = level === "local" ? LOCAL_TYPES[0] : level;
-  return measure === "people-per-household"
-    ? householdSizeOf(placeType)
-    : peersOf(measure, placeType);
-}
-
-/** The file's rows: [place_id, English name, value], highest first. */
-export async function stripRows(measure: StripMeasure, level: StripLevel) {
-  const [values, all] = await Promise.all([valuesOf(measure, level), places()]);
-  const name = new Map(all.map((p) => [p.place_id, p.name_en]));
-  return [...values]
-    .map(([id, v]) => [id, name.get(id) ?? id, Math.round(v * 1e4) / 1e4] as const)
-    .sort((a, b) => b[2] - a[2]);
-}
-
 /**
  * What a strip needs on the page when its peers are in a file: the source,
  * the count, the range, and this place's own value and rank.
@@ -64,7 +34,8 @@ export function stripSource(
   const own = values.get(focus.id);
   const rounded = (v: number) => Math.round(v * 1e4) / 1e4;
   return {
-    src: stripSrc(measure, level),
+    measure,
+    level,
     count: values.size,
     min: rounded(Math.min(...vs)),
     max: rounded(Math.max(...vs)),

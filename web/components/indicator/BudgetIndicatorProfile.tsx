@@ -18,12 +18,7 @@ import { PageHead } from "@/components/kit/PageHead";
 import { RankList } from "@/components/kit/RankList";
 import { Section } from "@/components/kit/Section";
 import { topicColor } from "@/components/kit/topic";
-import {
-  BudgetSection,
-  PERCENT,
-  rupees,
-  shareOf,
-} from "@/components/place/BudgetSection";
+import { BudgetSection, PERCENT, shareOf } from "@/components/place/BudgetSection";
 import { SourceNote } from "@/components/ui";
 
 /*
@@ -132,15 +127,7 @@ export async function BudgetIndicatorProfile({
         isLocal={false}
       />
 
-      <ShareChart
-        title="Federal grants allocated to local governments"
-        source="Ministry of Finance · Nepal · Budget allocations"
-        rows={national.years.map((y) => ({
-          label: y.label,
-          value: y.allocated,
-          text: rupees(y.allocated),
-        }))}
-      />
+      <ShareChart />
       <details className="indicator-more">
         <summary>Explore districts and local governments</summary>
         {rel && districts.length > 0 && (

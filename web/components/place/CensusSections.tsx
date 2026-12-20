@@ -7,7 +7,6 @@ import {
 } from "@/lib/data";
 import type { BySex, EditorialPlace } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
-import { exportLevelOf, getDataFor } from "@/lib/exports";
 import {
   abroadBySex,
   ACTIVITY_GROUPS,
@@ -47,12 +46,6 @@ function bySexTable(caption: string, first: string, d: BySex) {
   );
 }
 
-/** The catalogue selection for one of these tables at the place's level. */
-function breakdownLink(place: Place, indicatorId: string) {
-  const level = exportLevelOf(place.place_type);
-  return level ? getDataFor(indicatorId, level, { breakdown: true }) : null;
-}
-
 /** People with a disability, by type: a part of the population section. */
 export function DisabilityFrame({
   place,
@@ -69,7 +62,6 @@ export function DisabilityFrame({
   return (
     <ChartFrame
       title="People with a disability, by type"
-      getData={breakdownLink(place, "population_by_disability")}
       finding={`${formatNumber(total)} people (${pct(total, disability.all.total)}) reported a disability.`}
       accent={topicColor("population")}
       source={SOURCE}
@@ -106,7 +98,6 @@ export function AttainmentFrame({
   return (
     <ChartFrame
       title="Highest level of education completed"
-      getData={breakdownLink(place, "population_by_education_level")}
       finding={`${pct(g.parts[3].value, g.total)} of people with a stated level are graduates or above.`}
       accent={topicColor("education")}
       source={SOURCE}
@@ -194,14 +185,13 @@ export function HouseholdsSection({
             : `Water, lighting, cooking fuel and sanitation in the ${period} census.`,
       }}
       title="Households"
-      sub={`Every private household, split by the census's own categories. Institutions such as barracks and hostels are not included.`}
+      sub={`Housing and amenities cover private households only.`}
       link={{ href: "/topics/infrastructure/", label: "Infrastructure nationally" }}
     >
       <div className="grid gap-x-12 gap-y-14 md:grid-cols-2">
         {householdSize && sizeGroups && sizeGroups.total > 0 && (
           <ChartFrame
             title="Household size"
-            getData={breakdownLink(place, "households_by_size")}
             finding={`${pct(sizeGroups.parts[1].value, sizeGroups.total)} of households have 3 or 4 members.`}
             accent={topicColor("population")}
             source={SOURCE}
@@ -210,7 +200,7 @@ export function HouseholdsSection({
               place.place_type === "country" ||
               place.place_type === "province" ||
               place.place_type === "district"
-                ? "Here the census counts each institution as one household, so the total is slightly above the private-household count the other charts use. Every size band's exact count is in the table."
+                ? "Household size counts each institution as one household."
                 : undefined
             }
             table={
@@ -246,7 +236,6 @@ export function HouseholdsSection({
             <ChartFrame
               key={a.id}
               title={a.title}
-              getData={breakdownLink(place, a.indicatorId)}
               finding={
                 top ? `${top.label}: ${pct(top.value, a.data.total)}.` : undefined
               }
@@ -280,12 +269,11 @@ export function HouseholdsSection({
         {facilities && (
           <ChartFrame
             title="Amenities and assets owned"
-            getData={breakdownLink(place, "households_by_facility")}
-            finding={`${pct(facilities.atLeastOne, facilities.total)} of households own at least one of the listed amenities; ${formatNumber(facilities.none)} own none.`}
+            finding={`${pct(facilities.atLeastOne, facilities.total)} of private households reported at least one item.`}
             accent={topicColor("infrastructure")}
             source={SOURCE}
             status={when(period)}
-            about={`Households were asked about each amenity separately, so a household owning several is under each of them and the bars do not sum to 100%. "Mobile phone (ordinary)" and "(smart)" are the census's own split.`}
+            about={`Households can report multiple items, so the bars can add up to more than 100%.`}
             table={
               <KitTable
                 caption={`Households owning each amenity or asset, ${place.name_en}, ${period}`}
@@ -368,7 +356,6 @@ export async function AbroadSection({
             title="Household members living abroad, by sex"
             source={SOURCE}
             status={when(absentAbroad.period)}
-            getData={breakdownLink(place, id)}
             accent={topicColor("labour")}
             finding={`Of ${formatNumber(absentAbroad.value)} members reported abroad, ${pct(counts[0].value, absentAbroad.value)} were female and ${pct(counts[1].value, absentAbroad.value)} were male.`}
             table={
@@ -413,7 +400,6 @@ export async function AbroadSection({
         {absentByCountry && absentByCountry.all.total > 0 && (
           <ChartFrame
             title="Where they are"
-            getData={breakdownLink(place, "absent_population_by_country")}
             finding={(() => {
               const top = [...absentByCountry.all.slices].sort(
                 (x, y) => y.value - x.value,
@@ -442,7 +428,6 @@ export async function AbroadSection({
         {absentByReason && absentByReason.all.total > 0 && (
           <ChartFrame
             title="Why they left"
-            getData={breakdownLink(place, "absent_population_by_reason")}
             finding={(() => {
               const top = [...absentByReason.all.slices].sort(
                 (x, y) => y.value - x.value,
@@ -496,13 +481,12 @@ export function WorkSection({
         text: `${pct(all.parts[0].value, economicActivity.all.total)} of people aged 10 and over were usually employed in ${period}.`,
       }}
       title="Work"
-      sub={`What people aged 10 and over usually did in the twelve months before the census. This is the census's own measure, not the labour-force survey's unemployment rate, and no rate is derived from it here.`}
+      sub="Usual activity in the year before the census, ages 10 and over."
       link={{ href: "/topics/labour/", label: "Labour nationally" }}
     >
       <div className="max-w-3xl">
         <ChartFrame
           title="Usual economic activity, women and men"
-          getData={breakdownLink(place, "population_by_economic_activity")}
           finding={`Of ${formatNumber(economicActivity.all.total)} people aged 10 and over, ${pct(all.parts[0].value, economicActivity.all.total)} were usually employed: ${pct(female.parts[0].value, economicActivity.female.total)} of women and ${pct(male.parts[0].value, economicActivity.male.total)} of men.`}
           accent={topicColor("labour")}
           source={SOURCE}

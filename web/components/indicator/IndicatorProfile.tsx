@@ -25,7 +25,6 @@ import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 import { hrefOf, nationalFigures } from "@/lib/editorial";
 import { formatNumber, formatWithUnit } from "@/lib/format";
 import { scriptAttrs } from "@/lib/lang";
-import { licenceText } from "@/lib/licence";
 import { exactValue } from "@/lib/findings";
 import { TrendExplorer } from "./TrendExplorer";
 import {
@@ -35,7 +34,6 @@ import {
   sourcesOfIndicator,
 } from "@/lib/indicator";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
-import { getDataFor } from "@/lib/exports";
 import { DotStrip, StripGroup } from "@/components/kit/DotStrip";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
@@ -171,10 +169,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
     producerOf(headline?.datasetId) ??
     (observedFrom.length === 1 ? producerOf(observedFrom[0]) : null);
   const producerName = fig?.source?.publisher ?? producer?.publisher ?? null;
-  const producerLicence = fig?.source?.licence ?? producer?.licence ?? null;
-  const sourceLine = producerName
-    ? `${producerName}, ${licenceText(producerLicence ?? "unknown")}`
-    : ATTRIBUTION_UNAVAILABLE;
+  const sourceLine = producerName ?? ATTRIBUTION_UNAVAILABLE;
   // A measure held as text (a seat's elected member) has no arithmetic at all.
   const isText = ind.value_type === "text";
   // Districts and local governments are compared on the census where it
@@ -318,7 +313,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             ? { label: topic.name_en, href: `/topics/${topic.slug}/`, accent }
             : undefined
         }
-        title={ind.name_en}
+        title={share?.heading ?? ind.name_en}
         titleNe={ind.name_ne}
         lede={share?.intro ?? introductions[id] ?? ind.definition}
       />
@@ -395,10 +390,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           <p>
             <Link href="/topics/elections/#constituencies">
               Explore the national election results
-            </Link>{" "}
-            ·{" "}
-            <Link href={getDataFor(id, "constituency")?.href ?? "/datasets/"}>
-              Get data
             </Link>
           </p>
           <ChartFrame
@@ -426,11 +417,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           >
             <ValueBars rows={provinceResults} accent={accent} />
           </ChartFrame>
-          <ShareChart
-            title={electionTitle}
-            source="Election Commission Nepal · House of Representatives, 2026"
-            rows={provinceResults}
-          />
+          <ShareChart />
         </Section>
       )}
 
@@ -444,10 +431,8 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             history={fig.points}
             status={fig.rawStatus}
             sourceLine={sourceLine}
-            publisher={producerName ?? ATTRIBUTION_UNAVAILABLE}
             about={aboutText(ind, unit)}
             accent={accent}
-            getData={getDataFor(id, "country")}
           />
         </Section>
       )}
@@ -485,12 +470,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             noun="districts"
             bins="quantile"
             source={`${districtSource}, ${censusWhen}`}
-            getData={{
-              [id]: getDataFor(id, "district", {
-                chartShowsAll: true,
-                breakdown: !!share,
-              }),
-            }}
             styles={Object.fromEntries(
               mapMetrics.map((m) => [
                 m.id,
@@ -547,14 +526,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
                 districtCmp.unit,
               )} and ${exactValue(quartile(0.75), districtCmp.unit)}.`}
               about={aboutText(ind, unit)}
-              getData={getDataFor(
-                id,
-                levelNoun === "districts" ? "district" : "local",
-                {
-                  breakdown: !!share,
-                  chartShowsAll: true,
-                },
-              )}
               table={
                 <KitTable
                   caption={`${measure} across the ${levelNoun} of each province`}
@@ -638,7 +609,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             accent={accent}
             source="Election Commission Nepal"
             status="Election result"
-            getData={getDataFor(id, "country", { breakdown: true })}
             about={`${aboutText(
               ind,
               unit,
@@ -686,15 +656,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
               </div>
             )}
           </ChartFrame>
-          <ShareChart
-            title={ind.name_en}
-            source={`Election Commission Nepal · ${headline?.period} · Leading parties`}
-            rows={parties.slice(0, 8).map((p) => ({
-              label: p.name,
-              value: p.value,
-              text: formatWithUnit(p.value, unit),
-            }))}
-          />
+          <ShareChart />
         </Section>
       )}
 
@@ -720,9 +682,8 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         <div className="methods">
           {share && (
             <p>
-              Shares use the published total for each place. The chart table lists the
-              original category counts. The map, province bars and local comparisons all
-              use the highlighted category.
+              Comparisons show the highlighted category as a share of each place’s
+              total.
             </p>
           )}
           {percent && (
@@ -736,15 +697,17 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             </dd>
             <dt className="text-ink-faint">Adding up</dt>
             <dd className="text-ink m-0">
-              {share
-                ? "Add category counts and divide by the combined population or household total to compare areas. Percentages cannot be added."
-                : isText
-                  ? "This measure records the elected member’s name."
-                  : byConstituency && ind.is_additive
-                    ? "Values add up across constituencies to Nepal. Constituencies do not nest in provinces, districts or local governments."
-                    : ind.is_additive
-                      ? "Values add up: districts sum to their province, provinces to Nepal."
-                      : "A rate or ratio. Summing it, or averaging it without weights, gives a wrong answer."}
+              {share?.dimension === "household_facility"
+                ? "Compare each item separately. A household can own several items."
+                : share
+                  ? "Add category counts and divide by the combined population or household total to compare areas. Percentages cannot be added."
+                  : isText
+                    ? "This measure records the elected member’s name."
+                    : byConstituency && ind.is_additive
+                      ? "Values add up across constituencies to Nepal. Constituencies do not nest in provinces, districts or local governments."
+                      : ind.is_additive
+                        ? "Values add up: districts sum to their province, provinces to Nepal."
+                        : "A rate or ratio. Summing it, or averaging it without weights, gives a wrong answer."}
             </dd>
             <dt className="text-ink-faint">Geography</dt>
             <dd className="text-ink m-0">
@@ -760,53 +723,10 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
                     ? "Each of the 165 House of Representatives constituencies. Constituencies are drawn from wards and do not line up with provinces, districts or local governments, so they are not shown on place pages or maps here."
                     : "Nepal as a whole. The source publishes no provincial or district breakdown."}
             </dd>
-            {byConstituency && (
-              <>
-                <dt className="text-ink-faint">Seat results</dt>
-                <dd className="text-ink m-0">
-                  Every seat&rsquo;s result is in the published data, on the{" "}
-                  <Link href="/datasets/">datasets page</Link>.
-                </dd>
-              </>
-            )}
             {ind.notes && (
               <>
                 <dt className="text-ink-faint">Notes</dt>
                 <dd className="text-ink-soft m-0 max-w-prose">{ind.notes}</dd>
-              </>
-            )}
-            {(fig?.source || producer) && (
-              <>
-                <dt className="text-ink-faint">Source</dt>
-                <dd className="text-ink m-0">
-                  {fig?.source ? (
-                    <>
-                      <a
-                        href={fig.source.url}
-                        rel="noopener noreferrer"
-                        target="_blank"
-                      >
-                        {fig.source.publisher}
-                      </a>
-                      {fig.source.acquiredIndirectly &&
-                        ` (via ${fig.source.acquiredFrom})`}
-                    </>
-                  ) : (
-                    producer && (
-                      <>
-                        <a
-                          href={producer.url}
-                          rel="noopener noreferrer"
-                          target="_blank"
-                        >
-                          {producer.publisher}
-                        </a>
-                        {producer.acquired_indirectly &&
-                          ` (via ${producer.acquired_from})`}
-                      </>
-                    )
-                  )}
-                </dd>
               </>
             )}
           </dl>

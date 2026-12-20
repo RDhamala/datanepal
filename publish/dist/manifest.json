@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T18:16:12.639365+00:00",
+  "generated_at": "2026-12-20T19:58:18.590267+00:00",
   "table_count": 18,
   "tables": [
     {
@@ -22,7 +22,7 @@
       "row_count": 11,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 8652
+      "bytes": 8683
     },
     {
       "table": "dimension_members",
@@ -41,10 +41,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 171,
+      "row_count": 243,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 8692
+      "bytes": 11444
     },
     {
       "table": "dimensions",
@@ -63,10 +63,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 15,
+      "row_count": 22,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 3995
+      "bytes": 4925
     },
     {
       "table": "geography",
@@ -96,7 +96,7 @@
       "row_count": 753,
       "parquet": "geography.parquet",
       "json": "geography.json",
-      "bytes": 57412
+      "bytes": 57425
     },
     {
       "table": "indicators",
@@ -115,10 +115,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 50,
+      "row_count": 57,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 13732
+      "bytes": 15229
     },
     {
       "table": "licences",
@@ -140,7 +140,7 @@
       "row_count": 8,
       "parquet": "licences.parquet",
       "json": "licences.json",
-      "bytes": 3016
+      "bytes": 3019
     },
     {
       "table": "observation_dimensions",
@@ -166,10 +166,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 289807,
+      "row_count": 570537,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 3252952
+      "bytes": 6033309
     },
     {
       "table": "observations",
@@ -211,10 +211,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 168113,
+      "row_count": 308060,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 3600534
+      "bytes": 6484441
     },
     {
       "table": "organisations",
@@ -239,7 +239,7 @@
       "row_count": 24,
       "parquet": "organisations.parquet",
       "json": "organisations.json",
-      "bytes": 5522
+      "bytes": 5510
     },
     {
       "table": "place_boundaries",
@@ -269,7 +269,7 @@
       "row_count": 859,
       "parquet": "place_boundaries.parquet",
       "json": "place_boundaries.json",
-      "bytes": 644888
+      "bytes": 656000
     },
     {
       "table": "place_identifiers",
@@ -305,7 +305,7 @@
       "row_count": 2427,
       "parquet": "place_identifiers.parquet",
       "json": "place_identifiers.json",
-      "bytes": 31031
+      "bytes": 31693
     },
     {
       "table": "place_names",
@@ -345,7 +345,7 @@
       "row_count": 5678,
       "parquet": "place_names.parquet",
       "json": "place_names.json",
-      "bytes": 94437
+      "bytes": 94574
     },
     {
       "table": "place_successions",
@@ -371,7 +371,7 @@
       "row_count": 4,
       "parquet": "place_successions.parquet",
       "json": "place_successions.json",
-      "bytes": 3970
+      "bytes": 3968
     },
     {
       "table": "places",
@@ -411,7 +411,7 @@
       "row_count": 1027,
       "parquet": "places.parquet",
       "json": "places.json",
-      "bytes": 78161
+      "bytes": 78136
     },
     {
       "table": "protected_areas",
@@ -438,7 +438,7 @@
       "row_count": 22,
       "parquet": "protected_areas.parquet",
       "json": "protected_areas.json",
-      "bytes": 2873
+      "bytes": 2879
     },
     {
       "table": "table_sources",
@@ -460,7 +460,7 @@
       "row_count": 37,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 912
+      "bytes": 910
     },
     {
       "table": "topics",
@@ -484,7 +484,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3115
+      "bytes": 3112
     },
     {
       "table": "units",
@@ -506,16 +506,16 @@
       "row_count": 21,
       "parquet": "units.parquet",
       "json": "units.json",
-      "bytes": 3922
+      "bytes": 3911
     }
   ],
   "history": {
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 153238,
+    "row_count": 308372,
     "parquet": "observation_history.parquet",
-    "bytes": 3272319
+    "bytes": 6496224
   },
   "sources": [
     {
@@ -536,7 +536,7 @@
       "licence_statement_url": "https://data.humdata.org/dataset/cod-ab-npl",
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-16",
+      "retrieved": "2026-12-20",
       "vintage": "2024-2026",
       "time_coverage": "2024-2026",
       "geographic_granularity": "mixed",
@@ -568,7 +568,7 @@
       "licence_statement_url": "https://data.humdata.org/dataset/cod-ps-npl",
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-16",
+      "retrieved": "2026-12-20",
       "vintage": "2023",
       "time_coverage": "2023",
       "geographic_granularity": "district",
@@ -600,7 +600,7 @@
       "licence_statement_url": null,
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-16",
+      "retrieved": "2026-12-20",
       "vintage": "2026",
       "time_coverage": "2026",
       "geographic_granularity": "mixed",
@@ -638,7 +638,7 @@
       "licence_statement_url": null,
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-17",
+      "retrieved": "2026-12-20",
       "vintage": "2022-2025",
       "time_coverage": "2022-2025",
       "geographic_granularity": "municipality",
@@ -677,7 +677,7 @@
       "licence_statement_url": null,
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-17",
+      "retrieved": "2026-12-20",
       "vintage": "2022-2026",
       "time_coverage": "2022-2026",
       "geographic_granularity": "municipality",
@@ -713,7 +713,7 @@
       "licence_statement_url": null,
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-17",
+      "retrieved": "2026-12-20",
       "vintage": "2018-2026",
       "time_coverage": "2018-2026",
       "geographic_granularity": "country",
@@ -746,7 +746,7 @@
       "licence_statement_url": null,
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-16",
+      "retrieved": "2026-12-20",
       "vintage": "2018-2026",
       "time_coverage": "2018-2026",
       "geographic_granularity": "province",
@@ -779,7 +779,7 @@
       "licence_statement_url": "https://censusresults.nsonepal.gov.np/how-to-use",
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-16",
+      "retrieved": "2026-12-20",
       "vintage": "2021",
       "time_coverage": "2021",
       "geographic_granularity": "municipality",
@@ -795,10 +795,15 @@
         "NSO spells the sub-metropolitan and metropolitan suffixes \"Metropolitian\" throughout these files. Ingestion accepts both spellings.\n",
         "The household-amenity tables (drinking water, cooking fuel, lighting, toilet) count private households only: 6,660,841 nationally, against 6,666,937 households in Indv01, which also counts each institution as one household. In every local unit the two agree exactly; each district differs by its institutional households. They are published as counts by category. No \"improved water\" or \"basic sanitation\" rate is derived, because which categories qualify is a definitional choice this project does not make on NSO's behalf.\n",
         "Population absent abroad counts people a household reported as its usual members who were abroad on census day (2,190,592 nationally). It is not a count of emigrants: a household that left Nepal entirely reports nobody. It is attributed to the household's place in Nepal.\n",
+        "The housing tables (Hhld01, Hhld03, Hhld04) are private-household partitions like the amenity tables, behind a title block above the CSV header that ingestion skips. In Hhld01, \"Institutional\" is a category of ownership -- the dwelling belongs to an institution, such as an employer's or school's quarters -- and has nothing to do with the INSTITUTIONAL population rows elsewhere in the census.\n",
+        "Households by size (Indv02) counts each institution as one household, the way Indv01 does: 6,666,937 nationally, against the 6,660,841 private households of the other household tables, with the 6,096 institutions reported as one row per district and attached to no local unit. Those rows are not published; districts and above therefore include institutions in their size bands while local units hold private households alone.\n",
+        "Household amenities and assets (Hhld10) is multi-response: a household is counted under every facility it owns, so the categories do not sum to the total and must never be drawn as shares of one whole. The split that does partition it -- no facility vs at least one, 258,540 + 6,402,301 = 6,660,841 nationally -- is asserted at ingest in place of the sum-to-total check the disjoint tables get. NSO's \"MobilePhone1\" column is the ordinary handset and \"MobilePhone2\" the smartphone, per the labels on its results site.\n",
+        "The absent population's destination (Hhld19) is a regional grouping -- India, then SAARC excluding it, ASEAN, the Middle East and so on -- not a country list, and NSO's Nepali table title reads \"country gone to\", i.e. destination. Hhld21 publishes the same country split crossed with reason and agrees with Hhld19 to the person nationally; only Hhld19 is ingested. Destination (Hhld19), reason (Hhld20) and the headline absent count (Hhld18) describe the same 2,190,592 people, an identity the build asserts place by place.\n",
         "The longform CSVs spell two districts \"Nawalparasi (Bardaghat Susta East)\" and \"(... West)\" where NSO's XLSX tables write \"Nawalparasi (East)\" and \"(West)\". The longform rows are mapped onto the XLSX spelling by a two-row committed seed (transform/seeds/nso_longform_district_names.csv); every other district and local-unit name agrees exactly between the two formats.\n",
         "The person tables (Indv16, Indv18, Indv53) report people in barracks, hostels, prisons and hospitals as one INSTITUTIONAL row per district. They are counted in their district, province and Nepal but in no local unit, so a district's local units sum to less than the district by exactly that row -- an identity the build asserts for every sex and category.\n",
         "Educational attainment (Indv18) totals 20,408,124. NSO titles the table \"population aged 5 years and above\", but that total is neither the 5-plus population (26,725,295) nor the literate population (20,377,980); NSO's results site presents it as the literate population. Its shares are of its own total and must not be divided by any other population.\n",
         "Economic activity (Indv53) is usual activity over the 12 months before the census: \"usually active\" means economically active for six months or more. NSO publishes it for males and females only; the both-sexes figure is their sum. No unemployment rate is derived from it, because a census usual-activity rate is not the labour-force-survey rate published elsewhere and would invite exactly that comparison.\n",
+        "The age table (Indv04) publishes five-year groups up to 95+. The four oldest (80-84, 85-89, 90-94, 95+) are folded into one '80+' band at ingest, conforming to the age vocabulary the UNFPA projections already use; the fold is asserted against NSO's published sum of those groups (287,523 people). District rows include institutional residents, so a district's bands sum to its total population while a local unit's sum to its household population.\n",
         "This is the 2021 census, an enumeration rather than a projection. It must never be presented interchangeably with the UNFPA 2023 projections also published here.\n"
       ]
     },
@@ -820,7 +825,7 @@
       "licence_statement_url": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "commercial_reuse": "permitted",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-15",
+      "retrieved": "2026-12-20",
       "vintage": "2026",
       "time_coverage": "2026",
       "geographic_granularity": "municipality",
@@ -852,7 +857,7 @@
       "licence_statement_url": "https://datacatalog.worldbank.org/public-licenses",
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-15",
+      "retrieved": "2026-12-20",
       "vintage": "1960-2025",
       "time_coverage": "1960-2025",
       "geographic_granularity": "country",
@@ -860,6 +865,7 @@
       "update_frequency": "quarterly",
       "revises_published_values": true,
       "caveats": [
+        "For calendar-year inflation in 2017–2025, DataNepal retains earlier World Bank figures when the current release omits them. NRB reports fiscal years separately.",
         "The World Bank restates figures as national accounts are revised. The API exposes a lastupdated date per indicator, which is recorded as the publication date of each observation so revisions are traceable.\n",
         "National level only. These are compiled from Nepali official statistics (largely NRB and the National Statistics Office); the World Bank is the aggregator, not the primary collector.\n",
         "Inflation and per-capita figures are rates and ratios. They must never be summed or averaged across places or periods without weighting.\n"

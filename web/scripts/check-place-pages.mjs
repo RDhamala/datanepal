@@ -77,18 +77,10 @@ function checkPlaceLinks(page, html) {
   }
 }
 
-/**
- * Checks every place page shares.
- *
- * `requireAgeSex` is false below district level, and that is a fact about the
- * data rather than a concession: UNFPA publishes age detail to districts and
- * no further, so a local government has no pyramid to nest. Asserting it
- * anyway would have made 753 pages fail for being correct.
- */
 function checkCommon(
   page,
   html,
-  { name, requireAgeSex = true, requireBenchmark = true },
+  { name, requireBenchmark = true },
 ) {
   if (!new RegExp(`<h1[^>]*>${name}`).test(html)) {
     fail(page, `h1 does not open with "${name}"`);
@@ -127,20 +119,9 @@ function checkCommon(
     fail(page, "benchmarks itself against the national figure");
   }
 
-  /*
-    Coverage, stated once, in whichever direction is useful at this level.
-
-    Below the nation the useful statement is which measures stop there; on
-    Nepal's own page it is which ones go deeper, because that is what decides
-    whether a reader's district has an answer. Either phrasing satisfies this;
-    neither may be a "not yet covered" section, which the place-page rule
-    forbids and which this check exists to keep out.
-  */
-  if (
-    !html.includes("are published for Nepal as a whole") &&
-    !/measures are published below the national level/.test(html)
-  ) {
-    fail(page, "coverage note missing");
+  if (!html.includes("All indicators and their coverage")) fail(page, "coverage link missing");
+  for (const label of ["Household size", "Amenities and assets owned", "Where they are", "Why they left"]) {
+    if (!html.includes(label)) fail(page, "missing census chart " + label);
   }
   if (/Not yet covered/i.test(html)) fail(page, 'renders a "Not yet covered" section');
 
@@ -148,7 +129,7 @@ function checkCommon(
   if (/<h2[^>]*>Age and sex/.test(html)) {
     fail(page, "Age and sex is an h2; it belongs inside Population as an h3");
   }
-  if (requireAgeSex && !/<h3[^>]*>\s*Age and sex structure/.test(html)) {
+  if (!/<h3[^>]*>\s*Age and sex structure/.test(html)) {
     fail(page, "Age and sex structure missing");
   }
 
@@ -335,7 +316,7 @@ for (const prov of provinceDirs) {
       const lHtml = render(lFile);
       const lName = (lHtml.match(/<h1[^>]*>([^<]+)</) ?? [])[1] ?? "";
 
-      checkCommon(lPage, lHtml, { name: lName, requireAgeSex: false });
+      checkCommon(lPage, lHtml, { name: lName });
 
       // The eyebrow carries the legal type. A municipality and a rural
       // municipality are different kinds of thing, and the ranking this page

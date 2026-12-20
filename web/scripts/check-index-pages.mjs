@@ -87,7 +87,7 @@ if (!indicators) {
         fail(route, "indicator page missing");
         continue;
       }
-      for (const marker of ['class="cf-finding"', 'class="share-panel"', 'id="about"']) {
+      for (const marker of ['class="cf-finding"', 'class="share-strip"', 'id="about"']) {
         if (!profile.includes(marker)) fail(route, "missing " + marker);
       }
       if (/\b(?:NaN|Infinity)\b/.test(profile)) fail(route, "invalid numeric output");
@@ -157,7 +157,7 @@ const ROUTES = [
   {
     route: "datasets",
     h1: "Data catalogue",
-    mustContain: ["Source datasets", "Published tables"],
+    mustContain: ['id="sources"', 'id="nso-nphc-2021"', 'href="https://censusresults.nsonepal.gov.np/"'],
   },
   {
     route: "compare",
@@ -212,49 +212,27 @@ if (!fs.existsSync(redirects)) {
   fail("topics", "_redirects has no /topics/ -> /indicators/ 301");
 }
 
-/*
-  Files are linked from the data catalogue and nowhere else. Reader pages --
-  places, topics, indicators, home -- offer no downloads and their charts no
-  CSV button; /datasets/ lists each published table with its licence and
-  links its files there, beside the provenance the licence depends on.
-
-  Checked in both directions: a reader page that links a file fails, and so
-  does a catalogue that has lost its links, which would put the site back
-  where it was before -- files served at /data/ with nothing pointing to
-  them while the About page promised downloadable data.
-*/
-const CATALOGUE = path.join("datasets", "index.html");
-const catalogueHtml = render("datasets");
-if (catalogueHtml) {
-  for (const f of [
-    "observations.parquet",
-    "places.parquet",
-    "observation_history.parquet",
-  ]) {
-    if (!catalogueHtml.includes(`href="/data/${f}"`)) {
-      fail("datasets", `does not link /data/${f}`);
-    }
-  }
-  for (const m of catalogueHtml.matchAll(/href="\/data\/([^"]+)"/g)) {
-    if (!fs.existsSync(path.join(OUT, "data", m[1]))) {
-      fail("datasets", `links /data/${m[1]}, which is not in the build`);
-    }
-  }
+// Check the actual deployment, including files nobody linked.
+for (const name of ["data", "strips", "generated", "compare-index.json"]) {
+  if (fs.existsSync(path.join(OUT, name))) fail(name, "public data export");
+}
+const catalog = render("datasets");
+const manifest = JSON.parse(fs.readFileSync("../publish/dist/manifest.json", "utf8"));
+for (const {dataset_id} of manifest.sources) {
+  if (!catalog?.includes('id="' + dataset_id + '"')) fail("datasets", "missing " + dataset_id);
 }
 (function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, e.name);
-    if (e.isDirectory()) {
-      if (e.name !== "_next" && e.name !== "data") walk(full);
+    const rel = path.relative(OUT, full);
+    if (e.isDirectory()) walk(full);
+    else if (/\.(csv|parquet|xlsx?|duckdb|zip)(\.gz)?$/i.test(e.name)) {
+      fail(rel, "published a data file");
     } else if (e.name.endsWith(".html")) {
-      const html = fs
-        .readFileSync(full, "utf8")
-        .replace(/<script[\s\S]*?<\/script>/g, "");
-      const rel = path.relative(OUT, full);
-      const file = html.match(/href="\/data\/[^"]+"/);
-      if (file && rel !== CATALOGUE) fail(rel, `links a data file: ${file[0]}`);
-      if (/<a\b[^>]*\sdownload[\s=>]/.test(html)) fail(rel, "has a download link");
-      if (html.includes("CSV ↓")) fail(rel, "has a CSV download button");
+      const html = fs.readFileSync(full, "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
+      if (/href="(?:\/data\/|data:text\/csv|[^"]*\.(?:csv|parquet)\b)|<a\b[^>]*\sdownload[\s=>]|Download CSV|Get data|#export-/i.test(html)) {
+        fail(rel, "has a download link or control");
+      }
     }
   }
 })(OUT);
@@ -269,5 +247,5 @@ if (failures.length) {
 }
 
 console.log(
-  "check-index-pages ok — indicators, places, datasets, compare, topics; files linked from the catalogue only",
+  "check-index-pages ok — indicators, places, datasets, compare, topics; source catalogue without data exports",
 );
