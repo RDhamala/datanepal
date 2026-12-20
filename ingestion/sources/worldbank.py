@@ -132,14 +132,8 @@ MIN_AVERAGE_OBSERVATIONS_PER_INDICATOR = 30
 # turned out not to be mid-publish -- WDI has served Nepal's CPI to 2016
 # since at least 2026-12-10, so the floor made every from-scratch ingestion
 # (CI runs one per pull request) fail on an upstream state no retry
-# escapes. The refresh still cannot silently publish the shortened series:
-# assert_no_published_observation_vanishes blocks it (at error severity;
-# CI warns) until the loss is either recovered upstream or recorded in
-# expected_withdrawals. Whether to keep World Bank CPI at all, now that
-# NRB's fiscal-year CPI is the primary series, is parked for the next
-# manual refresh. Extend the map when a series proves it can retreat AND
-# the floor can be lifted as soon as the retreat turns out to be the new
-# upstream truth.
+# escapes. int_observations keeps earlier calendar-year CPI vintages only
+# for the known 2017–2025 gap. Other losses still block a refresh.
 NEWEST_YEAR_FLOORS: dict[str, int] = {}
 
 
