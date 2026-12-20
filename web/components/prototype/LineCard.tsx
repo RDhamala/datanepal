@@ -155,7 +155,10 @@ export function LineCard({
           focusable="false"
           onPointerMove={onPointer}
           onPointerDown={onPointer}
-          onPointerLeave={clear}
+          onPointerLeave={(e) => {
+            // A touch pointer leaves as soon as the reader lifts a finger.
+            if (e.pointerType !== "touch") clear();
+          }}
         >
           <defs>
             <linearGradient id={gradId} x1="0" x2="0" y1="0" y2="1">

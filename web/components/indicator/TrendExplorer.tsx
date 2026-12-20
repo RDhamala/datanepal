@@ -65,7 +65,11 @@ export function TrendExplorer({
         source={sourceLine}
         status={status === "estimate" ? "Estimate" : "Annual series"}
         about={about}
-        getData={getData}
+        getData={
+          getData && points.length !== history.length
+            ? { ...getData, scope: "all years" }
+            : getData
+        }
         controls={
           starts.length > 1 && (
             <div className="view-choice" role="group" aria-label="Years shown">

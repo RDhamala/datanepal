@@ -102,7 +102,10 @@ export function Columns({
           focusable="false"
           onPointerMove={onPointer}
           onPointerDown={onPointer}
-          onPointerLeave={clear}
+          onPointerLeave={(e) => {
+            // A touch pointer leaves as soon as the reader lifts a finger.
+            if (e.pointerType !== "touch") clear();
+          }}
         >
           {ticks.map((t) => (
             <g key={t}>
@@ -137,7 +140,8 @@ export function Columns({
                 height={h}
                 rx={1}
                 fill={neg ? "var(--color-ink-faint)" : color}
-                opacity={active !== null && active !== i ? 0.4 : 1}
+                stroke={active === i ? "var(--color-ink)" : undefined}
+                strokeWidth={1.5}
                 className={neg ? "proto-col-down" : "proto-col-up"}
                 data-seen={seen}
                 style={{ animationDelay: `${i * 12}ms` }}
@@ -165,7 +169,11 @@ export function Columns({
         <span className="tabular text-ink">{formatWithUnit(p.value, unit)}</span>
         <span className="text-ink-faint">
           {" · "}
-          {p.value < 0 ? "prices fell" : "prices rose"}
+          {p.value < 0
+            ? "prices fell"
+            : p.value > 0
+              ? "prices rose"
+              : "prices were unchanged"}
         </span>
       </Readout>
     </div>
