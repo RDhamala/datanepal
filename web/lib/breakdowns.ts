@@ -61,7 +61,7 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     base: "people in the education table",
     title: "Highest level completed",
     intro:
-      "These percentages use the census education table, which covers a different group from the literacy figures.",
+      "Shares use the population in census table 25 on completed education. Literacy uses everyone aged five and over. Grade ranges follow the national report.",
   },
   population_by_economic_activity: {
     dimension: "economic_activity",
@@ -106,7 +106,8 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     label: "Four-person households",
     base: "households",
     title: "Households by number of members",
-    intro: "The census counts each institution as one household.",
+    intro:
+      "District, provincial and national figures include institutions, each counted as one household. Local figures cover private households.",
   },
   households_by_facility: {
     heading: "Household amenities",

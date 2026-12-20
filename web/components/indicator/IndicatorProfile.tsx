@@ -514,6 +514,23 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             title="Within each province"
             sub={`Each dot is one of ${allLocal.length} ${levelNoun}, on one scale. Provinces are ordered by their own figure.`}
           >
+            {levelNoun !== "districts" &&
+              [
+                "population",
+                "households",
+                "population_5plus",
+                "literate_population",
+                "literacy_rate",
+                "population_by_disability",
+                "population_by_education_level",
+                "population_by_economic_activity",
+                "households_by_size",
+              ].includes(id) && (
+                <p className="text-ink-soft mb-4 text-[14px]">
+                  Local figures cover private households. District, provincial and
+                  national figures also include institutions.
+                </p>
+              )}
             <ChartFrame
               title={`${measure}, every ${
                 levelNoun === "districts" ? "district" : "local government"

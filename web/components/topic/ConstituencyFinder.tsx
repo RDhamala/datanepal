@@ -36,6 +36,22 @@ export function ConstituencyFinder({
 
   return (
     <div className="max-w-4xl">
+      <p className="text-ink-soft mb-4 text-[14px]">
+        Each independent candidate counts separately when calculating the margin. We
+        checked three results against Kantipur’s reporting for{" "}
+        <a href="https://election.ekantipur.com/pradesh-2/district-mahottari/constituency-3?lng=eng">
+          Mahottari 3
+        </a>
+        ,{" "}
+        <a href="https://generalelection.ekantipur.com/pradesh-5/district-kapilvastu/constituency-1?lng=eng">
+          Kapilbastu 1
+        </a>{" "}
+        and{" "}
+        <a href="https://election.ekantipur.com/pradesh-4/district-myagdi/constituency-1?lng=eng">
+          Myagdi 1
+        </a>
+        .
+      </p>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <label htmlFor={`${id}-q`} className="text-ink-soft text-[13px]">
           Filter by constituency, province, party or member

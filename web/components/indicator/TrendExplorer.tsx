@@ -58,12 +58,19 @@ export function TrendExplorer({
         finding={<span aria-live="polite">{finding}</span>}
         accent={accent}
         source={sourceLine}
-        status={status === "estimate" ? "Estimate" : "Annual series"}
+        status={
+          id === "cpi_inflation_annual"
+            ? "Calendar year"
+            : status === "estimate"
+              ? "Estimate"
+              : "Annual series"
+        }
         about={
           id === "cpi_inflation_annual" ? (
             <>
-              {about} For 2017–2025, we use earlier World Bank figures when the latest
-              release omits a year.
+              {about} This World Bank series covers calendar years. Nepal Rastra Bank
+              reports fiscal years separately, from mid-July to mid-July. For 2017–2025,
+              we use earlier World Bank figures when the latest release omits a year.
             </>
           ) : (
             about
