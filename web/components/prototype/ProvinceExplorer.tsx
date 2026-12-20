@@ -316,6 +316,7 @@ export function ProvinceExplorer({
                 <MapLabelLayer
                   labels={labels.map((label) => ({
                     at: { x: label.x, y: label.y },
+                    selected: label.placeId === selected,
                     lines: label.lines,
                     fontSize: label.fontSize,
                   }))}

@@ -252,6 +252,11 @@
   width: 100%;
   height: auto;
 }
+.map-frame text[data-selected] {
+  font-weight: 700;
+  text-decoration: underline;
+  stroke-width: 0.45em;
+}
 .map-tools {
   margin-bottom: 0.625rem;
   gap: 0.5rem;

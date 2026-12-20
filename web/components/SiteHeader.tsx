@@ -107,7 +107,7 @@ export function SiteHeader() {
 
         {hasSearch && (
           <div id="global-search">
-            <Search placeholder="Search places or topics" />
+            <Search placeholder="Places or topics" />
           </div>
         )}
       </div>

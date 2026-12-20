@@ -37,6 +37,12 @@ describe("district map labels", () => {
     expect(labels.map((l) => l.placeId)).toEqual(["Tanahu", "Ilam"]);
   });
 
+  it("shows the full selected name on a compact map", () => {
+    const city = { ...district("KTM", 460), name: "Kathmandu" };
+    const labels = visibleLabels([city], 840, 460, 350, "KTM");
+    expect(labels[0].lines).toEqual(["Kathmandu"]);
+  });
+
   it("keeps names near the edge inside the view box and skips dots", () => {
     const edge = district("Taplejung", 838);
     const dot = { ...district("Small", 40), label: null, dot: { x: 40, y: 100 } };

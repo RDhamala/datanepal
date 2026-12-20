@@ -10,9 +10,14 @@ export function visibleLabels(
   pixels: number,
   selected?: string,
 ) {
-  const labels = features.flatMap((f) =>
-    f.label ? [{ ...f.label, placeId: f.placeId }] : [],
-  );
+  const labels = features.flatMap((f) => {
+    if (!f.label) return [];
+    // On compact maps we can make room for the selected name in full.
+    // The original layout uses short labels such as KTM in dense areas.
+    const lines =
+      pixels < width && f.placeId === selected ? f.name.split(" ") : f.label.lines;
+    return [{ ...f.label, lines, placeId: f.placeId }];
+  });
   if (pixels >= width) return labels;
 
   const size = (11 * width) / pixels;
