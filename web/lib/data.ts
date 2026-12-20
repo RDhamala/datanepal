@@ -2568,9 +2568,8 @@ export type ConstituencyResult = {
  * Every House constituency's first-past-the-post result: per-party votes,
  * the winner, and the margin.
  *
- * Party-level, because that is what ECN's result feed carries here — losing
- * candidates' names were not ingested, so the runner-up is a party, not a
- * person. The winner's name comes from `hor_fptp_elected_member`, whose
+ * Use the declared winner. If independents can reach the top two, use
+ * the reviewed seat margin computed before grouping candidates by party. The winner's name comes from `hor_fptp_elected_member`, whose
  * `value_text` is the name exactly as ECN prints it (see "never
  * transliterate" in CLAUDE.md). A constituency with votes but no elected
  * member row is returned with `member: null` rather than dropped: a missing
@@ -2606,6 +2605,23 @@ export async function constituencyResults(): Promise<ConstituencyResult[]> {
   };
 
   const votesByPlace = new Map<string, Map<string, number>>();
+  const declared = new Map<string, string>();
+  // The aggregate snapshot pools independent votes. Only three constituencies
+  // need additional evidence. The ECN refresh verifies these seat margins
+  // against individual results in memory before discarding candidate rows.
+  const checks = JSON.parse(
+    fs.readFileSync(
+      path.join(DIST, "../../ingestion/snapshots/ecn_hor_2026_margins.json"),
+      "utf8",
+    ),
+  ) as {
+    placeId: string;
+    independentTotal: number;
+    winningVotes: number;
+    margin: number;
+    runnerUpParty: string;
+  }[];
+  const reviewed = new Map(checks.map((c) => [c.placeId, c]));
   const memberByPlace = new Map<string, string>();
   for (const o of obs) {
     if (!o.place_id) continue;
@@ -2617,6 +2633,8 @@ export async function constituencyResults(): Promise<ConstituencyResult[]> {
       votesByPlace.set(o.place_id, per);
     }
     if (o.indicator_id === "hor_fptp_elected_member" && o.value_text) {
+      const party = partyOf(o.dimension_key);
+      if (party) declared.set(o.place_id, party);
       memberByPlace.set(o.place_id, o.value_text);
     }
   }
@@ -2631,10 +2649,35 @@ export async function constituencyResults(): Promise<ConstituencyResult[]> {
       : null;
     const ranked = [...per.entries()].sort((a, b) => b[1] - a[1]);
     if (ranked.length === 0) continue;
-    const winner = asParty(ranked[0][0], ranked[0][1]);
-    const runnerUp = ranked[1] ? asParty(ranked[1][0], ranked[1][1]) : null;
+    const winnerId = declared.get(placeId) ?? ranked[0][0];
+    const pool = per.get("independent") ?? 0;
+    const check = reviewed.get(placeId);
+    if (check) reviewed.delete(placeId);
+    const atRisk =
+      winnerId === "independent" || (pool > 0 && pool >= (ranked[1]?.[1] ?? 0));
+    if (atRisk !== !!check || (check && pool !== check.independentTotal))
+      throw new Error("Review independent candidates in " + place.name_en);
+    const votes = check?.winningVotes ?? per.get(winnerId);
+    const other = check?.runnerUpParty ?? ranked[1]?.[0] ?? "";
+    const second = check ? check.winningVotes - check.margin : per.get(other);
+    if (
+      !votes ||
+      second == null ||
+      second >= votes ||
+      second < 0 ||
+      (winnerId !== "independent" && votes !== per.get(winnerId)) ||
+      (other !== "independent" && second !== per.get(other)) ||
+      (winnerId === "independent" && votes > pool) ||
+      (other === "independent" && second > pool) ||
+      ranked.some(
+        ([party, n]) => party !== "independent" && party !== winnerId && n > second,
+      )
+    )
+      throw new Error("Inconsistent seat result in " + place.name_en);
+    const winner = asParty(winnerId, votes);
+    const runnerUp = asParty(other, second);
     const totalVotes = ranked.reduce((s, [, v]) => s + v, 0);
-    const margin = winner.votes - (runnerUp?.votes ?? 0);
+    const margin = winner.votes - runnerUp.votes;
     out.push({
       placeId,
       name: place.name_en,
@@ -2649,6 +2692,8 @@ export async function constituencyResults(): Promise<ConstituencyResult[]> {
       marginPct: totalVotes > 0 ? (margin / totalVotes) * 100 : 0,
     });
   }
+  if (reviewed.size || checks.length !== new Set(checks.map((c) => c.placeId)).size)
+    throw new Error("Unmatched or duplicate constituency margin");
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 

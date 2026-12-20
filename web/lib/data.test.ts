@@ -984,6 +984,20 @@ describe("election results", () => {
     }
   });
 
+  it("ranks candidates individually and keeps every vote in the denominator", async () => {
+    const cs = await constituencyResults();
+    for (const [name, party, margin] of [
+      ["Mahottari 3", "party_2567", 26482],
+      ["Kapilbastu 1", "independent", 18288],
+      ["Myagdi 1", "party_2598", 14931],
+    ] as const) {
+      const c = cs.find((r) => r.name === name)!;
+      expect(c.runnerUp?.partyId).toBe(party);
+      expect(c.margin).toBe(margin);
+      expect(c.marginPct).toBeCloseTo((100 * margin) / c.totalVotes, 9);
+    }
+  });
+
   it("constituency winners sum to the published national seat counts", async () => {
     const cs = await constituencyResults();
     const won = new Map<string, number>();

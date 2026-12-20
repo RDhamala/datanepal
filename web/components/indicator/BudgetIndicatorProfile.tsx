@@ -115,6 +115,17 @@ export async function BudgetIndicatorProfile({
         lede="How much funding Nepal sets aside for local governments and how much it actually releases each fiscal year."
       />
 
+      {national.years.at(-1)?.label === "FY 2082/83" && (
+        <p className="text-ink-soft mt-4 max-w-prose text-[15px]">
+          The latest verified municipal allocations here cover FY 2082/83. The Ministry
+          of Finance has published the{" "}
+          <a href="https://www.mof.gov.np/content/1751/intergovernmental-financial-transfer-2083-84/">
+            FY 2083/84 transfer book
+          </a>
+          . The new schedule still needs reconciliation across all 753 local
+          governments.
+        </p>
+      )}
       <BudgetSection
         place={nepal}
         ancestors={[]}
@@ -127,6 +138,17 @@ export async function BudgetIndicatorProfile({
         isLocal={false}
       />
 
+      {national.years.some((y) => y.label === "FY 2080/81" && y.released == null) && (
+        <p className="text-ink-soft my-5 max-w-prose text-[15px]">
+          For FY 2080/81, the{" "}
+          <a href="https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%8F%E0%A4%95%E0%A5%80%E0%A4%95%E0%A5%83%E0%A4%A4%20%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%AF%20%E0%A4%B5%E0%A4%BF%E0%A4%B5%E0%A4%B0%E0%A4%A3_%E0%A4%B8%E0%A4%82%E0%A4%98%2C%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6%20%E0%A4%B0%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A5%80%E0%A4%AF%20%E0%A4%B8%E0%A4%B0%E0%A4%95%E0%A4%BE%E0%A4%B0%E0%A4%B9%E0%A4%B0%E0%A5%81_2081.82_fko2id3.pdf#page=9">
+            Financial Comptroller General Office’s national summary
+          </a>{" "}
+          reports Rs 263.3962 billion released to local governments. The scanned ledger
+          has no verified municipal breakdown here. The missing bar refers to that
+          breakdown.
+        </p>
+      )}
       <ShareChart />
       <details className="indicator-more">
         <summary>Explore districts and local governments</summary>
@@ -212,9 +234,13 @@ export async function BudgetIndicatorProfile({
             </dd>
             <dt className="text-ink-faint">Fiscal years</dt>
             <dd className="text-ink m-0">
-              Allocations for {national.years.map((y) => y.label).join(" and ")}
-              {rel ? `; releases for ${rel.label}` : ""}. Nepal&rsquo;s fiscal year runs
-              from mid-July to mid-July.
+              Allocations cover {national.years.map((y) => y.label).join(", ")}.
+              Municipal release figures cover{" "}
+              {national.years
+                .filter((y) => y.released != null)
+                .map((y) => y.label)
+                .join(", ")}
+              . Nepal&rsquo;s fiscal year runs from mid-July to mid-July.
             </dd>
             <dt className="text-ink-faint">Geography</dt>
             <dd className="text-ink m-0">
