@@ -63,14 +63,12 @@ export function SectionTabs({
   // Search and shared URLs must reveal the chart as well as its topic title.
   useEffect(() => {
     if (!profile) return;
+    // A topic's first chart is always shown; a target in the rest opens it.
     const reveal = (hash: string) => {
-      const target = document.getElementById(hash.slice(1));
-      if (
-        !(target instanceof HTMLDetailsElement) ||
-        !target.classList.contains("profile-topic")
-      )
-        return;
-      target.open = true;
+      const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+      const more = target?.closest<HTMLDetailsElement>("details.profile-more");
+      if (!target || !more || more.open) return;
+      more.open = true;
       target.scrollIntoView();
     };
     const onHash = () => reveal(location.hash);
@@ -89,7 +87,7 @@ export function SectionTabs({
     let closed: HTMLDetailsElement[] = [];
     const beforePrint = () => {
       closed = Array.from(
-        document.querySelectorAll<HTMLDetailsElement>(".profile-topic:not([open])"),
+        document.querySelectorAll<HTMLDetailsElement>(".profile-more:not([open])"),
       );
       closed.forEach((el) => {
         el.open = true;

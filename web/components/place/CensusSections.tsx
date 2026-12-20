@@ -196,129 +196,126 @@ export function HouseholdsSection({
       title="Households"
       sub={`Every private household, split by the census's own categories. Institutions such as barracks and hostels are not included.`}
       link={{ href: "/topics/infrastructure/", label: "Infrastructure nationally" }}
+      restClassName="profile-rest profile-grid"
     >
-      <div className="grid gap-x-12 gap-y-14 md:grid-cols-2">
-        {householdSize && sizeGroups && sizeGroups.total > 0 && (
+      {householdSize && sizeGroups && sizeGroups.total > 0 && (
+        <ChartFrame
+          title="Household size"
+          getData={breakdownLink(place, "households_by_size")}
+          finding={`${pct(sizeGroups.parts[1].value, sizeGroups.total)} of households have 3 or 4 members.`}
+          accent={topicColor("population")}
+          source={SOURCE}
+          status={when(period)}
+          about={
+            place.place_type === "country" ||
+            place.place_type === "province" ||
+            place.place_type === "district"
+              ? "Here the census counts each institution as one household, so the total is slightly above the private-household count the other charts use. Every size band's exact count is in the table."
+              : undefined
+          }
+          table={
+            <KitTable
+              caption={`Households by number of members, ${place.name_en}, ${period}`}
+              columns={[
+                { label: "Members" },
+                { label: "Households", numeric: true },
+                { label: "Share", numeric: true },
+              ]}
+              rows={householdSize.slices.map((s) => ({
+                key: s.id,
+                cells: [
+                  s.label,
+                  formatNumber(s.value),
+                  pct(s.value, householdSize.total),
+                ],
+              }))}
+            />
+          }
+        >
+          <PartsBar
+            label={`Household size, ${formatNumber(sizeGroups.total)} households`}
+            parts={sizeGroups.parts}
+            total={sizeGroups.total}
+            ramp={topicRamp("population")}
+          />
+        </ChartFrame>
+      )}
+      {amenities.map((a) => {
+        const top = [...a.data.slices].sort((x, y) => y.value - x.value)[0];
+        return (
           <ChartFrame
-            title="Household size"
-            getData={breakdownLink(place, "households_by_size")}
-            finding={`${pct(sizeGroups.parts[1].value, sizeGroups.total)} of households have 3 or 4 members.`}
-            accent={topicColor("population")}
+            key={a.id}
+            title={a.title}
+            getData={breakdownLink(place, a.indicatorId)}
+            finding={top ? `${top.label}: ${pct(top.value, a.data.total)}.` : undefined}
+            accent={topicColor("infrastructure")}
             source={SOURCE}
             status={when(period)}
-            about={
-              place.place_type === "country" ||
-              place.place_type === "province" ||
-              place.place_type === "district"
-                ? "Here the census counts each institution as one household, so the total is slightly above the private-household count the other charts use. Every size band's exact count is in the table."
-                : undefined
-            }
             table={
               <KitTable
-                caption={`Households by number of members, ${place.name_en}, ${period}`}
+                caption={`Private households by ${a.title.toLowerCase()}, ${place.name_en}, ${period}`}
                 columns={[
-                  { label: "Members" },
+                  { label: "Category" },
                   { label: "Households", numeric: true },
                   { label: "Share", numeric: true },
                 ]}
-                rows={householdSize.slices.map((s) => ({
+                rows={a.data.slices.map((s) => ({
                   key: s.id,
-                  cells: [
-                    s.label,
-                    formatNumber(s.value),
-                    pct(s.value, householdSize.total),
-                  ],
+                  cells: [s.label, formatNumber(s.value), pct(s.value, a.data.total)],
                 }))}
               />
             }
           >
             <PartsBar
-              label={`Household size, ${formatNumber(sizeGroups.total)} households`}
-              parts={sizeGroups.parts}
-              total={sizeGroups.total}
-              ramp={topicRamp("population")}
+              label={`${a.title}, ${formatNumber(a.data.total)} private households`}
+              parts={topParts(a.data.slices, 3)}
+              total={a.data.total}
+              ramp={topicRamp("infrastructure")}
             />
           </ChartFrame>
-        )}
-        {amenities.map((a) => {
-          const top = [...a.data.slices].sort((x, y) => y.value - x.value)[0];
-          return (
-            <ChartFrame
-              key={a.id}
-              title={a.title}
-              getData={breakdownLink(place, a.indicatorId)}
-              finding={
-                top ? `${top.label}: ${pct(top.value, a.data.total)}.` : undefined
-              }
-              accent={topicColor("infrastructure")}
-              source={SOURCE}
-              status={when(period)}
-              table={
-                <KitTable
-                  caption={`Private households by ${a.title.toLowerCase()}, ${place.name_en}, ${period}`}
-                  columns={[
-                    { label: "Category" },
-                    { label: "Households", numeric: true },
-                    { label: "Share", numeric: true },
-                  ]}
-                  rows={a.data.slices.map((s) => ({
-                    key: s.id,
-                    cells: [s.label, formatNumber(s.value), pct(s.value, a.data.total)],
-                  }))}
-                />
-              }
-            >
-              <PartsBar
-                label={`${a.title}, ${formatNumber(a.data.total)} private households`}
-                parts={topParts(a.data.slices, 3)}
-                total={a.data.total}
-                ramp={topicRamp("infrastructure")}
-              />
-            </ChartFrame>
-          );
-        })}
-        {facilities && (
-          <ChartFrame
-            title="Amenities and assets owned"
-            getData={breakdownLink(place, "households_by_facility")}
-            finding={`${pct(facilities.atLeastOne, facilities.total)} of households own at least one of the listed amenities; ${formatNumber(facilities.none)} own none.`}
-            accent={topicColor("infrastructure")}
-            source={SOURCE}
-            status={when(period)}
-            about={`Households were asked about each amenity separately, so a household owning several is under each of them and the bars do not sum to 100%. "Mobile phone (ordinary)" and "(smart)" are the census's own split.`}
-            table={
-              <KitTable
-                caption={`Households owning each amenity or asset, ${place.name_en}, ${period}`}
-                columns={[
-                  { label: "Amenity or asset" },
-                  { label: "Households", numeric: true },
-                  { label: "Share", numeric: true },
-                ]}
-                rows={[
-                  ...facilities.items.map((f) => ({
-                    key: f.id,
-                    cells: [
-                      f.label,
-                      formatNumber(f.value),
-                      pct(f.value, facilities.total),
-                    ],
-                  })),
-                  {
-                    key: "none",
-                    cells: [
-                      "None of these",
-                      formatNumber(facilities.none),
-                      pct(facilities.none, facilities.total),
-                    ],
-                  },
-                ]}
-              />
-            }
-          >
-            <FacilityBars facilities={facilities} />
-          </ChartFrame>
-        )}
-      </div>
+        );
+      })}
+      {facilities && (
+        <ChartFrame
+          title="Amenities and assets owned"
+          getData={breakdownLink(place, "households_by_facility")}
+          finding={`${pct(facilities.atLeastOne, facilities.total)} of households own at least one of the listed amenities; ${formatNumber(facilities.none)} own none.`}
+          accent={topicColor("infrastructure")}
+          source={SOURCE}
+          status={when(period)}
+          about={`Households were asked about each amenity separately, so a household owning several is under each of them and the bars do not sum to 100%. "Mobile phone (ordinary)" and "(smart)" are the census's own split.`}
+          table={
+            <KitTable
+              caption={`Households owning each amenity or asset, ${place.name_en}, ${period}`}
+              columns={[
+                { label: "Amenity or asset" },
+                { label: "Households", numeric: true },
+                { label: "Share", numeric: true },
+              ]}
+              rows={[
+                ...facilities.items.map((f) => ({
+                  key: f.id,
+                  cells: [
+                    f.label,
+                    formatNumber(f.value),
+                    pct(f.value, facilities.total),
+                  ],
+                })),
+                {
+                  key: "none",
+                  cells: [
+                    "None of these",
+                    formatNumber(facilities.none),
+                    pct(facilities.none, facilities.total),
+                  ],
+                },
+              ]}
+            />
+          }
+        >
+          <FacilityBars facilities={facilities} />
+        </ChartFrame>
+      )}
     </Section>
   );
 }
@@ -361,115 +358,112 @@ export async function AbroadSection({
         href: "/indicators/absent-population-abroad/",
         label: "See all districts",
       }}
+      restClassName="profile-rest profile-grid"
     >
-      <div className="grid gap-x-12 gap-y-14 md:grid-cols-2">
-        {counts && absentAbroad && (
-          <ChartFrame
-            title="Household members living abroad, by sex"
-            source={SOURCE}
-            status={when(absentAbroad.period)}
-            getData={breakdownLink(place, id)}
-            accent={topicColor("labour")}
-            finding={`Of ${formatNumber(absentAbroad.value)} members reported abroad, ${pct(counts[0].value, absentAbroad.value)} were female and ${pct(counts[1].value, absentAbroad.value)} were male.`}
-            table={
-              <KitTable
-                caption={`Household members abroad, ${place.name_en}, ${absentAbroad.period}`}
-                columns={[
-                  { label: "Sex" },
-                  { label: "People", numeric: true },
-                  { label: "Share", numeric: true },
-                ]}
-                rows={counts.map((row) => ({
-                  key: row.label,
-                  cells: [
-                    row.label,
-                    formatNumber(row.value),
-                    pct(row.value, absentAbroad.value),
-                  ],
-                }))}
-              />
-            }
-          >
-            <ol className="value-bars">
-              {counts.map((row, i) => (
-                <li key={row.label}>
-                  <span>{row.label}</span>
-                  <strong>{formatNumber(row.value)}</strong>
-                  <div aria-hidden="true">
-                    <span
-                      style={{
-                        background: i
-                          ? "var(--color-series-2)"
-                          : "var(--color-series-1)",
-                        width: pct(row.value, absentAbroad.value),
-                      }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </ChartFrame>
-        )}
-        {absentByCountry && absentByCountry.all.total > 0 && (
-          <ChartFrame
-            title="Where they are"
-            getData={breakdownLink(place, "absent_population_by_country")}
-            finding={(() => {
-              const top = [...absentByCountry.all.slices].sort(
-                (x, y) => y.value - x.value,
-              )[0];
-              return top
-                ? `${top.label}: ${pct(top.value, absentByCountry.all.total)}.`
-                : undefined;
-            })()}
-            accent={topicColor("labour")}
-            source={SOURCE}
-            status={when(period)}
-            table={bySexTable(
-              `Absent population abroad by destination and sex, ${place.name_en}, ${period}`,
-              "Destination",
-              absentByCountry,
-            )}
-          >
-            <PartsBar
-              label={`Absent members by destination, ${formatNumber(absentByCountry.all.total)} people`}
-              parts={topParts(absentByCountry.all.slices, 3)}
-              total={absentByCountry.all.total}
-              ramp={topicRamp("labour")}
+      {counts && absentAbroad && (
+        <ChartFrame
+          title="Household members living abroad, by sex"
+          source={SOURCE}
+          status={when(absentAbroad.period)}
+          getData={breakdownLink(place, id)}
+          accent={topicColor("labour")}
+          finding={`Of ${formatNumber(absentAbroad.value)} members reported abroad, ${pct(counts[0].value, absentAbroad.value)} were female and ${pct(counts[1].value, absentAbroad.value)} were male.`}
+          table={
+            <KitTable
+              caption={`Household members abroad, ${place.name_en}, ${absentAbroad.period}`}
+              columns={[
+                { label: "Sex" },
+                { label: "People", numeric: true },
+                { label: "Share", numeric: true },
+              ]}
+              rows={counts.map((row) => ({
+                key: row.label,
+                cells: [
+                  row.label,
+                  formatNumber(row.value),
+                  pct(row.value, absentAbroad.value),
+                ],
+              }))}
             />
-          </ChartFrame>
-        )}
-        {absentByReason && absentByReason.all.total > 0 && (
-          <ChartFrame
-            title="Why they left"
-            getData={breakdownLink(place, "absent_population_by_reason")}
-            finding={(() => {
-              const top = [...absentByReason.all.slices].sort(
-                (x, y) => y.value - x.value,
-              )[0];
-              return top
-                ? `${top.label}: ${pct(top.value, absentByReason.all.total)}.`
-                : undefined;
-            })()}
-            accent={topicColor("labour")}
-            source={SOURCE}
-            status={when(period)}
-            about={`The reason the household gave for the absence, in the census's own categories. Every reason, by sex, is in the table.`}
-            table={bySexTable(
-              `Absent population abroad by reason and sex, ${place.name_en}, ${period}`,
-              "Reason",
-              absentByReason,
-            )}
-          >
-            <PartsBar
-              label={`Absent members by reason, ${formatNumber(absentByReason.all.total)} people`}
-              parts={topParts(absentByReason.all.slices, 3)}
-              total={absentByReason.all.total}
-              ramp={topicRamp("labour")}
-            />
-          </ChartFrame>
-        )}
-      </div>
+          }
+        >
+          <ol className="value-bars">
+            {counts.map((row, i) => (
+              <li key={row.label}>
+                <span>{row.label}</span>
+                <strong>{formatNumber(row.value)}</strong>
+                <div aria-hidden="true">
+                  <span
+                    style={{
+                      background: i ? "var(--color-series-2)" : "var(--color-series-1)",
+                      width: pct(row.value, absentAbroad.value),
+                    }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
+        </ChartFrame>
+      )}
+      {absentByCountry && absentByCountry.all.total > 0 && (
+        <ChartFrame
+          title="Where they are"
+          getData={breakdownLink(place, "absent_population_by_country")}
+          finding={(() => {
+            const top = [...absentByCountry.all.slices].sort(
+              (x, y) => y.value - x.value,
+            )[0];
+            return top
+              ? `${top.label}: ${pct(top.value, absentByCountry.all.total)}.`
+              : undefined;
+          })()}
+          accent={topicColor("labour")}
+          source={SOURCE}
+          status={when(period)}
+          table={bySexTable(
+            `Absent population abroad by destination and sex, ${place.name_en}, ${period}`,
+            "Destination",
+            absentByCountry,
+          )}
+        >
+          <PartsBar
+            label={`Absent members by destination, ${formatNumber(absentByCountry.all.total)} people`}
+            parts={topParts(absentByCountry.all.slices, 3)}
+            total={absentByCountry.all.total}
+            ramp={topicRamp("labour")}
+          />
+        </ChartFrame>
+      )}
+      {absentByReason && absentByReason.all.total > 0 && (
+        <ChartFrame
+          title="Why they left"
+          getData={breakdownLink(place, "absent_population_by_reason")}
+          finding={(() => {
+            const top = [...absentByReason.all.slices].sort(
+              (x, y) => y.value - x.value,
+            )[0];
+            return top
+              ? `${top.label}: ${pct(top.value, absentByReason.all.total)}.`
+              : undefined;
+          })()}
+          accent={topicColor("labour")}
+          source={SOURCE}
+          status={when(period)}
+          about={`The reason the household gave for the absence, in the census's own categories. Every reason, by sex, is in the table.`}
+          table={bySexTable(
+            `Absent population abroad by reason and sex, ${place.name_en}, ${period}`,
+            "Reason",
+            absentByReason,
+          )}
+        >
+          <PartsBar
+            label={`Absent members by reason, ${formatNumber(absentByReason.all.total)} people`}
+            parts={topParts(absentByReason.all.slices, 3)}
+            total={absentByReason.all.total}
+            ramp={topicRamp("labour")}
+          />
+        </ChartFrame>
+      )}
     </Section>
   );
 }

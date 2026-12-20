@@ -473,7 +473,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       />
 
       <div className="place-content">
-        <p className="profile-guide">Open a topic for charts, tables and sources.</p>
         {/* --------------------------------- Population & Demographics */}
         {pop && (
           <Section
@@ -500,7 +499,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             sub={isNepal ? undefined : phrase.stripHint(N.int(popPeers.size), noun)}
           >
             {!isNepal && popPeers.has(place.place_id) && (
-              <div className="mb-14">
+              <div>
                 <IndicatorRow
                   name={"Population"}
                   when={phrase.when(String(pop.period), "census")}
@@ -593,7 +592,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             )}
 
             {disability && (
-              <div className="mt-14 max-w-3xl">
+              <div className="max-w-3xl">
                 <DisabilityFrame
                   place={place}
                   disability={disability}
@@ -613,13 +612,14 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               text: `${N.fixed(literacy.value, 1)}% of people aged 5 and over could read and write in ${literacy.period}.`,
             }}
             title={"Education"}
+            restClassName="profile-rest profile-grid"
             link={{
               href: `/indicators/${indicatorSlug("literacy_rate")}/`,
               label: "Literacy nationally",
             }}
           >
             {!isNepal && litPeers.has(place.place_id) && (
-              <div className="mb-14">
+              <div>
                 <IndicatorRow
                   name={"Literacy rate"}
                   when={phrase.when(String(literacy.period), "census")}
@@ -648,113 +648,111 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               </div>
             )}
 
-            <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
-              {sexRows.length > 1 && (
-                <ChartFrame
-                  title={
-                    isNepal
-                      ? "Literacy of women and men, by province"
-                      : "Literacy of women and men"
-                  }
-                  getData={
-                    isNepal
-                      ? getDataFor("literacy_rate", "province", {
-                          breakdown: true,
-                          chartShowsAll: true,
-                        })
-                      : placeData("literacy_rate", true)
-                  }
-                  finding={sexFindingText}
-                  accent={topic("education")}
-                  source={"National Statistics Office"}
-                  status={phrase.when(String(literacy.period), "census")}
-                  about={
-                    "Share of people aged 5 and over who can read and write. The gap is men minus women, in percentage points."
-                  }
-                  table={
-                    <KitTable
-                      caption={phrase.sexTableCaption(nm(place))}
-                      columns={[
-                        { label: "Place" },
-                        { label: "Women", numeric: true },
-                        { label: "Men", numeric: true },
-                        { label: "Gap (points)", numeric: true },
-                      ]}
-                      highlight={nm(place)}
-                      rows={sexRows.map((r) => ({
-                        key: r.name,
-                        cells: [
-                          r.name,
-                          `${N.fixed(r.women, 1)}%`,
-                          `${N.fixed(r.men, 1)}%`,
-                          N.fixed(r.men - r.women, 1),
-                        ],
-                      }))}
-                    />
-                  }
-                >
-                  <Dumbbell
-                    items={sexRows}
-                    order={isNepal ? "gap" : "given"}
-                    focus={nm(place)}
-                    caption={phrase.dumbbellCaption(nm(place), String(literacy.period))}
-                    finding={sexFindingText}
-                  />
-                </ChartFrame>
-              )}
-
-              {literacyBreakdown.length > 0 && (
-                <ChartFrame
-                  title={"Literacy, out of every 100 people"}
-                  getData={placeData("population_5plus", true)}
-                  finding={canReadWriteText}
-                  accent={topic("education")}
-                  source={"National Statistics Office"}
-                  status={phrase.when(String(literacy.period), "census")}
-                  table={
-                    <KitTable
-                      caption={phrase.statusTableCaption(nm(place))}
-                      columns={[
-                        { label: "Literacy status" },
-                        { label: "All", numeric: true },
-                        { label: "Women", numeric: true },
-                        { label: "Men", numeric: true },
-                      ]}
-                      rows={literacyBreakdown.map((r) => ({
-                        key: r.label,
-                        cells: [r.label, N.int(r.all), N.int(r.female), N.int(r.male)],
-                      }))}
-                    />
-                  }
-                >
-                  <Waffle
-                    caption={phrase.waffleCaption(nm(place), String(literacy.period))}
-                    finding={canReadWriteText}
-                    parts={literacyBreakdown.map((r) => ({
-                      id: r.label,
-                      label: r.label,
-                      value: r.all,
-                      // By the member id, not the label, which is in either language.
-                      color:
-                        r.status === "cannot_read_or_write"
-                          ? "var(--color-ink-faint)"
-                          : r.status === "can_read_and_write"
-                            ? topic("education")
-                            : r.status === "can_read_only"
-                              ? "var(--color-seq-education-2)"
-                              : "var(--color-line)",
+            {sexRows.length > 1 && (
+              <ChartFrame
+                title={
+                  isNepal
+                    ? "Literacy of women and men, by province"
+                    : "Literacy of women and men"
+                }
+                getData={
+                  isNepal
+                    ? getDataFor("literacy_rate", "province", {
+                        breakdown: true,
+                        chartShowsAll: true,
+                      })
+                    : placeData("literacy_rate", true)
+                }
+                finding={sexFindingText}
+                accent={topic("education")}
+                source={"National Statistics Office"}
+                status={phrase.when(String(literacy.period), "census")}
+                about={
+                  "Share of people aged 5 and over who can read and write. The gap is men minus women, in percentage points."
+                }
+                table={
+                  <KitTable
+                    caption={phrase.sexTableCaption(nm(place))}
+                    columns={[
+                      { label: "Place" },
+                      { label: "Women", numeric: true },
+                      { label: "Men", numeric: true },
+                      { label: "Gap (points)", numeric: true },
+                    ]}
+                    highlight={nm(place)}
+                    rows={sexRows.map((r) => ({
+                      key: r.name,
+                      cells: [
+                        r.name,
+                        `${N.fixed(r.women, 1)}%`,
+                        `${N.fixed(r.men, 1)}%`,
+                        N.fixed(r.men - r.women, 1),
+                      ],
                     }))}
                   />
-                </ChartFrame>
-              )}
-              {educationLevels && (
-                <AttainmentFrame
-                  place={place}
-                  educationLevels={educationLevels}
-                  period={literacy.period}
+                }
+              >
+                <Dumbbell
+                  items={sexRows}
+                  order={isNepal ? "gap" : "given"}
+                  focus={nm(place)}
+                  caption={phrase.dumbbellCaption(nm(place), String(literacy.period))}
+                  finding={sexFindingText}
                 />
-              )}
-            </div>
+              </ChartFrame>
+            )}
+
+            {literacyBreakdown.length > 0 && (
+              <ChartFrame
+                title={"Literacy, out of every 100 people"}
+                getData={placeData("population_5plus", true)}
+                finding={canReadWriteText}
+                accent={topic("education")}
+                source={"National Statistics Office"}
+                status={phrase.when(String(literacy.period), "census")}
+                table={
+                  <KitTable
+                    caption={phrase.statusTableCaption(nm(place))}
+                    columns={[
+                      { label: "Literacy status" },
+                      { label: "All", numeric: true },
+                      { label: "Women", numeric: true },
+                      { label: "Men", numeric: true },
+                    ]}
+                    rows={literacyBreakdown.map((r) => ({
+                      key: r.label,
+                      cells: [r.label, N.int(r.all), N.int(r.female), N.int(r.male)],
+                    }))}
+                  />
+                }
+              >
+                <Waffle
+                  caption={phrase.waffleCaption(nm(place), String(literacy.period))}
+                  finding={canReadWriteText}
+                  parts={literacyBreakdown.map((r) => ({
+                    id: r.label,
+                    label: r.label,
+                    value: r.all,
+                    // By the member id, not the label, which is in either language.
+                    color:
+                      r.status === "cannot_read_or_write"
+                        ? "var(--color-ink-faint)"
+                        : r.status === "can_read_and_write"
+                          ? topic("education")
+                          : r.status === "can_read_only"
+                            ? "var(--color-seq-education-2)"
+                            : "var(--color-line)",
+                  }))}
+                />
+              </ChartFrame>
+            )}
+            {educationLevels && (
+              <AttainmentFrame
+                place={place}
+                educationLevels={educationLevels}
+                period={literacy.period}
+              />
+            )}
           </Section>
         )}
 
@@ -979,6 +977,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
         <Section
           id="sources"
           title="Sources and coverage"
+          collapsed
           preview={{
             topic: "population",
             text: "Publishers, dates and geographic coverage.",
