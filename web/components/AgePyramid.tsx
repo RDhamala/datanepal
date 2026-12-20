@@ -54,11 +54,11 @@ export function AgePyramid({ bands, period }: { bands: Band[]; period: number })
     <figure className="m-0">
       <div className="text-ink-soft mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px]">
         <span className="flex items-center gap-1.5">
-          <span aria-hidden className="bg-series-1 size-2.5 rounded-[2px]" />
+          <span aria-hidden className="bg-women size-2.5 rounded-[2px]" />
           Female
         </span>
         <span className="flex items-center gap-1.5">
-          <span aria-hidden className="bg-series-2 size-2.5 rounded-[2px]" />
+          <span aria-hidden className="bg-men size-2.5 rounded-[2px]" />
           Male
         </span>
         <span className="text-ink-faint">{period} · hover a band for exact counts</span>
@@ -127,7 +127,7 @@ export function AgePyramid({ bands, period }: { bands: Band[]; period: number })
                 width={fw}
                 height={BAR_H}
                 rx={1.5}
-                className="fill-series-1 transition-opacity group-hover:opacity-80"
+                className="fill-women transition-opacity group-hover:opacity-80"
               />
               <text
                 x={half - fw - 6}
@@ -153,7 +153,7 @@ export function AgePyramid({ bands, period }: { bands: Band[]; period: number })
                 width={mw}
                 height={BAR_H}
                 rx={1.5}
-                className="fill-series-2 transition-opacity group-hover:opacity-80"
+                className="fill-men transition-opacity group-hover:opacity-80"
               />
               <text
                 x={half + GUTTER + mw + 6}

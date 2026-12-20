@@ -221,8 +221,8 @@ export default async function Home() {
                 topic: "population",
               },
               literacy_rate: {
-                accent: topic("population"),
-                ramp: RAMP(),
+                accent: topic("education"),
+                ramp: RAMP("education"),
                 topic: "education",
               },
             }}

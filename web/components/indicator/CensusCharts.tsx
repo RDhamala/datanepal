@@ -166,9 +166,7 @@ export async function SexComparison({
                     <div
                       style={{
                         width: n + "%",
-                        background: i
-                          ? "var(--color-series-2)"
-                          : "var(--color-series-1)",
+                        background: i ? "var(--color-men)" : "var(--color-women)",
                       }}
                     />
                   </div>

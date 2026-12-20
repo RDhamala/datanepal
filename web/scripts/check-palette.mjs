@@ -134,6 +134,7 @@ const LIGHT = {
     "surface-accent": "#f4f8fd",
   },
   categorical: { "series-1": "#2a78d6", "series-2": "#db5a28" },
+  sex: { women: "#7c4096", men: "#227220" },
   sequential: ["#eef4fd", "#c3dbf7", "#7fb0e9", "#3d84da", "#1c5aa6"],
   // Province grouping tints for the reference map. Four is enough for any
   // planar map (four-colour theorem), so no province ever shares a tint with a
@@ -176,6 +177,7 @@ const DARK = {
     "surface-accent": "#15202e",
   },
   categorical: { "series-1": "#3987e5", "series-2": "#d95926" },
+  sex: { women: "#aa6ac4", men: "#619130" },
   sequential: ["#16283d", "#1d4270", "#2a6bb5", "#5698e2", "#a8caf1"],
   grouping: ["#1a222e", "#1d1f1b", "#243046", "#2b3029"],
   topics: {
@@ -362,6 +364,37 @@ function checkTopics(name, palette) {
   }
 }
 
+/*
+  Women and men. The pair must separate from each other like any two series,
+  be visible as a mark on every chart surface, and -- the reason it exists --
+  never be mistakable for a topic accent, since by-sex charts sit inside the
+  population, education and labour sections. Equal lightness keeps either sex
+  from reading as the heavier or the default.
+*/
+const SEX_TOPIC_MIN_DE = 20;
+const SEX_MAX_DL = 6;
+
+function checkSex(name, palette) {
+  checkCategorical(`${name} sex`, { ...palette, categorical: palette.sex });
+  const { women, men } = palette.sex;
+  for (const [n, c] of Object.entries(palette.sex)) {
+    const k = contrast(c, palette.surfaces["surface-raised"]);
+    const line = `${name} ${n} on surface-raised: contrast ${k.toFixed(2)}`;
+    if (k < 3) fail(`${line} (need >= 3)`);
+    else pass(line);
+    const [t, d] = Object.entries(palette.topics)
+      .map(([tn, tc]) => [tn, deltaE(c, tc)])
+      .sort((a, b) => a[1] - b[1])[0];
+    const near = `${name} ${n} nearest topic ${t}: dE ${d.toFixed(1)}`;
+    if (d < SEX_TOPIC_MIN_DE) fail(`${near} (need >= ${SEX_TOPIC_MIN_DE})`);
+    else pass(near);
+  }
+  const dL = Math.abs(lab(women)[0] - lab(men)[0]);
+  const bal = `${name} women vs men lightness: dL ${dL.toFixed(1)}`;
+  if (dL > SEX_MAX_DL) fail(`${bal} (need <= ${SEX_MAX_DL})`);
+  else pass(bal);
+}
+
 for (const [name, palette] of [
   ["light", LIGHT],
   ["dark", DARK],
@@ -372,6 +405,7 @@ for (const [name, palette] of [
   checkSequential(name, palette.sequential);
   checkGrouping(name, palette);
   checkTopics(name, palette);
+  checkSex(name, palette);
 }
 
 console.log(failures === 0 ? "\npalette ok\n" : `\n${failures} palette failure(s)\n`);

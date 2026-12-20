@@ -139,6 +139,10 @@ export const COLOR = {
   series: "var(--color-series-1)",
   /** The second series, when a comparison genuinely needs two. */
   seriesAlt: "var(--color-series-2)",
+  /** Women and men, in any chart split by sex. Never series/seriesAlt, which
+      sit too close to the population and education accents (ADR-0013). */
+  women: "var(--color-women)",
+  men: "var(--color-men)",
 
   /** Sequential ramp, low to high. Flips anchor in dark mode by design. */
   sequential: [

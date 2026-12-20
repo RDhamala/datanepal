@@ -81,8 +81,10 @@ monotonicity — **run it before changing any colour**, don't reason about contr
 by eye.
 
 - `series` / `seriesAlt` — default single series / a genuine second series.
-  `AgePyramid` keeps two distinct colours because the sex distinction *is* the
-  information.
+  Never for sex: any chart split into women and men uses `--color-women` /
+  `--color-men` (purple / green), in every topic. Series-1/2 sit within 10 ΔE
+  of the population and education accents, so a by-sex chart in them reads as
+  two topics (ADR-0013, amended 2026-12-20).
 - `sequential` (5 steps) — magnitude on a map or ordered category. Class with
   `quantileBreaks()`, not equal intervals — Nepal's subnational distributions are
   heavy-tailed enough that equal-interval buries the pattern in one class.

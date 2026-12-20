@@ -385,9 +385,7 @@ export async function AbroadSection({
                   <div aria-hidden="true">
                     <span
                       style={{
-                        background: i
-                          ? "var(--color-series-2)"
-                          : "var(--color-series-1)",
+                        background: i ? "var(--color-men)" : "var(--color-women)",
                         width: pct(row.value, absentAbroad.value),
                       }}
                     />
