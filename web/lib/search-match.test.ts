@@ -673,3 +673,17 @@ describe("place questions", () => {
     expect(hrefs("Compare Kathmandu and Simkot")).toEqual(hrefs("Kathmandu vs Simkot"));
   });
 });
+
+it("finds profile summaries using the terms people see on the page", () => {
+  for (const [query, section] of [
+    ["Simkot members abroad", "abroad"],
+    ["How many households are there in Simkot?", "households"],
+    ["Simkot piped water", "households"],
+    ["Simkot employment", "work"],
+  ]) {
+    expect(hrefs(query, real)[0]).toBe("/np/karnali/humla/simkot/#" + section);
+  }
+  expect(hrefs("पोखरा र सिमकोटको तुलना", real)).toEqual(
+    hrefs("Pokhara vs Simkot", real),
+  );
+});

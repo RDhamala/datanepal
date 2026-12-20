@@ -407,6 +407,18 @@ function measureTier(m: Measure, text: string): number | null {
   return null;
 }
 
+// Wording used in the profile summaries, including the shorter mobile labels.
+const profileTerms = new Map([
+  ["population demographics", "population"],
+  ["population and demographics", "population"],
+  ["piped water", "drinking water"],
+  ["members abroad", "abroad"],
+  ["household members abroad", "abroad"],
+  ["household members living abroad", "abroad"],
+  ["employment", "work"],
+  ["usually employed", "work"],
+]);
+
 /**
  * Measures a fragment names, best match first. All matching tiers are kept:
  * "abroad" is the Abroad section's label exactly, and also a word in "Absent
@@ -414,7 +426,8 @@ function measureTier(m: Measure, text: string): number | null {
  * no Abroad section.
  */
 function matchMeasures(index: SearchIndex, text: string): Measure[] {
-  const q = normalise(text);
+  const name = normalise(text);
+  const q = profileTerms.get(name) ?? name;
   // Indicators answer more precisely than a topic, and a topic more than a
   // bare section label, when they match equally well.
   const order = { indicator: 0, topic: 1, section: 2 };
@@ -681,16 +694,16 @@ export function search(index: SearchIndex, raw: string): Outcome {
   const query = normalise(raw);
   const compareText = query
     .replace(/^compare (.+?) (?:and|with|to) (.+)$/, "$1 vs $2")
-    .replace(/^(.+?) र (.+?) को तुलना(?: गर्नुहोस्)?$/, "$1 vs $2");
-  const question = query
+    .replace(/^(.+?) र (.+?)\s*को तुलना(?: गर्नुहोस्)?$/, "$1 vs $2");
+  const q = query
     .replace(
       /^(?:what is |show me )?(?:the )?(population|literacy rate|literacy|budget|households) (?:of|in|for) (.+)$/,
       "$1 $2",
     )
+    .replace(/^how many households (?:are there )?in (.+)$/, "households $1")
     .replace(/^how many (?:people live|people are there) in (.+)$/, "population $1")
     .replace(/^(.+?)\s*को जनसंख्या(?: कति छ)?$/, "$1 population")
     .replace(/^(.+?)\s*को साक्षरता(?: दर)?(?: कति छ)?$/, "$1 literacy rate");
-  const q = question;
 
   if (!q) return EMPTY;
 
