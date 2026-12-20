@@ -181,7 +181,7 @@ export function Search({
       <label className="sr-only" htmlFor={`${listId}-input`}>
         Search DataNepal
       </label>
-      <div className={home ? "relative home-search" : "relative"}>
+      <div className={home ? "home-search relative" : "relative"}>
         <svg
           aria-hidden="true"
           viewBox="0 0 16 16"
