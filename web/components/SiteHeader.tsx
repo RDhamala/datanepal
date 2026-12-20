@@ -51,7 +51,10 @@ export function SiteHeader() {
   const isHome = path === "/";
 
   return (
-    <header className="border-line bg-surface/90 sticky top-0 z-40 border-b backdrop-blur">
+    <header
+      className="border-line bg-surface/90 sticky top-0 z-40 border-b backdrop-blur"
+      data-home={isHome || undefined}
+    >
       <div className="max-w-page mx-auto flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-3.5 sm:px-8">
         <Link href="/" className="group flex items-baseline gap-2.5 no-underline">
           <span
@@ -68,6 +71,34 @@ export function SiteHeader() {
             तथ्याङ्क नेपाल
           </span>
         </Link>
+
+        {isHome && (
+          <details
+            className="home-menu"
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") return;
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }}
+            onBlur={(event) => {
+              const next = event.relatedTarget;
+              if (next && !event.currentTarget.contains(next)) {
+                event.currentTarget.open = false;
+              }
+            }}
+          >
+            <summary>
+              Menu <span aria-hidden="true">☰</span>
+            </summary>
+            <nav aria-label="Main">
+              {NAV.map((item) => (
+                <Link key={item.href} href={item.href}>
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </details>
+        )}
 
         <nav
           aria-label="Main"
@@ -158,6 +189,9 @@ export function SiteFooter() {
             <ul className="space-y-1 text-[13px]">
               <li>
                 <Link href="/about/">About DataNepal</Link>
+              </li>
+              <li>
+                <Link href="/about/#maps">Map boundaries and credits</Link>
               </li>
               <li>
                 <Link href="/about/#corrections">Report a wrong figure</Link>

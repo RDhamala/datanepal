@@ -34,7 +34,7 @@ export function Search({
   placeholder = "Search places, indicators, datasets…",
   examples,
 }: {
-  size?: "default" | "large";
+  size?: "default" | "large" | "home";
   placeholder?: string;
   examples?: string[];
 }) {
@@ -51,7 +51,7 @@ export function Search({
   const input = useRef<HTMLInputElement>(null);
 
   const load = () => {
-    if (index) return;
+    if (index || state === "loading") return;
     setState("loading");
     loadSearchIndex().then(
       (ready) => {
@@ -106,6 +106,18 @@ export function Search({
     router.push(result.href);
   };
 
+  const submit = (keyboard: boolean) => {
+    input.current?.focus();
+    setOpen(true);
+    if ((keyboard || !ambiguous) && active >= 0 && results[active]) {
+      go(results[active]);
+    } else if (results.length) {
+      setPrompt(
+        `${note ?? "Several results match."} Use the arrow keys to choose, then press Enter.`,
+      );
+    }
+  };
+
   const onKeyDown = (event: React.KeyboardEvent) => {
     // A Devanagari input method uses Enter and the arrows to pick a
     // conjunct; those keystrokes belong to it, not to the list.
@@ -132,18 +144,12 @@ export function Search({
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      if (!open) setOpen(true);
-      if (active >= 0 && results[active]) {
-        go(results[active]);
-      } else if (results.length) {
-        setPrompt(
-          `${note ?? "Several results match."} Use the arrow keys to choose, then press Enter.`,
-        );
-      }
+      submit(true);
     }
   };
 
-  const large = size === "large";
+  const home = size === "home";
+  const large = home || size === "large";
   const showPanel = open && trimmed.length > 0;
   const showList = showPanel && results.length > 0;
 
@@ -164,11 +170,18 @@ export function Search({
               }${note ? `. ${note}` : ""}`;
 
   return (
-    <div ref={wrapper} className="relative">
+    <div
+      ref={wrapper}
+      className="relative"
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (next && !event.currentTarget.contains(next)) setOpen(false);
+      }}
+    >
       <label className="sr-only" htmlFor={`${listId}-input`}>
         Search DataNepal
       </label>
-      <div className="relative">
+      <div className={home ? "relative home-search" : "relative"}>
         <svg
           aria-hidden="true"
           viewBox="0 0 16 16"
@@ -193,7 +206,7 @@ export function Search({
           type="search"
           role="combobox"
           aria-expanded={showList}
-          aria-controls={`${listId}-list`}
+          aria-controls={showPanel ? `${listId}-list` : undefined}
           aria-autocomplete="list"
           aria-activedescendant={
             showList && active >= 0 ? `${listId}-opt-${active}` : undefined
@@ -216,6 +229,12 @@ export function Search({
             large ? "py-3 pl-10 text-[15px]" : "py-1.5 pl-9 text-[13px]"
           }`}
         />
+        {home && (
+          <button type="button" aria-label="Search" onClick={() => submit(false)}>
+            <span>Search</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        )}
       </div>
 
       {showPanel && (
@@ -329,16 +348,18 @@ export function Search({
         {announcement}
       </p>
 
-      {examples && examples.length > 0 && !showPanel && (
-        <p className="text-ink-faint mt-2.5 text-[12px]">
+      {examples && examples.length > 0 && (home || !showPanel) && (
+        <p
+          className={home ? "home-examples" : "text-ink-faint mt-2.5 text-[12px]"}
+          style={showPanel ? { visibility: "hidden" } : undefined}
+        >
           Try{" "}
           {examples.map((ex, i) => (
             <span key={ex}>
-              {i > 0 && ", "}
+              {!home && i > 0 && ", "}
               <button
                 type="button"
                 onClick={() => {
-                  load();
                   setQuery(ex);
                   setOpen(true);
                   input.current?.focus();

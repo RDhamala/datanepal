@@ -42,6 +42,23 @@ function render(route) {
 const failures = [];
 const fail = (route, msg) => failures.push(`/${route}/: ${msg}`);
 
+/* --------------------------------------------------------------- homepage */
+
+const home = render("");
+if (!home) {
+  fail("", "no homepage");
+} else {
+  if ((home.match(/role="combobox"/g) ?? []).length !== 1) {
+    fail("", "expected one homepage search");
+  }
+  const map = home.match(/<svg\b[^>]*role="group"[^>]*>[\s\S]*?<\/svg>/)?.[0] ?? "";
+  const districts = new Set(
+    [...map.matchAll(/href="(\/np\/[^"/]+\/[^"/]+\/)"/g)].map((m) => m[1]),
+  );
+  if (districts.size !== 77) fail("", `map links to ${districts.size} of 77 districts`);
+  if (!home.includes('href="/about/#maps"')) fail("", "missing map credits");
+}
+
 /* ----------------------------------------------------------- /indicators/ */
 
 const indicators = render("indicators");

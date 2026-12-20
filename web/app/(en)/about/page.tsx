@@ -80,6 +80,25 @@ export default function About() {
             <List items={PIPELINE} numbered />
           </Section>
 
+          <Section id="maps" title="Map boundaries">
+            <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
+              Maps follow Nepal’s revised outline around Limpiyadhura, Lipulekh and
+              Kalapani. This area is disputed by Nepal and India. We adapted the
+              northern edge of Byas from{" "}
+              <a href="https://github.com/openknowledgenp/localboundaries/blob/54f496a289670ab4fd781d8191c12a0f4cad7c15/public/data/local-level/sudurpashchim.geojson">
+                Open Knowledge Nepal’s LocalBoundaries
+              </a>{" "}
+              (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>),
+              rounded the coordinates and joined them to the{" "}
+              <a href="https://data.humdata.org/dataset/cod-ab-npl">
+                UN OCHA administrative boundaries
+              </a>{" "}
+              (CC BY-IGO 3.0) for Byas, Darchula and Sudur Paschim. Downloadable
+              boundary files, area figures and census counts retain their original
+              coverage.
+            </p>
+          </Section>
+
           <Section id="corrections" title="Corrections">
             <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
               If a figure, name or label here looks wrong,{" "}

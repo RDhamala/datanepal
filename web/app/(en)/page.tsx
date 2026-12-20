@@ -1,12 +1,7 @@
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 import Link from "next/link";
 import { licenceText } from "@/lib/licence";
-import {
-  geographyScale,
-  nationalFigures,
-  topicCards,
-  type Figure,
-} from "@/lib/editorial";
+import { geographyScale, nationalFigures, type Figure } from "@/lib/editorial";
 import {
   country,
   indicatorSlug,
@@ -17,29 +12,19 @@ import {
   residenceReconciliation,
   type Place,
 } from "@/lib/data";
-import { formatChange } from "@/lib/format";
 import { residenceSentence } from "@/components/place/ResidenceNote";
 import { changeCell, changeHeading, exactValue, trendFinding } from "@/lib/findings";
-import { figureText } from "@/components/editorial/format";
 import { ROLE } from "@/components/editorial/system";
 import { Search } from "@/components/Search";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { getDataFor } from "@/lib/exports";
 import { Section } from "@/components/kit/Section";
 import { topicColor as topic, topicRamp as RAMP } from "@/components/kit/topic";
-import { QuickStat } from "@/components/kit/Stats";
 import { LineCard } from "@/components/prototype/LineCard";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
-import { Spark } from "@/components/prototype/Spark";
 import { Columns } from "@/components/prototype/Columns";
-
-/*
-  Homepage, Phase 1 of the December 2026 UI plan (docs/design/ui-plan-2026-12.md).
-
-  Search first, with the real inventory under it. Then four headline figures,
-  the labelled district map, five charts in the shared frame, and the topics.
-  Every finding line is computed from the data it sits above.
-*/
+import { TopicList } from "@/components/HomeTopics";
+import "./home.css";
 
 /** What kind of number this is, for the figure footer. */
 function statusText(f: Figure) {
@@ -54,7 +39,7 @@ function when(f: Figure) {
 }
 
 export default async function Home() {
-  const [snapshot, trends, topics, scale, inds, ts, np, all] = await Promise.all([
+  const [snapshot, trends, scale, inds, ts, np, all] = await Promise.all([
     nationalFigures([
       "population",
       "literacy_rate",
@@ -67,7 +52,6 @@ export default async function Home() {
       "cpi_inflation_annual",
       "life_expectancy_at_birth",
     ]),
-    topicCards(),
     geographyScale(),
     indicators(),
     liveTopics(),
@@ -94,13 +78,14 @@ export default async function Home() {
     return (ind && slugByTopicId.get(ind.topic_id)) ?? "population";
   };
 
-  /* ------------------------------------------------- computed findings */
+  const topics = ts.filter((t) => t.indicator_count > 0);
+  const priority = ["population", "education", "economy", "government", "health"];
+  const order = (slug: string) => {
+    const index = priority.indexOf(slug);
+    return index < 0 ? priority.length : index;
+  };
+  topics.sort((a, b) => order(a.slug) - order(b.slug));
 
-  /*
-    The map's caption is computed inside ProvinceExplorer from whichever
-    measure is selected. It used to be a literacy sentence computed here,
-    which stayed on screen over the Population and Households maps.
-  */
   const residence = np ? await residenceReconciliation(np.place_id) : null;
   const mapNotes: Record<string, string> =
     residence && np && residence.institutional > 0
@@ -108,193 +93,85 @@ export default async function Home() {
       : {};
 
   return (
-    <div className="space-y-20">
-      {/* ------------------------------------------------------------ head */}
-      <header className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-end">
+    <div className="dn-home">
+      <header className="home-intro">
         <div>
-          <h1
-            className="text-ink text-[clamp(2.75rem,2rem+3vw,4.25rem)] leading-[0.95] font-semibold tracking-[-0.035em]"
-            style={ROLE.display}
-          >
-            Nepal, in data.
+          <h1 style={ROLE.display}>
+            Nepal, in data<span>.</span>
           </h1>
-          <p
-            lang="ne"
-            className="text-ink-soft ne mt-2 text-[clamp(1.4rem,1.1rem+1.2vw,1.9rem)]"
-            style={{ fontFamily: "var(--font-devanagari)" }}
-          >
+          <p lang="ne" className="ne">
             नेपाल, तथ्याङ्कमा
           </p>
-          <p className="text-ink-soft mt-5 max-w-[44ch] text-[17px] leading-relaxed">
-            Official statistics for every province, district and local government, with
-            the source of every number.
+          <p>
+            Explore official statistics for every province, district and municipality in
+            Nepal.
           </p>
         </div>
         <div>
           <Search
-            size="large"
-            placeholder="Search a place, topic or dataset"
-            examples={[
-              "Kathmandu",
-              "Simkot literacy",
-              "inflation",
-              "Kathmandu District vs Humla District",
-            ]}
+            size="home"
+            placeholder="Search a place or topic"
+            examples={["Kathmandu", "Simkot", "Literacy", "Budget"]}
           />
-          <p className="text-ink-faint mt-3 text-[13px]">
-            <Link
-              href="/places/"
-              className="text-ink-soft no-underline hover:underline"
-            >
-              {scale.localGovernments} local governments
-            </Link>
-            {" · "}
-            <Link
-              href="/places/"
-              className="text-ink-soft no-underline hover:underline"
-            >
-              {scale.districts} districts
-            </Link>
-            {" · "}
-            <Link
-              href="/indicators/"
-              className="text-ink-soft no-underline hover:underline"
-            >
-              {scale.indicators} indicators
-            </Link>
-            {" · "}
-            <Link
-              href="/datasets/"
-              className="text-ink-soft no-underline hover:underline"
-            >
-              {scale.datasets} datasets
-            </Link>
-          </p>
+          <Link className="home-coverage" href="/places/">
+            {scale.provinces} provinces · {scale.districts} districts ·{" "}
+            {scale.localGovernments} local governments
+          </Link>
         </div>
       </header>
 
-      {/* ----------------------------------------------- Nepal at a glance */}
       <Section
         title="Nepal at a glance"
-        link={{ href: "/indicators/", label: "All statistics" }}
+        link={{ href: "/indicators/", label: "All stats" }}
       >
-        <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4">
-          {snapshot.map((f) => {
-            const change = f.change
-              ? formatChange(f.change.from, f.change.from + f.change.delta, f.unit)
-              : null;
-            return (
-              <QuickStat
-                key={f.indicatorId}
-                label={f.label}
-                value={f.value}
-                unit={f.unit}
-                text={exactValue(f.value, f.unit)}
-                when={when(f)}
-                accent={topic(topicOf(f.indicatorId))}
-                href={`/indicators/${indicatorSlug(f.indicatorId)}/`}
-                extra={
-                  <div className="flex items-end justify-between gap-3">
-                    <span className="text-ink-faint">
-                      {change && change.direction !== "flat" ? (
-                        <>
-                          <span className="text-ink-soft tabular">
-                            {change.text.replace(/ pp$/, "")}
-                            {/ pp$/.test(change.text) && (
-                              <>
-                                {" "}
-                                <abbr title="percentage points">pp</abbr>
-                              </>
-                            )}
-                          </span>{" "}
-                          on {f.change!.fromYear}
-                        </>
-                      ) : (
-                        (f.source?.publisher ?? "")
-                      )}
-                    </span>
-                    {f.points.length >= 3 && (
-                      <Spark
-                        points={f.points.slice(-30)}
-                        color={topic(topicOf(f.indicatorId))}
-                        width={72}
-                        height={22}
-                      />
-                    )}
-                  </div>
-                }
-              />
-            );
-          })}
+        <div className="home-facts">
+          {snapshot.map((f) => (
+            <Link
+              key={f.indicatorId}
+              href={`/indicators/${indicatorSlug(f.indicatorId)}/`}
+            >
+              <span className="qs-label">
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-[3px] shrink-0"
+                  style={{ background: topic(topicOf(f.indicatorId)) }}
+                />
+                {f.indicatorId === "cpi_inflation_annual" ? "Inflation" : f.label}
+              </span>
+              <span className="fig-num">{exactValue(f.value, f.unit)}</span>
+              <span className="qs-when">
+                {when(f)} ·{" "}
+                {f.source?.publisher === "National Statistics Office" ? (
+                  <abbr title={f.source.publisher}>NSO</abbr>
+                ) : (
+                  (f.source?.publisher ?? ATTRIBUTION_UNAVAILABLE)
+                )}
+              </span>
+            </Link>
+          ))}
         </div>
       </Section>
 
-      {/* --------------------------------------------------------- topics */}
       <Section
-        title="Statistics by topic"
-        sub="Each topic gathers its charts, rankings and every indicator behind them."
-        link={{ href: "/indicators/", label: "All topics" }}
+        title="Explore by topic"
+        link={{ href: "/indicators/", label: `${scale.indicators} indicators` }}
       >
-        <ul className="m-0 grid list-none gap-x-12 p-0 md:grid-cols-2">
-          {topics.map((t) => (
-            <li key={t.id} className="border-line border-b">
-              <Link
-                href={`/topics/${t.slug}/`}
-                className="group grid grid-cols-[3px_minmax(0,1fr)_auto] items-center gap-4 py-3.5 no-underline"
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-9 w-[3px]"
-                  style={{ background: topic(t.slug) }}
-                />
-                <span className="min-w-0">
-                  <span className="text-ink block text-[15px] font-medium group-hover:underline">
-                    {t.name}
-                    {t.nameNe && (
-                      <span
-                        lang="ne"
-                        className="text-ink-faint ne ml-2 text-[12px] font-normal"
-                      >
-                        {t.nameNe}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-ink-faint block truncate text-[12px]">
-                    {t.headline
-                      ? `${t.headline.label}, ${t.headline.period}`
-                      : `${t.indicatorCount} indicators`}
-                  </span>
-                </span>
-                <span className="flex items-center gap-4">
-                  {t.headline && t.headline.points.length >= 3 && (
-                    <span className="hidden sm:block">
-                      <Spark
-                        points={t.headline.points.slice(-30)}
-                        color={topic(t.slug)}
-                        width={72}
-                        height={22}
-                      />
-                    </span>
-                  )}
-                  {t.headline && (
-                    <span className="text-ink tabular text-right text-[16px] font-semibold">
-                      {figureText(t.headline)}
-                    </span>
-                  )}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <TopicList
+          topics={topics.map(({ slug, name_en, name_ne }) => ({
+            slug,
+            name: name_en,
+            nameNe: name_ne,
+          }))}
+        />
       </Section>
-      {/* ------------------------------------------------------ districts */}
+
       {map && (
         <Section
-          title="Compare the 77 districts"
-          sub="Choose a measure to map and rank every district. Select a district for its full profile."
-          link={{ href: "/places/", label: "All places" }}
+          title={`Explore ${districts.length} districts`}
+          link={{ href: "/compare/", label: "Compare" }}
         >
           <ProvinceExplorer
+            previewRows={5}
             features={map.features}
             metrics={map.metrics}
             rows={districts.map((d) => ({
@@ -327,12 +204,16 @@ export default async function Home() {
                 topic: "population",
               },
               literacy_rate: {
-                accent: topic("education"),
-                ramp: RAMP("education"),
+                accent: topic("population"),
+                ramp: RAMP(),
                 topic: "education",
               },
             }}
           />
+          <p className="text-ink-faint mt-4 text-[12px]">
+            <Link href="/about/#maps">Map boundaries</Link> · OCHA and Open Knowledge
+            Nepal
+          </p>
         </Section>
       )}
 
@@ -400,12 +281,6 @@ export default async function Home() {
           })}
         </div>
       </Section>
-
-      {/*
-        The population pyramid, the literacy gap by sex and the seat grid were
-        here. Each is on its topic page, linked from "Statistics by topic"
-        above; the homepage keeps the trends and stays short.
-      */}
     </div>
   );
 }

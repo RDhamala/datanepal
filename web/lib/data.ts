@@ -12,6 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
+import { displayBoundaries } from "./display-boundaries";
 import {
   AGE_BANDS,
   formatPeriod,
@@ -795,7 +796,11 @@ const LOCAL_UNIT_PLACE_TYPES: ReadonlySet<string> = new Set([
   "rural_municipality",
 ]);
 
-export const boundaries = () => table<PlaceBoundary>("place_boundaries.parquet");
+let displayShapes: Promise<PlaceBoundary[]> | undefined;
+export const boundaries = () =>
+  (displayShapes ??= table<PlaceBoundary>("place_boundaries.parquet").then(
+    displayBoundaries,
+  ));
 
 /** Boundary geometry for one admin level, joined to values for an indicator. */
 export async function mapFor(
