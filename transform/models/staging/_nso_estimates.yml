@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw_nso_estimates
+    schema: raw_nso_estimates
+    description: >
+      Versioned NSO aggregate extracts staged for review. No connection to
+      published observations until the source and period reviews are complete.
+    tables:
+      - name: poverty_2023
+        description: Annexes C1 and C2. FGT measures in percent, MSE on the original scale.
+      - name: agriculture_local_2021_22
+        description: Technical report M1 and M2. Farm population and hectares with uncertainty.
+      - name: agriculture_2021_22
+        description: National report table 1. Holdings, hectares and parcels at each level.
+      - name: _dlt_loads
+        description: Load history of the pinned extracts.
