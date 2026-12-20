@@ -927,7 +927,7 @@
 /* Keep the native picker and give its closed state a consistent background.
    Some WebKit themes paint a light button behind the dark theme's text. */
 @media (forced-colors: none) {
-  #main .map-tools select {
+  #main :is(.map-tools, .place-profile, .comparison) select {
     -webkit-appearance: none;
     appearance: none;
     padding-right: 2rem;
@@ -1265,4 +1265,12 @@
   }
   .place-benchmark ul:has([data-wide="true"]) li span span { height: 0.45rem; }
   .place-actions :is(a, button, summary) { min-height: 2.75rem; }
+}
+.place-profile .change-fields select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+@media (width < 30rem) {
+  .place-actions > .change-place[open] .change-fields { padding-inline: 0.3rem; }
+  .place-actions .change-fields select { padding-left: 0.35rem; }
 }
