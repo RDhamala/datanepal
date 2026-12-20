@@ -37,9 +37,8 @@ export default function ComparePage() {
         ]}
         title="Compare places"
         titleNe="स्थान तुलना"
-        lede="Two to five places, side by side. Compare the measures they share and copy a link to your selection."
+        lede="Two to five places, side by side. Search in English or Nepali."
       />
-      <div className="mb-10" />
 
       {/*
         useSearchParams needs a Suspense boundary to prerender, and the
@@ -80,7 +79,7 @@ export default function ComparePage() {
           rather than opening on an empty frame. Any `?p=` in the address
           replaces this.
         */}
-          <CompareExplorer initial={["nepal", "bagmati/kathmandu"]} />
+          <CompareExplorer initial={["bagmati/kathmandu", "bagmati/lalitpur"]} />
         </Suspense>
       </div>
     </>

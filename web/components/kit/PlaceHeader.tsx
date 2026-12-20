@@ -5,31 +5,7 @@ import { PlaceSwitcher, SectionTabs, type SwitchLevel } from "./PlaceNav";
 
 export type Crumb = { name: string; href: string };
 export type LocatorShape = { id: string; d: string; current: boolean };
-export type HeaderFact = {
-  label: string;
-  value: string;
-  /** "2021 census": a figure in the header always carries its date. */
-  when: string;
-  href?: string;
-};
-
-/**
- * The top of every place page, at every level.
- *
- * Identity first, controls second. On a phone the old header spent its whole
- * first screen on the hierarchy -- breadcrumb, a "type · parent" line, a
- * sentence restating both, a P-code and three selects -- before a single
- * figure. Now the order is: breadcrumb (the one statement of the hierarchy),
- * the type, the name in both scripts, the key figures with their dates, then
- * Compare and a compact "Change place" disclosure. The P-code and the plain
- * description sit in a details element for whoever wants them.
- *
- * From `md` up there is room for the selects, so they stay visible there;
- * the disclosure is the phone's version of the same three selects.
- *
- * The switcher only carries the current place's own lineage and siblings, so
- * the page holds a few dozen links, not all 838.
- */
+/** Show the same dated overview on every device. */
 export function PlaceHeader({
   name,
   nameNe,
@@ -42,7 +18,7 @@ export function PlaceHeader({
   compareLabel = "Compare with other places",
   eyebrow,
   meta,
-  facts = [],
+  overview,
   jump,
   details,
 }: {
@@ -61,9 +37,7 @@ export function PlaceHeader({
   locator?: { width: number; height: number; shapes: LocatorShape[]; label: string };
   compareHref?: string;
   compareLabel?: string;
-  /** Up to three key figures, each with its date. Shown below `md` only:
-      from there up the overview's own figures are on the first screen. */
-  facts?: HeaderFact[];
+  overview?: React.ReactNode;
   /** A direct link to the places below this one ("11 local governments"). */
   jump?: { label: string; href: string };
   /** Secondary detail behind a disclosure: description, P-code. */
@@ -71,7 +45,13 @@ export function PlaceHeader({
 }) {
   return (
     <>
-      <header className="place-head">
+      <header
+        className="place-head"
+        id={overview ? "overview" : undefined}
+        data-long-name={
+          name.length > 17 || name.split(" ").some((word) => word.length > 10)
+        }
+      >
         <nav
           aria-label={"Breadcrumb"}
           className="text-ink-faint mb-3 text-[13px] sm:mb-4"
@@ -129,38 +109,14 @@ export function PlaceHeader({
                 <path
                   key={s.id}
                   d={s.d}
-                  style={s.current ? { fill: "var(--color-ink)" } : undefined}
+                  style={s.current ? { fill: "var(--color-brand)" } : undefined}
                 />
               ))}
             </svg>
           )}
         </div>
 
-        {facts.length > 0 && (
-          <dl className="print-hide mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:mt-5 sm:flex sm:flex-wrap sm:gap-x-10 md:hidden">
-            {facts.map((f) => (
-              <div key={f.label} className="min-w-0">
-                <dt className="text-ink-faint text-[12px]">{f.label}</dt>
-                <dd className="m-0">
-                  {f.href ? (
-                    <a
-                      href={f.href}
-                      className="text-ink tabular text-[20px] leading-tight font-semibold no-underline hover:underline"
-                    >
-                      {f.value}
-                    </a>
-                  ) : (
-                    <span className="text-ink tabular text-[20px] leading-tight font-semibold">
-                      {f.value}
-                    </span>
-                  )}
-                </dd>
-                <dd className="text-ink-faint m-0 text-[12px]">{f.when}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-
+        {overview}
         <div className="place-actions print-hide">
           {compareHref && (
             <Link
@@ -184,7 +140,7 @@ export function PlaceHeader({
             className="min-h-11 items-center text-[14px] sm:min-h-0 sm:text-[13px]"
           />
           {levels.length > 0 && (
-            <details className="group w-full md:hidden">
+            <details className="group change-place">
               <summary className="text-ink-soft hover:text-ink inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[14px]">
                 Change place{" "}
                 <span
@@ -194,35 +150,29 @@ export function PlaceHeader({
                   ›
                 </span>
               </summary>
-              <div className="pt-2 pb-1">
+              <div className="change-fields">
                 <PlaceSwitcher levels={levels} />
               </div>
             </details>
           )}
+          {details && (
+            <details className="group text-[13px]">
+              <summary className="text-ink-faint hover:text-ink-soft inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 sm:min-h-0">
+                About this place{" "}
+                <span
+                  aria-hidden="true"
+                  className="inline-block transition-transform group-open:rotate-90"
+                >
+                  ›
+                </span>
+              </summary>
+              <div className="text-ink-soft max-w-prose pt-1.5">{details}</div>
+            </details>
+          )}
         </div>
-        {levels.length > 0 && (
-          <div className="mt-5 hidden md:block">
-            <PlaceSwitcher levels={levels} />
-          </div>
-        )}
-
-        {details && (
-          <details className="group text-[13px] md:mt-3">
-            <summary className="text-ink-faint hover:text-ink-soft inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 sm:min-h-0">
-              About this place{" "}
-              <span
-                aria-hidden="true"
-                className="inline-block transition-transform group-open:rotate-90"
-              >
-                ›
-              </span>
-            </summary>
-            <div className="text-ink-soft max-w-prose pt-1.5">{details}</div>
-          </details>
-        )}
       </header>
 
-      <SectionTabs sections={sections} />
+      <SectionTabs sections={sections} profile={Boolean(overview)} />
     </>
   );
 }

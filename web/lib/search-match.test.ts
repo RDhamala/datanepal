@@ -652,3 +652,38 @@ describe("the shipped index", () => {
     }
   });
 });
+
+describe("place questions", () => {
+  it("routes English and Nepali questions through the published sections", () => {
+    for (const q of [
+      "What is the population of Simkot?",
+      "How many people live in Simkot?",
+      "सिमकोटको जनसंख्या कति छ?",
+    ]) {
+      expect(hrefs(q)[0]).toBe(hrefs("population Simkot")[0]);
+    }
+    expect(search(fixture, "What is the population of Kathmandu?").ambiguous).toBe(
+      true,
+    );
+    expect(hrefs("Which district has the highest literacy rate?")[0]).toBe(
+      "/indicators/literacy-rate/#districts",
+    );
+  });
+  it("keeps ambiguous place comparisons open to selection", () => {
+    expect(hrefs("Compare Kathmandu and Simkot")).toEqual(hrefs("Kathmandu vs Simkot"));
+  });
+});
+
+it("finds profile summaries using the terms people see on the page", () => {
+  for (const [query, section] of [
+    ["Simkot members abroad", "abroad"],
+    ["How many households are there in Simkot?", "households"],
+    ["Simkot piped water", "households"],
+    ["Simkot employment", "work"],
+  ]) {
+    expect(hrefs(query, real)[0]).toBe("/np/karnali/humla/simkot/#" + section);
+  }
+  expect(hrefs("पोखरा र सिमकोटको तुलना", real)).toEqual(
+    hrefs("Pokhara vs Simkot", real),
+  );
+});

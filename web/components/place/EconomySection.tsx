@@ -103,6 +103,10 @@ export async function EconomySection({ place }: { place: Place }) {
   return (
     <Section
       id="economy"
+      preview={{
+        topic: "economy",
+        text: `Provincial GDP was ${rupees(latest.value)} in ${latest.label}${latest.status === "provisional" ? " (provisional)" : ""}.`,
+      }}
       title="Economy"
       sub={`What ${place.name_en}'s economy produces in a fiscal year, and where that sits among the seven provinces. NSO's provincial accounts, at current prices; Nepal's fiscal year runs mid-July to mid-July.`}
     >

@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   childrenOf,
   formatNumber,
-  formatWithUnit,
   indicatorSlug,
   places,
   provinces,
@@ -27,7 +26,7 @@ import { DataDisclosure, DataGrid } from "@/components/viz/DataDisclosure";
 import { Section } from "@/components/kit/Section";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { PlaceHeader } from "@/components/kit/PlaceHeader";
-import { IndicatorRow, QuickStat } from "@/components/kit/Stats";
+import { IndicatorRow } from "@/components/kit/Stats";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
 import { Pyramid } from "@/components/prototype/Pyramid";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
@@ -321,12 +320,15 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     literacy && { id: "education", label: "Education" },
     amenities.length > 0 && { id: "households", label: "Households" },
     economicActivity && { id: "work", label: "Work" },
-    (absentByCountry || absentByReason) && { id: "abroad", label: "Abroad" },
+    (absentAbroad || absentByCountry || absentByReason) && {
+      id: "abroad",
+      label: "Abroad",
+    },
     hasGdp && { id: "economy", label: "Economy" },
     hasBudget && { id: "budget", label: "Budget" },
     explorer?.map && {
       id: "places",
-      label: children ? capital(children.noun) : "In context",
+      label: children ? capital(children.noun) : "Nearby places",
     },
     isNepal && nationalTopics.length > 0 && { id: "domains", label: "Every domain" },
     { id: "sources", label: "Sources" },
@@ -335,7 +337,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
   const nameNeMissing = !place.name_ne && !isNepal;
 
   return (
-    <div>
+    <div className="place-profile">
       <PlaceHeader
         name={`${place.name_en}${suffix}`}
         nameNe={place.name_ne}
@@ -358,24 +360,86 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             </p>
           ) : undefined
         }
-        facts={known([
-          pop && {
-            label: "Population",
-            value: formatNumber(pop.total),
-            when: `${pop.period} ${pop.status === "actual" ? "census" : pop.status}`,
-            href: "#population",
-          },
-          literacy && {
-            label: "Literacy rate",
-            value: formatWithUnit(literacy.value, literacy.unit),
-            when: `${literacy.period} census, aged 5+`,
-            href: "#education",
-          },
-        ])}
+        overview={
+          <div className="place-overview">
+            <dl className="place-facts">
+              {pop && (
+                <div>
+                  <dt>
+                    <a href="#population">Population</a>
+                  </dt>
+                  <dd>{formatNumber(pop.total)}</dd>
+                  <dd>
+                    {pop.period} {pop.status === "actual" ? "census" : pop.status}
+                  </dd>
+                </div>
+              )}
+              {households && (
+                <div>
+                  <dt>
+                    <a href={amenities.length ? "#households" : "#population"}>
+                      Households
+                    </a>
+                  </dt>
+                  <dd>{formatNumber(households.value)}</dd>
+                  <dd>{households.period} census</dd>
+                </div>
+              )}
+              {size !== undefined && (
+                <div>
+                  <dt>People per household</dt>
+                  <dd>{size.toFixed(2)}</dd>
+                  <dd>{households?.period} census</dd>
+                </div>
+              )}
+              {areaSqKm !== null && (
+                <div>
+                  <dt>Area</dt>
+                  <dd>{formatNumber(Math.round(areaSqKm))} km²</dd>
+                  <dd>
+                    {density !== null
+                      ? `${formatNumber(Math.round(density))} people per km²`
+                      : "OCHA boundary"}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {literacy && (
+              <div className="place-benchmark">
+                <h2>
+                  <a href="#education">Literacy rate</a>
+                </h2>
+                <p>{literacy.period} census · Age 5 and over</p>
+                <ul>
+                  {[
+                    { label: place.name_en, value: literacy.value },
+                    ...literacyBenchmarks
+                      .filter((b) => !b.isSelf)
+                      .map((b) => {
+                        const area = b.placeId ? byId.get(b.placeId) : undefined;
+                        return { label: area ? nmq(area) : b.label, value: b.value };
+                      }),
+                  ].map(({ label, value }) => (
+                    <li key={label} data-wide={label.length > 12}>
+                      <span>{label}</span>
+                      <span aria-hidden="true">
+                        <span style={{ width: value + "%" }} />
+                      </span>
+                      <strong>{N.fixed(value, 1)}%</strong>
+                    </li>
+                  ))}
+                </ul>
+                {gapText && <p>{gapText}</p>}
+              </div>
+            )}
+          </div>
+        }
         jump={
-          children && explorer?.map
+          explorer?.map
             ? {
-                label: `${formatNumber(children.rows.length)} ${children.noun}`,
+                label: children
+                  ? `${formatNumber(children.rows.length)} ${children.noun}`
+                  : "District map",
                 href: "#places",
               }
             : undefined
@@ -408,97 +472,26 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
         compareLabel={isNepal ? "Compare places" : `Compare ${place.name_en}${suffix}`}
       />
 
-      <div className="space-y-20">
-        {/* ------------------------------------------------- overview */}
-        <section id="overview" className="scroll-mt-32">
-          <h2 className="sr-only">{"Overview"}</h2>
-          <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4">
-            {pop && (
-              <QuickStat
-                label={"Population"}
-                value={pop.total}
-                when={`${pop.period} ${pop.status === "actual" ? "census" : pop.status}`}
-                accent={topic("population")}
-                extra={
-                  <div className="space-y-0.5">
-                    {shareOfParent !== null && parent && (
-                      <p className="text-ink-faint m-0">
-                        <span className="text-ink-soft tabular">
-                          {shareOfParent.toFixed(1)}%
-                        </span>{" "}
-                        of {parent.name_en}
-                      </p>
-                    )}
-                    {pop.laterEstimate && (
-                      <p className="text-ink-faint m-0">
-                        <span className="text-ink-soft tabular">
-                          {formatNumber(pop.laterEstimate.value)}
-                        </span>{" "}
-                        in the {pop.laterEstimate.period} projection
-                      </p>
-                    )}
-                  </div>
-                }
-              />
-            )}
-            {households && (
-              <QuickStat
-                label={"Households"}
-                value={households.value}
-                when={`${households.period} census`}
-                accent={topic("population")}
-                extra={
-                  size !== undefined && (
-                    <p className="text-ink-faint m-0">
-                      <span className="text-ink-soft tabular">{size.toFixed(2)}</span>{" "}
-                      people per household
-                    </p>
-                  )
-                }
-              />
-            )}
-            {areaSqKm !== null && (
-              <QuickStat
-                label={"Area"}
-                value={areaSqKm}
-                text={`${formatNumber(Math.round(areaSqKm))} km²`}
-                when={"OCHA administrative boundary"}
-                accent={topic("environment")}
-                extra={
-                  density !== null && (
-                    <p className="text-ink-faint m-0">
-                      <span className="text-ink-soft tabular">
-                        {density.toFixed(0)}
-                      </span>{" "}
-                      people per km²
-                    </p>
-                  )
-                }
-              />
-            )}
-            {literacy && (
-              <QuickStat
-                label={"Literacy rate"}
-                value={literacy.value}
-                unit={literacy.unit}
-                when={`${literacy.period} census, aged 5 and over`}
-                accent={topic("education")}
-                compare={literacyBenchmarks
-                  .filter((b) => !b.isSelf)
-                  .map((b) => {
-                    const p = b.placeId ? byId.get(b.placeId) : undefined;
-                    return { label: p ? nmq(p) : b.label, value: b.value };
-                  })}
-                extra={gapText && <p className="text-ink-soft m-0">{gapText}</p>}
-              />
-            )}
-          </div>
-        </section>
-
+      <div className="place-content">
+        <p className="profile-guide">Open a topic for charts, tables and sources.</p>
         {/* --------------------------------- Population & Demographics */}
         {pop && (
           <Section
             id="population"
+            preview={{
+              topic: "population",
+              text:
+                [
+                  shareOfParent !== null && parent
+                    ? `${shareOfParent.toFixed(1)}% of the population of ${nmq(parent)} in ${pop.period}.`
+                    : null,
+                  pop.laterEstimate
+                    ? `${pop.laterEstimate.period} projection of ${formatNumber(pop.laterEstimate.value)} people.`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" ") || `${formatNumber(pop.total)} people in ${pop.period}.`,
+            }}
             title={"Population & Demographics"}
             link={{
               href: "/topics/population/",
@@ -615,6 +608,10 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
         {literacy && (
           <Section
             id="education"
+            preview={{
+              topic: "education",
+              text: `${N.fixed(literacy.value, 1)}% of people aged 5 and over could read and write in ${literacy.period}.`,
+            }}
             title={"Education"}
             link={{
               href: `/indicators/${indicatorSlug("literacy_rate")}/`,
@@ -788,6 +785,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
         {hasGdp && <EconomySection place={place} />}
         {hasBudget && (
           <BudgetSection
+            compact
             place={place}
             ancestors={ancestors}
             peers={(children ?? siblings)?.rows ?? null}
@@ -810,7 +808,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                     : children.noun === "districts"
                       ? "Districts by population"
                       : capital(children.noun)
-                : "In context"
+                : `Local governments in ${parent?.name_en} District`
             }
             sub={
               children
@@ -820,6 +818,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             link={{ href: "/places/", label: "All places" }}
           >
             <ProvinceExplorer
+              previewRows={6}
               features={explorer.map.features}
               metrics={explorer.map.metrics}
               rows={explorer.rows.map((r) => ({
@@ -977,7 +976,14 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
         )}
 
         {/* -------------------------------------------------- sources */}
-        <Section id="sources" title={"Sources and coverage"}>
+        <Section
+          id="sources"
+          title="Sources and coverage"
+          preview={{
+            topic: "population",
+            text: "Publishers, dates and geographic coverage.",
+          }}
+        >
           <ul className="divide-line border-line m-0 list-none divide-y border-t p-0 text-[13px]">
             {sources.map((s) => (
               <li

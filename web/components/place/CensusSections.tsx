@@ -1,8 +1,15 @@
-import type { CompositionData, FacilityData, Place } from "@/lib/data";
+import {
+  numericAt,
+  observations,
+  type CompositionData,
+  type FacilityData,
+  type Place,
+} from "@/lib/data";
 import type { BySex, EditorialPlace } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
 import { exportLevelOf, getDataFor } from "@/lib/exports";
 import {
+  abroadBySex,
   ACTIVITY_GROUPS,
   bySexRows,
   EDUCATION_GROUPS,
@@ -173,10 +180,19 @@ export function HouseholdsSection({
   period: string;
 }) {
   if (amenities.length === 0) return null;
+  const water = amenities.find((a) => a.indicatorId === "households_by_drinking_water");
+  const piped = water?.data.slices.find((s) => s.id === "tap_piped_in_premises");
   const sizeGroups = householdSize ? groupParts(householdSize, SIZE_GROUPS) : null;
   return (
     <Section
       id="households"
+      preview={{
+        topic: "infrastructure",
+        text:
+          water && piped && water.data.total
+            ? `${pct(piped.value, water.data.total)} of private households had piped water on the premises in ${period}.`
+            : `Water, lighting, cooking fuel and sanitation in the ${period} census.`,
+      }}
       title="Households"
       sub={`Every private household, split by the census's own categories. Institutions such as barracks and hostels are not included.`}
       link={{ href: "/topics/infrastructure/", label: "Infrastructure nationally" }}
@@ -308,7 +324,7 @@ export function HouseholdsSection({
 }
 
 /** Household members living abroad: where they are and why they left. */
-export function AbroadSection({
+export async function AbroadSection({
   place,
   absentAbroad,
   absentByCountry,
@@ -321,17 +337,79 @@ export function AbroadSection({
   absentByReason: BySex | null;
   period: string;
 }) {
-  if (!absentByCountry && !absentByReason) return null;
+  if (!absentAbroad && !absentByCountry && !absentByReason) return null;
+  const id = "absent_population_abroad";
+  const counts =
+    absentAbroad &&
+    abroadBySex(
+      numericAt(await observations(), place.place_id, id),
+      absentAbroad.period,
+      absentAbroad.value,
+    );
   return (
     <Section
       id="abroad"
+      preview={{
+        topic: "labour",
+        text: absentAbroad
+          ? `Households reported ${formatNumber(absentAbroad.value)} members living abroad in ${absentAbroad.period}.`
+          : `Where household members lived abroad and why in ${period}.`,
+      }}
       title="Members abroad"
-      sub={`People households here reported as usual members who were living abroad on census day${
-        absentAbroad ? ` — ${formatNumber(absentAbroad.value)} in all` : ""
-      }. Not emigration: a household that left entirely reports nobody, and the census groups destinations into regions rather than naming each country.`}
-      link={{ href: "/topics/labour/", label: "Labour nationally" }}
+      sub="The census counted people living abroad who were reported by a household here. It misses households where everyone moved abroad."
+      link={{
+        href: "/indicators/absent-population-abroad/",
+        label: "See all districts",
+      }}
     >
       <div className="grid gap-x-12 gap-y-14 md:grid-cols-2">
+        {counts && absentAbroad && (
+          <ChartFrame
+            title="Household members living abroad, by sex"
+            source={SOURCE}
+            status={when(absentAbroad.period)}
+            getData={breakdownLink(place, id)}
+            accent={topicColor("labour")}
+            finding={`Of ${formatNumber(absentAbroad.value)} members reported abroad, ${pct(counts[0].value, absentAbroad.value)} were female and ${pct(counts[1].value, absentAbroad.value)} were male.`}
+            table={
+              <KitTable
+                caption={`Household members abroad, ${place.name_en}, ${absentAbroad.period}`}
+                columns={[
+                  { label: "Sex" },
+                  { label: "People", numeric: true },
+                  { label: "Share", numeric: true },
+                ]}
+                rows={counts.map((row) => ({
+                  key: row.label,
+                  cells: [
+                    row.label,
+                    formatNumber(row.value),
+                    pct(row.value, absentAbroad.value),
+                  ],
+                }))}
+              />
+            }
+          >
+            <ol className="value-bars">
+              {counts.map((row, i) => (
+                <li key={row.label}>
+                  <span>{row.label}</span>
+                  <strong>{formatNumber(row.value)}</strong>
+                  <div aria-hidden="true">
+                    <span
+                      style={{
+                        background: i
+                          ? "var(--color-series-2)"
+                          : "var(--color-series-1)",
+                        width: pct(row.value, absentAbroad.value),
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </ChartFrame>
+        )}
         {absentByCountry && absentByCountry.all.total > 0 && (
           <ChartFrame
             title="Where they are"
@@ -413,6 +491,10 @@ export function WorkSection({
   return (
     <Section
       id="work"
+      preview={{
+        topic: "labour",
+        text: `${pct(all.parts[0].value, economicActivity.all.total)} of people aged 10 and over were usually employed in ${period}.`,
+      }}
       title="Work"
       sub={`What people aged 10 and over usually did in the twelve months before the census. This is the census's own measure, not the labour-force survey's unemployment rate, and no rate is derived from it here.`}
       link={{ href: "/topics/labour/", label: "Labour nationally" }}

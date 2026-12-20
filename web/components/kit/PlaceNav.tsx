@@ -54,10 +54,64 @@ export function PlaceSwitcher({ levels }: { levels: SwitchLevel[] }) {
  */
 export function SectionTabs({
   sections,
+  profile = false,
 }: {
+  profile?: boolean;
   sections: { id: string; label: string }[];
 }) {
   const [current, setCurrent] = useState(sections[0]?.id);
+  // Search and shared URLs must reveal the chart as well as its topic title.
+  useEffect(() => {
+    if (!profile) return;
+    const reveal = (hash: string) => {
+      const target = document.getElementById(hash.slice(1));
+      if (
+        !(target instanceof HTMLDetailsElement) ||
+        !target.classList.contains("profile-topic")
+      )
+        return;
+      target.open = true;
+      target.scrollIntoView();
+    };
+    const onHash = () => reveal(location.hash);
+    const onLink = (event: MouseEvent) => {
+      if (
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        event.button !== 0
+      )
+        return;
+      const link = event.target instanceof Element && event.target.closest("a");
+      if (link && link.pathname === location.pathname && link.hash) reveal(link.hash);
+    };
+    let closed: HTMLDetailsElement[] = [];
+    const beforePrint = () => {
+      closed = Array.from(
+        document.querySelectorAll<HTMLDetailsElement>(".profile-topic:not([open])"),
+      );
+      closed.forEach((el) => {
+        el.open = true;
+      });
+    };
+    const afterPrint = () =>
+      closed.forEach((el) => {
+        el.open = false;
+      });
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    document.addEventListener("click", onLink);
+    window.addEventListener("beforeprint", beforePrint);
+    window.addEventListener("afterprint", afterPrint);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      document.removeEventListener("click", onLink);
+      window.removeEventListener("beforeprint", beforePrint);
+      window.removeEventListener("afterprint", afterPrint);
+    };
+  }, [profile]);
+
   // The sticky offset is the site header's measured height: 64px on desktop,
   // about twice that on a phone, where the header wraps onto three rows. A
   // breakpoint constant was tried first (md:top-16) and simply turned the
@@ -81,7 +135,7 @@ export function SectionTabs({
     // their text rescales to the container (DotStrip's k factor), which
     // shifts the section down and leaves its heading under the sticky bars.
     // Skipped if the reader has scrolled in the meantime.
-    const id = decodeURIComponent(window.location.hash.slice(1));
+    const id = window.location.hash.slice(1);
     if (!id || !sections.some((s) => s.id === id)) return;
     const startY = window.scrollY;
     let timer = 0;
@@ -134,6 +188,38 @@ export function SectionTabs({
       className="border-line bg-surface/95 sticky z-30 -mx-4 mb-12 border-b backdrop-blur sm:-mx-6"
       style={{ top: stickTop }}
     >
+      {profile && (
+        <label className="profile-jump">
+          Jump to
+          <select
+            value=""
+            onChange={(e) => {
+              const target = document.getElementById(e.target.value);
+              if (!target) return;
+              if (target instanceof HTMLDetailsElement) target.open = true;
+              location.hash = target.id;
+              target.scrollIntoView();
+              const focus =
+                target instanceof HTMLDetailsElement
+                  ? target.querySelector<HTMLElement>("summary")
+                  : target.querySelector<HTMLElement>("h1,h2");
+              if (focus) {
+                if (focus.tagName !== "SUMMARY") focus.tabIndex = -1;
+                focus.focus({ preventScroll: true });
+              }
+            }}
+          >
+            <option value="" disabled>
+              Choose a topic
+            </option>
+            {sections.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {/* The strip scrolls on a phone, where only the first four sections
           fit; the edge fade is what says the rest exist. */}
       <ScrollHint className="px-4 sm:px-6">

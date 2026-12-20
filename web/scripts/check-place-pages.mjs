@@ -176,10 +176,19 @@ function checkCommon(
     if (html.includes(`>${bad}<`)) fail(page, `renders "${bad}"`);
   }
 
+  // A topic must have a name, an at-a-glance fact, and a direct link.
+  for (const id of ["population", "education", "households", "work", "abroad", "budget", "sources"]) {
+    if (!html.includes(`<details id="${id}" class="profile-topic"`) || !html.includes(`href="#${id}"`)) fail(page, `missing topic or link: ${id}`);
+  }
+  if (!html.includes("Household members living abroad, by sex")) fail(page, "missing household members abroad");
+  if ((html.match(/class="place-facts"/g) ?? []).length !== 1) fail(page, "expected one overview");
+  for (const [, body] of html.matchAll(/<summary class="profile-summary">([\s\S]*?)<\/summary>/g)) {
+    if (!/<h2[^>]*><span>[^<]+<\/span><span>[^<]+<\/span><\/h2>/.test(body)) fail(page, "incomplete topic summary");
+  }
   // One disclosure vocabulary. Five labels for the same control was the defect.
   // "Change place" and "About this place" are the place header's two: the
   // phone's switcher and the P-code with the plain description behind it.
-  const summaries = [...html.matchAll(/<summary[^>]*>([\s\S]*?)<\/summary>/g)].map(
+  const summaries = [...html.matchAll(/<summary(?! class="profile-summary")[^>]*>([\s\S]*?)<\/summary>/g)].map(
     (m) => m[1].replace(/<[^>]*>/g, "").trim(),
   );
   for (const s of summaries) {
@@ -355,7 +364,7 @@ for (const prov of provinceDirs) {
 
       // The locator map and the sibling ranking beside it. At this level the
       // comparison is the page: 58,828 means nothing without its neighbours.
-      if (!/<h2[^>]*>In context/.test(lHtml)) fail(lPage, "locator section missing");
+      if (!/<h2[^>]*>Local governments in [^<]+ District/.test(lHtml)) fail(lPage, "locator section missing");
       if (!/By population, 2021/i.test(lHtml)) fail(lPage, "sibling ranking missing");
 
       // 22 local-government names are shared across districts, which is why

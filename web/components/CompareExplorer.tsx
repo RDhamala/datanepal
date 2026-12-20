@@ -8,6 +8,7 @@ import { pickMeasure } from "@/lib/compare-measure";
 import { parentLine, prepare, rankPlaces, type Entry } from "@/lib/search-match";
 import { TYPE_CODE } from "@/lib/search-normalize.mjs";
 import type { Unit } from "@/lib/types";
+import { formatWithUnit, formatNumber } from "@/lib/format";
 import { TYPE } from "@/lib/viz";
 
 /*
@@ -20,9 +21,7 @@ import { TYPE } from "@/lib/viz";
   their municipality with the three next to it is four places under three
   parents. Neither was expressible.
 
-  ComparePanel was already level-agnostic: it takes whatever places it is
-  given. What was missing was a way to choose them, and the data on the client
-  to choose from, because a static export has no server to ask.
+  The selected measure drives both the summary bars and the detailed table.
 
   Two guards exist here that a within-parent comparison never needed. Mixing
   levels is allowed, because comparing a municipality with its district is a
@@ -83,8 +82,10 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
   const selected = useMemo(() => {
     const raw = params.get("p");
     const paths = raw === null ? initial : raw.split(",").filter(Boolean);
-    return paths.slice(0, MAX);
-  }, [params, initial]);
+    return [
+      ...new Set(paths.filter((p) => !index || index.places.some((r) => r[0] === p))),
+    ].slice(0, MAX);
+  }, [params, initial, index]);
 
   /*
     The index is fetched on mount rather than embedded in the page.
@@ -256,10 +257,19 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
   const repeated = new Set(
     rows.map((r) => r[1]).filter((n, i, all) => all.indexOf(n) !== i),
   );
-  const nameOf = (r: Row) =>
-    repeated.has(r[1]) ? `${r[1]} (${TYPE_LABEL[r[3]] ?? r[3]})` : r[1];
-  const typeLabelOf = (r: Row) =>
-    isBenchmark(r) ? "National benchmark" : (TYPE_LABEL[r[3]] ?? r[3]);
+  const nameOf = (r: Row) => {
+    if (!repeated.has(r[1])) return r[1];
+    const parent = r[4].map((id) => byPath.get(id)).find((a) => a?.[3] === "district");
+    return `${r[1]} (${TYPE_LABEL[r[3]] ?? r[3]}${parent ? ", " + parent[1] : ""})`;
+  };
+  const typeLabelOf = (r: Row) => {
+    if (isBenchmark(r)) return "National benchmark";
+    const type = TYPE_LABEL[r[3]] ?? r[3];
+    const parent = byPath.get(r[4][0]);
+    return repeated.has(r[1]) && parent?.[3] === "district"
+      ? type + ", " + parent[1]
+      : type;
+  };
 
   const panelPlaces = rows.map((r) => ({
     placeId: r[0],
@@ -308,72 +318,59 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
   // A reader's ?m= wins; otherwise a common rate across unlike levels, else
   // population. See lib/compare-measure.ts.
   const measures = index?.measures ?? [];
-  const {
-    measure,
-    chosen: chosenMeasure,
-    commonRate,
-    mixedLevels,
-  } = pickMeasure(measures, rows, params.get("m"));
-  const defaultMeasure = commonRate?.id ?? "population";
+  const { measure, mixedLevels } = pickMeasure(measures, rows, params.get("m"));
 
   const chooseMeasure = (id: string) =>
     setParams((next) => {
       next.set("m", id);
     });
 
-  /*
-    ComparePanel owns its "Rank by" state and offers no callback, so the
-    choice is read as it bubbles: the select's change event carries the
-    measure id as its value, and a sortable column header is the measure at
-    that column's position. The panel is remounted only when the default
-    changes under a reader who has not chosen -- remounting on their own
-    choice would drop keyboard focus from the select mid-arrow.
-  */
-  const panelKey = useRef<string | null>(null);
-  if (!chosenMeasure) panelKey.current = `default:${defaultMeasure}`;
-  else panelKey.current ??= "chosen";
-
-  /*
-    The measure the panel opens ranked by is its first column. Columns are
-    otherwise alphabetical, and on a phone only the first is on screen, so a
-    mixed comparison ranked by literacy rate showed "Absent population living
-    abroad" and hid the column doing the ranking. Fixed per mount: a later
-    choice re-ranks without moving columns under the reader.
-  */
-  const lead = useRef<{ key: string | null; id: string | undefined }>({
-    key: null,
-    id: undefined,
-  });
-  if (lead.current.key !== panelKey.current) {
-    lead.current = { key: panelKey.current, id: measure };
-  }
-  const panelMetrics = [...measures]
-    .sort((a, b) => Number(b.id === lead.current.id) - Number(a.id === lead.current.id))
-    .map((m) => ({
-      id: m.id,
-      label: m.label,
-      unit: unitFor(m),
-      isAdditive: m.additive,
-    }));
-
-  const onPanelChange = (e: React.FormEvent<HTMLDivElement>) => {
-    const target = e.target;
-    if (
-      target instanceof HTMLSelectElement &&
-      measures.some((m) => m.id === target.value)
+  const panelMetrics = measures.map((m) => ({
+    id: m.id,
+    label: m.label,
+    unit: unitFor(m),
+    isAdditive: m.additive,
+  }));
+  const metricIndex = measures.findIndex((m) => m.id === measure);
+  const metric = measures[metricIndex];
+  const sorted = [...rows].sort(
+    (a, b) => (b[5][metricIndex] ?? -Infinity) - (a[5][metricIndex] ?? -Infinity),
+  );
+  const reported = sorted
+    .map((r) => r[5][metricIndex])
+    .filter((v): v is number => v != null);
+  const percentage = metric?.unitSymbol === "%";
+  const ceiling = percentage ? 100 : Math.max(1, ...reported);
+  const gap = reported.length > 1 ? reported[0] - reported[reported.length - 1] : null;
+  const candidates =
+    rows.length === 1 && index
+      ? index.places
+          .filter(
+            (r) =>
+              r[0] !== rows[0][0] &&
+              (rows[0][3] === "country"
+                ? r[3] === "province"
+                : r[4][0] === rows[0][4][0] && r[4].length === rows[0][4].length),
+          )
+          .slice(0, 3)
+      : [];
+  const csv = [
+    [
+      "Place",
+      "Type",
+      "Path",
+      "Census year",
+      ...measures.map((m) => m.label + (m.unitSymbol ? " (" + m.unitSymbol + ")" : "")),
+    ],
+    ...rows.map((r) => [r[1], typeLabelOf(r), r[0], index?.period, ...r[5]]),
+  ]
+    .map((row) =>
+      row.map((v) => '"' + String(v ?? "").replaceAll('"', '""') + '"').join(","),
     )
-      chooseMeasure(target.value);
-  };
-  const onPanelClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const button = (e.target as Element).closest("th button[aria-pressed]");
-    const cell = button?.closest("th");
-    if (!cell) return;
-    const metric = panelMetrics[cell.cellIndex - 1];
-    if (metric) chooseMeasure(metric.id);
-  };
+    .join("\r\n");
 
   return (
-    <div>
+    <div className="comparison">
       {/* ------------------------------------------------------ selection */}
       <div className="compare-controls">
         <label
@@ -384,8 +381,8 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
         </label>
         <p id="compare-instruction" className="text-ink-soft mb-3 text-[14px]">
           {params.has("p")
-            ? `${selected.length} of ${MAX} places selected. Choose at least two to compare.`
-            : "Example comparison. Add a place or start with your own selection."}
+            ? `${selected.length} of ${MAX} selected.${rows.length < 2 ? " Choose at least two." : ""}`
+            : "Example comparison. Add a place or clear the example."}
         </p>
 
         <div className="flex flex-wrap items-start gap-3">
@@ -508,6 +505,28 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
             ))}
           </ul>
         )}
+        {rows.length === 1 && candidates.length > 0 && (
+          <div className="peer-shortcuts">
+            <span>Compare with</span>
+            {candidates.map((r) => (
+              <button key={r[0]} type="button" onClick={() => add(r[0])}>
+                {r[1]}
+              </button>
+            ))}
+          </div>
+        )}
+        {rows.length > 0 &&
+          rows.length < MAX &&
+          !selected.includes("nepal") &&
+          byPath.has("nepal") && (
+            <button
+              className="compare-reset"
+              type="button"
+              onClick={() => add("nepal")}
+            >
+              Add Nepal
+            </button>
+          )}
         {selected.length > 0 && (
           <button
             className="compare-reset"
@@ -523,15 +542,15 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
         {/* The address is the comparison (?p= places, &m= measure), so the
             link copied is the page's own, as it stands. */}
         {rows.length >= 2 && (
-          <CopyLink label="Copy link to this comparison" className="mt-3 text-[13px]" />
+          <CopyLink label="Copy link" className="mt-3 text-[13px]" />
         )}
       </div>
 
       {/* --------------------------------------------------------- states */}
       {loadState === "error" && (
         <p className="text-ink-soft max-w-prose text-[14px]">
-          The list of places could not be loaded. Reloading the page usually fixes it;
-          the comparison itself needs no server.
+          The place list could not load. <a href="/places/">Browse places</a> or reload
+          this page to try again.
         </p>
       )}
 
@@ -539,57 +558,93 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
         <p className="text-ink-faint text-[14px]">Loading places…</p>
       )}
 
-      {index && rows.length < 2 && (
-        <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
-          {rows.length === 1 ? "Add at least one more. " : ""}Places can be at any level
-          and need not share a parent — two districts in different provinces, a
-          municipality against its district, or any province against Nepal.
-        </p>
-      )}
-
       {/* ---------------------------------------------------------- panel */}
-      {index && rows.length >= 2 && (
-        <>
+      {index && metric && rows.length >= 2 && (
+        <section className="comparison-result" aria-label="Comparison results">
+          <label>
+            Compare by
+            <select value={measure} onChange={(e) => chooseMeasure(e.target.value)}>
+              {measures.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="comparison-period">
+            {index.period} census · National Statistics Office
+          </p>
+          <p aria-live="polite" className="comparison-finding">
+            {gap === null
+              ? "Too few published values to calculate the difference."
+              : gap === 0
+                ? "The reported values are equal."
+                : `The gap between ${nameOf(sorted[0])} and ${nameOf(sorted[reported.length - 1])} is ${percentage ? (gap < 0.05 ? "less than 0.1" : gap.toFixed(1)) + " percentage points" : formatNumber(gap) + " " + (metric.unitName === "Persons" ? "people" : (metric.unitName ?? "")).toLowerCase()}.`}
+          </p>
+          <ol className="comparison-bars">
+            {sorted.map((r) => {
+              const value = r[5][metricIndex];
+              return (
+                <li key={r[0]}>
+                  <a href={r[0] === "nepal" ? "/np/" : "/np/" + r[0] + "/"}>
+                    {nameOf(r)}
+                  </a>
+                  <strong>
+                    {value == null
+                      ? "Unavailable"
+                      : formatWithUnit(value, unitFor(metric))}
+                  </strong>
+                  <div aria-hidden="true">
+                    {value != null && (
+                      <span
+                        style={{
+                          width: (value / ceiling) * 100 + "%",
+                          background: isBenchmark(r)
+                            ? "var(--color-ink-faint)"
+                            : percentage
+                              ? "var(--color-topic-education)"
+                              : "var(--color-topic-population)",
+                        }}
+                      />
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
           {contained.length > 0 && (
-            <p className="border-line-strong text-ink-soft mb-6 max-w-prose border-l-2 pl-3 text-[13px] leading-relaxed">
-              {contained.join("; ")}. The larger figure already includes the smaller, so
-              these are not independent places and their counts should not be added
-              together.
+            <p className="comparison-note">
+              {contained.join(". ")}. These totals overlap. Avoid adding them together.
             </p>
           )}
-
-          {mixedLevels && !chosenMeasure && commonRate && (
-            <p
-              className="text-ink-soft mb-3 max-w-prose leading-relaxed"
-              style={{ fontSize: TYPE.body }}
-            >
-              Ranked by {commonRate.name.toLowerCase()}: these places are at different
-              levels, and a rate compares them fairly where a count mostly measures
-              size.
+          {mixedLevels && metric.additive && (
+            <p className="comparison-note">
+              These places cover different geographic levels. Choose literacy rate to
+              compare percentages.
             </p>
           )}
-
-          <div onChange={onPanelChange} onClick={onPanelClick}>
+          <details className="comparison-table">
+            <summary>All measures in a table</summary>
             <ComparePanel
-              key={panelKey.current}
               places={panelPlaces}
               metrics={panelMetrics}
-              peerLabel="places"
-              defaultMetricId={measure}
+              peerLabel="Places"
+              sortBy={measure}
+              setSortBy={chooseMeasure}
             />
+          </details>
+          <div className="comparison-export">
+            <a
+              download={`datanepal-comparison-${index.period}.csv`}
+              href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv)}
+            >
+              Download CSV
+            </a>
+            <button type="button" onClick={() => window.print()}>
+              Print or save as PDF
+            </button>
           </div>
-
-          <p
-            className="text-ink-faint mt-5 max-w-prose leading-relaxed"
-            style={{ fontSize: TYPE.small }}
-          >
-            {index.period} census · National Statistics Office.{" "}
-            {mixedLevels &&
-              "These places are at different levels of the hierarchy; rates compare directly, counts do not. "}
-            Only measures published below the national level can be compared — the rest
-            are national series with no breakdown by place.
-          </p>
-        </>
+        </section>
       )}
     </div>
   );
