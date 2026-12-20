@@ -14,12 +14,23 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { pickMeasure } from "./compare-measure";
 import { observations, PARTITION_INDICATORS, places } from "./data";
+import { rankPlaces, prepare, type Entry } from "./search-match";
+import { TYPE_CODE } from "./search-normalize.mjs";
 
-type Row = [string, string, string | null, string, string[], (number | null)[]];
+type Row = [
+  string,
+  string,
+  string | null,
+  string,
+  string[],
+  (number | null)[],
+  string[]?,
+];
 type Index = {
   period: string;
-  measures: { id: string; additive: boolean }[];
+  measures: { id: string; name: string; additive: boolean }[];
   places: Row[];
 };
 
@@ -182,5 +193,106 @@ describe("partition list", () => {
     const block = script.match(/const PARTITIONS = new Set\(\[([^\]]*)\]\)/)![1];
     const ids = [...block.matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1]).sort();
     expect(ids).toEqual([...PARTITION_INDICATORS].sort());
+  });
+});
+
+describe("choosing places and a measure", () => {
+  const index = load();
+  const byPath = new Map(index.places.map((r) => [r[0], r]));
+  const rows = (...paths: string[]) => paths.map((p) => byPath.get(p)!);
+
+  /* The picker, built as CompareExplorer builds it. */
+  const nameOf = new Map(index.places.map((r) => [r[0], r[1]]));
+  const picker = prepare(
+    index.places.map((r): Entry => ({
+      k: "place",
+      t: r[1],
+      n: r[2],
+      c: r[4]
+        .filter((a) => a !== "nepal")
+        .map((a) => nameOf.get(a) ?? "")
+        .join(", "),
+      h: r[0],
+      y: TYPE_CODE[r[3]],
+      a: r[6],
+    })),
+  );
+
+  it("finds places by type word, Nepali name and published alias", () => {
+    expect(rankPlaces(picker, "Kathmandu district").matches[0].place.e.h).toBe(
+      "bagmati/kathmandu",
+    );
+    expect(rankPlaces(picker, "Kathmandu metropolitan city").matches[0].place.e.h).toBe(
+      "bagmati/kathmandu/kathmandu",
+    );
+    expect(rankPlaces(picker, "सिमकोट").matches[0].place.e.h).toBe(
+      "karnali/humla/simkot",
+    );
+    const chitwan = rankPlaces(picker, "Chitwan");
+    expect(chitwan.matches[0].place.e.h).toBe("bagmati/chitawan");
+    expect(chitwan.matches[0].alias).toBe("Chitwan");
+    expect(chitwan.exact).toBe(true);
+    // Bare "Kathmandu" is two places; Enter must not pick one.
+    expect(rankPlaces(picker, "Kathmandu").exact).toBe(false);
+  });
+
+  it("carries aliases only on rows a source publishes them for", () => {
+    const withAliases = index.places.filter((r) => r[6]?.length);
+    expect(withAliases.length).toBeGreaterThan(0);
+    expect(byPath.get("bagmati/chitawan")![6]).toContain("Chitwan");
+  });
+
+  it("ranks unlike levels by a rate they all publish, unless the address says otherwise", () => {
+    // Nepal and a district: a count mostly measures size.
+    const mixed = pickMeasure(index.measures, rows("nepal", "bagmati/kathmandu"), null);
+    expect(mixed.mixedLevels).toBe(true);
+    expect(mixed.measure).toBe("literacy_rate");
+    expect(mixed.chosen).toBeNull();
+
+    // Two districts are like for like; population stays the default.
+    const alike = pickMeasure(
+      index.measures,
+      rows("bagmati/kathmandu", "karnali/humla"),
+      null,
+    );
+    expect(alike.mixedLevels).toBe(false);
+    expect(alike.measure).toBe("population");
+
+    // A metropolitan city and a rural municipality are both local governments.
+    expect(
+      pickMeasure(
+        index.measures,
+        rows("bagmati/kathmandu/kathmandu", "karnali/humla/simkot"),
+        null,
+      ).mixedLevels,
+    ).toBe(false);
+
+    // The reader's ?m= wins, and an unknown one is ignored.
+    expect(
+      pickMeasure(index.measures, rows("nepal", "bagmati/kathmandu"), "households")
+        .measure,
+    ).toBe("households");
+    expect(
+      pickMeasure(index.measures, rows("nepal", "bagmati/kathmandu"), "gdp").measure,
+    ).toBe("literacy_rate");
+  });
+
+  it("falls back to population when no rate is shared", () => {
+    const noRate = index.measures.map((m) => ({ ...m, additive: true }));
+    expect(
+      pickMeasure(noRate, rows("nepal", "karnali/humla/simkot"), null).measure,
+    ).toBe("population");
+  });
+
+  it("holds five places at four levels", () => {
+    const five = rows(
+      "nepal",
+      "karnali",
+      "karnali/humla",
+      "karnali/humla/simkot",
+      "bagmati/kathmandu/kathmandu",
+    );
+    expect(five.every(Boolean)).toBe(true);
+    expect(pickMeasure(index.measures, five, null).measure).toBe("literacy_rate");
   });
 });
