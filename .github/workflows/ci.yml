@@ -10,6 +10,15 @@ on:
   # `web` checks it produces satisfy main's required checks on that commit.
   workflow_dispatch:
 
+# A new push to a pull request makes the run on its previous commit moot, and
+# both were running to the end: two runs for one PR, each about twelve
+# minutes, competing for runners. Cancel the superseded one. Pushes to main
+# and the refresh's dispatched run are not cancelled, so every commit that can
+# reach the site keeps a complete result.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -41,15 +50,23 @@ jobs:
 
       # The geography source is a single 243KB licensed download from HDX, so
       # CI runs the real ingest rather than fixtures. Sources that require
-      # heavy crawling should be fixtured instead when they are added.
+      # heavy crawling should be fixtured instead when they are added -- the
+      # census and the budget PDFs now are, below.
       # ECN's 165 constituency files are: the connector reads a committed
       # snapshot of the allowlisted rows (ingestion/snapshots/), and only its
       # five national and lookup requests go to the network here.
       # One step, so a newly registered source cannot be forgotten here -- which
       # is exactly what happened when the World Bank connector was added and CI
       # kept ingesting only the first three.
+      # The census and the FCGO/MoF PDFs come from ingestion/snapshots/raw/,
+      # written by the monthly refresh from a live load. They were nine of
+      # this job's eleven minutes, spent re-downloading a final 2021 census
+      # and fixed PDFs from two slow government servers on every push. A
+      # connector edited in this change does not match its snapshot's
+      # fingerprint, and is ingested live -- which is the run that tests it.
+      # See ingestion/snapshot.py.
       - name: Ingest all sources
-        run: .venv/bin/python -m ingestion.run --all
+        run: .venv/bin/python -m ingestion.run --all --from-snapshots
 
       # A published observation going missing is an error in the monthly
       # refresh, which publishes; here it is a warning, because CI ingests

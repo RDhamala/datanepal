@@ -52,7 +52,11 @@ jobs:
       - name: Ingest sources
         run: |
           # --all, so adding a connector does not require editing this file.
-          .venv/bin/python -m ingestion.run --all
+          # Live, always. --write-snapshots also copies the slow sources' raw
+          # tables to ingestion/snapshots/raw/, which CI loads instead of the
+          # network; committing them with publish/dist below keeps CI checking
+          # exactly what this run fetched. See ingestion/snapshot.py.
+          .venv/bin/python -m ingestion.run --all --write-snapshots
 
       - name: Build and test warehouse
         working-directory: transform
@@ -87,7 +91,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add publish/dist history
+          git add publish/dist history ingestion/snapshots/raw
           if git diff --cached --quiet; then
             echo "No data changes."
             exit 0
