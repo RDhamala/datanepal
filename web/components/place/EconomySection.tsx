@@ -109,6 +109,36 @@ export async function EconomySection({ place }: { place: Place }) {
       title="Economy"
       sub={`What ${place.name_en}'s economy produces in a fiscal year, and where that sits among the seven provinces. NSO's provincial accounts, at current prices; Nepal's fiscal year runs mid-July to mid-July.`}
     >
+      <ChartFrame
+        title="GDP by fiscal year"
+        finding={shareFinding}
+        accent={ACCENT}
+        source={GDP_SOURCE}
+        status="Current prices"
+        about="Each year's production valued at that year's prices, so the rupee series mixes real growth with inflation and the change between two years is not a growth rate. The share of Nepal is comparable across years, because both sides of the ratio are at the same year's prices. The newest year is a provisional estimate."
+        table={
+          <KitTable
+            caption={`Gross domestic product of ${place.name_en} by fiscal year, in millions of rupees at current prices`}
+            columns={[
+              { label: "Fiscal year" },
+              { label: "GDP (Rs million)", numeric: true },
+              { label: "Share of Nepal", numeric: true },
+              { label: "Status" },
+            ]}
+            rows={gdp.years.map((y) => ({
+              key: y.label,
+              cells: [
+                y.label,
+                mn(y.value),
+                shareIn(y) != null ? `${shareIn(y)!.toFixed(1)}%` : "—",
+                statusWord(y.status),
+              ],
+            }))}
+          />
+        }
+      >
+        <GdpYearBars years={gdp.years} />
+      </ChartFrame>
       <div className="mb-14">
         <QuickStatRow>
           <QuickStat
@@ -138,87 +168,53 @@ export async function EconomySection({ place }: { place: Place }) {
           />
         </QuickStatRow>
       </div>
-
-      <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
-        <ChartFrame
-          title="GDP by fiscal year"
-          finding={shareFinding}
-          accent={ACCENT}
-          source={GDP_SOURCE}
-          status="Current prices"
-          about="Each year's production valued at that year's prices, so the rupee series mixes real growth with inflation and the change between two years is not a growth rate. The share of Nepal is comparable across years, because both sides of the ratio are at the same year's prices. The newest year is a provisional estimate."
-          table={
-            <KitTable
-              caption={`Gross domestic product of ${place.name_en} by fiscal year, in millions of rupees at current prices`}
-              columns={[
-                { label: "Fiscal year" },
-                { label: "GDP (Rs million)", numeric: true },
-                { label: "Share of Nepal", numeric: true },
-                { label: "Status" },
-              ]}
-              rows={gdp.years.map((y) => ({
-                key: y.label,
-                cells: [
-                  y.label,
-                  mn(y.value),
-                  shareIn(y) != null ? `${shareIn(y)!.toFixed(1)}%` : "—",
-                  statusWord(y.status),
-                ],
-              }))}
-            />
-          }
-        >
-          <GdpYearBars years={gdp.years} />
-        </ChartFrame>
-
-        <ChartFrame
-          title={`Among the provinces, ${latest.label}`}
-          finding={
-            shareLatest != null
-              ? `${place.name_en} has the ${ORDINAL[rank - 1] ?? `${rank}th largest`} provincial economy, at ${shareLatest.toFixed(1)}% of Nepal's GDP.`
-              : undefined
-          }
-          accent={ACCENT}
-          source={GDP_SOURCE}
-          status={
-            latest.status === "provisional"
-              ? `${latest.label} · provisional`
-              : latest.label
-          }
-          about="Each province's gross value added plus its share of taxes less subsidies on products, as NSO's provincial accounts allocate them. A bigger economy is not a richer one: these are totals, not figures per person."
-          table={
-            <KitTable
-              caption={`Gross domestic product of each province, ${latest.label}, in millions of rupees at current prices`}
-              columns={[
-                { label: "Province" },
-                { label: "GDP (Rs million)", numeric: true },
-                { label: "Share of Nepal", numeric: true },
-              ]}
-              rows={ranked.map((r) => ({
-                key: r.place.place_id,
-                cells: [
-                  r.place.name_en,
-                  mn(r.gdp.latest.value),
-                  shareIn(r.gdp.latest) != null
-                    ? `${shareIn(r.gdp.latest)!.toFixed(1)}%`
-                    : "—",
-                ],
-              }))}
-            />
-          }
-        >
-          <GdpProvinceBars
+      <ChartFrame
+        title={`Among the provinces, ${latest.label}`}
+        finding={
+          shareLatest != null
+            ? `${place.name_en} has the ${ORDINAL[rank - 1] ?? `${rank}th largest`} provincial economy, at ${shareLatest.toFixed(1)}% of Nepal's GDP.`
+            : undefined
+        }
+        accent={ACCENT}
+        source={GDP_SOURCE}
+        status={
+          latest.status === "provisional"
+            ? `${latest.label} · provisional`
+            : latest.label
+        }
+        about="Each province's gross value added plus its share of taxes less subsidies on products, as NSO's provincial accounts allocate them. A bigger economy is not a richer one: these are totals, not figures per person."
+        table={
+          <KitTable
+            caption={`Gross domestic product of each province, ${latest.label}, in millions of rupees at current prices`}
+            columns={[
+              { label: "Province" },
+              { label: "GDP (Rs million)", numeric: true },
+              { label: "Share of Nepal", numeric: true },
+            ]}
             rows={ranked.map((r) => ({
-              placeId: r.place.place_id,
-              name: r.place.name_en,
-              href: hrefOf(r.place, byId),
-              value: r.gdp.latest.value,
+              key: r.place.place_id,
+              cells: [
+                r.place.name_en,
+                mn(r.gdp.latest.value),
+                shareIn(r.gdp.latest) != null
+                  ? `${shareIn(r.gdp.latest)!.toFixed(1)}%`
+                  : "—",
+              ],
             }))}
-            focusId={place.place_id}
-            label={`Provinces by gross domestic product, ${latest.label}; ${place.name_en} is this page's province`}
           />
-        </ChartFrame>
-      </div>
+        }
+      >
+        <GdpProvinceBars
+          rows={ranked.map((r) => ({
+            placeId: r.place.place_id,
+            name: r.place.name_en,
+            href: hrefOf(r.place, byId),
+            value: r.gdp.latest.value,
+          }))}
+          focusId={place.place_id}
+          label={`Provinces by gross domestic product, ${latest.label}; ${place.name_en} is this page's province`}
+        />
+      </ChartFrame>
 
       <GdpSourceLine />
     </Section>
