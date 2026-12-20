@@ -1,5 +1,7 @@
 "use client";
 
+import { yearLabels } from "@/lib/chart-scale";
+
 import { useRef, useState } from "react";
 import type { Unit } from "@/lib/types";
 import { formatWithUnit } from "@/lib/format";
@@ -44,6 +46,9 @@ export function Columns({
   const bw = Math.max(step * 0.72, 1);
   const x = (i: number) => PAD.left + i * step + (step - bw) / 2;
   const last = points.length - 1;
+  const yearIndices = yearLabels(points[0].year, points[last].year, plotW)
+    .map((year) => points.findIndex((p) => p.year === year))
+    .filter((i) => i >= 0);
 
   const select = (i: number) => setActive(i);
   const onPointer = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -139,12 +144,12 @@ export function Columns({
               />
             );
           })}
-          {[0, last].map((i) => (
+          {yearIndices.map((i) => (
             <text
               key={i}
               x={x(i) + bw / 2}
               y={height - 6}
-              textAnchor={i ? "end" : "start"}
+              textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"}
               className="fill-ink-faint tabular text-[11px]"
             >
               {points[i].year}

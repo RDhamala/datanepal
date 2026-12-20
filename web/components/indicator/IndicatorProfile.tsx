@@ -1,6 +1,19 @@
+import { breakdowns, censusShare } from "@/lib/breakdowns";
+import {
+  ValueBars,
+  Categories,
+  PopulationAge,
+  ProvinceBars,
+  SexComparison,
+} from "./CensusCharts";
+import { ShareChart } from "./ShareChart";
+import { ConstituencyFinder } from "@/components/topic/ConstituencyFinder";
+import { finderRow } from "@/components/topic/ElectionDashboard";
 import Link from "next/link";
 import {
   comparisonFor,
+  numericAt,
+  constituencyResults,
   datasetsOf,
   indicatorSlug,
   indicatorsOfTopic,
@@ -22,9 +35,9 @@ import {
   changeCell,
   changeHeading,
   exactValue,
+  trendFinding,
   movement,
   tenYearBase,
-  trendFinding,
 } from "@/lib/findings";
 import {
   headlineOf,
@@ -86,7 +99,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   const accent = topicColor(topic?.slug ?? "population");
   const id = ind.indicator_id;
 
-  const [[fig], headline, provinceCmp, districtCmp, { sources }] = await Promise.all([
+  const [[fig], headline, provinces, districtsData, { sources }] = await Promise.all([
     nationalFigures([id]),
     headlineOf(id),
     comparisonFor(id, "province"),
@@ -100,11 +113,47 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   const constituencyIds = new Set(
     all.filter((p) => p.place_type === "electoral_constituency").map((p) => p.place_id),
   );
-  const byConstituency = (await observations()).some(
+  const obs = await observations();
+  const year = districtsData.period;
+  const breakdown = breakdowns[id];
+  const shareAt = (placeId: string) =>
+    censusShare(id, numericAt(obs, placeId, id), year);
+  const share = country && breakdown ? shareAt(country.place_id) : null;
+  if (breakdown && !share)
+    throw new Error("Incomplete national census partition for " + id);
+  const measure = share?.label ?? ind.name_en;
+  const asShares = (data: typeof provinces) => {
+    if (!share) return data;
+    const rows = data.rows
+      .flatMap(({ place }) => {
+        const value = shareAt(place.place_id)?.share;
+        return value === undefined ? [] : [{ place, value }];
+      })
+      .sort((a, b) => b.value - a.value);
+    return { ...data, unit: us.find((u) => u.unit_id === "percent"), rows };
+  };
+  const districtCmp = asShares(districtsData),
+    provinceCmp = asShares(provinces);
+  const byConstituency = obs.some(
     (o) =>
       o.indicator_id === id && o.place_id !== null && constituencyIds.has(o.place_id),
   );
 
+  const seats = byConstituency ? await constituencyResults() : [];
+  const provinceResults = Array.from(new Set(seats.map((s) => s.province)))
+    .map((name) => {
+      const group = seats.filter((s) => s.province === name);
+      const value =
+        id === "hor_fptp_votes_received"
+          ? group.reduce((total, s) => total + s.totalVotes, 0)
+          : group.length;
+      return { label: name, value, text: formatNumber(value) };
+    })
+    .sort((a, b) => b.value - a.value);
+  const electionTitle =
+    id === "hor_fptp_votes_received"
+      ? "Direct votes counted by province"
+      : "Directly elected seats by province";
   const distribution = ctx.distributions.find((d) => d.indicatorId === id);
   const parties = distribution ? await partyResultsFor(id) : [];
   const kind: "series" | "subnational" | "distribution" | "single" = distribution
@@ -149,18 +198,30 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   const related: MeasureItem[] = await Promise.all(
     siblings.map(async (s) => {
       const h = await headlineOf(s.indicator_id);
+      const part =
+        country && h && breakdowns[s.indicator_id]
+          ? censusShare(
+              s.indicator_id,
+              numericAt(obs, country.place_id, s.indicator_id),
+              Number(h.period),
+            )
+          : null;
       const status = h?.status ? (STATUS_WORD[h.status] ?? "") : "";
       return {
         id: s.indicator_id,
         name: s.name_en,
         nameNe: s.name_ne,
         href: `/indicators/${indicatorSlug(s.indicator_id)}/`,
-        value: h ? exactValue(h.value, h.unit) : undefined,
-        when: h
-          ? h.leading
-            ? `Largest ${h.leading.dimensionName.toLowerCase()}, ${h.period}`
-            : `${h.period}${status ? ` ${status}` : h.points.length < 3 ? " census" : ""}`
-          : undefined,
+        value: part?.text ?? (h ? exactValue(h.value, h.unit) : undefined),
+        when: part
+          ? part.label + " · " + h?.period
+          : h
+            ? h.leading
+              ? `Largest ${h.leading.dimensionName.toLowerCase()}, ${h.period}`
+              : `${h.period}${
+                  status ? ` ${status}` : h.points.length < 3 ? " census" : ""
+                }`
+            : undefined,
         points: h?.points,
       };
     }),
@@ -171,24 +232,40 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
     if (kind === "distribution" && parties[0] && headline?.leading) {
       const total = parties.reduce((s, p) => s + p.value, 0);
       return id === "hor_pr_vote_share_pct"
-        ? `${parties[0].name} took the largest share of the proportional vote, ${formatWithUnit(parties[0].value, unit)}, in ${headline.period}.`
+        ? `${
+            parties[0].name
+          } took the largest share of the proportional vote, ${formatWithUnit(
+            parties[0].value,
+            unit,
+          )}, in ${headline.period}.`
         : id === "hor_fptp_seats_won"
-          ? `${parties[0].name} won ${formatNumber(parties[0].value)} of the ${formatNumber(total)} directly elected seats in ${headline.period}.`
-          : `${parties[0].name} received ${formatNumber(parties[0].value)} of ${formatNumber(total)} proportional votes in ${headline.period}.`;
+          ? `${parties[0].name} won ${formatNumber(
+              parties[0].value,
+            )} of the ${formatNumber(total)} directly elected seats in ${
+              headline.period
+            }.`
+          : `${parties[0].name} received ${formatNumber(
+              parties[0].value,
+            )} of ${formatNumber(total)} proportional votes in ${headline.period}.`;
     }
-    if (!fig) return null;
-    const when =
-      fig.rawStatus === "projection"
-        ? `${fig.period} projection`
-        : fig.points.length
-          ? fig.period
-          : `the ${fig.period} census`;
-    return `Nepal: ${exactValue(fig.value, fig.unit)} in ${when}.`;
+    return null;
   })();
 
   /* ------------------------------------------------------ series facts */
-  const base = fig && fig.points.length >= 3 ? tenYearBase(fig.points) : undefined;
   const last = fig?.points.at(-1);
+  const base = fig && tenYearBase(fig.points);
+  const gaps = fig?.points.some(
+    (p, i, points) => i > 0 && p.year > points[i - 1].year + 1,
+  );
+  const trendSummary = () => {
+    if (!fig || !base || !last) return;
+    if (id === "cpi_inflation_annual") return trendFinding(id, fig.points, fig.unit);
+    const change = movement(base.value, last.value, fig.unit);
+    return `${change.charAt(0).toUpperCase() + change.slice(1)} from ${exactValue(
+      base.value,
+      fig.unit,
+    )} in ${base.year}.`;
+  };
 
   /* ------------------------------------------------- subnational facts */
   const districtsHigh = districtCmp.rows[0];
@@ -201,9 +278,21 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   const local = kind === "subnational" ? await localGroupsOf(id) : null;
   const provValue = new Map(provinceCmp.rows.map((r) => [r.place.place_id, r.value]));
   const groups = (local?.groups ?? [])
+    .map((g) => ({
+      ...g,
+      points: share
+        ? g.points.flatMap((p) => {
+            const value = shareAt(p.id)?.share;
+            return value === undefined ? [] : [{ ...p, value }];
+          })
+        : g.points,
+    }))
+    .filter((g) => g.points.length > 0)
     .map((g) => ({ ...g, value: provValue.get(g.province.place_id) }))
     .sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
   const allLocal = groups.flatMap((g) => g.points.map((p) => p.value));
+  const ordered = [...allLocal].sort((a, b) => a - b);
+  const quartile = (f: number) => ordered[Math.round(f * (ordered.length - 1))];
   const domain: [number, number] | undefined = allLocal.length
     ? [Math.min(...allLocal), Math.max(...allLocal)]
     : undefined;
@@ -211,7 +300,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   // Counts of people are heavy-tailed: one metropolis against hundreds of
   // rural municipalities. A log scale keeps the hundreds from piling into
   // the first few pixels. Rates are read on their own linear scale.
-  const logScale = unit?.unit_kind === "count";
+  const logScale = districtCmp.unit?.unit_kind === "count";
   const median = (vs: number[]) => {
     const s = [...vs].sort((a, b) => a - b);
     const m = Math.floor(s.length / 2);
@@ -219,10 +308,24 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   };
 
   const censusWhen = `${districtCmp.period} census`;
+  const mapMetrics = share
+    ? [
+        {
+          id,
+          label: measure,
+          unit: districtCmp.unit,
+          values: Object.fromEntries(
+            districtCmp.rows.map((r) => [r.place.place_id, r.value]),
+          ),
+        },
+      ]
+    : map?.metrics;
+  const percent = districtCmp.unit?.unit_id === "percent";
+  const prop = { id, year, accent, source: districtSource };
   const statusWord = fig ? STATUS_WORD[fig.rawStatus] : "";
 
   return (
-    <div className="space-y-16">
+    <div className="indicator-story">
       <PageHead
         crumbs={[
           { name: "Nepal", href: "/" },
@@ -236,136 +339,129 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         }
         title={ind.name_en}
         titleNe={ind.name_ne}
-        lede={ind.definition}
+        lede={
+          share?.intro ??
+          (byConstituency
+            ? "Search the 2026 House of Representatives results by constituency, party or elected member."
+            : ind.definition)
+        }
       />
 
       {/* ------------------------------------------------------- answer */}
-      <section aria-labelledby="answer">
-        <h2 id="answer" className="sr-only">
-          Latest figure
-        </h2>
-        {answer && (
-          <p className="text-ink mb-8 max-w-prose text-[clamp(1.15rem,1rem+0.5vw,1.4rem)] leading-snug">
-            {answer}
-          </p>
-        )}
-        {/*
-          A result published seat by seat has no national value to lead with.
-          An empty "latest figure" read as missing data; the answer a reader
-          wants is one seat's result, and the finder is where that is.
-        */}
-        {!answer && byConstituency && (
-          <p className="text-ink mb-8 max-w-prose text-[clamp(1.15rem,1rem+0.5vw,1.4rem)] leading-snug">
-            Published for each of the 165 constituencies, with no national figure.{" "}
-            <Link href={`/topics/${topic?.slug ?? "elections"}/#constituencies`}>
-              Find a constituency&rsquo;s result
-            </Link>
-          </p>
-        )}
-        <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-4">
-          {kind === "distribution" && headline?.leading && parties[0] && (
-            <>
-              <QuickStat
-                label={`Largest ${headline.leading.dimensionName.toLowerCase()}`}
-                value={parties[0].value}
-                unit={unit}
-                when={`${headline.period} election`}
-                accent={accent}
-                extra={<span className="text-ink-soft">{parties[0].name}</span>}
-              />
-              {id !== "hor_pr_vote_share_pct" && (
+      {kind === "subnational" && (
+        <section aria-labelledby="answer">
+          <h2 id="answer" className="sr-only">
+            Latest figure
+          </h2>
+          {share && (
+            <div className="headline-share">
+              <strong>{share.text}</strong>
+              <div>
+                <b>{share.label}</b>
+                <p>
+                  {formatNumber(share.count)} of {formatNumber(share.total)}{" "}
+                  {share.base} · Nepal, {censusWhen}
+                </p>
+              </div>
+            </div>
+          )}
+          {!share && kind === "subnational" && (
+            <div className="indicator-stats">
+              {fig && (
                 <QuickStat
-                  label={id === "hor_fptp_seats_won" ? "Total seats" : "Total votes"}
-                  value={parties.reduce((s, p) => s + p.value, 0)}
-                  unit={unit}
-                  when={`${headline.period} election`}
+                  label="Nepal"
+                  value={fig.value}
+                  unit={fig.unit}
+                  text={exactValue(fig.value, fig.unit)}
+                  when={
+                    fig.points.length
+                      ? `${fig.period}${statusWord ? ` ${statusWord}` : ""}`
+                      : `${fig.period} ${
+                          fig.rawStatus === "projection" ? "projection" : "census"
+                        }`
+                  }
+                  accent={accent}
                 />
               )}
-              <QuickStat
-                label="Parties"
-                value={parties.length}
-                when="with a published result"
-                text={String(parties.length)}
-              />
-            </>
-          )}
 
-          {kind !== "distribution" && fig && (
-            <QuickStat
-              label="Nepal"
-              value={fig.value}
-              unit={fig.unit}
-              text={exactValue(fig.value, fig.unit)}
-              when={
-                fig.points.length
-                  ? `${fig.period}${statusWord ? ` ${statusWord}` : ""}`
-                  : `${fig.period} ${fig.rawStatus === "projection" ? "projection" : "census"}`
-              }
-              accent={accent}
-            />
-          )}
-
-          {kind === "series" && base && last && (
-            <>
-              <QuickStat
-                label={`Change since ${base.year}`}
-                value={last.value - base.value}
-                text={movement(base.value, last.value, fig!.unit).replace(
-                  /^(up|down) /,
-                  (m) => (m.startsWith("up") ? "+" : "−"),
-                )}
-                when={`from ${exactValue(base.value, fig!.unit)}`}
-              />
-              <QuickStat
-                label="Years published"
-                value={fig!.points.length}
-                text={String(fig!.points.length)}
-                when={`${fig!.points[0].year} to ${last.year}`}
-              />
-            </>
-          )}
-
-          {kind === "subnational" && districtsHigh && districtsLow && (
-            <>
-              <QuickStat
-                label="Highest district"
-                value={districtsHigh.value}
-                unit={districtCmp.unit}
-                text={exactValue(districtsHigh.value, districtCmp.unit)}
-                when={districtsHigh.place.name_en}
-              />
-              <QuickStat
-                label="Lowest district"
-                value={districtsLow.value}
-                unit={districtCmp.unit}
-                text={exactValue(districtsLow.value, districtCmp.unit)}
-                when={districtsLow.place.name_en}
-              />
-            </>
-          )}
-
-          <div className="min-w-0 text-[13px]">
-            <div className="text-ink-soft">Source</div>
-            <div className="text-ink mt-1.5 text-[15px] font-medium">
-              {producerName ?? ATTRIBUTION_UNAVAILABLE}
+              {districtsHigh && districtsLow && (
+                <>
+                  <QuickStat
+                    label="Highest district"
+                    value={districtsHigh.value}
+                    unit={districtCmp.unit}
+                    text={exactValue(districtsHigh.value, districtCmp.unit)}
+                    when={districtsHigh.place.name_en}
+                  />
+                  <QuickStat
+                    label="Lowest district"
+                    value={districtsLow.value}
+                    unit={districtCmp.unit}
+                    text={exactValue(districtsLow.value, districtCmp.unit)}
+                    when={districtsLow.place.name_en}
+                  />
+                </>
+              )}
             </div>
-            <div className="text-ink-faint mt-1 text-[12px]">
-              {fig?.source
-                ? `${licenceText(fig.source.licence)} · retrieved ${fig.source.retrieved.slice(0, 10)}`
-                : producer
-                  ? `${licenceText(producer.licence)} · retrieved ${producer.retrieved.slice(0, 10)}`
-                  : null}
-            </div>
-          </div>
-        </div>
-      </section>
+          )}
+        </section>
+      )}
+      {share && country && <Categories {...prop} share={share} place={country} />}
+      {byConstituency && (
+        <Section
+          id="constituencies"
+          title="Find a constituency"
+          sub="Each seat has its own result. The margin is the number of votes separating the winner and runner-up."
+        >
+          <ConstituencyFinder rows={seats.map(finderRow)} accent={accent} />
+          <p>
+            <Link href="/topics/elections/#constituencies">
+              Explore the national election results
+            </Link>{" "}
+            ·{" "}
+            <Link href={getDataFor(id, "constituency")?.href ?? "/datasets/"}>
+              Get data
+            </Link>
+          </p>
+          <ChartFrame
+            title={electionTitle}
+            accent={accent}
+            source="Election Commission Nepal"
+            status="2026 election"
+            finding={`${provinceResults[0].label} has the largest total across its constituencies (${provinceResults[0].text}).`}
+            table={
+              <KitTable
+                caption={electionTitle}
+                columns={[
+                  { label: "Province" },
+                  {
+                    label: id === "hor_fptp_votes_received" ? "Votes" : "Seats",
+                    numeric: true,
+                  },
+                ]}
+                rows={provinceResults.map((r) => ({
+                  key: r.label,
+                  cells: [r.label, r.text],
+                }))}
+              />
+            }
+          >
+            <ValueBars rows={provinceResults} accent={accent} />
+          </ChartFrame>
+          <ShareChart
+            title={electionTitle}
+            source="Election Commission Nepal · House of Representatives, 2026"
+            rows={provinceResults}
+          />
+        </Section>
+      )}
 
       {/* ------------------------------------------------------- series */}
       {kind === "series" && fig && (
-        <Section id="trend" title="Over time">
+        <Section id="trend" title="National trend">
           <ChartFrame
-            title={`${ind.name_en}, ${fig.points[0].year} to ${last!.year}`}
-            finding={trendFinding(id, fig.points, fig.unit)}
+            title={`${exactValue(last!.value, fig.unit)} in ${last!.year}`}
+            finding={trendSummary()}
             accent={accent}
             source={sourceLine}
             status={fig.rawStatus === "estimate" ? "Estimate" : "Annual series"}
@@ -392,6 +488,12 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
               />
             }
           >
+            {gaps && (
+              <p className="axis-label">Gaps mark years without a published value.</p>
+            )}
+            <p className="axis-label">
+              {fig.unit?.name_en} · {fig.points[0].year}–{last!.year}
+            </p>
             {id === "cpi_inflation_annual" ? (
               <Columns
                 points={fig.points}
@@ -410,23 +512,44 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
               />
             )}
           </ChartFrame>
+          <p className="chart-guide">
+            Select a year on the chart or use the arrow keys to see its value.
+          </p>
+          <ShareChart
+            title={ind.name_en}
+            source={`${producerName} · Nepal · ${fig.unit?.name_en}`}
+            series={id === "cpi_inflation_annual" ? "columns" : "line"}
+            rows={fig.points.map((p) => ({
+              label: String(p.year),
+              value: p.value,
+              text: exactValue(p.value, fig.unit),
+            }))}
+          />
         </Section>
       )}
 
       {/* -------------------------------------------------- subnational */}
-      {kind === "subnational" && map && (
+      {kind === "subnational" && map && mapMetrics && (
         <Section
           id="districts"
-          title="By district"
+          title={share ? measure + " by district" : "By district"}
           sub={
             districtsHigh && districtsLow
-              ? `From ${exactValue(districtsLow.value, districtCmp.unit)} in ${districtsLow.place.name_en} to ${exactValue(districtsHigh.value, districtCmp.unit)} in ${districtsHigh.place.name_en}. ${censusWhen}.`
+              ? percent
+                ? `${districtsHigh.place.name_en} is ${(
+                    districtsHigh.value - districtsLow.value
+                  ).toFixed(1)} percentage points above ${districtsLow.place.name_en}.${
+                    share
+                      ? " Shares are based on " + share.base + " in each district."
+                      : ""
+                  }`
+                : `${districtsHigh.place.name_en} has the largest count and ${districtsLow.place.name_en} the smallest in the ${censusWhen}.`
               : undefined
           }
         >
           <ProvinceExplorer
             features={map.features}
-            metrics={map.metrics}
+            metrics={mapMetrics}
             rows={districts.map((d) => ({
               placeId: d.place_id,
               name: d.name_en,
@@ -438,9 +561,14 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             noun="districts"
             bins="quantile"
             source={`${districtSource}, ${censusWhen}`}
-            getData={{ [id]: getDataFor(id, "district", { chartShowsAll: true }) }}
+            getData={{
+              [id]: getDataFor(id, "district", {
+                chartShowsAll: true,
+                breakdown: !!share,
+              }),
+            }}
             styles={Object.fromEntries(
-              map.metrics.map((m) => [
+              mapMetrics.map((m) => [
                 m.id,
                 { accent, ramp: topicRamp(topic?.slug), topic: topic?.slug ?? "" },
               ]),
@@ -452,92 +580,129 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         </Section>
       )}
 
+      {kind === "subnational" && (
+        <ProvinceBars
+          {...prop}
+          label={measure}
+          percent={percent}
+          share={!!share}
+          rows={provinceCmp.rows.map((r) => ({
+            label: r.place.name_en,
+            value: r.value,
+            text: exactValue(r.value, provinceCmp.unit),
+          }))}
+        />
+      )}
+      {kind === "subnational" && (
+        <SexComparison
+          {...prop}
+          share={share}
+          places={provinceCmp.rows.map((r) => r.place)}
+        />
+      )}
+      {id === "population" && <PopulationAge pop={ctx.pop} accent={accent} />}
       {kind === "subnational" && groups.length > 0 && domain && (
-        <Section
-          id="within"
-          title="Within each province"
-          sub={`Each dot is one of ${allLocal.length} ${levelNoun}, on one scale. Provinces are ordered by their own figure.`}
-        >
-          <ChartFrame
-            title={`${ind.name_en}, every ${levelNoun === "districts" ? "district" : "local government"}`}
-            accent={accent}
-            source={`${districtSource}, ${censusWhen}`}
-            status="Census count"
-            about={aboutText(ind, unit)}
-            getData={getDataFor(id, levelNoun === "districts" ? "district" : "local", {
-              chartShowsAll: true,
-            })}
-            table={
-              <KitTable
-                caption={`${ind.name_en} across the ${levelNoun} of each province`}
-                columns={[
-                  { label: "Province" },
-                  { label: "Province figure", numeric: true },
-                  { label: "Lowest", numeric: true },
-                  { label: "Median", numeric: true },
-                  { label: "Highest", numeric: true },
-                ]}
-                rows={groups.map((g) => {
-                  const vs = g.points.map((p) => p.value);
-                  return {
-                    key: g.province.place_id,
-                    cells: [
-                      g.province.name_en,
-                      g.value !== undefined
-                        ? exactValue(g.value, districtCmp.unit)
-                        : "–",
-                      exactValue(Math.min(...vs), districtCmp.unit),
-                      exactValue(median(vs), districtCmp.unit),
-                      exactValue(Math.max(...vs), districtCmp.unit),
-                    ],
-                  };
-                })}
-              />
-            }
+        <details className="indicator-more">
+          <summary>
+            Explore all {allLocal.length} {levelNoun}
+          </summary>
+          <Section
+            id="within"
+            title="Within each province"
+            sub={`Each dot is one of ${allLocal.length} ${levelNoun}, on one scale. Provinces are ordered by their own figure.`}
           >
-            <StripGroup>
-              <ul className="m-0 list-none space-y-2 p-0">
-                {groups.map((g, gi) => (
-                  <li
-                    key={g.province.place_id}
-                    className="border-line grid items-center gap-x-6 border-b pb-2 last:border-0 md:grid-cols-[14rem_minmax(0,1fr)]"
-                  >
-                    <div className="flex items-baseline justify-between gap-3 md:block">
-                      <a href={g.href} className="text-ink text-[14px] font-medium">
-                        {g.province.name_en}
-                      </a>
-                      <div className="text-ink-faint text-[12px]">
-                        {g.value !== undefined && (
-                          <span className="text-ink-soft tabular font-semibold">
-                            {exactValue(g.value, districtCmp.unit)}
-                          </span>
-                        )}{" "}
-                        · {g.points.length} {levelNoun}
+            <ChartFrame
+              title={`${measure}, every ${
+                levelNoun === "districts" ? "district" : "local government"
+              }`}
+              accent={accent}
+              source={`${districtSource}, ${censusWhen}`}
+              status={percent ? "Census share" : "Census count"}
+              finding={`The middle half of ${levelNoun} falls between ${exactValue(
+                quartile(0.25),
+                districtCmp.unit,
+              )} and ${exactValue(quartile(0.75), districtCmp.unit)}.`}
+              about={aboutText(ind, unit)}
+              getData={getDataFor(
+                id,
+                levelNoun === "districts" ? "district" : "local",
+                {
+                  breakdown: !!share,
+                  chartShowsAll: true,
+                },
+              )}
+              table={
+                <KitTable
+                  caption={`${measure} across the ${levelNoun} of each province`}
+                  columns={[
+                    { label: "Province" },
+                    { label: "Province figure", numeric: true },
+                    { label: "Lowest", numeric: true },
+                    { label: "Median", numeric: true },
+                    { label: "Highest", numeric: true },
+                  ]}
+                  rows={groups.map((g) => {
+                    const vs = g.points.map((p) => p.value);
+                    return {
+                      key: g.province.place_id,
+                      cells: [
+                        g.province.name_en,
+                        g.value !== undefined
+                          ? exactValue(g.value, districtCmp.unit)
+                          : "–",
+                        exactValue(Math.min(...vs), districtCmp.unit),
+                        exactValue(median(vs), districtCmp.unit),
+                        exactValue(Math.max(...vs), districtCmp.unit),
+                      ],
+                    };
+                  })}
+                />
+              }
+            >
+              <StripGroup>
+                <ul className="m-0 list-none space-y-2 p-0">
+                  {groups.map((g, gi) => (
+                    <li
+                      key={g.province.place_id}
+                      className="border-line grid items-center gap-x-6 border-b pb-2 last:border-0 md:grid-cols-[14rem_minmax(0,1fr)]"
+                    >
+                      <div className="flex items-baseline justify-between gap-3 md:block">
+                        <a href={g.href} className="text-ink text-[14px] font-medium">
+                          {g.province.name_en}
+                        </a>
+                        <div className="text-ink-faint text-[12px]">
+                          {g.value !== undefined && (
+                            <span className="text-ink-soft tabular font-semibold">
+                              {exactValue(g.value, districtCmp.unit)}
+                            </span>
+                          )}{" "}
+                          · {g.points.length} {levelNoun}
+                        </div>
                       </div>
-                    </div>
-                    <DotStrip
-                      points={g.points}
-                      unit={districtCmp.unit}
-                      accent={accent}
-                      label={`${ind.name_en}, ${g.province.name_en}`}
-                      noun={levelNoun}
-                      scale={logScale ? "log" : "linear"}
-                      domain={domain}
-                      showMarkLabels={gi === 0}
-                      showAxis={gi === groups.length - 1}
-                      height={30}
-                      marks={
-                        !ind.is_additive && fig
-                          ? [{ label: "Nepal", value: fig.value }]
-                          : []
-                      }
-                    />
-                  </li>
-                ))}
-              </ul>
-            </StripGroup>
-          </ChartFrame>
-        </Section>
+                      <DotStrip
+                        points={g.points}
+                        unit={districtCmp.unit}
+                        accent={accent}
+                        label={`${measure}, ${g.province.name_en}`}
+                        noun={levelNoun}
+                        scale={logScale ? "log" : "linear"}
+                        domain={domain}
+                        showMarkLabels={gi === 0}
+                        showAxis={gi === groups.length - 1}
+                        height={30}
+                        marks={
+                          (share || !ind.is_additive) && fig
+                            ? [{ label: "Nepal", value: share?.share ?? fig.value }]
+                            : []
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </StripGroup>
+            </ChartFrame>
+          </Section>
+        </details>
       )}
 
       {/* ------------------------------------------------- distribution */}
@@ -550,7 +715,10 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             source="Election Commission Nepal"
             status="Election result"
             getData={getDataFor(id, "country", { breakdown: true })}
-            about={`${aboutText(ind, unit)} These are parts, not a total: each party's figure is its own result.`}
+            about={`${aboutText(
+              ind,
+              unit,
+            )} These are parts, not a total: each party's figure is its own result.`}
             table={
               <KitTable
                 caption={`${ind.name_en}, by party`}
@@ -594,77 +762,19 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
               </div>
             )}
           </ChartFrame>
+          <ShareChart
+            title={ind.name_en}
+            source={`Election Commission Nepal · ${headline?.period} · Leading parties`}
+            rows={parties.slice(0, 8).map((p) => ({
+              label: p.name,
+              value: p.value,
+              text: formatWithUnit(p.value, unit),
+            }))}
+          />
         </Section>
       )}
 
       {/* ---------------------------------------------- about the measure */}
-      <Section id="about" title="About this measure">
-        <dl className="grid max-w-3xl gap-x-10 gap-y-5 text-[14px] sm:grid-cols-[10rem_minmax(0,1fr)]">
-          <dt className="text-ink-faint">Unit</dt>
-          <dd className="text-ink m-0">{unit?.name_en ?? "Not stated"}</dd>
-          <dt className="text-ink-faint">Adding up</dt>
-          <dd className="text-ink m-0">
-            {isText
-              ? "A name, not a number. It has no total, average or rate."
-              : byConstituency && ind.is_additive
-                ? "Values add up across constituencies to Nepal. Constituencies do not nest in provinces, districts or local governments."
-                : ind.is_additive
-                  ? "Values add up: districts sum to their province, provinces to Nepal."
-                  : "A rate or ratio. Summing it, or averaging it without weights, gives a wrong answer."}
-          </dd>
-          <dt className="text-ink-faint">Geography</dt>
-          <dd className="text-ink m-0">
-            {kind === "subnational"
-              ? `Nepal, 7 provinces, ${districtCmp.rows.length} districts${local?.level === "local" ? `, ${allLocal.length} local governments` : ""}.`
-              : kind === "distribution"
-                ? "Nepal, by party."
-                : byConstituency
-                  ? "Each of the 165 House of Representatives constituencies. Constituencies are drawn from wards and do not line up with provinces, districts or local governments, so they are not shown on place pages or maps here."
-                  : "Nepal as a whole. The source publishes no provincial or district breakdown."}
-          </dd>
-          {byConstituency && (
-            <>
-              <dt className="text-ink-faint">Seat results</dt>
-              <dd className="text-ink m-0">
-                Every seat&rsquo;s result is in the published data, on the{" "}
-                <Link href="/datasets/">datasets page</Link>.
-              </dd>
-            </>
-          )}
-          {ind.notes && (
-            <>
-              <dt className="text-ink-faint">Notes</dt>
-              <dd className="text-ink-soft m-0 max-w-prose">{ind.notes}</dd>
-            </>
-          )}
-          {(fig?.source || producer) && (
-            <>
-              <dt className="text-ink-faint">Source</dt>
-              <dd className="text-ink m-0">
-                {fig?.source ? (
-                  <>
-                    <a href={fig.source.url} rel="noopener noreferrer" target="_blank">
-                      {fig.source.publisher}
-                    </a>
-                    {fig.source.acquiredIndirectly &&
-                      ` (via ${fig.source.acquiredFrom})`}
-                  </>
-                ) : (
-                  producer && (
-                    <>
-                      <a href={producer.url} rel="noopener noreferrer" target="_blank">
-                        {producer.publisher}
-                      </a>
-                      {producer.acquired_indirectly &&
-                        ` (via ${producer.acquired_from})`}
-                    </>
-                  )
-                )}
-              </dd>
-            </>
-          )}
-        </dl>
-      </Section>
 
       {/* ------------------------------------------------------ related */}
       {related.length > 0 && topic && (
@@ -681,7 +791,90 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         </Section>
       )}
 
-      <SourceNote sources={sources} />
+      <details className="indicator-more" id="about">
+        <summary>Sources and methodology</summary>
+        <div className="methods">
+          <p>{ind.definition}</p>
+          <dl className="grid max-w-3xl gap-x-10 gap-y-5 text-[14px] sm:grid-cols-[10rem_minmax(0,1fr)]">
+            <dt className="text-ink-faint">Unit</dt>
+            <dd className="text-ink m-0">{unit?.name_en ?? "Not stated"}</dd>
+            <dt className="text-ink-faint">Adding up</dt>
+            <dd className="text-ink m-0">
+              {isText
+                ? "A name, not a number. It has no total, average or rate."
+                : byConstituency && ind.is_additive
+                  ? "Values add up across constituencies to Nepal. Constituencies do not nest in provinces, districts or local governments."
+                  : ind.is_additive
+                    ? "Values add up: districts sum to their province, provinces to Nepal."
+                    : "A rate or ratio. Summing it, or averaging it without weights, gives a wrong answer."}
+            </dd>
+            <dt className="text-ink-faint">Geography</dt>
+            <dd className="text-ink m-0">
+              {kind === "subnational"
+                ? `Nepal, 7 provinces, ${districtCmp.rows.length} districts${
+                    local?.level === "local"
+                      ? `, ${allLocal.length} local governments`
+                      : ""
+                  }.`
+                : kind === "distribution"
+                  ? "Nepal, by party."
+                  : byConstituency
+                    ? "Each of the 165 House of Representatives constituencies. Constituencies are drawn from wards and do not line up with provinces, districts or local governments, so they are not shown on place pages or maps here."
+                    : "Nepal as a whole. The source publishes no provincial or district breakdown."}
+            </dd>
+            {byConstituency && (
+              <>
+                <dt className="text-ink-faint">Seat results</dt>
+                <dd className="text-ink m-0">
+                  Every seat&rsquo;s result is in the published data, on the{" "}
+                  <Link href="/datasets/">datasets page</Link>.
+                </dd>
+              </>
+            )}
+            {ind.notes && (
+              <>
+                <dt className="text-ink-faint">Notes</dt>
+                <dd className="text-ink-soft m-0 max-w-prose">{ind.notes}</dd>
+              </>
+            )}
+            {(fig?.source || producer) && (
+              <>
+                <dt className="text-ink-faint">Source</dt>
+                <dd className="text-ink m-0">
+                  {fig?.source ? (
+                    <>
+                      <a
+                        href={fig.source.url}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        {fig.source.publisher}
+                      </a>
+                      {fig.source.acquiredIndirectly &&
+                        ` (via ${fig.source.acquiredFrom})`}
+                    </>
+                  ) : (
+                    producer && (
+                      <>
+                        <a
+                          href={producer.url}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          {producer.publisher}
+                        </a>
+                        {producer.acquired_indirectly &&
+                          ` (via ${producer.acquired_from})`}
+                      </>
+                    )
+                  )}
+                </dd>
+              </>
+            )}
+          </dl>
+          <SourceNote sources={sources} />
+        </div>
+      </details>
     </div>
   );
 }

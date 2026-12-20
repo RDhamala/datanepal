@@ -618,3 +618,203 @@
     width: 100%;
   }
 }
+
+/* Indicator profiles. Keep the finding and its chart close, and give
+   comparisons a common baseline even on narrow phones. */
+.indicator-story {
+  --story-gap: clamp(1.5rem, 3.4vw, 2.75rem);
+  max-width: 72rem;
+  margin-inline: auto;
+}
+.indicator-story > * + * {
+  margin-top: var(--story-gap);
+}
+.indicator-story > .page-head {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.indicator-story > .page-head h1 {
+  max-width: 32ch;
+}
+.indicator-story .cf-title {
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+}
+.indicator-story .cf-finding,
+.indicator-story .page-head p {
+  max-width: 68ch;
+  line-height: 1.55;
+  font-size: 0.96rem;
+}
+.indicator-story #trend .cf-title {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+.indicator-story #trend .cf-head,
+.indicator-story #trend .cf-foot {
+  margin-block: 0;
+}
+.axis-label, .chart-guide, .share-panel p {
+  font-size: 0.875rem;
+  color: var(--color-ink-soft);
+  margin-block: 0.75rem;
+}
+.indicator-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 1rem;
+}
+.headline-share {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  border-left: 4px solid var(--color-brand);
+  padding: 1.2rem;
+  background: var(--color-surface-accent);
+}
+.headline-share strong {
+  font-size: clamp(2rem,4vw,3.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+.headline-share p {
+  font-size: 0.9rem;
+  margin-top: 0.25rem;
+  color: var(--color-ink-soft);
+}
+.indicator-more {
+  border-block: 1px solid var(--color-line);
+  scroll-margin-top: 6rem;
+}
+.indicator-more > summary, .share-strip summary {
+  color: var(--color-brand);
+  padding: 0.85rem 0;
+  font-weight: 500;
+  cursor: pointer;
+}
+.indicator-more .methods {
+  max-width: 50rem;
+  margin-bottom: 1rem;
+  color: var(--color-ink-soft);
+}
+.indicator-more .methods > * + * {
+  margin-top: 1.5rem;
+}
+.value-bars, .paired-bars {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.value-bars li {
+  display: grid;
+  grid-template-columns: minmax(12rem,27%) minmax(0,1fr) minmax(5rem,auto);
+  align-items: center;
+  gap: 0.45rem 1rem;
+  padding-block: 0.58rem;
+}
+.value-bars strong {
+  grid-column: 3;
+  text-align: right;
+  min-width: 6rem;
+  font-weight: 600;
+}
+.value-bars li > div {
+  grid-row: 1;
+  grid-column: 2;
+}
+.value-bars li > div, .paired-bars li > div > div {
+  background: var(--color-surface-inset);
+  height: 0.8rem;
+}
+.value-bars li > div > span, .paired-bars li > div > div > div {
+  height: 100%;
+  display: block;
+}
+.paired-bars li {
+  padding-block: 0.7rem;
+  border-top: 1px solid var(--color-line);
+}
+.paired-bars li > div {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0,1fr) 4rem;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+.paired-bars li > div > span:last-child {
+  text-align: right;
+}
+.share-strip {
+  display: flex;
+  gap: 0 1.5rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font-size: 0.875rem;
+}
+.share-strip button {
+  min-height: 2.75rem;
+  color: var(--color-brand);
+  text-decoration: underline;
+}
+.share-strip details[open] {
+  width: 100%;
+}
+.share-panel {
+  max-width: 45rem;
+  padding: 1rem;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-line);
+}
+.share-panel svg {
+  width: 100%;
+  height: auto;
+}
+.share-panel button {
+  margin-right: 1.25rem;
+}
+.share-panel label, .share-panel textarea {
+  width: 100%;
+  display: block;
+}
+@media (width < 43rem) {
+  .indicator-stats {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .indicator-stats > :first-child {
+    grid-column: 1 / -1;
+  }
+  .indicator-stats .fig-num {
+    font-size: clamp(1.15rem,5.6vw,1.5rem);
+  }
+  .value-bars li {
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 0.35rem 0.65rem;
+  }
+  .value-bars strong {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .value-bars li > div {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .indicator-story .cf-head {
+    row-gap: 0.65rem;
+  }
+  .indicator-story .cf-foot {
+    font-size: 0.84rem;
+  }
+  .indicator-story .cf-foot a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  .indicator-story .cf-foot summary {
+    padding-block: 0.75rem;
+  }
+}

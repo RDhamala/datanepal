@@ -1,3 +1,4 @@
+import { breakdowns, censusShare } from "@/lib/breakdowns";
 import type { Metadata } from "next";
 import {
   budgetFor,
@@ -5,6 +6,7 @@ import {
   country,
   distributionsFor,
   formatWithUnit,
+  numericAt,
   gdpFor,
   gdpObservations,
   indicatorSlug,
@@ -99,13 +101,21 @@ export default async function IndicatorsIndex() {
       gdp,
     });
     const c = coverage.get(i.indicator_id);
+    const part =
+      np && h && breakdowns[i.indicator_id]
+        ? censusShare(
+            i.indicator_id,
+            numericAt(obs, np.place_id, i.indicator_id),
+            Number(h.period),
+          )
+        : null;
     return {
       id: i.indicator_id,
       slug: indicatorSlug(i.indicator_id),
       name: i.name_en,
       nameNe: i.name_ne,
       definition: i.definition,
-      unitName: unitOf(i.default_unit_id)?.name_en ?? null,
+      unitName: part?.label ?? unitOf(i.default_unit_id)?.name_en ?? null,
       additive: i.is_additive,
       /*
         The producer of the figure shown, resolved from the observation that
@@ -122,7 +132,11 @@ export default async function IndicatorsIndex() {
       coverageLevel: c?.level ?? "national",
       hasTimeSeries: c?.hasTimeSeries ?? false,
       value: h
-        ? { text: formatWithUnit(h.value, h.unit), period: h.period, status: h.status }
+        ? {
+            text: part?.text ?? formatWithUnit(h.value, h.unit),
+            period: h.period,
+            status: h.status,
+          }
         : null,
       leading: h?.leading
         ? { memberName: h.leading.memberName, memberCount: h.leading.memberCount }
