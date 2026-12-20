@@ -16,7 +16,7 @@ type Row = { placeId: string; name: string; nameNe: string | null; href: string 
 const ROW_H = 44;
 
 /** Rows shown before a long ranking collapses behind "Show all". */
-const LIST_LIMIT = 10;
+const DEFAULT_LIMIT = 10;
 
 /**
  * Map and ranking for one measure at a time, switched with buttons.
@@ -41,6 +41,7 @@ export function ProvinceExplorer({
   bins = "linear",
   focusId,
   summary = false,
+  previewRows = DEFAULT_LIMIT,
   notes,
   getData,
 }: {
@@ -67,6 +68,7 @@ export function ProvinceExplorer({
    * finding for a single measure.
    */
   summary?: boolean;
+  previewRows?: number;
   /** A caveat per measure id, shown with that measure only. */
   notes?: Record<string, string>;
   /** The catalogue selection per measure id, from getDataFor(). */
@@ -103,7 +105,7 @@ export function ProvinceExplorer({
   const vals = Object.values(metric.values);
   const lo = Math.min(...vals);
   const hi = Math.max(...vals);
-  const max = hi;
+  const max = metric.id === "literacy_rate" ? 100 : hi;
   const breaks = useMemo(() => {
     const s = Object.values(metric.values).sort((a, b) => a - b);
     return [1, 2, 3, 4].map((i) => s[Math.floor((i / 5) * s.length)]);
@@ -142,20 +144,29 @@ export function ProvinceExplorer({
   // Collapse only when it saves a real stretch of rows: a district of eleven
   // local governments reads better whole than cut at ten with one behind a
   // button.
-  const collapsible = ranked.length > LIST_LIMIT + 5;
+  const collapsible = ranked.length > previewRows + 5;
   const collapsed = collapsible && !expanded;
   const focusBeyond =
     collapsed &&
     focusId !== undefined &&
-    ranked.findIndex((r) => r.placeId === focusId) >= LIST_LIMIT;
-  const listRows = collapsed ? LIST_LIMIT + (focusBeyond ? 1 : 0) : ranked.length;
+    ranked.findIndex((r) => r.placeId === focusId) >= previewRows;
+  const listRows = collapsed ? previewRows + (focusBeyond ? 1 : 0) : ranked.length;
 
   return (
-    <div>
+    <div className="district-explorer">
+      {(summary || note) && (
+        <div className="mb-3 max-w-prose" aria-live="polite">
+          {summary && summaryText && (
+            <p className="text-ink-soft m-0 text-[14px]">{summaryText}</p>
+          )}
+          {note && <p className="text-ink-faint mt-1.5 mb-0 text-[12px]">{note}</p>}
+        </div>
+      )}
+
       <div
-        className="border-line mb-8 flex flex-wrap gap-x-7 border-b"
+        className="border-line mb-5 flex flex-wrap gap-x-7 border-b"
         role="group"
-        aria-label={"Measure shown on the map"}
+        aria-label="Measure shown on the map"
       >
         {metrics.map((m) => {
           const on = m.id === metric.id;
@@ -178,15 +189,6 @@ export function ProvinceExplorer({
         })}
       </div>
 
-      {(summary || note) && (
-        <div className="-mt-3 mb-6 max-w-prose" aria-live="polite">
-          {summary && summaryText && (
-            <p className="text-ink-soft m-0 text-[14px]">{summaryText}</p>
-          )}
-          {note && <p className="text-ink-faint mt-1.5 mb-0 text-[12px]">{note}</p>}
-        </div>
-      )}
-
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         {/* ------------------------------------------------------------ map */}
         <div>
@@ -202,7 +204,7 @@ export function ProvinceExplorer({
                   when it is the focus or under the pointer. */}
               <g
                 style={{
-                  stroke: "var(--color-line-strong)",
+                  stroke: "var(--map-line, var(--color-line-strong))",
                   strokeWidth: 1,
                   strokeLinejoin: "round",
                 }}
@@ -319,6 +321,7 @@ export function ProvinceExplorer({
         <div ref={barsRef}>
           <p className="text-ink-faint mb-3 text-[12px]">
             {phrase.rankedBy(noun1, metricLower)}
+            {collapsed && !focusBeyond && ` · Top ${previewRows}`}
           </p>
           {/*
             Long rankings collapse to the top rows behind a "Show all" button,
@@ -343,10 +346,10 @@ export function ProvinceExplorer({
               // While collapsed, the page's own place stays visible below the
               // cut, in the slot after the top rows; its rank number says how
               // far down it really sits.
-              const beyond = collapsed && i >= LIST_LIMIT;
+              const beyond = collapsed && i >= previewRows;
               const isFocus = r.placeId === focusId;
               const hidden = beyond && !isFocus;
-              const slot = beyond && isFocus ? LIST_LIMIT : i;
+              const slot = beyond && isFocus ? previewRows : i;
               return (
                 <li
                   key={r.placeId}
@@ -379,7 +382,7 @@ export function ProvinceExplorer({
                         className="proto-grow block h-full"
                         data-seen={seen}
                         style={{
-                          width: `${v === undefined ? 0 : Math.max((v / max) * 100, 1).toFixed(1)}%`,
+                          width: `${v === undefined || max <= 0 ? 0 : ((v / max) * 100).toFixed(2)}%`,
                           background: style.accent,
                         }}
                       />
@@ -398,7 +401,7 @@ export function ProvinceExplorer({
             >
               <span className="border-line-strong border-b">
                 {expanded
-                  ? `Show the top ${LIST_LIMIT}`
+                  ? `Show the top ${previewRows}`
                   : `Show all ${ranked.length} ${noun}`}
               </span>
             </button>
