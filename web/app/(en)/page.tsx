@@ -32,6 +32,18 @@ function statusText(f: Figure) {
   return f.points.length ? "Annual series" : "Census count";
 }
 
+/*
+  The World Bank's current release omits Nepal's 2017-2025 calendar-year CPI,
+  and the pipeline keeps the earlier figures (int_observations). Which years
+  are affected is known to the model, not to publish/dist, so the page does not
+  guess: it shows the catalogue's own caveat wherever that series is shown,
+  and the note goes when the catalogue drops it.
+*/
+function sourceNote(f: Figure) {
+  if (f.indicatorId !== "cpi_inflation_annual") return undefined;
+  return f.source?.caveats?.find((c) => /inflation/i.test(c));
+}
+
 function when(f: Figure) {
   if (f.rawStatus === "projection") return `${f.period} projection`;
   return f.points.length ? f.period : `${f.period} census`;
@@ -145,10 +157,22 @@ export default async function Home() {
                 ) : (
                   (f.source?.publisher ?? ATTRIBUTION_UNAVAILABLE)
                 )}
+                {sourceNote(f) && (
+                  <>
+                    <span aria-hidden="true">*</span>
+                    <span className="sr-only"> (see note below)</span>
+                  </>
+                )}
               </span>
             </Link>
           ))}
         </div>
+        {snapshot.filter(sourceNote).map((f) => (
+          <p key={f.indicatorId} className="home-facts-note">
+            <span aria-hidden="true">* </span>
+            Inflation: {sourceNote(f)}
+          </p>
+        ))}
       </Section>
 
       <Section
@@ -230,7 +254,9 @@ export default async function Home() {
                       : ATTRIBUTION_UNAVAILABLE
                   }
                   status={statusText(f)}
-                  about={f.definition ?? undefined}
+                  about={
+                    [f.definition, sourceNote(f)].filter(Boolean).join(" ") || undefined
+                  }
                   table={
                     <KitTable
                       caption={f.label}

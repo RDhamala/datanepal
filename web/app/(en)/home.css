@@ -129,6 +129,14 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.home-facts-note {
+  margin: 0.9rem 0 0;
+  max-width: 70ch;
+  color: var(--color-ink-faint);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
 .home-facts a,
 .home-topics a {
   color: var(--color-ink);
