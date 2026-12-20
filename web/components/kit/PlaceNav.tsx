@@ -51,12 +51,15 @@ export function PlaceSwitcher({ levels }: { levels: SwitchLevel[] }) {
 // Sources is the only topic without a lead chart. Its hash points to the
 // section around the disclosure, while a chart hash can point inside one.
 function revealDetails(target: HTMLElement) {
+  const full = target.closest<HTMLDetailsElement>("details.lp-full");
+  const opened = !!full && !full.open;
+  if (opened) full.open = true;
   const details =
     target.closest<HTMLDetailsElement>("details.profile-more") ??
     (target.id === "sources"
       ? target.querySelector<HTMLDetailsElement>(":scope > details.profile-more")
       : null);
-  if (!details || details.open) return false;
+  if (!details || details.open) return opened;
   details.open = true;
   return true;
 }
@@ -97,7 +100,9 @@ export function SectionTabs({
     let closed: HTMLDetailsElement[] = [];
     const beforePrint = () => {
       closed = Array.from(
-        document.querySelectorAll<HTMLDetailsElement>(".profile-more:not([open])"),
+        document.querySelectorAll<HTMLDetailsElement>(
+          ".lp-full:not([open]), .profile-more:not([open])",
+        ),
       );
       closed.forEach((el) => {
         el.open = true;
