@@ -1,3 +1,4 @@
+import { ShareChart } from "./ShareChart";
 import {
   budgetFor,
   indicatorSlug,
@@ -56,9 +57,7 @@ export async function BudgetIndicatorProfile({
   const id = ind.indicator_id;
 
   const national = (await budgetFor(nepal.place_id))!;
-  const latest = national.years.at(-1)!;
   const rel = national.releasedYear;
-  const share = shareOf(national);
 
   const sharesOf = async (type: (p: Place) => boolean) =>
     (
@@ -100,14 +99,11 @@ export async function BudgetIndicatorProfile({
     }),
   );
 
-  const answer =
-    `Nepal's federal government allocated ${rupees(latest.allocated)} in grants to its ${locals.length} local governments for ${latest.label}.` +
-    (rel && share != null
-      ? ` For ${rel.label}, ${rupees(rel.released!)} of the ${rupees(rel.allocated)} allocated was released: ${share.toFixed(1)}%.`
-      : "");
-
   return (
-    <div className="space-y-16">
+    <div
+      className="indicator-story"
+      style={{ "--story-accent": ACCENT } as React.CSSProperties}
+    >
       <PageHead
         crumbs={[
           { name: "Nepal", href: "/" },
@@ -121,17 +117,8 @@ export async function BudgetIndicatorProfile({
         }
         title={ind.name_en}
         titleNe={ind.name_ne}
-        lede={ind.definition}
+        lede="How much funding Nepal sets aside for local governments and how much it actually releases each fiscal year."
       />
-
-      <section aria-labelledby="answer">
-        <h2 id="answer" className="sr-only">
-          Latest figure
-        </h2>
-        <p className="text-ink max-w-prose text-[clamp(1.15rem,1rem+0.5vw,1.4rem)] leading-snug">
-          {answer}
-        </p>
-      </section>
 
       <BudgetSection
         place={nepal}
@@ -145,87 +132,61 @@ export async function BudgetIndicatorProfile({
         isLocal={false}
       />
 
-      {rel && districts.length > 0 && (
-        <Section
-          id="districts"
-          title="By district"
-          sub={`Share of the ${rel.label} allocation released to the local governments of each of the ${districts.length} districts, summed.`}
-        >
-          <div className="max-w-3xl">
-            <RankList
-              rows={districts.map(({ p, share }) => ({
-                id: p.place_id,
-                name: p.name_en,
-                href: hrefOf(p, byId),
-                value: share,
-              }))}
-              unit={PERCENT}
-              accent={ACCENT}
-              limit={10}
-              label={`Districts by share of federal grant allocation released to their local governments, ${rel.label}`}
-            />
-          </div>
-        </Section>
-      )}
+      <ShareChart
+        title="Federal grants allocated to local governments"
+        source="Ministry of Finance · Nepal · Budget allocations"
+        rows={national.years.map((y) => ({
+          label: y.label,
+          value: y.allocated,
+          text: rupees(y.allocated),
+        }))}
+      />
+      <details className="indicator-more">
+        <summary>Explore districts and local governments</summary>
+        {rel && districts.length > 0 && (
+          <Section
+            id="districts"
+            title="By district"
+            sub={`Share of the ${rel.label} allocation released to the local governments of each of the ${districts.length} districts, summed.`}
+          >
+            <div className="max-w-3xl">
+              <RankList
+                rows={districts.map(({ p, share }) => ({
+                  id: p.place_id,
+                  name: p.name_en,
+                  href: hrefOf(p, byId),
+                  value: share,
+                }))}
+                unit={PERCENT}
+                accent={ACCENT}
+                limit={10}
+                label={`Districts by share of federal grant allocation released to their local governments, ${rel.label}`}
+              />
+            </div>
+          </Section>
+        )}
 
-      {rel && lowest && highest && (
-        <Section id="local" title="Across local governments">
-          <p className="text-ink max-w-prose text-[15px] leading-relaxed">
-            Release ÷ allocation for {rel.label} runs from {lowest.share.toFixed(1)}% in{" "}
-            <a href={hrefOf(lowest.p, byId)}>{lowest.p.name_en}</a>
-            {districtOf(lowest.p) && ` (${districtOf(lowest.p)})`} to{" "}
-            {highest.share.toFixed(1)}% in{" "}
-            <a href={hrefOf(highest.p, byId)}>{highest.p.name_en}</a>
-            {districtOf(highest.p) && ` (${districtOf(highest.p)})`}.{" "}
-            {underHalf === 1
-              ? `Only one of ${locals.length} local governments received less than half of its allocation.`
-              : underHalf > 1
-                ? `${underHalf} of ${locals.length} local governments received less than half of their allocation.`
-                : `Every one of the ${locals.length} local governments received at least half of its allocation.`}{" "}
-            A low share can mean money held back, or a budget changed during the year;
-            above 100% means more was released than the original allocation. Every local
-            government&rsquo;s page shows its own figures.
-          </p>
-        </Section>
-      )}
-
-      <Section id="about" title="About this measure">
-        <dl className="grid max-w-3xl gap-x-10 gap-y-5 text-[14px] sm:grid-cols-[10rem_minmax(0,1fr)]">
-          <dt className="text-ink-faint">Unit</dt>
-          <dd className="text-ink m-0">{unit?.name_en ?? "Not stated"}</dd>
-          <dt className="text-ink-faint">Two stages</dt>
-          <dd className="text-ink m-0">
-            An allocation is what the Ministry of Finance&rsquo;s budget assigned at the
-            start of the fiscal year. A release is what the Financial Comptroller
-            General Office&rsquo;s accounts show left the federal treasury during it.
-            They describe the same money at different stages, so they are shown side by
-            side and never added together.
-          </dd>
-          <dt className="text-ink-faint">Adding up</dt>
-          <dd className="text-ink m-0">
-            Within each stage, local governments sum to their district, districts to
-            their province, provinces to Nepal. Grants to the provincial governments
-            themselves are not included.
-          </dd>
-          <dt className="text-ink-faint">Fiscal years</dt>
-          <dd className="text-ink m-0">
-            Allocations for {national.years.map((y) => y.label).join(" and ")}
-            {rel ? `; releases for ${rel.label}` : ""}. Nepal&rsquo;s fiscal year runs
-            from mid-July to mid-July.
-          </dd>
-          <dt className="text-ink-faint">Geography</dt>
-          <dd className="text-ink m-0">
-            Nepal, 7 provinces, {districts.length} districts, {locals.length} local
-            governments.
-          </dd>
-          {ind.notes && (
-            <>
-              <dt className="text-ink-faint">Notes</dt>
-              <dd className="text-ink-soft m-0 max-w-prose">{ind.notes}</dd>
-            </>
-          )}
-        </dl>
-      </Section>
+        {rel && lowest && highest && (
+          <Section id="local" title="Across local governments">
+            <p className="text-ink max-w-prose text-[15px] leading-relaxed">
+              Release ÷ allocation for {rel.label} runs from {lowest.share.toFixed(1)}%
+              in <a href={hrefOf(lowest.p, byId)}>{lowest.p.name_en}</a>
+              {districtOf(lowest.p) && ` (${districtOf(lowest.p)})`} to{" "}
+              {highest.share.toFixed(1)}% in{" "}
+              <a href={hrefOf(highest.p, byId)}>{highest.p.name_en}</a>
+              {districtOf(highest.p) && ` (${districtOf(highest.p)})`}.{" "}
+              {underHalf === 1
+                ? `Only one of ${locals.length} local governments received less than half of its allocation.`
+                : underHalf > 1
+                  ? `${underHalf} of ${locals.length} local governments received less than half of their allocation.`
+                  : `Every one of the ${locals.length} local governments received at least half of its allocation.`}{" "}
+              A low share can mean money held back, or a budget changed during the year;
+              above 100% means more was released than the original allocation. Every
+              local government&rsquo;s page shows its own figures.
+            </p>
+          </Section>
+        )}
+      </details>
 
       {related.length > 0 && topic && (
         <Section
@@ -241,7 +202,48 @@ export async function BudgetIndicatorProfile({
         </Section>
       )}
 
-      <SourceNote sources={sources} />
+      <details className="indicator-more" id="about">
+        <summary>Sources and methodology</summary>
+        <div className="methods">
+          <p>{ind.definition}</p>
+          <dl className="grid max-w-3xl gap-x-10 gap-y-5 text-[14px] sm:grid-cols-[10rem_minmax(0,1fr)]">
+            <dt className="text-ink-faint">Unit</dt>
+            <dd className="text-ink m-0">{unit?.name_en ?? "Not stated"}</dd>
+            <dt className="text-ink-faint">Two stages</dt>
+            <dd className="text-ink m-0">
+              An allocation is what the Ministry of Finance&rsquo;s budget assigned at
+              the start of the fiscal year. A release is what the Financial Comptroller
+              General Office&rsquo;s accounts show left the federal treasury during it.
+              They describe the same money at different stages, so they are shown side
+              by side and never added together.
+            </dd>
+            <dt className="text-ink-faint">Adding up</dt>
+            <dd className="text-ink m-0">
+              Within each stage, local governments sum to their district, districts to
+              their province, provinces to Nepal. Grants to the provincial governments
+              themselves are not included.
+            </dd>
+            <dt className="text-ink-faint">Fiscal years</dt>
+            <dd className="text-ink m-0">
+              Allocations for {national.years.map((y) => y.label).join(" and ")}
+              {rel ? `; releases for ${rel.label}` : ""}. Nepal&rsquo;s fiscal year runs
+              from mid-July to mid-July.
+            </dd>
+            <dt className="text-ink-faint">Geography</dt>
+            <dd className="text-ink m-0">
+              Nepal, 7 provinces, {districts.length} districts, {locals.length} local
+              governments.
+            </dd>
+            {ind.notes && (
+              <>
+                <dt className="text-ink-faint">Notes</dt>
+                <dd className="text-ink-soft m-0 max-w-prose">{ind.notes}</dd>
+              </>
+            )}
+          </dl>
+          <SourceNote sources={sources} />
+        </div>
+      </details>
     </div>
   );
 }

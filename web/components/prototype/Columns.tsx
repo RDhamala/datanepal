@@ -1,5 +1,7 @@
 "use client";
 
+import { yearLabels } from "@/lib/chart-scale";
+
 import { useRef, useState } from "react";
 import type { Unit } from "@/lib/types";
 import { formatWithUnit } from "@/lib/format";
@@ -44,6 +46,9 @@ export function Columns({
   const bw = Math.max(step * 0.72, 1);
   const x = (i: number) => PAD.left + i * step + (step - bw) / 2;
   const last = points.length - 1;
+  const yearIndices = yearLabels(points[0].year, points[last].year, plotW)
+    .map((year) => points.findIndex((p) => p.year === year))
+    .filter((i) => i >= 0);
 
   const select = (i: number) => setActive(i);
   const onPointer = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -97,7 +102,10 @@ export function Columns({
           focusable="false"
           onPointerMove={onPointer}
           onPointerDown={onPointer}
-          onPointerLeave={clear}
+          onPointerLeave={(e) => {
+            // A touch pointer leaves as soon as the reader lifts a finger.
+            if (e.pointerType !== "touch") clear();
+          }}
         >
           {ticks.map((t) => (
             <g key={t}>
@@ -132,19 +140,20 @@ export function Columns({
                 height={h}
                 rx={1}
                 fill={neg ? "var(--color-ink-faint)" : color}
-                opacity={active !== null && active !== i ? 0.4 : 1}
+                stroke={active === i ? "var(--color-ink)" : undefined}
+                strokeWidth={1.5}
                 className={neg ? "proto-col-down" : "proto-col-up"}
                 data-seen={seen}
                 style={{ animationDelay: `${i * 12}ms` }}
               />
             );
           })}
-          {[0, last].map((i) => (
+          {yearIndices.map((i) => (
             <text
               key={i}
               x={x(i) + bw / 2}
               y={height - 6}
-              textAnchor={i ? "end" : "start"}
+              textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"}
               className="fill-ink-faint tabular text-[11px]"
             >
               {points[i].year}
@@ -160,7 +169,11 @@ export function Columns({
         <span className="tabular text-ink">{formatWithUnit(p.value, unit)}</span>
         <span className="text-ink-faint">
           {" · "}
-          {p.value < 0 ? "prices fell" : "prices rose"}
+          {p.value < 0
+            ? "prices fell"
+            : p.value > 0
+              ? "prices rose"
+              : "prices were unchanged"}
         </span>
       </Readout>
     </div>

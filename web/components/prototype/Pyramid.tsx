@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Readout, useSeen } from "./motion";
+import { Readout, useSeen, useViewWidth } from "./motion";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
 
@@ -41,10 +41,11 @@ export function Pyramid({
   const total = rows.reduce((s, r) => s + r.female + r.male, 0);
   const max = Math.max(...rows.flatMap((r) => [r.female, r.male]));
 
-  const W = 560;
-  const ROW = 15;
+  const W = useViewWidth(ref, 560, 260, 780);
+  if (!rows.length) return null;
+  const ROW = W < 460 ? 20 : 17;
   const GAP = 3;
-  const MID = 46;
+  const MID = 48;
   const TOP = 4;
   const H = TOP + rows.length * (ROW + GAP) + 20;
   const half = (W - MID) / 2;
@@ -53,6 +54,21 @@ export function Pyramid({
 
   const point = (_e: React.PointerEvent, i: number) => setActive(i);
 
+  const selected = active ?? 0;
+  const current = rows[selected];
+  const onKey = (e: React.KeyboardEvent) => {
+    const next: Record<string, number> = {
+      ArrowDown: selected + 1,
+      ArrowUp: selected - 1,
+      ArrowLeft: selected - 1,
+      ArrowRight: selected + 1,
+      Home: 0,
+      End: rows.length - 1,
+    };
+    if (!Object.hasOwn(next, e.key)) return;
+    e.preventDefault();
+    setActive(Math.max(0, Math.min(rows.length - 1, next[e.key])));
+  };
   const a = active !== null ? rows[active] : null;
   // Two round ticks per side, never past the longest bar.
   const mag = 10 ** Math.floor(Math.log10(max / 2));
@@ -61,82 +77,95 @@ export function Pyramid({
 
   return (
     <div ref={boxRef} className="relative">
-      <div className="mb-3 flex gap-4 text-[12px]">
+      <div className="mb-3 flex justify-between gap-4 text-[13px]">
         <Key color={FEMALE} label={WOMEN} />
         <Key color={MALE} label={MEN} />
       </div>
-      <svg
-        ref={ref}
-        viewBox={`0 0 ${W} ${H}`}
-        className="block h-auto w-full"
-        role="img"
+      <div
+        role="slider"
+        tabIndex={0}
         aria-label={finding ? `${caption.replace(/[.\s]+$/, "")}. ${finding}` : caption}
-        onPointerLeave={() => setActive(null)}
+        aria-orientation="vertical"
+        aria-valuemin={0}
+        aria-valuemax={rows.length - 1}
+        aria-valuenow={selected}
+        aria-valuetext={`${phrase.ageBand(current.band)}. Women ${N.int(current.female)}, men ${N.int(current.male)}`}
+        onFocus={() => setActive((previous) => previous ?? 0)}
+        onBlur={() => setActive(null)}
+        onKeyDown={onKey}
       >
-        {rows.map((r, i) => {
-          const y = TOP + i * (ROW + GAP);
-          const dim = active !== null && active !== i;
-          const delay = `${(rows.length - i) * 30}ms`;
-          return (
-            <g
-              key={r.band}
-              onPointerMove={(e) => point(e, i)}
-              opacity={dim ? 0.35 : 1}
-              className="transition-opacity"
-            >
-              <rect
-                x={0}
-                y={y - GAP / 2}
-                width={W}
-                height={ROW + GAP}
-                fill="transparent"
-              />
-              <rect
-                x={cx - MID / 2 - len(r.female)}
-                y={y}
-                width={len(r.female)}
-                height={ROW}
-                rx={1}
-                fill={FEMALE}
-                className="proto-bar-l"
-                data-seen={seen}
-                style={{ animationDelay: delay }}
-              />
-              <rect
-                x={cx + MID / 2}
-                y={y}
-                width={len(r.male)}
-                height={ROW}
-                rx={1}
-                fill={MALE}
-                className="proto-bar-r"
-                data-seen={seen}
-                style={{ animationDelay: delay }}
-              />
-              <text
-                x={cx}
-                y={y + ROW - 3.5}
-                textAnchor="middle"
-                className="fill-ink-soft tabular text-[10.5px]"
+        <svg
+          ref={ref}
+          viewBox={`0 0 ${W} ${H}`}
+          className="block h-auto w-full"
+          aria-hidden="true"
+          onPointerLeave={(e) => {
+            if (e.pointerType !== "touch") setActive(null);
+          }}
+        >
+          {rows.map((r, i) => {
+            const y = TOP + i * (ROW + GAP);
+            const delay = `${(rows.length - i) * 30}ms`;
+            return (
+              <g
+                key={r.band}
+                onPointerDown={(e) => point(e, i)}
+                onPointerMove={(e) => point(e, i)}
               >
-                {band(r.band)}
+                <rect
+                  x={0}
+                  y={y - GAP / 2}
+                  width={W}
+                  height={ROW + GAP}
+                  fill={active === i ? "var(--color-selected)" : "transparent"}
+                />
+                <rect
+                  x={cx - MID / 2 - len(r.female)}
+                  y={y}
+                  width={len(r.female)}
+                  height={ROW}
+                  rx={1}
+                  fill={FEMALE}
+                  className="proto-bar-l"
+                  data-seen={seen}
+                  style={{ animationDelay: delay }}
+                />
+                <rect
+                  x={cx + MID / 2}
+                  y={y}
+                  width={len(r.male)}
+                  height={ROW}
+                  rx={1}
+                  fill={MALE}
+                  className="proto-bar-r"
+                  data-seen={seen}
+                  style={{ animationDelay: delay }}
+                />
+                <text
+                  x={cx}
+                  y={y + ROW / 2 + 4}
+                  textAnchor="middle"
+                  className="fill-ink-soft tabular text-[12px]"
+                >
+                  {band(r.band)}
+                </text>
+              </g>
+            );
+          })}
+          {ticks.map((t) => (
+            <g key={t} className="fill-ink-faint tabular text-[12px]">
+              <text x={cx - MID / 2 - len(t)} y={H - 4} textAnchor="middle">
+                {N.compact(t)}
+              </text>
+              <text x={cx + MID / 2 + len(t)} y={H - 4} textAnchor="middle">
+                {N.compact(t)}
               </text>
             </g>
-          );
-        })}
-        {ticks.map((t) => (
-          <g key={t} className="fill-ink-faint tabular text-[10.5px]">
-            <text x={cx - MID / 2 - len(t)} y={H - 4} textAnchor="middle">
-              {N.compact(t)}
-            </text>
-            <text x={cx + MID / 2 + len(t)} y={H - 4} textAnchor="middle">
-              {N.compact(t)}
-            </text>
-          </g>
-        ))}
-      </svg>
+          ))}
+        </svg>
+      </div>
 
-      <Readout>
+      <Readout lines={2}>
         {a && (
           <>
             <span className="text-ink font-semibold">

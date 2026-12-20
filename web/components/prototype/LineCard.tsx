@@ -1,5 +1,6 @@
 "use client";
 
+import { annualLine, yearLabels } from "@/lib/chart-scale";
 import { useId, useRef, useState } from "react";
 import {
   formatChange,
@@ -68,16 +69,21 @@ export function LineCard({
     : rawMin >= 0
       ? Math.max(0, rawMin - (rawMax - rawMin) * 0.12)
       : rawMin - (rawMax - rawMin) * 0.12;
-  const hi = rawMax + (rawMax - rawMin) * 0.12 || rawMax * 1.1 || 1;
+  const hi = rawMax === rawMin ? rawMax + 1 : rawMax + (rawMax - rawMin) * 0.12;
 
   const x = (yr: number) =>
     PAD.left + ((yr - minYear) / Math.max(maxYear - minYear, 1)) * plotW;
   const y = (v: number) => PAD.top + plotH - ((v - lo) / (hi - lo)) * plotH;
   const baseY = y(Math.max(lo, Math.min(0, hi)));
 
-  const line = points
-    .map((p, i) => `${i ? "L" : "M"}${x(p.year)},${y(p.value)}`)
-    .join("");
+  const line = annualLine(
+    points,
+    (p) => p.year,
+    (p) => x(p.year),
+    (p) => y(p.value),
+  );
+  const sparse = points.some((pt, i) => i > 0 && pt.year > points[i - 1].year + 1);
+  const yearsShown = yearLabels(minYear, maxYear, plotW);
   const area = `${line}L${x(maxYear)},${baseY}L${x(minYear)},${baseY}Z`;
   const lastIdx = points.length - 1;
   const ticks = [lo, (lo + hi) / 2, hi];
@@ -120,7 +126,10 @@ export function LineCard({
   const shown = active ?? lastIdx;
   const p = points[shown];
   const prev = shown > 0 ? points[shown - 1] : undefined;
-  const change = prev ? formatChange(prev.value, p.value, unit) : null;
+  const ratio = unit?.unit_kind === "ratio" && !unit.symbol?.startsWith("%");
+  const change = prev
+    ? formatChange(prev.value, p.value, ratio ? undefined : unit)
+    : null;
 
   return (
     <div ref={wrapRef} className="relative">
@@ -146,7 +155,10 @@ export function LineCard({
           focusable="false"
           onPointerMove={onPointer}
           onPointerDown={onPointer}
-          onPointerLeave={clear}
+          onPointerLeave={(e) => {
+            // A touch pointer leaves as soon as the reader lifts a finger.
+            if (e.pointerType !== "touch") clear();
+          }}
         >
           <defs>
             <linearGradient id={gradId} x1="0" x2="0" y1="0" y2="1">
@@ -172,15 +184,18 @@ export function LineCard({
                 className="fill-ink-faint tabular text-[11px]"
               >
                 {formatCompact(t)}
+                {unit?.symbol?.startsWith("%") ? "%" : ""}
               </text>
             </g>
           ))}
-          {[minYear, maxYear].map((t, i) => (
+          {yearsShown.map((t, i) => (
             <text
               key={t}
               x={x(t)}
               y={height - 6}
-              textAnchor={i ? "end" : "start"}
+              textAnchor={
+                i === 0 ? "start" : i === yearsShown.length - 1 ? "end" : "middle"
+              }
               className="fill-ink-faint tabular text-[11px]"
             >
               {t}
@@ -188,11 +203,21 @@ export function LineCard({
           ))}
 
           <path
-            d={area}
+            d={sparse ? undefined : area}
             fill={`url(#${gradId})`}
             className="proto-fade"
             data-seen={seen}
           />
+          {sparse &&
+            points.map((pt) => (
+              <circle
+                key={pt.year}
+                cx={x(pt.year)}
+                cy={y(pt.value)}
+                r={2.5}
+                fill={color}
+              />
+            ))}
           <path
             d={line}
             pathLength={1}

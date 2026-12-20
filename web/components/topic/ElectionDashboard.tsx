@@ -236,7 +236,7 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
   );
 }
 
-function finderRow(c: ConstituencyResult) {
+export function finderRow(c: ConstituencyResult) {
   return {
     id: c.placeId,
     name: c.name,

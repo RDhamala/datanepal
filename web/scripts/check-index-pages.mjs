@@ -80,6 +80,21 @@ if (!indicators) {
     const links = new Set(
       [...indicators.matchAll(/href="\/indicators\/([a-z0-9-]+)\/"/g)].map((m) => m[1]),
     );
+    for (const slug of links) {
+      const route = "indicators/" + slug;
+      const profile = render(route);
+      if (!profile) {
+        fail(route, "indicator page missing");
+        continue;
+      }
+      for (const marker of ['class="cf-finding"', 'class="share-panel"', 'id="about"']) {
+        if (!profile.includes(marker)) fail(route, "missing " + marker);
+      }
+      if (/\b(?:NaN|Infinity)\b/.test(profile)) fail(route, "invalid numeric output");
+      if (profile.includes('class="headline-share"') && !profile.includes('id="categories"')) {
+        fail(route, "a census share is missing its category breakdown");
+      }
+    }
     if (links.size !== total) {
       fail(
         "indicators",

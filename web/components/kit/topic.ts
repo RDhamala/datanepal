@@ -1,12 +1,11 @@
 /**
  * A topic's accent and its map ramp, as CSS variables.
  *
- * Only Education has a ramp of its own so far; every other topic maps in the
- * shared sequential ramp. Validated by `npm run palette`.
+ * Topics with a dedicated map ramp use its five steps. The rest share blue. Validated by `npm run palette`.
  */
 export const topicColor = (slug: string) => `var(--color-topic-${slug})`;
 
-const OWN_RAMP = new Set(["education"]);
+const OWN_RAMP = new Set(["education", "infrastructure", "health", "labour"]);
 
 export const topicRamp = (slug?: string) =>
   [1, 2, 3, 4, 5].map((i) =>

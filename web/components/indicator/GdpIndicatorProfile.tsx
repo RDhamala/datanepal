@@ -1,3 +1,4 @@
+import { ShareChart } from "./ShareChart";
 import {
   gdpFor,
   indicatorSlug,
@@ -68,12 +69,11 @@ export async function GdpIndicatorProfile({
     }),
   );
 
-  const answer =
-    `Nepal's gross domestic product for ${latest.label} is ${rupees(latest.value)} at current prices` +
-    (latest.status === "provisional" ? ", a provisional estimate." : ".");
-
   return (
-    <div className="space-y-16">
+    <div
+      className="indicator-story"
+      style={{ "--story-accent": ACCENT } as React.CSSProperties}
+    >
       <PageHead
         crumbs={[
           { name: "Nepal", href: "/" },
@@ -87,56 +87,20 @@ export async function GdpIndicatorProfile({
         }
         title={ind.name_en}
         titleNe={ind.name_ne}
-        lede={ind.definition}
+        lede="The value of goods and services produced in Nepal each fiscal year, measured in rupees at current prices."
       />
-
-      <section aria-labelledby="answer">
-        <h2 id="answer" className="sr-only">
-          Latest figure
-        </h2>
-        <p className="text-ink max-w-prose text-[clamp(1.15rem,1rem+0.5vw,1.4rem)] leading-snug">
-          {answer}
-        </p>
-      </section>
 
       <GdpSection title="By fiscal year and by province" />
 
-      <Section id="about" title="About this measure">
-        <dl className="grid max-w-3xl gap-x-10 gap-y-5 text-[14px] sm:grid-cols-[10rem_minmax(0,1fr)]">
-          <dt className="text-ink-faint">Unit</dt>
-          <dd className="text-ink m-0">{unit?.name_en ?? "Not stated"}</dd>
-          <dt className="text-ink-faint">Prices</dt>
-          <dd className="text-ink m-0">
-            Current prices: each year&rsquo;s production valued at that year&rsquo;s
-            prices. A change between two years mixes real growth with inflation, so this
-            series states no growth rate.
-          </dd>
-          <dt className="text-ink-faint">Statuses</dt>
-          <dd className="text-ink m-0">
-            The newest year is a provisional estimate, and recent years are revised as
-            the National Statistics Office finalises the accounts. Each figure here
-            carries the status it was published with.
-          </dd>
-          <dt className="text-ink-faint">Adding up</dt>
-          <dd className="text-ink m-0">
-            The seven provinces sum to the national figure: each province&rsquo;s gross
-            value added, plus its share of taxes less subsidies on products.
-          </dd>
-          <dt className="text-ink-faint">Fiscal years</dt>
-          <dd className="text-ink m-0">
-            {firstActual.label} to {latest.label}. Nepal&rsquo;s fiscal year runs from
-            mid-July to mid-July.
-          </dd>
-          <dt className="text-ink-faint">Geography</dt>
-          <dd className="text-ink m-0">Nepal and its 7 provinces.</dd>
-          {ind.notes && (
-            <>
-              <dt className="text-ink-faint">Notes</dt>
-              <dd className="text-ink-soft m-0 max-w-prose">{ind.notes}</dd>
-            </>
-          )}
-        </dl>
-      </Section>
+      <ShareChart
+        title="Gross domestic product at current prices"
+        source="National Statistics Office · Nepal"
+        rows={national.years.map((y) => ({
+          label: y.label + (y.status === "provisional" ? " (provisional)" : ""),
+          value: y.value,
+          text: rupees(y.value),
+        }))}
+      />
 
       {related.length > 0 && topic && (
         <Section
@@ -152,7 +116,47 @@ export async function GdpIndicatorProfile({
         </Section>
       )}
 
-      <SourceNote sources={sources} />
+      <details className="indicator-more" id="about">
+        <summary>Sources and methodology</summary>
+        <div className="methods">
+          <p>{ind.definition}</p>
+          <dl className="grid max-w-3xl gap-x-10 gap-y-5 text-[14px] sm:grid-cols-[10rem_minmax(0,1fr)]">
+            <dt className="text-ink-faint">Unit</dt>
+            <dd className="text-ink m-0">{unit?.name_en ?? "Not stated"}</dd>
+            <dt className="text-ink-faint">Prices</dt>
+            <dd className="text-ink m-0">
+              Current prices: each year&rsquo;s production valued at that year&rsquo;s
+              prices. A change between two years mixes real growth with inflation, so
+              this series states no growth rate.
+            </dd>
+            <dt className="text-ink-faint">Statuses</dt>
+            <dd className="text-ink m-0">
+              The newest year is a provisional estimate, and recent years are revised as
+              the National Statistics Office finalises the accounts. Each figure here
+              carries the status it was published with.
+            </dd>
+            <dt className="text-ink-faint">Adding up</dt>
+            <dd className="text-ink m-0">
+              The seven provinces sum to the national figure: each province&rsquo;s
+              gross value added, plus its share of taxes less subsidies on products.
+            </dd>
+            <dt className="text-ink-faint">Fiscal years</dt>
+            <dd className="text-ink m-0">
+              {firstActual.label} to {latest.label}. Nepal&rsquo;s fiscal year runs from
+              mid-July to mid-July.
+            </dd>
+            <dt className="text-ink-faint">Geography</dt>
+            <dd className="text-ink m-0">Nepal and its 7 provinces.</dd>
+            {ind.notes && (
+              <>
+                <dt className="text-ink-faint">Notes</dt>
+                <dd className="text-ink-soft m-0 max-w-prose">{ind.notes}</dd>
+              </>
+            )}
+          </dl>
+          <SourceNote sources={sources} />
+        </div>
+      </details>
     </div>
   );
 }

@@ -166,7 +166,9 @@ export function ProvinceExplorer({
     .find((r) => metric.values[r.placeId] !== undefined);
   const summaryText =
     top && bottom && top !== bottom
-      ? `${metric.label} runs from ${fmt(metric.values[bottom.placeId])} in ${nameOf(bottom.placeId)} to ${fmt(metric.values[top.placeId])} in ${nameOf(top.placeId)}.`
+      ? `${metric.label} runs from ${fmt(metric.values[bottom.placeId])} in ${nameOf(
+          bottom.placeId,
+        )} to ${fmt(metric.values[top.placeId])} in ${nameOf(top.placeId)}.`
       : null;
   const note = notes?.[metric.id];
 
@@ -192,31 +194,33 @@ export function ProvinceExplorer({
         </div>
       )}
 
-      <div
-        className="border-line mb-5 flex flex-wrap gap-x-7 border-b"
-        role="group"
-        aria-label="Measure shown on the map"
-      >
-        {metrics.map((m) => {
-          const on = m.id === metric.id;
-          return (
-            <button
-              key={m.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => setMetricId(m.id)}
-              className={`-mb-px border-b-2 pt-1 pb-2.5 text-[14px] transition-colors ${
-                on
-                  ? "text-ink font-semibold"
-                  : "text-ink-faint hover:text-ink border-transparent"
-              }`}
-              style={on ? { borderColor: styles[m.id].accent } : undefined}
-            >
-              {m.label}
-            </button>
-          );
-        })}
-      </div>
+      {metrics.length > 1 && (
+        <div
+          className="border-line mb-5 flex flex-wrap gap-x-7 border-b"
+          role="group"
+          aria-label="Measure shown on the map"
+        >
+          {metrics.map((m) => {
+            const on = m.id === metric.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setMetricId(m.id)}
+                className={`-mb-px border-b-2 pt-1 pb-2.5 text-[14px] transition-colors ${
+                  on
+                    ? "text-ink font-semibold"
+                    : "text-ink-faint hover:text-ink border-transparent"
+                }`}
+                style={on ? { borderColor: styles[m.id].accent } : undefined}
+              >
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         {/* ------------------------------------------------------------ map */}
@@ -340,7 +344,9 @@ export function ProvinceExplorer({
                       {mi > 0 && " · "}
                       {m.label}{" "}
                       <span
-                        className={`tabular ${m.id === metric.id ? "text-ink font-semibold" : ""}`}
+                        className={`tabular ${
+                          m.id === metric.id ? "text-ink font-semibold" : ""
+                        }`}
                       >
                         {fmt(m.values[active.placeId], m)}
                       </span>
@@ -444,7 +450,9 @@ export function ProvinceExplorer({
                   >
                     <span className="rank-line">
                       <span
-                        className={`text-ink ${r.placeId === focusId ? "font-semibold" : ""}`}
+                        className={`text-ink ${
+                          r.placeId === focusId ? "font-semibold" : ""
+                        }`}
                       >
                         <span className="rank-n">{N.int(i + 1)}</span>
                         <span lang={langOf(r.name)}>{r.name}</span>
@@ -456,7 +464,11 @@ export function ProvinceExplorer({
                         className="proto-grow block h-full"
                         data-seen={seen}
                         style={{
-                          width: `${v === undefined || max <= 0 ? 0 : ((v / max) * 100).toFixed(2)}%`,
+                          width: `${
+                            v === undefined || max <= 0
+                              ? 0
+                              : ((v / max) * 100).toFixed(2)
+                          }%`,
                           background: style.accent,
                         }}
                       />
