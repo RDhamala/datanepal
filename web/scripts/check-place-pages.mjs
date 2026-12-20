@@ -80,7 +80,7 @@ function checkPlaceLinks(page, html) {
 function checkCommon(
   page,
   html,
-  { name, requireBenchmark = true },
+  { name, requireBenchmark = true, province = false },
 ) {
   if (!new RegExp(`<h1[^>]*>${name}`).test(html)) {
     fail(page, `h1 does not open with "${name}"`);
@@ -160,7 +160,9 @@ function checkCommon(
   // A topic must have a name, an at-a-glance fact, and a direct link. Every
   // topic but Sources shows its first chart open: six closed topics read as a
   // list of sentences and no data.
-  for (const id of ["population", "education", "households", "work", "abroad", "budget", "sources"]) {
+  const topics = ["population", "education", "households", "work", "abroad", "budget", "sources"];
+  if (province) topics.push("economy");
+  for (const id of topics) {
     const at = html.indexOf(`<section id="${id}" class="profile-topic"`);
     if (at < 0 || !html.includes(`href="#${id}"`)) {
       fail(page, `missing topic or link: ${id}`);
@@ -170,7 +172,12 @@ function checkCommon(
     if (!/<div class="profile-head"><h2[^>]*>[^<]+<\/h2><p>[^<]+<\/p><\/div>/.test(topic)) fail(page, `incomplete topic heading: ${id}`);
     const lead = topic.indexOf('class="profile-lead"');
     const more = topic.indexOf('class="profile-more"');
-    if (id !== "sources" && (lead < 0 || (more >= 0 && more < lead))) fail(page, `topic shows no chart before "More": ${id}`);
+    const visible = topic.slice(0, more < 0 ? topic.length : more);
+    if (id === "sources") {
+      if (more < 0) fail(page, "sources disclosure missing");
+    } else if (lead < 0 || !/<(?:figure|svg)\b|role="img"/.test(visible.slice(lead))) {
+      fail(page, `topic shows no chart before "More": ${id}`);
+    }
   }
   if (!html.includes("Household members living abroad, by sex")) fail(page, "missing household members abroad");
   if ((html.match(/class="place-facts"/g) ?? []).length !== 1) fail(page, "expected one overview");
@@ -261,7 +268,7 @@ for (const prov of provinceDirs) {
   const html = render(file);
   const name = (html.match(/<h1[^>]*>([^<]+)</) ?? [])[1] ?? "";
 
-  checkCommon(page, html, { name: name.replace(/ Province$/, "") });
+  checkCommon(page, html, { name: name.replace(/ Province$/, ""), province: true });
 
   if (!/<h1[^>]*>[^<]+ Province</.test(html)) fail(page, 'h1 does not end "Province"');
   if (!/One of Nepal.s seven provinces, made up of \d+ districts/.test(html)) {

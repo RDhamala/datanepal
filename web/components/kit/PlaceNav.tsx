@@ -48,6 +48,19 @@ export function PlaceSwitcher({ levels }: { levels: SwitchLevel[] }) {
   );
 }
 
+// Sources is the only topic without a lead chart. Its hash points to the
+// section around the disclosure, while a chart hash can point inside one.
+function revealDetails(target: HTMLElement) {
+  const details =
+    target.closest<HTMLDetailsElement>("details.profile-more") ??
+    (target.id === "sources"
+      ? target.querySelector<HTMLDetailsElement>(":scope > details.profile-more")
+      : null);
+  if (!details || details.open) return false;
+  details.open = true;
+  return true;
+}
+
 /**
  * In-page section links that stay under the site header while scrolling,
  * with the section in view underlined.
@@ -66,10 +79,7 @@ export function SectionTabs({
     // A topic's first chart is always shown; a target in the rest opens it.
     const reveal = (hash: string) => {
       const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
-      const more = target?.closest<HTMLDetailsElement>("details.profile-more");
-      if (!target || !more || more.open) return;
-      more.open = true;
-      target.scrollIntoView();
+      if (target && revealDetails(target)) target.scrollIntoView();
     };
     const onHash = () => reveal(location.hash);
     const onLink = (event: MouseEvent) => {
@@ -194,7 +204,7 @@ export function SectionTabs({
             onChange={(e) => {
               const target = document.getElementById(e.target.value);
               if (!target) return;
-              if (target instanceof HTMLDetailsElement) target.open = true;
+              revealDetails(target);
               location.hash = target.id;
               target.scrollIntoView();
               const focus =
