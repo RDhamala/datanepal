@@ -173,10 +173,19 @@ export function HouseholdsSection({
   period: string;
 }) {
   if (amenities.length === 0) return null;
+  const water = amenities.find((a) => a.indicatorId === "households_by_drinking_water");
+  const piped = water?.data.slices.find((s) => s.id === "tap_piped_in_premises");
   const sizeGroups = householdSize ? groupParts(householdSize, SIZE_GROUPS) : null;
   return (
     <Section
       id="households"
+      preview={{
+        topic: "infrastructure",
+        text:
+          water && piped && water.data.total
+            ? `${pct(piped.value, water.data.total)} of private households had piped water on the premises in ${period}.`
+            : `Water, lighting, cooking fuel and sanitation in the ${period} census.`,
+      }}
       title="Households"
       sub={`Every private household, split by the census's own categories. Institutions such as barracks and hostels are not included.`}
       link={{ href: "/topics/infrastructure/", label: "Infrastructure nationally" }}
@@ -325,6 +334,12 @@ export function AbroadSection({
   return (
     <Section
       id="abroad"
+      preview={{
+        topic: "labour",
+        text: absentAbroad
+          ? `Households reported ${formatNumber(absentAbroad.value)} members living abroad in ${period}.`
+          : `Where household members lived abroad and why in ${period}.`,
+      }}
       title="Members abroad"
       sub={`People households here reported as usual members who were living abroad on census day${
         absentAbroad ? ` — ${formatNumber(absentAbroad.value)} in all` : ""
@@ -413,6 +428,10 @@ export function WorkSection({
   return (
     <Section
       id="work"
+      preview={{
+        topic: "labour",
+        text: `${pct(all.parts[0].value, economicActivity.all.total)} of people aged 10 and over were usually employed in ${period}.`,
+      }}
       title="Work"
       sub={`What people aged 10 and over usually did in the twelve months before the census. This is the census's own measure, not the labour-force survey's unemployment rate, and no rate is derived from it here.`}
       link={{ href: "/topics/labour/", label: "Labour nationally" }}

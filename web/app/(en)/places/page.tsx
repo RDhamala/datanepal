@@ -76,8 +76,8 @@ export default async function PlacesIndex() {
         <div className="mt-8 max-w-xl">
           <Search
             size="large"
-            placeholder="Find a place"
-            examples={["Kathmandu", "Dhanusa", "Pokhara", "Humla"]}
+            placeholder="Search in English or Nepali"
+            examples={["Pokhara", "Gorkha literacy", "Humla vs Jumla"]}
           />
           <p className="text-ink-faint mt-3 text-[13px]">
             <Link href="/np/" className="text-ink-soft no-underline hover:underline">
@@ -91,10 +91,89 @@ export default async function PlacesIndex() {
               Compare places
             </Link>
             {" · "}
-            <a href="#every-place">Place directory</a>
+            <a href="#districts">District map</a>
+            {" · "}
+            <a href="#provinces">Province figures</a>
           </p>
         </div>
       </div>
+
+      <Section
+        id="every-place"
+        title="Browse by province"
+        sub="Choose a province, then a district to see its local governments."
+      >
+        <ul className="province-directory">
+          {[...provs]
+            .sort((a, b) => a.name_en.localeCompare(b.name_en))
+            .map((prov) => (
+              <li key={prov.place_id} className="border-line border-b">
+                <details className="group" name="province-directory">
+                  <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 py-3">
+                    <span className="text-ink text-[15px] font-medium">
+                      <span
+                        aria-hidden
+                        className="text-ink-faint mr-2 inline-block transition-transform group-open:rotate-90"
+                      >
+                        ›
+                      </span>
+                      {prov.name_en}
+                    </span>
+                    <span className="province-count">
+                      {childrenOf(prov.place_id).length} districts
+                    </span>
+                  </summary>
+                  <div className="pb-4 pl-5">
+                    <p className="mb-3 text-[13px]">
+                      <Link href={hrefOf(prov, byId)}>
+                        {prov.name_en} Province page
+                      </Link>
+                    </p>
+                    <ul className="m-0 list-none space-y-3 p-0">
+                      {childrenOf(prov.place_id).map((d) => (
+                        <li key={d.place_id}>
+                          <details className="district-places">
+                            <summary>
+                              {d.name_en}
+                              <span>
+                                {
+                                  childrenOf(d.place_id).filter((l) =>
+                                    LOCAL_TYPES.includes(l.place_type),
+                                  ).length
+                                }{" "}
+                                local governments
+                              </span>
+                            </summary>
+                            <Link prefetch={false} href={hrefOf(d, byId)}>
+                              {d.name_en} District profile
+                            </Link>
+                            <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-[12.5px]">
+                              {childrenOf(d.place_id)
+                                .filter((l) => LOCAL_TYPES.includes(l.place_type))
+                                .map((l) => (
+                                  <li key={l.place_id}>
+                                    <Link
+                                      prefetch={false}
+                                      href={hrefOf(l, byId)}
+                                      className="text-ink-soft no-underline hover:underline"
+                                      title={TYPE_LABEL[l.place_type]}
+                                    >
+                                      {l.name_en}
+                                      <span>{TYPE_LABEL[l.place_type]}</span>
+                                    </Link>
+                                  </li>
+                                ))}
+                            </ul>
+                          </details>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </details>
+              </li>
+            ))}
+        </ul>
+      </Section>
 
       {map && (
         <Section
@@ -103,6 +182,7 @@ export default async function PlacesIndex() {
           sub="2021 census. Switch the measure, or select a district to open it."
         >
           <ProvinceExplorer
+            previewRows={6}
             features={map.features}
             metrics={map.metrics}
             rows={districts.map((d) => ({
@@ -142,7 +222,7 @@ export default async function PlacesIndex() {
         sub="Ranked by population, 2021 census."
       >
         <ScrollHint>
-          <table className="w-full min-w-[40rem] text-[13px]">
+          <table className="province-table">
             <caption className="sr-only">
               The seven provinces, with population, literacy rate, people per household
               and the number of districts and local governments in each
@@ -194,7 +274,7 @@ export default async function PlacesIndex() {
                         </span>
                       )}
                     </th>
-                    <td className="py-3 pr-4">
+                    <td data-label="Population" className="py-3 pr-4">
                       {v !== undefined && (
                         <Bar
                           text={formatNumber(v)}
@@ -203,7 +283,7 @@ export default async function PlacesIndex() {
                         />
                       )}
                     </td>
-                    <td className="py-3 pr-4">
+                    <td data-label="Literacy rate" className="py-3 pr-4">
                       {l !== undefined && (
                         <Bar
                           text={`${l.toFixed(1)}%`}
@@ -212,13 +292,22 @@ export default async function PlacesIndex() {
                         />
                       )}
                     </td>
-                    <td className="text-ink-soft tabular py-3 pr-4 text-right">
+                    <td
+                      data-label="People per household"
+                      className="text-ink-soft tabular py-3 pr-4 text-right"
+                    >
                       {h !== undefined ? h.toFixed(2) : "–"}
                     </td>
-                    <td className="text-ink-soft tabular py-3 pr-4 text-right">
+                    <td
+                      data-label="Districts"
+                      className="text-ink-soft tabular py-3 pr-4 text-right"
+                    >
                       {childrenOf(p.place_id).length}
                     </td>
-                    <td className="text-ink-soft tabular py-3 text-right">
+                    <td
+                      data-label="Local governments"
+                      className="text-ink-soft tabular py-3 text-right"
+                    >
                       {localsIn(p)}
                     </td>
                   </tr>
@@ -227,82 +316,6 @@ export default async function PlacesIndex() {
             </tbody>
           </table>
         </ScrollHint>
-      </Section>
-
-      <Section
-        id="every-place"
-        title="Every place"
-        sub="Province, district and local government, alphabetically within each."
-      >
-        <ul className="m-0 grid list-none gap-x-12 p-0 md:grid-cols-2">
-          {[...provs]
-            .sort((a, b) => a.name_en.localeCompare(b.name_en))
-            .map((prov) => (
-              <li key={prov.place_id} className="border-line border-b">
-                <details className="group">
-                  <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 py-3">
-                    <span className="text-ink text-[15px] font-medium">
-                      <span
-                        aria-hidden
-                        className="text-ink-faint mr-2 inline-block transition-transform group-open:rotate-90"
-                      >
-                        ›
-                      </span>
-                      {prov.name_en}
-                    </span>
-                    <span className="text-ink-faint text-[12px]">
-                      {childrenOf(prov.place_id).length} districts · {localsIn(prov)}{" "}
-                      local governments
-                    </span>
-                  </summary>
-                  <div className="pb-4 pl-5">
-                    <p className="mb-3 text-[13px]">
-                      <Link href={hrefOf(prov, byId)}>
-                        {prov.name_en} Province page
-                      </Link>
-                    </p>
-                    <ul className="m-0 list-none space-y-3 p-0">
-                      {childrenOf(prov.place_id).map((d) => (
-                        <li key={d.place_id}>
-                          <Link
-                            href={hrefOf(d, byId)}
-                            className="text-ink text-[14px] font-medium"
-                          >
-                            {d.name_en}
-                          </Link>
-                          <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-[12.5px]">
-                            {childrenOf(d.place_id)
-                              .filter((l) => LOCAL_TYPES.includes(l.place_type))
-                              .map((l) => (
-                                <li key={l.place_id}>
-                                  <Link
-                                    href={hrefOf(l, byId)}
-                                    className="text-ink-soft no-underline hover:underline"
-                                    title={TYPE_LABEL[l.place_type]}
-                                  >
-                                    {l.name_en}
-                                  </Link>
-                                </li>
-                              ))}
-                          </ul>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </details>
-              </li>
-            ))}
-        </ul>
-        <p className="text-ink-faint mt-6 max-w-prose text-[13px] leading-relaxed">
-          Places are identified by OCHA P-codes, where a child&rsquo;s code starts with
-          its parent&rsquo;s. Twenty-two local government names are shared across
-          districts, so addresses follow the hierarchy:{" "}
-          <code className="bg-surface-sunken rounded-[2px] px-1 font-mono text-[12px]">
-            /np/bagmati/kathmandu/
-          </code>
-          . Protected areas are run federally and are not local governments, which is
-          why the count is 753.
-        </p>
       </Section>
 
       <SourceNote sources={sources} />

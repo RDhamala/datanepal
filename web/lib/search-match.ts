@@ -676,12 +676,51 @@ function measureQuery(index: SearchIndex, q: string): Outcome | null {
  * a value: every result points at a page the site builds.
  */
 export function search(index: SearchIndex, raw: string): Outcome {
-  const q = normalise(raw);
+  // Translate only known question forms. The normal resolver still decides
+  // what is published and whether the reader must choose between namesakes.
+  const query = normalise(raw);
+  const compareText = query
+    .replace(/^compare (.+?) (?:and|with|to) (.+)$/, "$1 vs $2")
+    .replace(/^(.+?) र (.+?) को तुलना(?: गर्नुहोस्)?$/, "$1 vs $2");
+  const question = query
+    .replace(
+      /^(?:what is |show me )?(?:the )?(population|literacy rate|literacy|budget|households) (?:of|in|for) (.+)$/,
+      "$1 $2",
+    )
+    .replace(/^how many (?:people live|people are there) in (.+)$/, "population $1")
+    .replace(/^(.+?)\s*को जनसंख्या(?: कति छ)?$/, "$1 population")
+    .replace(/^(.+?)\s*को साक्षरता(?: दर)?(?: कति छ)?$/, "$1 literacy rate");
+  const q = question;
+
   if (!q) return EMPTY;
 
-  const compare = compareQuery(index, raw);
+  const compare = compareQuery(index, compareText !== query ? compareText : raw);
   if (compare) return compare;
 
+  const ranking =
+    /^which district has (?:the )?(?:highest|lowest) (literacy rate|population)$/.exec(
+      q,
+    );
+  if (ranking) {
+    const path =
+      ranking[1] === "population"
+        ? "/indicators/population/"
+        : "/indicators/literacy-rate/";
+    const hit = index.entries.find((p) => p.e.h === path);
+    if (hit)
+      return {
+        ambiguous: false,
+        note: null,
+        results: [
+          {
+            ...entryResult(hit, 0, null),
+            href: path + "#districts",
+            title: hit.e.t + " by district",
+            sub: "Highest and lowest values, map and district rankings",
+          },
+        ],
+      };
+  }
   const measure = measureQuery(index, q);
 
   const scored = scoreAll(index, q);

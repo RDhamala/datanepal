@@ -126,12 +126,20 @@ export function DotStrip({
 }) {
   // A handful of peers (seven provinces) reads as a few marks, not a swarm:
   // bigger, darker dots on a shorter strip.
+  const ref = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<StripPoint[] | null>(null);
   useEffect(() => {
     if (!source) return;
     let live = true;
-    load(source.src).then((rows) => live && setLoaded(rows));
+    const request = () => {
+      load(source.src).then((rows) => live && setLoaded(rows));
+    };
+    // Hidden charts can wait until the reader opens this topic.
+    const topic = ref.current?.closest<HTMLDetailsElement>("details.profile-topic");
+    if (topic && !topic.open) topic.addEventListener("toggle", request, { once: true });
+    else request();
     return () => {
+      topic?.removeEventListener("toggle", request);
       live = false;
     };
   }, [source]);
@@ -142,7 +150,6 @@ export function DotStrip({
 
   const few = count <= 12;
   const height = few ? Math.min(heightProp, 26) : heightProp;
-  const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<StripPoint | null>(null);
   const groupReadout = useContext(StripGroupContext);
 
@@ -297,7 +304,10 @@ export function DotStrip({
         role="img"
         aria-label={aria}
         onPointerMove={onMove}
-        onPointerLeave={() => setHover(null)}
+        onPointerDown={onMove}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "touch") setHover(null);
+        }}
         style={{ touchAction: "pan-y" }}
       >
         <line x1={PAD_X} x2={W - PAD_X} y1={mid} y2={mid} className="stroke-line" />

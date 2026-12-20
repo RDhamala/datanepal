@@ -652,3 +652,24 @@ describe("the shipped index", () => {
     }
   });
 });
+
+describe("place questions", () => {
+  it("routes English and Nepali questions through the published sections", () => {
+    for (const q of [
+      "What is the population of Simkot?",
+      "How many people live in Simkot?",
+      "सिमकोटको जनसंख्या कति छ?",
+    ]) {
+      expect(hrefs(q)[0]).toBe(hrefs("population Simkot")[0]);
+    }
+    expect(search(fixture, "What is the population of Kathmandu?").ambiguous).toBe(
+      true,
+    );
+    expect(hrefs("Which district has the highest literacy rate?")[0]).toBe(
+      "/indicators/literacy-rate/#districts",
+    );
+  });
+  it("keeps ambiguous place comparisons open to selection", () => {
+    expect(hrefs("Compare Kathmandu and Simkot")).toEqual(hrefs("Kathmandu vs Simkot"));
+  });
+});

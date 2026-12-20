@@ -50,16 +50,17 @@ export function ComparePanel({
   metrics,
   subjectId,
   peerLabel,
-  defaultMetricId,
+  sortBy,
+  setSortBy,
 }: {
   places: ComparePlace[];
   metrics: CompareMetric[];
   /** The place whose page this is, pre-selected and always shown. */
   subjectId?: string;
   peerLabel: string;
-  defaultMetricId?: string;
+  sortBy: string;
+  setSortBy: (id: string) => void;
 }) {
-  const [sortBy, setSortBy] = useState(defaultMetricId ?? metrics[0]?.id ?? "");
   /*
     Selection starts empty, meaning "all".
 
@@ -123,22 +124,6 @@ export function ComparePanel({
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <label className="flex items-center gap-2" style={{ fontSize: TYPE.body }}>
-          <span className="text-ink-faint">Rank by</span>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="border-line-strong bg-surface text-ink rounded-md border px-2 py-1"
-            style={{ fontSize: TYPE.body }}
-          >
-            {metrics.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
         {selected.size > 1 && (
           <label
             className="text-ink-soft flex items-center gap-1.5"

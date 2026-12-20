@@ -214,6 +214,14 @@ export async function BudgetSection({
   return (
     <Section
       id="budget"
+      preview={
+        place.place_type === "country"
+          ? undefined
+          : {
+              topic: "government",
+              text: `${rupees(latest.allocated)} in federal grants allocated ${isLocal ? "to this local government" : "to local governments here"} for ${latest.label}.`,
+            }
+      }
       title={place.place_type === "country" ? "Allocation and release" : "Budget"}
       sub={
         place.place_type === "country"

@@ -84,7 +84,13 @@ export function ProvinceExplorer({
   const pixels = useViewWidth(mapRef, width, 200, 1500);
   const [enlarged, setEnlarged] = useState(false);
   const [selected, setSelected] = useState("");
-  const finder = noun === "districts" && rows.length > 1;
+  const finder = rows.length > 1;
+  const areaName =
+    noun === "districts"
+      ? "district"
+      : noun === "provinces"
+        ? "province"
+        : "local government";
   const showLarge = enlarged && pixels < 1100;
   // Keep nearby labels stable as the pointer moves across the map.
   const highlighted = selected || focusId;
@@ -228,14 +234,14 @@ export function ProvinceExplorer({
           {finder && (
             <div className="map-tools">
               <select
-                aria-label="Find a district on the map"
+                aria-label={`Find a ${areaName} on the map`}
                 value={selected}
                 onChange={(event) => {
                   setActiveId(null);
                   setSelected(event.target.value);
                 }}
               >
-                <option value="">Find a district</option>
+                <option value="">Find a {areaName}</option>
                 {alphabetical.map((r) => (
                   <option key={r.placeId} value={r.placeId}>
                     {r.name}
@@ -255,14 +261,14 @@ export function ProvinceExplorer({
           )}
           {showLarge && (
             <p className="map-hint">
-              Scroll to see more of the map, or choose a district to centre it.
+              Scroll to see more of the map, or choose a {areaName} to centre it.
             </p>
           )}
           <div
             ref={mapRef}
             className="map-frame"
             role={showLarge ? "region" : undefined}
-            aria-label={showLarge ? "Enlarged district map" : undefined}
+            aria-label={showLarge ? `Enlarged ${areaName} map` : undefined}
             tabIndex={showLarge ? 0 : undefined}
           >
             <svg
@@ -303,6 +309,7 @@ export function ProvinceExplorer({
                   return f.href ? (
                     <Link
                       key={f.placeId}
+                      prefetch={false}
                       href={f.href}
                       aria-label={`${f.name}, ${metric.label} ${fmt(v)}`}
                       onPointerEnter={() => setActiveId(f.placeId)}
@@ -364,7 +371,7 @@ export function ProvinceExplorer({
               ) : (
                 <span>
                   {finder
-                    ? "Choose a district to see its values. Select a map area to open its profile."
+                    ? `Choose a ${areaName} to see its figures. Select a map area to open its profile.`
                     : "Select an area to open its profile."}
                 </span>
               )}
@@ -441,6 +448,7 @@ export function ProvinceExplorer({
                   }}
                 >
                   <Link
+                    prefetch={false}
                     href={r.href}
                     onPointerEnter={() => setActiveId(r.placeId)}
                     onPointerLeave={() => setActiveId(null)}
