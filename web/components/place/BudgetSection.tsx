@@ -115,11 +115,10 @@ export async function BudgetSection({
   const latestComplete = rel != null && rel.periodStart === latest.periodStart;
   const spentYear = budget.spentYear;
   const toSpending = grantsToSpending(budget);
-  // A year with no release before the latest one that has a release is not
-  // waiting on FCGO: its statement is out, but its ledger pages are scanned
-  // images (2080/81). Only years after the latest release are unpublished.
   const noRelease = (y: BudgetYear) =>
-    rel && y.periodStart < rel.periodStart ? "Not available" : "Not yet published";
+    y.label === "FY 2080/81"
+      ? "Municipal breakdown unavailable"
+      : "Not yet in this series";
 
   const ancestorBudgets = await Promise.all(
     ancestors.map(async (a) => ({ place: a, budget: await budgetFor(a.place_id) })),
@@ -222,7 +221,7 @@ export async function BudgetSection({
       accent={ACCENT}
       source={`${MOF} (allocation) · ${FCGO} (release)`}
       status="Allocations and actual releases, never summed"
-      about="An allocation is what the federal budget assigned at the start of the year. A release is what left the federal treasury for these local governments during it, from FCGO's consolidated financial statement. Releases are published for years whose statement can be read: FCGO's 2080/81 statement prints its ledger as scanned images, so that year has no release."
+      about="An allocation is what the federal budget assigned at the start of the year. A release is what left the federal treasury for these local governments during it, from FCGO's consolidated financial statement. FCGO reports a national release for FY 2080/81. Its scanned ledger has no verified municipal breakdown here. A missing release is not zero."
       table={
         <KitTable
           caption={`Federal grants to ${isLocal ? place.name_en : `the local governments of ${place.name_en}`}, by fiscal year, in rupees`}
@@ -251,7 +250,7 @@ export async function BudgetSection({
             <p className="text-ink mb-1.5 text-[13px] font-semibold">{y.label}</p>
             <div
               role="img"
-              aria-label={`${y.label}: allocated ${rupees(y.allocated)}${y.released != null ? `, released ${rupees(y.released)}` : `, release ${noRelease(y).toLowerCase()}`}`}
+              aria-label={`${y.label}: allocated ${rupees(y.allocated)}${y.released != null ? `, released ${rupees(y.released)}` : `, release data · ${noRelease(y).toLowerCase()}`}`}
               className="space-y-1"
             >
               <Bar
@@ -265,9 +264,7 @@ export async function BudgetSection({
                   label={`Released ${rupees(y.released)}`}
                 />
               ) : (
-                <p className="text-ink-faint text-[12px]">
-                  Release {noRelease(y).toLowerCase()}
-                </p>
+                <p className="text-ink-faint text-[12px]">{noRelease(y)}</p>
               )}
             </div>
           </li>
@@ -318,7 +315,7 @@ export async function BudgetSection({
       <div className="mb-14 space-y-10">
         <QuickStatRow>
           <QuickStat
-            label={latestComplete ? "Allocated" : "Latest allocation"}
+            label={latestComplete ? "Allocated" : "Latest verified allocation"}
             value={latest.allocated}
             text={rupees(latest.allocated)}
             when={`${latest.label} · allocation`}
@@ -356,7 +353,7 @@ export async function BudgetSection({
         {!latestComplete && rel && rel.released != null && (
           <div>
             <h3 className="text-ink mb-4 text-[15px] font-semibold">
-              Last year with a published release: {rel.label}
+              Latest year with municipal release data · {rel.label}
             </h3>
             <QuickStatRow>
               <QuickStat
