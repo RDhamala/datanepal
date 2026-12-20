@@ -124,6 +124,7 @@ export function Search({
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Escape") {
       // First press closes the list; a second clears what was typed.
+      if (trimmed) event.preventDefault();
       if (open && trimmed) setOpen(false);
       else setQuery("");
       return;

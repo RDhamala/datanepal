@@ -26,6 +26,8 @@ export type PlacedLabel = {
   anchorAt?: { x: number; y: number };
   lines: string[];
   fontSize: number;
+  /** Emphasise the name chosen in a map picker. */
+  selected?: boolean;
   /** Draw an anchor dot: the label sits off its own shape. */
   anchored?: boolean;
 };
@@ -91,6 +93,7 @@ export function MapLabelLayer({
             y={top + l.fontSize * 0.35}
             textAnchor="middle"
             className="font-medium"
+            data-selected={l.selected || undefined}
             fontSize={l.fontSize}
             fill="var(--color-ink)"
             pointerEvents="none"

@@ -82,7 +82,7 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
 
   const selected = useMemo(() => {
     const raw = params.get("p");
-    const paths = raw ? raw.split(",").filter(Boolean) : initial;
+    const paths = raw === null ? initial : raw.split(",").filter(Boolean);
     return paths.slice(0, MAX);
   }, [params, initial]);
 
@@ -138,8 +138,9 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
   };
   const setSelection = (paths: string[]) =>
     setParams((next) => {
-      if (paths.length) next.set("p", paths.join(","));
-      else next.delete("p");
+      // An empty selection is intentional. Only a missing parameter opens the demo.
+      next.set("p", paths.join(","));
+      if (!paths.length) next.delete("m");
     });
 
   const add = (path: string) => {
@@ -374,7 +375,7 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
   return (
     <div>
       {/* ------------------------------------------------------ selection */}
-      <div className="border-line mb-8 border-b pb-8">
+      <div className="compare-controls">
         <label
           htmlFor="compare-add"
           className="text-label text-ink-faint mb-1 block uppercase"
@@ -382,7 +383,9 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
           Add a place
         </label>
         <p id="compare-instruction" className="text-ink-soft mb-3 text-[14px]">
-          Choose two to five places to compare.
+          {params.has("p")
+            ? `${selected.length} of ${MAX} places selected. Choose at least two to compare.`
+            : "Example comparison. Add a place or start with your own selection."}
         </p>
 
         <div className="flex flex-wrap items-start gap-3">
@@ -403,7 +406,7 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
               placeholder={
                 selected.length >= MAX
                   ? `Five places is the maximum`
-                  : "Search any province, district or local government…"
+                  : "Search for a place"
               }
               autoComplete="off"
               role="combobox"
@@ -504,6 +507,18 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
               </li>
             ))}
           </ul>
+        )}
+        {selected.length > 0 && (
+          <button
+            className="compare-reset"
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setSelection([]);
+            }}
+          >
+            {params.has("p") ? "Clear places" : "Clear example"}
+          </button>
         )}
         {/* The address is the comparison (?p= places, &m= measure), so the
             link copied is the page's own, as it stands. */}

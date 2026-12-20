@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/kit/PlaceNav";
 import type { Metadata } from "next";
 import { indicators, manifest, topics } from "@/lib/data";
 import { formatNumber } from "@/lib/format";
@@ -81,16 +82,32 @@ export default async function DatasetsIndex() {
         crumbs={[{ name: "Nepal", href: "/" }]}
         title="Data catalogue"
         titleNe="डेटासेट सूची"
-        lede={`${m.sources.length} source datasets and the ${m.table_count} tables published from them. Each records who produced the data and where this copy came from.`}
+        lede={`${m.sources.length} source datasets and ${m.table_count} published tables. Find a measure, download its data or check who published it.`}
+      />
+      <SectionTabs
+        sections={[
+          { id: "exports", label: "Downloads" },
+          { id: "sources", label: "Sources" },
+          { id: "provenance", label: "Methods and licences" },
+          { id: "tables", label: "Published tables" },
+        ]}
       />
 
       <ExportHashNotice />
 
       <Section
         id="exports"
-        title="Get the data"
-        sub="Each measure as a CSV, by level of geography: every published period, with its status, source and licence on every row. Totals and their components are in separate files; in a breakdown file, row_kind marks which is which, and summing both counts every value twice. Numbers are as published, unrounded."
+        title="Download by measure"
+        sub="Choose a geographic level to download a CSV with all published periods, sources and licences."
       >
+        <details className="download-help">
+          <summary>How to read totals and breakdowns</summary>
+          <p>
+            Values are unrounded. Totals and breakdowns are separate files. In a
+            breakdown, use <code>row_kind</code> to separate totals from components.
+            Adding both counts the same values twice.
+          </p>
+        </details>
         <ExportList />
       </Section>
 

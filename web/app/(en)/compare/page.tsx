@@ -37,7 +37,7 @@ export default function ComparePage() {
         ]}
         title="Compare places"
         titleNe="स्थान तुलना"
-        lede="Two to five places, at any level and under any parent, on every measure published for all of them. The selection is in the address, so a comparison can be shared."
+        lede="Two to five places, side by side. Compare the measures they share and copy a link to your selection."
       />
       <div className="mb-10" />
 
