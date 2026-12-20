@@ -19,14 +19,7 @@ describe("design-reset data", () => {
   it("counts the geography the platform actually holds", async () => {
     const s = await geographyScale();
     expect([s.provinces, s.districts, s.localGovernments]).toEqual([7, 77, 753]);
-    // Twelve of 43 go below the national level -- ten census measures to
-    // administrative places, and the two constituency results (votes,
-    // elected member) to the 165 seats. The homepages say so in words.
-    // The federal-grants budget makes 16: held from observations() as a
-    // fiscal year, but published for every local government.
-    // Pinned to the committed publish/dist; the next refresh publishes seven
-    // more sub-national census indicators and moves this to 23.
-    expect(s.subNationalIndicators).toBe(16);
+    expect(s.subNationalIndicators).toBe(23);
   });
 
   it("leads with the census, not the later projection", async () => {

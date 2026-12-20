@@ -1,6 +1,5 @@
 import { breakdowns, censusShare } from "@/lib/breakdowns";
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
-import { getDataFor } from "@/lib/exports";
 import {
   indicatorSlug,
   numericAt,
@@ -287,7 +286,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
         <Section id="seats" title="Seats by party">
           <ChartFrame
             title="Directly elected seats, House of Representatives"
-            getData={getDataFor("hor_fptp_seats_won", "country", { breakdown: true })}
             finding={`${seats[0].name} won ${seats[0].value} of ${totalSeats} seats.`}
             accent={accent}
             source="Election Commission Nepal"
@@ -332,7 +330,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
         >
           <ChartFrame
             title={`${seriesLead.label}, ${seriesLead.points[0].year} to ${seriesLead.points.at(-1)!.year}`}
-            getData={getDataFor(seriesLead.indicatorId, "country")}
             finding={trendFinding(
               seriesLead.indicatorId,
               seriesLead.points,
@@ -390,7 +387,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           <div className="max-w-3xl">
             <ChartFrame
               title="Population by age and sex"
-              getData={getDataFor("population", "country", { breakdown: true })}
               finding={under15Finding}
               accent={accent}
               source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
@@ -432,10 +428,6 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           <div className="max-w-3xl">
             <ChartFrame
               title="Literacy of women and men, by province"
-              getData={getDataFor("literacy_rate", "province", {
-                breakdown: true,
-                chartShowsAll: true,
-              })}
               finding={sexGapFinding}
               accent={accent}
               source="National Statistics Office"

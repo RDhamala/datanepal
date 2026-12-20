@@ -15,7 +15,6 @@ import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
 import { topicColor } from "@/components/kit/topic";
 import { GdpSection } from "@/components/economy/GdpSection";
-import { rupees } from "@/components/place/BudgetSection";
 import { SourceNote } from "@/components/ui";
 
 /*
@@ -92,15 +91,7 @@ export async function GdpIndicatorProfile({
 
       <GdpSection title="By fiscal year and by province" />
 
-      <ShareChart
-        title="Gross domestic product at current prices"
-        source="National Statistics Office · Nepal"
-        rows={national.years.map((y) => ({
-          label: y.label + (y.status === "provisional" ? " (provisional)" : ""),
-          value: y.value,
-          text: rupees(y.value),
-        }))}
-      />
+      <ShareChart />
 
       {related.length > 0 && topic && (
         <Section

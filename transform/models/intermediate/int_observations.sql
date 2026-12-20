@@ -999,7 +999,9 @@ fcgo_local_expenditure as (
         r.period_start,
         r.period_end,
         'fiscal_year'                              as period_type,
-        cast(sum(r.amount) as double)              as value_numeric,
+        -- The schedule reports rupees and paisa. Summing binary doubles in
+        -- parallel generated spurious revisions of less than one paisa.
+        cast(sum(cast(r.amount as decimal(20, 2))) as double) as value_numeric,
         cast(null as varchar)                      as value_text,
         'npr_current'                              as unit_id,
         'actual'                                   as status,

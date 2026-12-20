@@ -781,29 +781,6 @@
     transform: translateY(8px);
   }
 }
-.cf-getdata {
-  @apply text-ink-soft hover:text-ink underline decoration-line-strong underline-offset-2;
-}
-/* A "Get data" link lands on one row of the catalogue's export list. */
-.exp-row {
-  @apply -mx-2 scroll-mt-40 px-2 py-1.5;
-}
-.exp-line {
-  @apply text-ink flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[14px];
-}
-.exp-files {
-  @apply font-mono text-[12px] whitespace-nowrap;
-}
-.exp-meta {
-  @apply text-ink-faint mt-0.5 text-[12px];
-}
-.exp-note {
-  @apply text-ink-soft m-0 mt-1 max-w-prose text-[12px];
-}
-.exp-row:target {
-  @apply bg-selected outline-brand outline-2;
-}
-
 /*
   Print: a place profile on paper. Title, dates, the values on the page and
   their sources; no navigation, controls or tabs. The dark palette is
@@ -826,7 +803,6 @@
   nav:not([aria-label="Breadcrumb"]),
   button,
   [role="tablist"],
-  .cf-getdata,
   .print-hide,
   details:not([open]) {
     display: none !important;

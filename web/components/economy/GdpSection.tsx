@@ -1,6 +1,5 @@
 import { gdpFor, places, type Gdp, type GdpYear, type Place } from "@/lib/data";
 import { hrefOf } from "@/lib/editorial";
-import { getDataFor } from "@/lib/exports";
 import { formatNumber } from "@/lib/format";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
@@ -221,7 +220,6 @@ export async function GdpSection({
       <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
         <ChartFrame
           title="GDP by fiscal year"
-          getData={getDataFor("gdp_current_npr", "country")}
           finding={`The ${latest.label} ${latest.status === "provisional" ? "provisional estimate" : "figure"} is ${rupees(latest.value)}.`}
           accent={ACCENT}
           source={GDP_SOURCE}
@@ -247,7 +245,6 @@ export async function GdpSection({
 
         <ChartFrame
           title={`GDP by province, ${latest.label}`}
-          getData={getDataFor("gdp_current_npr", "province", { chartShowsAll: true })}
           finding={`${top.place.name_en} produces ${share(top.gdp.latest.value).toFixed(0)}% of national GDP, ${(top.gdp.latest.value / bottom.gdp.latest.value).toFixed(1)} times ${bottom.place.name_en}.`}
           accent={ACCENT}
           source={GDP_SOURCE}

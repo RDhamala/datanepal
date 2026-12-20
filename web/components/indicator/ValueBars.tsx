@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
-import type { GetData } from "@/lib/exports";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { ShareChart, type GraphicRow } from "./ShareChart";
 
@@ -35,20 +34,16 @@ export function CategoryBars({
   rows,
   title,
   accent,
-  base,
   total,
   source,
   year,
-  getData,
 }: {
   rows: (GraphicRow & { count: number })[];
   title: string;
   accent: string;
-  base: string;
   total: number;
   source: string;
   year: number;
-  getData: GetData | null;
 }) {
   const [counts, setCounts] = useState(false);
   const bars = counts
@@ -61,7 +56,6 @@ export function CategoryBars({
         title={`Nepal · ${year} census`}
         source={source}
         accent={accent}
-        getData={getData}
         status={`${year} census`}
         finding={
           <span aria-live="polite">
@@ -99,13 +93,7 @@ export function CategoryBars({
       >
         <ValueBars rows={bars} accent={accent} ceiling={counts ? total : 100} />
       </ChartFrame>
-      <ShareChart
-        key={String(counts)}
-        rows={bars}
-        title={title}
-        source={`${source} · Nepal, ${year} census · ${formatNumber(total)} ${base}`}
-        ceiling={counts ? total : 100}
-      />
+      <ShareChart />
     </>
   );
 }

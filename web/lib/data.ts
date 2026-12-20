@@ -1069,12 +1069,7 @@ export type PopulationSummary = {
 };
 
 export async function populationOf(place: Place): Promise<PopulationSummary | null> {
-  const rows = (await observations()).filter(
-    (o) =>
-      o.place_id === place.place_id &&
-      o.indicator_id === "population" &&
-      o.value_numeric !== null,
-  );
+  const rows = numericAt(await observations(), place.place_id, "population");
   if (!rows.length) return null;
 
   // The enumeration leads. For provinces and districts that is the 2021 census
@@ -1085,32 +1080,24 @@ export async function populationOf(place: Place): Promise<PopulationSummary | nu
   const period = Number(headline.period_start.slice(0, 4));
   const sameRun = rows.filter(
     (r) =>
-      r.status === headline.status && r.period_start.slice(0, 4) === String(period),
+      r.status === headline.status &&
+      r.dataset_id === headline.dataset_id &&
+      r.period_start.slice(0, 4) === String(period),
   );
 
   const total = headline.value_numeric ?? 0;
   const female = pickMember(sameRun, "sex", "female")?.value_numeric ?? 0;
   const male = pickMember(sameRun, "sex", "male")?.value_numeric ?? 0;
 
-  /*
-    Age bands come from whichever source publishes them, independently of the
-    headline, and the latest band period wins. For provinces and districts
-    that is the UNFPA projection (2023, labelled with its own period); for
-    local governments the census (Indv04) is the only source that goes that
-    deep, so their pyramid is the 2021 enumeration and is labelled as such.
-  */
-  const banded = rows.filter((r) => {
+  // Keep the pyramid on the headline census vintage, including for local
+  // governments. A later projection is shown separately above the chart.
+  const bandRows = sameRun.filter((r) => {
     const band = r.dimension_key
       .split("|")
       .find((part) => part.startsWith("age_band="));
     return band !== undefined && band !== "age_band=all";
   });
-  const bandPeriod = banded.length
-    ? Math.max(...banded.map((r) => Number(r.period_start.slice(0, 4))))
-    : null;
-  const bandRows = banded.filter(
-    (r) => r.period_start.slice(0, 4) === String(bandPeriod),
-  );
+  const bandPeriod = bandRows.length ? period : null;
   /*
     Match by dimension members, not by the whole key. The projection's band
     rows carry sex and age_band alone; the census's also carry residence_type
@@ -1124,11 +1111,13 @@ export async function populationOf(place: Place): Promise<PopulationSummary | nu
       const parts = new Set(r.dimension_key.split("|"));
       return parts.has(`sex=${sex}`) && parts.has(`age_band=${band}`);
     })?.value_numeric ?? 0;
-  const bands = AGE_BANDS.map((band) => ({
-    band,
-    female: at("female", band),
-    male: at("male", band),
-  })).filter((b) => b.female > 0 || b.male > 0);
+  const bands = bandRows.length
+    ? AGE_BANDS.map((band) => ({
+        band,
+        female: at("female", band),
+        male: at("male", band),
+      }))
+    : [];
 
   const WORKING = new Set(AGE_BANDS.slice(3, 13)); // 15-19 .. 60-64
   const bandTotal = bands.reduce((sum, b) => sum + b.female + b.male, 0);
@@ -1151,9 +1140,6 @@ export async function populationOf(place: Place): Promise<PopulationSummary | nu
     male,
     femaleShare: total > 0 ? female / total : null,
     density: place.area_sqkm ? total / place.area_sqkm : null,
-    // Computed against the band total, not the headline total: the two come
-    // from different periods, and dividing across them would be exactly the
-    // error this split exists to prevent.
     workingAgeShare: bandTotal > 0 ? workingAge / bandTotal : null,
     bands,
     bandPeriod,

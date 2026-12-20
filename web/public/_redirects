@@ -15,3 +15,8 @@ https://www.datanepal.org/* https://datanepal.org/:splat 301
 # conventional path redirects to it rather than keeping a second, drifting
 # copy of the image.
 /favicon.ico /icon 301
+
+# Retired data downloads now lead to the source catalogue.
+/data/* /datasets/ 301
+/strips/* /datasets/ 301
+/compare-index.json /compare/ 301

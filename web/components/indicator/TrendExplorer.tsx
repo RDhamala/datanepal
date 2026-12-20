@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { rangeStarts } from "@/lib/chart-scale";
 import type { Unit } from "@/lib/types";
-import type { GetData } from "@/lib/exports";
 import {
   changeCell,
   changeHeading,
@@ -23,10 +22,8 @@ export function TrendExplorer({
   history,
   accent,
   sourceLine,
-  publisher,
   status,
   about,
-  getData,
 }: {
   id: string;
   title: string;
@@ -34,10 +31,8 @@ export function TrendExplorer({
   history: { year: number; value: number }[];
   accent: string;
   sourceLine: string;
-  publisher: string;
   status: string;
   about: string;
-  getData: GetData | null;
 }) {
   const [since, setSince] = useState(history[0].year);
   const last = history[history.length - 1];
@@ -64,11 +59,15 @@ export function TrendExplorer({
         accent={accent}
         source={sourceLine}
         status={status === "estimate" ? "Estimate" : "Annual series"}
-        about={about}
-        getData={
-          getData && points.length !== history.length
-            ? { ...getData, scope: "all years" }
-            : getData
+        about={
+          id === "cpi_inflation_annual" ? (
+            <>
+              {about} For 2017–2025, we use earlier World Bank figures when the latest
+              release omits a year.
+            </>
+          ) : (
+            about
+          )
         }
         controls={
           starts.length > 1 && (
@@ -136,17 +135,7 @@ export function TrendExplorer({
       <p className="chart-guide">
         Tap or point to a year to see its value. You can also use the arrow keys.
       </p>
-      <ShareChart
-        key={since}
-        title={title}
-        source={`${publisher} · Nepal · ${unit?.name_en}`}
-        series={id === "cpi_inflation_annual" ? "columns" : "line"}
-        rows={points.map((p) => ({
-          label: String(p.year),
-          value: p.value,
-          text: exactValue(p.value, unit),
-        }))}
-      />
+      <ShareChart />
     </>
   );
 }

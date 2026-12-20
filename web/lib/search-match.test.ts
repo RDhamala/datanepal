@@ -545,7 +545,7 @@ describe("the brief's test table, against the shipped index", () => {
     ]);
     // Both paths are places /compare/ can draw.
     const compare = JSON.parse(
-      fs.readFileSync(path.join(WEB, "public", "compare-index.json"), "utf8"),
+      fs.readFileSync(path.join(WEB, "generated", "compare-index.json"), "utf8"),
     ) as { places: [string][] };
     const paths = new Set(compare.places.map((r) => r[0]));
     expect(paths.has("bagmati/kathmandu")).toBe(true);

@@ -39,10 +39,7 @@ describe("the sitemap", () => {
     ]) {
       expect(paths).toContain(p);
     }
-    // Pinned to the committed publish/dist, which is what CI and the deployed
-    // site read. The next data refresh publishes the seven new census
-    // indicators and must move this to 55.
-    expect(paths.filter((p) => /^\/indicators\/.+/.test(p)).length).toBe(48);
+    expect(paths.filter((p) => /^\/indicators\/.+/.test(p)).length).toBe(55);
     expect(paths.filter((p) => /^\/topics\/.+/.test(p)).length).toBe(10);
   });
 

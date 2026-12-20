@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { phrase } from "@/lib/phrases";
 import { ScrollHint } from "@/components/kit/ScrollHint";
@@ -12,12 +13,6 @@ import { ScrollHint } from "@/components/kit/ScrollHint";
  * exact numbers are one click from the top of the figure. The footer carries
  * the source and the status (census count, projection, estimate), and
  * definitions live behind "About this data" instead of in the page body.
- *
- * There is no per-chart download button. Each chart used to carry one, and
- * its rows rode along in every page's payload to make the file. A chart now
- * carries one link, "Get data", to its selection on the Datasets page, where
- * the CSV sits with its publisher, licence and caveats; the file is built
- * once, at build time, and no chart's rows are sent twice.
  */
 export function ChartFrame({
   title,
@@ -27,7 +22,6 @@ export function ChartFrame({
   status,
   about,
   table,
-  getData,
   children,
   controls,
 }: {
@@ -41,9 +35,6 @@ export function ChartFrame({
   status?: string;
   about?: React.ReactNode;
   table?: React.ReactNode;
-  /** The chart's selection in the catalogue, from getDataFor(). `scope`
-   *  says when the file holds more than the chart draws. */
-  getData?: { href: string; scope?: string } | null;
   children: React.ReactNode;
   controls?: React.ReactNode;
 }) {
@@ -164,34 +155,22 @@ export function ChartFrame({
 
       <div className="cf-foot">
         <span>
-          {"Source"}: {source}
+          <Link href="/datasets/">{source}</Link>
           {status && <span className="text-ink-soft"> · {status}</span>}
         </span>
-        {(getData || about) && (
-          <div className="flex flex-wrap items-baseline gap-x-5">
-            {getData && (
-              <a href={getData.href} className="cf-getdata">
-                {"Get data"}
-                {getData.scope && (
-                  <span className="text-ink-faint"> ({getData.scope})</span>
-                )}
-              </a>
-            )}
-            {about && (
-              <details className="group">
-                <summary className="hover:text-ink cursor-pointer list-none">
-                  {"About this data"}{" "}
-                  <span
-                    aria-hidden
-                    className="inline-block transition-transform group-open:rotate-90"
-                  >
-                    ›
-                  </span>
-                </summary>
-                <div className="cf-about">{about}</div>
-              </details>
-            )}
-          </div>
+        {about && (
+          <details className="group">
+            <summary className="hover:text-ink cursor-pointer list-none">
+              {"About this data"}{" "}
+              <span
+                aria-hidden
+                className="inline-block transition-transform group-open:rotate-90"
+              >
+                ›
+              </span>
+            </summary>
+            <div className="cf-about">{about}</div>
+          </details>
         )}
       </div>
     </figure>
