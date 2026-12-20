@@ -5,13 +5,20 @@ description: Use when the monthly "Refresh data" GitHub Action or the CI workflo
 
 # DataNepal refresh and CI
 
-Two workflows run the pipeline. Both ingest every source from the network, so
-both fail when an upstream changes -- which is most of what goes wrong here.
+Two workflows run the pipeline. The refresh ingests every source from the
+network, so it fails when an upstream changes -- which is most of what goes
+wrong here. CI ingests from the network too, except the three slow sources
+(NSO census, FCGO and MoF PDFs): those replay Parquet copies in
+`ingestion/snapshots/raw/` that the refresh writes from its live load
+(`ingestion/snapshot.py`). A PR that edits one of those connectors no longer
+matches the snapshot's fingerprint and ingests it live; `make snapshots`
+re-records it. So an upstream outage at NSO or FCGO fails the refresh, not
+every PR.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | push to `main`, every PR, `workflow_dispatch` | `build`: ingest all, `dbt build`, revisions (not committed), pytest, export, manifest checks. `web`: typecheck, lint, vitest, `next build`, page/sitemap checks |
-| `refresh-data.yml` | cron `17 3 3 * *` (3rd of the month), `workflow_dispatch` | the same chain, then commits `publish/dist` + `history` to `data/refresh-YYYY-MM-DD`, opens a PR, dispatches `ci.yml` on it, enables auto-merge |
+| `ci.yml` | push to `main`, every PR, `workflow_dispatch` | `build`: ingest all (slow sources from snapshots), `dbt build`, revisions (not committed), pytest, export, manifest checks. `web`: typecheck, lint, vitest, `next build`, page/sitemap checks |
+| `refresh-data.yml` | cron `17 3 3 * *` (3rd of the month), `workflow_dispatch` | the same chain, live, then commits `publish/dist` + `history` + `ingestion/snapshots/raw` to `data/refresh-YYYY-MM-DD`, opens a PR, dispatches `ci.yml` on it, enables auto-merge |
 
 `main` requires the `build` and `web` checks. Nothing reaches the site except
 through a commit on `main`; Cloudflare Pages builds from that. There are no

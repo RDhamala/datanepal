@@ -1,4 +1,4 @@
-.PHONY: help setup catalog ingest build revisions publish check lint clean all
+.PHONY: help setup catalog ingest snapshots build revisions publish check lint clean all
 
 DBT := cd transform && ../.venv/bin/dbt
 PY  := .venv/bin/python
@@ -7,6 +7,7 @@ help:
 	@echo "setup      Install dependencies and dbt packages"
 	@echo "catalog    Project catalog YAML into dbt seeds"
 	@echo "ingest     Run all source connectors into the warehouse"
+	@echo "snapshots  Re-ingest the slow sources live and rewrite their CI snapshots"
 	@echo "build      dbt seed + run + test"
 	@echo "revisions  Fold the current build into revision history"
 	@echo "publish    Export published tables to publish/dist"
@@ -26,6 +27,15 @@ catalog:
 
 ingest:
 	$(PY) -m ingestion.run --all
+
+# CI loads the census and the FCGO/MoF PDFs from ingestion/snapshots/raw/
+# rather than the network (see ingestion/snapshot.py). After editing one of
+# those connectors, run this and commit the result, or CI ingests that
+# source live -- correct, just slow -- until the next monthly refresh.
+snapshots:
+	for s in fcgo_statements mof_transfers nso_census; do \
+		$(PY) -m ingestion.run --source $$s --write-snapshots || exit 1; \
+	done
 
 build: catalog
 	$(DBT) seed

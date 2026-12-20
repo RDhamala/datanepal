@@ -2,6 +2,8 @@
 
     python -m ingestion.run --source election_commission
     python -m ingestion.run --all
+    python -m ingestion.run --all --from-snapshots    # CI: no slow crawls
+    python -m ingestion.run --all --write-snapshots   # refresh: live, then copy
 
 Each source loads into its own `raw_<name>` schema in the DuckDB warehouse.
 dbt reads those as sources; nothing downstream touches the loaders directly.
@@ -16,6 +18,7 @@ from pathlib import Path
 
 import dlt
 
+from ingestion import snapshot
 from ingestion.sources.ecn_hor import ecn_hor_source
 from ingestion.sources.fcgo_statements import fcgo_statements_source
 from ingestion.sources.hdx_admin import hdx_admin_source
@@ -51,7 +54,7 @@ SOURCES = {
 }
 
 
-def run_source(name: str) -> None:
+def run_source(name: str, *, from_snapshot: bool = False, write_snapshot: bool = False) -> None:
     if name not in SOURCES:
         raise SystemExit(f"Unknown source '{name}'. Available: {', '.join(sorted(SOURCES))}")
 
@@ -64,9 +67,22 @@ def run_source(name: str) -> None:
         progress="log",
     )
 
-    logger.info("Loading source '%s' into %s", name, WAREHOUSE)
-    info = pipeline.run(SOURCES[name]())
+    # See ingestion/snapshot.py: the slow sources replay a committed copy in
+    # CI, unless the connector has changed since it was recorded.
+    replay = (
+        snapshot.replay_source(name)
+        if from_snapshot and name in snapshot.SNAPSHOT_SOURCES
+        else None
+    )
+    logger.info(
+        "Loading source '%s' into %s%s", name, WAREHOUSE, " from its snapshot" if replay else ""
+    )
+    info = pipeline.run(replay if replay is not None else SOURCES[name]())
     logger.info("%s", info)
+    if replay is not None:
+        snapshot.stamp_retrieved(name, WAREHOUSE, list(info.loads_ids))
+    elif write_snapshot and name in snapshot.SNAPSHOT_SOURCES:
+        snapshot.record(name, WAREHOUSE)
 
 
 def main() -> int:
@@ -78,6 +94,17 @@ def main() -> int:
     group.add_argument("--all", action="store_true", help="Run every registered source")
     parser.add_argument(
         "--list", action="store_true", help="List registered sources and exit"
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--from-snapshots",
+        action="store_true",
+        help="load the slow sources from ingestion/snapshots/raw instead of the network",
+    )
+    mode.add_argument(
+        "--write-snapshots",
+        action="store_true",
+        help="after a live load, rewrite the slow sources' snapshots",
     )
     args = parser.parse_args()
 
@@ -91,7 +118,9 @@ def main() -> int:
 
     targets = sorted(SOURCES) if args.all else [args.source]
     for name in targets:
-        run_source(name)
+        run_source(
+            name, from_snapshot=args.from_snapshots, write_snapshot=args.write_snapshots
+        )
     return 0
 
 
