@@ -1,4 +1,4 @@
-import type { CompositionData } from "./data";
+import type { CompositionData, Observation } from "./data";
 import type { BySex } from "./editorial";
 import { formatNumber } from "./format";
 
@@ -103,4 +103,42 @@ export function bySexRows(d: BySex): string[][] {
     of(d.female, s.id),
     of(d.male, s.id),
   ]);
+}
+
+// A household reports members abroad, including children. The denominator
+// for the sex breakdown is the reported total for the same census.
+export function abroadBySex(
+  rows: Pick<
+    Observation,
+    "status" | "dimension_key" | "period_start" | "value_numeric" | "dataset_id"
+  >[],
+  period: string,
+  total: number,
+) {
+  const cells = rows.filter(
+    (row) => row.status === "actual" && row.period_start.slice(0, 4) === period,
+  );
+  if (
+    total <= 0 ||
+    cells.length !== 3 ||
+    new Set(cells.map((r) => r.dataset_id)).size !== 1
+  )
+    return null;
+  const at = (sex: string) =>
+    cells.find((row) => row.dimension_key === "sex=" + sex)?.value_numeric;
+  const female = at("female"),
+    male = at("male");
+  if (
+    at("all") !== total ||
+    female == null ||
+    male == null ||
+    female < 0 ||
+    male < 0 ||
+    female + male !== total
+  )
+    return null;
+  return [
+    { label: "Female", value: female },
+    { label: "Male", value: male },
+  ];
 }

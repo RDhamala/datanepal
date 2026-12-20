@@ -94,6 +94,7 @@ function sectionTurnedOnBy(o, placeType) {
       return "education";
     case "population_by_economic_activity":
       return "work";
+    case "absent_population_abroad":
     case "absent_population_by_country":
     case "absent_population_by_reason":
       return "abroad";

@@ -320,7 +320,10 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     literacy && { id: "education", label: "Education" },
     amenities.length > 0 && { id: "households", label: "Households" },
     economicActivity && { id: "work", label: "Work" },
-    (absentByCountry || absentByReason) && { id: "abroad", label: "Abroad" },
+    (absentAbroad || absentByCountry || absentByReason) && {
+      id: "abroad",
+      label: "Abroad",
+    },
     hasGdp && { id: "economy", label: "Economy" },
     hasBudget && { id: "budget", label: "Budget" },
     explorer?.map && {
