@@ -2281,13 +2281,12 @@ export async function benchmarksFor(
 
     // Rank among peers of the same type, which is the other half of "is this
     // high or low" -- 72.4% means more once you know it is 61st of 77.
-    const peers = obs
+    // Reuse the numeric index. Scanning 308,060 rows for each of 837
+    // profiles made the full literacy benchmark time out in CI.
+    const peers = numericOf(obs, indicatorId)
       .filter(
         (o) =>
-          o.indicator_id === indicatorId &&
-          o.value_numeric !== null &&
-          o.place_id !== null &&
-          byId.get(o.place_id)?.place_type === place.place_type,
+          o.place_id !== null && byId.get(o.place_id)?.place_type === place.place_type,
       )
       .reduce((acc, o) => {
         const existing = acc.get(o.place_id!);
