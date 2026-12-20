@@ -303,7 +303,7 @@ for (const i of indicators) {
 
 // --- datasets -----------------------------------------------------------
 // Each points at its own entry in the catalogue, which carries the dataset id
-// as its element id; DatasetHashOpener opens the entry's details on arrival.
+// as its element id.
 for (const s of manifest.sources) {
   entries.push({
     k: "dataset",

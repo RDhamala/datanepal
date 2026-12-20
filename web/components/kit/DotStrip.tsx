@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { StripMeasure, StripLevel } from "@/lib/strips";
 import type { Unit } from "@/lib/types";
 import { Readout } from "@/components/prototype/motion";
 import { phrase } from "@/lib/phrases";
@@ -13,11 +14,12 @@ export type StripMark = { label: string; value: number };
  * Peers kept out of the page. A local-government page drew 2,271 peer dots
  * inline, and carried the same records again in its RSC payload: 186 KB of
  * markup and most of the rest of a 563 KB page, repeated on 753 pages. The
- * peers now live in one static file per measure and level, which the browser
+ * peers now live in one shared module per level, which the browser
  * fetches once and caches across every page that uses it.
  */
 export type StripSource = {
-  src: string;
+  measure: StripMeasure;
+  level: StripLevel;
   count: number;
   min: number;
   max: number;
@@ -27,16 +29,32 @@ export type StripSource = {
 
 const EMPTY: StripPoint[] = [];
 const cache = new Map<string, Promise<StripPoint[]>>();
-function load(src: string) {
-  let hit = cache.get(src);
+function load({ measure, level }: StripSource) {
+  const key = measure + "-" + level;
+  let hit = cache.get(key);
   if (!hit) {
-    hit = fetch(src)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((rows: [string, string, number][]) =>
-        rows.map(([id, name, value]) => ({ id, name, value })),
+    const data =
+      level === "local"
+        ? import("@/generated/local.json")
+        : import("@/generated/district.json");
+    hit = data
+      .then(({ default: rows }) =>
+        (rows as (string | number)[][])
+          .map(([id, name, people, households, literacy]) => {
+            const value =
+              measure === "people-per-household"
+                ? Number(people) / Number(households)
+                : Number(measure === "literacy_rate" ? literacy : people);
+            return {
+              id: String(id),
+              name: String(name),
+              value: Math.round(value * 1e4) / 1e4,
+            };
+          })
+          .sort((a, b) => b.value - a.value),
       )
       .catch(() => []);
-    cache.set(src, hit);
+    cache.set(key, hit);
   }
   return hit;
 }
@@ -132,7 +150,7 @@ export function DotStrip({
     if (!source) return;
     let live = true;
     const request = () => {
-      load(source.src).then((rows) => live && setLoaded(rows));
+      load(source).then((rows) => live && setLoaded(rows));
     };
     // Hidden charts can wait until the reader opens this topic.
     const topic = ref.current?.closest<HTMLDetailsElement>("details.profile-more");

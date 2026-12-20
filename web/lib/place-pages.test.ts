@@ -185,22 +185,20 @@ describe("every place page has what it needs", () => {
     }
   });
 
-  it("gives every province and district an age-sex breakdown, and no local one", async () => {
-    // Pinned to the committed publish/dist, where age detail stops at
-    // district (UNFPA's floor). The census age table (Indv04) is ingested
-    // and reaches every local government; the next refresh publishes it,
-    // and this test must then expect 17 bands everywhere instead of zero
-    // below district.
+  it("reconciles the 17 census age bands by sex in all 838 places", async () => {
     const { provs, districts, locals } = await allPlaces();
-    for (const place of [...provs, ...districts]) {
-      const pop = await populationOf(place);
-      expect(pop, place.name_en).not.toBeNull();
-      expect(pop!.bands.length, place.name_en).toBeGreaterThan(0);
-    }
-    for (const place of locals.slice(0, 40)) {
-      const pop = await populationOf(place);
-      expect(pop, place.name_en).not.toBeNull();
-      expect(pop!.bands.length, place.name_en).toBe(0);
+    const all = [(await country())!, ...provs, ...districts, ...locals];
+    expect(all).toHaveLength(838);
+    for (const place of all) {
+      const pop = (await populationOf(place))!;
+      expect(pop.bandPeriod, place.name_en).toBe(2021);
+      expect(pop.bands, place.name_en).toHaveLength(17);
+      for (const sex of ["female", "male"] as const) {
+        expect(
+          pop.bands.reduce((sum, b) => sum + b[sex], 0),
+          place.name_en,
+        ).toBe(pop[sex]);
+      }
     }
   });
 

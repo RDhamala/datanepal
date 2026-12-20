@@ -1,5 +1,4 @@
 import type { Place } from "@/lib/data";
-import { exportLevelOf, getDataFor } from "@/lib/exports";
 import {
   budgetFor,
   householdPopulation,
@@ -107,9 +106,6 @@ export async function BudgetSection({
   parentName?: string;
   isLocal: boolean;
 }) {
-  const exportLevel = exportLevelOf(place.place_type);
-  const budgetData = (indicatorId: string, breakdown = false) =>
-    exportLevel ? getDataFor(indicatorId, exportLevel, { breakdown }) : null;
   const budget = await budgetFor(place.place_id);
   if (!budget) return null;
   const latest = budget.years.at(-1)!;
@@ -218,7 +214,6 @@ export async function BudgetSection({
   const allocChart = (
     <ChartFrame
       title="Allocated and released, by fiscal year"
-      getData={budgetData("federal_transfers_to_local_governments")}
       finding={
         rel && share != null
           ? `${share.toFixed(1)}% of the ${rel.label} allocation was released.`
@@ -395,7 +390,6 @@ export async function BudgetSection({
 
         <ChartFrame
           title={`What the ${latest.label} allocation is for`}
-          getData={budgetData("federal_transfers_to_local_governments", true)}
           finding={
             grants[0]
               ? `${pct(Math.max(...grants.map((g) => g.value)), latest.allocated)} is ${grants.reduce((a, b) => (b.value > a.value ? b : a)).label.toLowerCase()} grant.`
@@ -490,7 +484,6 @@ export async function BudgetSection({
             <div className="mt-12 max-w-xl">
               <ChartFrame
                 title="Spent, by fiscal year"
-                getData={budgetData("local_government_expenditure")}
                 accent={ACCENT}
                 source={FCGO}
                 status="Actual expenditure, all sources"

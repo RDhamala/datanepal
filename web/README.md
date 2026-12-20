@@ -1,8 +1,7 @@
 # web
 
 Static frontend. Next.js with `output: "export"` — every page is generated at
-build time from the published datasets in `../publish/dist/`. There is no
-server, no runtime data fetching, and nothing to operate.
+build time from the published datasets in `../publish/dist/`. The browser loads the search index and comparison UI on demand.
 
 ## Build
 
@@ -12,7 +11,7 @@ python -m publish.export
 
 cd web
 npm install
-npm run build      # copies publish/dist -> public/data, then builds to out/
+npm run build      # builds pages in out/
 ```
 
 `out/` is a plain directory of HTML — deployable to any static host.
@@ -31,10 +30,10 @@ a parent.
 
 ## Data access
 
-`lib/data.ts` reads the published JSON with plain `fs` at build time. Nothing
-there reaches the browser. Parquet remains the canonical download format;
-JSON is read here because pulling in a Parquet reader to parse a 1 MB file
-during a build would be cost without benefit.
+`lib/data.ts` reads Parquet from `publish/dist` at build time. Keep the
+warehouse, raw exports and revision files outside the public directory.
+The site links to publisher pages through `/datasets/`. The static build
+checks for data files and download links before deployment.
 
 ## Charts
 

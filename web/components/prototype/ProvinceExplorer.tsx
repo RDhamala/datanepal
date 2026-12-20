@@ -44,7 +44,6 @@ export function ProvinceExplorer({
   summary = false,
   previewRows = DEFAULT_LIMIT,
   notes,
-  getData,
 }: {
   features: MetricMapFeature[];
   metrics: Metric[];
@@ -72,8 +71,6 @@ export function ProvinceExplorer({
   previewRows?: number;
   /** A caveat per measure id, shown with that measure only. */
   notes?: Record<string, string>;
-  /** The catalogue selection per measure id, from getDataFor(). */
-  getData?: Record<string, { href: string; scope?: string } | null>;
 }) {
   const N = numbers;
   const sourceLine = source ?? "National Statistics Office, 2021 census";
@@ -502,13 +499,8 @@ export function ProvinceExplorer({
           )}
           <p className="border-line text-ink-faint mt-4 flex flex-wrap justify-between gap-x-4 border-t pt-2 text-[11px]">
             <span>
-              {"Source"}: {sourceLine}
+              <Link href="/datasets/">{sourceLine}</Link>
             </span>
-            {getData?.[metric.id] && (
-              <a href={getData[metric.id]!.href} className="cf-getdata">
-                {"Get data"}
-              </a>
-            )}
           </p>
         </div>
       </div>

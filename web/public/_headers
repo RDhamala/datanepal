@@ -28,16 +28,6 @@
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
 
-# The published data is meant to be read from anywhere -- that is the point of
-# the platform -- so the data directory keeps its open CORS header. The HTML
-# does not need one.
-/data/*
-  Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=3600
-
-/search-index.json
-  Access-Control-Allow-Origin: *
-
 # Fonts are immutable: the filename names the subset, and a new release lands
 # as a new file rather than as new bytes at the same URL. A year is the
 # standard for content that cannot change under a cache.

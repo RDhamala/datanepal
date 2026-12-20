@@ -18,9 +18,20 @@ describe("indicator breakdowns", () => {
       "2.2%",
       "28.7%",
       "42.9%",
+      "86.0%",
+      "52.2%",
+      "41.9%",
+      "22.8%",
+      "37.8%",
+      "36.7%",
+      "66.2%",
     ]);
     expect(shares[4]?.count).toBe(647744);
     expect(shares[5]?.total).toBe(20408124);
+    expect(shares[10]?.total).toBe(6_666_937);
+    expect(shares[11]?.total).toBe(6_660_841);
+    expect(shares[12]?.total).toBe(2_190_592);
+    expect(shares[13]?.total).toBe(2_190_592);
   });
   const cell = (member: string, value: number | null, sex = "all") => ({
     dimension_key: "disability=" + member + "|sex=" + sex,

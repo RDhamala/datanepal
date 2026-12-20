@@ -1,6 +1,5 @@
 import { INLINE_MAX, levelOf, stripSource, type StripMeasure } from "@/lib/strips";
 import { licenceText } from "@/lib/licence";
-import { exportLevelOf, getDataFor } from "@/lib/exports";
 import { ResidenceNote } from "@/components/place/ResidenceNote";
 import Link from "next/link";
 import {
@@ -109,17 +108,12 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     shareOfParent,
     children,
     siblings,
-    nationalOnly,
     nationalTopics,
     distributions,
     sources,
   } = data;
 
   const isNepal = place.place_type === "country";
-  /** A chart's selection in the catalogue, at this place's level. */
-  const exportLevel = exportLevelOf(place.place_type);
-  const placeData = (indicatorId: string, breakdown = false) =>
-    exportLevel ? getDataFor(indicatorId, exportLevel, { breakdown }) : null;
   const hasBudget = (await budgetFor(place.place_id)) != null;
   // Provinces only: NSO publishes provincial GDP for Nepal and the seven
   // provinces, and Nepal's page covers the economy in its national topics.
@@ -546,9 +540,11 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
 
             {pop.bands.length > 0 && (
               <div className="max-w-3xl">
+                {isNepal && (
+                  <ResidenceNote place={place} mode="children" className="mb-4" />
+                )}
                 <ChartFrame
                   title={"Age and sex structure"}
-                  getData={placeData("population", true)}
                   finding={under15Text}
                   accent={topic("population")}
                   source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
@@ -655,14 +651,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                     ? "Literacy of women and men, by province"
                     : "Literacy of women and men"
                 }
-                getData={
-                  isNepal
-                    ? getDataFor("literacy_rate", "province", {
-                        breakdown: true,
-                        chartShowsAll: true,
-                      })
-                    : placeData("literacy_rate", true)
-                }
                 finding={sexFindingText}
                 accent={topic("education")}
                 source={"National Statistics Office"}
@@ -705,7 +693,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             {literacyBreakdown.length > 0 && (
               <ChartFrame
                 title={"Literacy, out of every 100 people"}
-                getData={placeData("population_5plus", true)}
                 finding={canReadWriteText}
                 accent={topic("education")}
                 source={"National Statistics Office"}
@@ -887,9 +874,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           <Section
             id="domains"
             title={"Every domain"}
-            sub={
-              "Nepal is the only place with all ten. Below it, five census measures reach province, district and local government."
-            }
+            sub={"Explore national trends by topic."}
             link={{ href: "/indicators/", label: "Indicator index" }}
           >
             <div className="grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
@@ -934,7 +919,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               <div className="mt-16">
                 <ChartFrame
                   title={`Elections: ${distributions[0].dimensionName.toLowerCase()} results, ${distributions[0].period}`}
-                  getData={placeData(distributions[0].indicatorId, true)}
                   finding={`${distributions[0].members[0].name} won ${distributions[0].members[0].value} of ${distributions[0].members.reduce((s, m) => s + m.value, 0)}.`}
                   accent={topic("elections")}
                   source={"Election Commission Nepal"}
@@ -989,7 +973,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 key={s.dataset_id}
                 className="flex flex-wrap items-baseline gap-x-4 py-3"
               >
-                <span className="text-ink">{s.title}</span>
+                <Link href={`/datasets/#${s.dataset_id}`}>{s.title}</Link>
                 <span className="text-ink-faint text-[12px]">{s.publisher}</span>
                 <span className="text-ink-faint tabular ml-auto text-[11px]">
                   {licenceText(s.licence)}
@@ -998,26 +982,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             ))}
           </ul>
           <p className="text-ink-faint mt-5 max-w-[70ch] text-[12px] leading-relaxed">
-            {isNepal ? (
-              <>
-                Five of {nationalOnly.length + 5} measures are published below the
-                national level, all from the 2021 census.{" "}
-                <Link href="/indicators/">All indicators and their coverage →</Link>
-              </>
-            ) : (
-              <>
-                Measures such as{" "}
-                {namesInline(nationalOnly).map((i, n, a) => (
-                  <span key={i.id}>
-                    {n > 0 && (n === a.length - 1 ? `${i.sep}and ` : i.sep)}
-                    <Link href={`/indicators/${indicatorSlug(i.id)}/`}>{i.name}</Link>
-                  </span>
-                ))}{" "}
-                are published for Nepal as a whole and are not broken down to this level
-                by their source, so they have no section here.{" "}
-                <Link href="/indicators/">All indicators and their coverage →</Link>
-              </>
-            )}
+            <Link href="/indicators/">All indicators and their coverage →</Link>
           </p>
         </Section>
       </div>
@@ -1027,28 +992,4 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
 
 function capital(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-/** A section opens on a heavy rule, with its heading, one line and one link. */
-/**
- * Three measure names, ready to read inside a sentence.
- *
- * Some indicator names carry a comma of their own ("Inflation, consumer
- * prices"), so prefer names without one and fall back to the serial semicolon.
- * The names are the publisher's and are not rewritten to tidy the sentence.
- */
-function namesInline(
-  inds: { id: string; name: string }[],
-  take = 3,
-  lower = true,
-): { id: string; name: string; sep: string }[] {
-  const picks = [...inds]
-    .sort((a, b) => Number(a.name.includes(",")) - Number(b.name.includes(",")))
-    .slice(0, take);
-  const sep = picks.some((p) => p.name.includes(",")) ? "; " : ", ";
-  return picks.map((p) => ({
-    id: p.id,
-    name: lower ? p.name.replace(/\.$/, "").toLowerCase() : p.name.replace(/\.$/, ""),
-    sep,
-  }));
 }

@@ -2,7 +2,7 @@
  * Build the comparison index from published data.
  *
  * Runs before `next build`, reading the same Parquet the pages read and
- * writing public/compare-index.json.
+ * writing generated/compare-index.json.
  *
  * Why a separate asset rather than props on the page: /compare has no server
  * to ask, so the places a reader might pick have to be on the client already.
@@ -26,7 +26,7 @@ import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { publishedAliases } from "../lib/search-normalize.mjs";
 
 const DIST = path.join(process.cwd(), "..", "publish", "dist");
-const OUT = path.join(process.cwd(), "public", "compare-index.json");
+const OUT = path.join(process.cwd(), "generated", "compare-index.json");
 
 /** Place types a reader can compare. Protected areas are not local units. */
 const COMPARABLE = new Set([
@@ -243,6 +243,7 @@ for (const o of observations) {
 
 const aliasesById = publishedAliases(byId, placeNames);
 const out = [];
+const peers = { district: [], local: [] };
 let periodMin = Infinity;
 let periodMax = -Infinity;
 
@@ -278,6 +279,13 @@ for (const place of places) {
   const aliases = aliasesById.get(place.place_id);
   if (aliases?.length) row.push(aliases);
   out.push(row);
+  if (!["country", "province"].includes(place.place_type)) {
+    const level = place.place_type === "district" ? "district" : "local";
+    const value = (id) => values[measureIndex.get(id)];
+    peers[level].push([
+      place.place_id, place.name_en, value("population"), value("households"), value("literacy_rate"),
+    ]);
+  }
 }
 
 out.sort((a, b) => a[1].localeCompare(b[1]));
@@ -317,4 +325,13 @@ if (out.filter((r) => r[3] === "district").length !== 77) {
 }
 if (out.filter((r) => r[3] === "province").length !== 7) {
   throw new Error("[compare-index] expected 7 provinces");
+}
+
+// Shared chart inputs, bundled on demand. No public JSON endpoints.
+for (const [level, rows] of Object.entries(peers)) {
+  if (rows.length !== (level === "district" ? 77 : 753) ||
+      rows.some((r) => !r.slice(2).every(Number.isFinite) || r[3] <= 0)) {
+    throw new Error("Incomplete peer chart data for " + level);
+  }
+  fs.writeFileSync(path.join(path.dirname(OUT), level + ".json"), JSON.stringify(rows));
 }

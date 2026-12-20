@@ -2,10 +2,15 @@ import { ValueBars, CategoryBars } from "./ValueBars";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
 import { Pyramid } from "@/components/prototype/Pyramid";
-import { compositionFor, numericAt, observations, type Place } from "@/lib/data";
+import {
+  facilitiesFor,
+  compositionFor,
+  numericAt,
+  observations,
+  type Place,
+} from "@/lib/data";
 import { shareText, censusShare } from "@/lib/breakdowns";
 import { formatNumber } from "@/lib/format";
-import { getDataFor } from "@/lib/exports";
 import type { nationalContext } from "@/lib/indicator";
 import { ShareChart, type GraphicRow } from "./ShareChart";
 
@@ -20,10 +25,15 @@ export async function Categories({
   share,
   place,
 }: { share: Share; place: Place } & Props) {
-  const data = await compositionFor(place, id, share.dimension);
+  const data =
+    share.dimension === "household_facility"
+      ? await facilitiesFor(place)
+      : await compositionFor(place, id, share.dimension);
   if (!data || data.total !== share.total)
     throw new Error("Census categories do not match " + id);
-  const slices = [...data.slices].sort((a, b) => b.value - a.value);
+  const slices = [...("items" in data ? data.items : data.slices)].sort(
+    (a, b) => b.value - a.value,
+  );
   const rows = slices.map((s) => ({
     count: s.value,
     label: s.label,
@@ -37,18 +47,15 @@ export async function Categories({
         rows={rows}
         title={title}
         accent={accent}
-        base={share.base}
         total={share.total}
         year={year}
         source={source}
-        getData={getDataFor(id, "country", { breakdown: true })}
       />
     </Section>
   );
 }
 
 export function ProvinceBars({
-  id,
   accent,
   source,
   year,
@@ -74,7 +81,6 @@ export function ProvinceBars({
         accent={accent}
         source={source}
         status={`${year} census`}
-        getData={getDataFor(id, "province", { breakdown: share, chartShowsAll: true })}
         table={
           <KitTable
             caption={title}
@@ -88,14 +94,7 @@ export function ProvinceBars({
       >
         <ValueBars rows={rows} accent={accent} ceiling={percent ? 100 : undefined} />
       </ChartFrame>
-      {!share && (
-        <ShareChart
-          title={title}
-          source={`${source} · Nepal, ${year} census`}
-          rows={rows}
-          ceiling={percent ? 100 : undefined}
-        />
-      )}
+      {!share && <ShareChart />}
     </Section>
   );
 }
@@ -141,7 +140,6 @@ export async function SexComparison({
         finding={`The widest gap is in ${rows[0].name} at ${rows[0].gap.toFixed(
           1,
         )} percentage points. Each percentage uses the total for that sex.`}
-        getData={getDataFor(id, "province", { breakdown: true, chartShowsAll: true })}
         table={
           <KitTable
             caption={title}
@@ -210,7 +208,6 @@ export function PopulationAge({
       <div className="max-w-3xl">
         <ChartFrame
           title={`Population by age and sex · ${bandYear} ${bandIsProjection ? "projection" : "census"}`}
-          getData={getDataFor("population", "country", { breakdown: true })}
           finding={under15Finding}
           accent={accent}
           source={bandIsProjection ? "UNFPA" : "National Statistics Office"}

@@ -17,7 +17,6 @@ import { changeCell, changeHeading, exactValue, trendFinding } from "@/lib/findi
 import { ROLE } from "@/components/editorial/system";
 import { Search } from "@/components/Search";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
-import { getDataFor } from "@/lib/exports";
 import { Section } from "@/components/kit/Section";
 import { topicColor as topic, topicRamp as RAMP } from "@/components/kit/topic";
 import { LineCard } from "@/components/prototype/LineCard";
@@ -186,12 +185,6 @@ export default async function Home() {
             bins="quantile"
             summary
             notes={mapNotes}
-            getData={Object.fromEntries(
-              map.metrics.map((m) => [
-                m.id,
-                getDataFor(m.id, "district", { chartShowsAll: true }),
-              ]),
-            )}
             styles={{
               population: {
                 accent: topic("population"),
@@ -238,7 +231,6 @@ export default async function Home() {
                   }
                   status={statusText(f)}
                   about={f.definition ?? undefined}
-                  getData={getDataFor(f.indicatorId, "country")}
                   table={
                     <KitTable
                       caption={f.label}
