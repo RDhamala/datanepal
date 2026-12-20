@@ -413,7 +413,7 @@ export function IndicatorIndex({
               htmlFor="coverage-filter"
               className="text-label text-ink-faint uppercase"
             >
-              Published
+              Available for
             </label>
             <select
               id="coverage-filter"

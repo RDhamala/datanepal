@@ -1,93 +1,33 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { loadSearchIndex } from "@/lib/search-load";
+import { MAX_RESULTS, search, type Result, type SearchIndex } from "@/lib/search-match";
 
 /*
   Search over places, topics, indicators and datasets.
 
   The index is built from published data (scripts/build-search-index.mjs) and
   fetched lazily on first focus, so it costs nothing until someone actually
-  intends to search. 849 entries at 118 KB uncompressed is small enough to
-  filter synchronously on every keystroke without debouncing.
+  intends to search. About 900 entries at 150 KB uncompressed is small enough
+  to filter synchronously on every keystroke without debouncing. What a query
+  means and how results rank is lib/search-match.ts; this file only draws it.
 
-  This is the only client-side JavaScript on the site. It earns that: the brief
-  requires search to work, and there is no way to search 753 local units — which
-  have no pages of their own — from a static HTML crawl.
+  This is the only client-side JavaScript on most pages. It earns that: there
+  is no way to search 753 local units from a static HTML crawl.
 
   Accessibility follows the combobox pattern: aria-expanded on the input,
   aria-activedescendant tracking the highlighted option, arrow keys to move,
   Enter to open, Escape to dismiss, and a polite live region announcing the
   result count so the list is not silent to anyone not watching it. It degrades
-  to a plain text input with no
-  script, which is honest rather than broken — the visible affordance is a
-  filter over links, not a promise of server-side search.
+  to a plain text input with no script, which is honest rather than broken --
+  the visible affordance is a filter over links, not a promise of server-side
+  search.
 */
 
-type Entry = {
-  /** kind */
-  k: "place" | "topic" | "indicator" | "dataset";
-  /** title (English) */
-  t: string;
-  /** Nepali name */
-  n: string | null;
-  /** context line */
-  c: string;
-  /** href */
-  h: string;
-};
-
-const KIND_LABEL: Record<Entry["k"], string> = {
-  place: "Place",
-  topic: "Topic",
-  indicator: "Indicator",
-  dataset: "Dataset",
-};
-
-// Rank kinds so a search for "population" surfaces the indicator before 700
-// place names that happen to match nothing better.
-const KIND_RANK: Record<Entry["k"], number> = {
-  topic: 0,
-  indicator: 1,
-  place: 2,
-  dataset: 3,
-};
-
-const MAX_RESULTS = 10;
-
-/*
-  Fold the spelling variations that make Devanagari search fail silently.
-
-  Kathmandu is written काठमाडौँ in our data (candrabindu, U+0901) and काठमाडौं by
-  most people typing it (anusvara, U+0902). Both are correct Nepali; both mark
-  the same nasalisation. Without folding them, searching the common spelling
-  returns nothing for the capital city, which is the kind of failure nobody
-  reports — they just conclude search is broken.
-
-  Zero-width joiners get stripped for the same reason: they are invisible, they
-  vary between input methods, and they turn an exact match into no match.
-
-  This is orthographic folding, not transliteration. We never map Devanagari to
-  Latin or guess at romanisation — a wrong guess is worse than a visible gap.
-*/
-function fold(s: string): string {
-  return s.normalize("NFC").toLowerCase().replace(/ँ/g, "ं").replace(/[‌‍]/g, "");
-}
-
-/** An index entry with its folded search fields precomputed once at load. */
-type Indexed = Entry & { ft: string; fn: string; fc: string };
-
-function score(entry: Indexed, q: string): number | null {
-  if (entry.fn.includes(q)) return 5 + KIND_RANK[entry.k];
-  if (entry.ft === q) return 0 + KIND_RANK[entry.k];
-  if (entry.ft.startsWith(q)) return 1 + KIND_RANK[entry.k];
-  // Word-boundary match beats a mid-word one: "east" should find
-  // "Nawalparasi East" before "Easternmost".
-  if (entry.ft.includes(` ${q}`)) return 3 + KIND_RANK[entry.k];
-  if (entry.ft.includes(q)) return 6 + KIND_RANK[entry.k];
-  if (entry.fc.includes(q)) return 9 + KIND_RANK[entry.k];
-  return null;
-}
+type LoadState = "idle" | "loading" | "ready" | "error";
 
 export function Search({
   size = "default",
@@ -98,82 +38,130 @@ export function Search({
   placeholder?: string;
   examples?: string[];
 }) {
-  const [index, setIndex] = useState<Indexed[] | null>(null);
+  const [index, setIndex] = useState<SearchIndex | null>(null);
+  const [state, setState] = useState<LoadState>("idle");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(-1);
+  /** Said once when Enter is pressed on an ambiguous query, then cleared. */
+  const [prompt, setPrompt] = useState("");
   const router = useRouter();
   const listId = useId();
   const wrapper = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
 
-  // Fetch on first interaction, once.
   const load = () => {
-    if (index !== null) return;
-    fetch("/search-index.json")
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data: Entry[]) =>
-        // Fold once here rather than per keystroke: 849 entries × 6 fields is
-        // cheap once and wasteful on every character.
-        setIndex(
-          data.map((e) => ({
-            ...e,
-            ft: fold(e.t),
-            fn: e.n ? fold(e.n) : "",
-            fc: fold(e.c),
-          })),
-        ),
-      )
-      .catch(() => setIndex([]));
+    if (index) return;
+    setState("loading");
+    loadSearchIndex().then(
+      (ready) => {
+        setIndex(ready);
+        setState("ready");
+      },
+      () => setState("error"),
+    );
   };
 
-  const q = fold(query.trim());
-  const results: Indexed[] =
-    !q || !index
-      ? []
-      : index
-          .map((e) => ({ e, s: score(e, q) }))
-          .filter((r): r is { e: Indexed; s: number } => r.s !== null)
-          .sort((a, b) => a.s - b.s || a.e.t.length - b.e.t.length)
-          .slice(0, MAX_RESULTS)
-          .map((r) => r.e);
+  const trimmed = query.trim();
+  const outcome = useMemo(
+    () =>
+      index && trimmed
+        ? search(index, trimmed)
+        : { results: [] as Result[], ambiguous: false, note: null },
+    [index, trimmed],
+  );
+  const { results, ambiguous, note } = outcome;
 
-  useEffect(() => setActive(0), [query]);
-
-  // Close on outside click.
+  /*
+    The first result is highlighted -- and Enter opens it -- only when the
+    query has one best answer. "Kathmandu" is a district and a metropolitan
+    city; preselecting either would send half the people typing it to the
+    wrong level of government, so nothing is highlighted until they choose.
+  */
   useEffect(() => {
-    const onClick = (event: MouseEvent) => {
+    setActive(ambiguous ? -1 : 0);
+    setPrompt("");
+  }, [query, ambiguous, index]);
+
+  // Close on a press outside. Pointer events cover mouse, pen and touch alike.
+  useEffect(() => {
+    const onDown = (event: PointerEvent) => {
       if (!wrapper.current?.contains(event.target as Node)) setOpen(false);
     };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
   }, []);
 
-  const go = (entry: Indexed) => {
+  const go = (result: Result) => {
     setOpen(false);
     setQuery("");
-    router.push(entry.h);
+    const url = new URL(result.href, window.location.href);
+    if (url.pathname === window.location.pathname && url.hash) {
+      // A section or catalogue entry on this very page. Setting the hash
+      // directly fires `hashchange`, which a client-side push does not --
+      // and the catalogue listens for it to open the entry.
+      window.location.hash = url.hash;
+      return;
+    }
+    router.push(result.href);
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
+    // A Devanagari input method uses Enter and the arrows to pick a
+    // conjunct; those keystrokes belong to it, not to the list.
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "Escape") {
-      setOpen(false);
+      // First press closes the list; a second clears what was typed.
+      if (open && trimmed) setOpen(false);
+      else setQuery("");
       return;
     }
-    if (!results.length) return;
-    if (event.key === "ArrowDown") {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (!results.length) return;
       event.preventDefault();
-      setActive((a) => (a + 1) % results.length);
-    } else if (event.key === "ArrowUp") {
+      setOpen(true);
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActive((a) =>
+        a < 0
+          ? step > 0
+            ? 0
+            : results.length - 1
+          : (a + step + results.length) % results.length,
+      );
+      return;
+    }
+    if (event.key === "Enter") {
       event.preventDefault();
-      setActive((a) => (a - 1 + results.length) % results.length);
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      go(results[active]);
+      if (!open) setOpen(true);
+      if (active >= 0 && results[active]) {
+        go(results[active]);
+      } else if (results.length) {
+        setPrompt(
+          `${note ?? "Several results match."} Use the arrow keys to choose, then press Enter.`,
+        );
+      }
     }
   };
 
   const large = size === "large";
-  const showList = open && q.length > 0;
+  const showPanel = open && trimmed.length > 0;
+  const showList = showPanel && results.length > 0;
+
+  const announcement = !showPanel
+    ? ""
+    : prompt
+      ? prompt
+      : state === "error"
+        ? "Search could not load. A Retry button follows the search box."
+        : !index
+          ? "Loading search…"
+          : results.length === 0
+            ? note
+              ? note
+              : `No results for ${trimmed}`
+            : `${results.length} result${results.length === 1 ? "" : "s"}${
+                results.length === MAX_RESULTS ? ", showing the closest matches" : ""
+              }${note ? `. ${note}` : ""}`;
 
   return (
     <div ref={wrapper} className="relative">
@@ -194,17 +182,25 @@ export function Search({
           <circle cx="6.8" cy="6.8" r="4.6" />
           <path d="M10.3 10.3 14 14" strokeLinecap="round" />
         </svg>
+        {/*
+          No outline-none: the site-wide :focus-visible outline is the focus
+          indicator here too. A border-colour change alone was a thin
+          substitute for it (datanepal-accessibility).
+        */}
         <input
+          ref={input}
           id={`${listId}-input`}
           type="search"
           role="combobox"
           aria-expanded={showList}
-          aria-controls={listId}
+          aria-controls={`${listId}-list`}
           aria-autocomplete="list"
           aria-activedescendant={
-            showList && results.length ? `${listId}-opt-${active}` : undefined
+            showList && active >= 0 ? `${listId}-opt-${active}` : undefined
           }
+          aria-describedby={note && showPanel ? `${listId}-note` : undefined}
           autoComplete="off"
+          enterKeyHint="search"
           value={query}
           placeholder={placeholder}
           onFocus={() => {
@@ -216,79 +212,124 @@ export function Search({
             setOpen(true);
           }}
           onKeyDown={onKeyDown}
-          className={`border-line-strong bg-surface text-ink placeholder:text-ink-faint focus:border-brand w-full rounded-md border pr-3 outline-none ${
+          className={`border-line-strong bg-surface text-ink placeholder:text-ink-faint focus:border-brand w-full rounded-md border pr-3 ${
             large ? "py-3 pl-10 text-[15px]" : "py-1.5 pl-9 text-[13px]"
           }`}
         />
       </div>
 
-      {showList && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label="Search results"
-          className="border-line bg-surface absolute z-50 mt-1.5 max-h-80 w-full overflow-auto rounded-md border shadow-lg"
-        >
-          {index === null && (
-            <li className="text-ink-faint px-3 py-2.5 text-[13px]">Loading…</li>
-          )}
-          {index !== null && results.length === 0 && (
-            <li className="text-ink-faint px-3 py-2.5 text-[13px]">
-              Nothing found for “{query.trim()}”.
-            </li>
-          )}
-          {results.map((r, i) => (
-            <li
-              key={`${r.k}-${r.h}-${r.t}`}
-              id={`${listId}-opt-${i}`}
-              role="option"
-              aria-selected={i === active}
-              onMouseEnter={() => setActive(i)}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                go(r);
-              }}
-              className={`cursor-pointer px-3 py-2 ${
-                i === active ? "bg-selected" : ""
-              }`}
+      {showPanel && (
+        <div className="border-line bg-surface absolute right-0 z-50 mt-1.5 w-full min-w-[min(20rem,calc(100vw-2.5rem))] overflow-hidden rounded-md border shadow-lg">
+          {note && results.length > 0 && (
+            <p
+              id={`${listId}-note`}
+              className="text-ink-soft border-line border-b px-3 py-2 text-[12px]"
             >
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-ink text-[13px] font-medium">
-                  {r.t}
-                  {r.n && (
-                    <span className="text-ink-faint ne font-normal" lang="ne">
-                      {" "}
-                      {r.n}
-                    </span>
-                  )}
-                </span>
-                <span className="text-ink-faint shrink-0 text-[11px]">
-                  {KIND_LABEL[r.k]}
-                </span>
-              </div>
-              <div className="text-ink-faint text-[11px]">{r.c}</div>
-            </li>
-          ))}
-        </ul>
+              {note}
+            </p>
+          )}
+
+          {/* The listbox stays in the DOM while the panel is open so
+              aria-controls always points at something. */}
+          <ul
+            id={`${listId}-list`}
+            role="listbox"
+            aria-label="Search results"
+            className="max-h-[min(24rem,60vh)] overflow-auto overscroll-contain"
+          >
+            {results.map((r, i) => (
+              <li
+                key={r.key}
+                id={`${listId}-opt-${i}`}
+                role="option"
+                aria-selected={i === active}
+                onMouseEnter={() => setActive(i)}
+                // Keep focus in the input while pressing, so the list does not
+                // close under the pointer; act on the click that follows,
+                // which a touch tap delivers as reliably as a mouse.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => go(r)}
+                className={`border-line cursor-pointer border-b px-3 py-2.5 last:border-b-0 ${
+                  i === active ? "bg-selected" : ""
+                }`}
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-ink min-w-0 text-[13px] font-medium">
+                    {r.title}
+                    {r.titleNe && (
+                      <span className="text-ink-faint ne font-normal" lang="ne">
+                        {" "}
+                        {r.titleNe}
+                      </span>
+                    )}
+                  </span>
+                  {/* The type is what tells two Kathmandus apart, so it is
+                      set as a label, not as faint metadata. */}
+                  <span className="text-ink-soft shrink-0 text-[11px] font-medium">
+                    {r.badge}
+                  </span>
+                </div>
+                {r.sub && (
+                  <div className="text-ink-faint mt-0.5 text-[12px]">{r.sub}</div>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          {state === "error" && (
+            <div className="px-3 py-3 text-[13px]">
+              <p className="text-ink-soft">Search could not load.</p>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    load();
+                    input.current?.focus();
+                  }}
+                  className="text-link underline underline-offset-2"
+                >
+                  Retry
+                </button>
+                <Link href="/places/" className="text-link">
+                  Browse all places
+                </Link>
+                <Link href="/datasets/" className="text-link">
+                  Data catalogue
+                </Link>
+              </p>
+            </div>
+          )}
+
+          {state !== "error" && !index && (
+            <p className="text-ink-faint px-3 py-2.5 text-[13px]">Loading…</p>
+          )}
+
+          {index && results.length === 0 && (
+            <div className="px-3 py-3 text-[13px]">
+              <p className="text-ink-soft">
+                {note ?? `Nothing found for “${trimmed}”.`}
+              </p>
+              <p className="text-ink-faint mt-1.5">
+                Browse <Link href="/places/">all places</Link>,{" "}
+                <Link href="/indicators/">topics and indicators</Link> or the{" "}
+                <Link href="/datasets/">data catalogue</Link>.
+              </p>
+            </div>
+          )}
+        </div>
       )}
 
       {/*
         The listbox above is visual feedback. Someone not looking at it gets
-        nothing from results appearing, changing, or emptying out — the input
+        nothing from results appearing, changing, or emptying out -- the input
         just goes quiet. Announce the count instead, politely, so it waits for
         a pause in typing rather than interrupting every keystroke.
       */}
       <p aria-live="polite" className="sr-only">
-        {showList && index !== null
-          ? results.length === 0
-            ? `No results for ${query.trim()}`
-            : `${results.length} result${results.length === 1 ? "" : "s"}${
-                results.length === MAX_RESULTS ? ", showing the closest matches" : ""
-              }`
-          : ""}
+        {announcement}
       </p>
 
-      {examples && examples.length > 0 && !showList && (
+      {examples && examples.length > 0 && !showPanel && (
         <p className="text-ink-faint mt-2.5 text-[12px]">
           Try{" "}
           {examples.map((ex, i) => (
@@ -300,6 +341,7 @@ export function Search({
                   load();
                   setQuery(ex);
                   setOpen(true);
+                  input.current?.focus();
                 }}
                 className="text-link underline underline-offset-2"
               >

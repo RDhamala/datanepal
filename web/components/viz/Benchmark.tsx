@@ -109,7 +109,7 @@ export function Benchmark({ data }: { data: BenchmarkData }) {
                   and conflating them is a classic statistical error. */}
               <span style={{ color: gap >= 0 ? COLOR.rise : COLOR.fall }}>
                 {gap >= 0 ? "▲" : "▼"} {Math.abs(gap).toFixed(1)}
-                {data.unit?.unit_kind === "ratio" ? " pp" : ""}
+                {data.unit?.unit_kind === "ratio" ? " percentage points" : ""}
               </span>{" "}
               {gap >= 0 ? "above" : "below"} the national figure
             </>

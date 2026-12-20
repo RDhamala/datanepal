@@ -177,12 +177,14 @@ function checkCommon(
   }
 
   // One disclosure vocabulary. Five labels for the same control was the defect.
+  // "Change place" and "About this place" are the place header's two: the
+  // phone's switcher and the P-code with the plain description behind it.
   const summaries = [...html.matchAll(/<summary[^>]*>([\s\S]*?)<\/summary>/g)].map(
     (m) => m[1].replace(/<[^>]*>/g, "").trim(),
   );
   for (const s of summaries) {
     if (
-      !/^(View all \d+ [a-z ]+|View the numbers|What these measure|About this data\s*›?|\d+ more)$/.test(
+      !/^(View all \d+ [a-z ]+|View the numbers|What these measure|About this data\s*›?|Change place\s*›?|About this place\s*›?|\d+ more)$/.test(
         s,
       )
     ) {

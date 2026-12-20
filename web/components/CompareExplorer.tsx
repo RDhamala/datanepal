@@ -2,7 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { CopyLink } from "@/components/kit/CopyLink";
 import { ComparePanel } from "@/components/viz/ComparePanel";
+import { pickMeasure } from "@/lib/compare-measure";
+import { parentLine, prepare, rankPlaces, type Entry } from "@/lib/search-match";
+import { TYPE_CODE } from "@/lib/search-normalize.mjs";
 import type { Unit } from "@/lib/types";
 import { TYPE } from "@/lib/viz";
 
@@ -38,17 +42,6 @@ const TYPE_LABEL: Record<string, string> = {
   sub_metropolitan: "Sub-metropolitan city",
 };
 
-/** Order places are offered in: coarsest first, so Nepal is never buried. */
-const TYPE_RANK: Record<string, number> = {
-  country: 0,
-  province: 1,
-  district: 2,
-  metropolitan: 3,
-  sub_metropolitan: 3,
-  municipality: 3,
-  rural_municipality: 3,
-};
-
 type Measure = {
   id: string;
   label: string;
@@ -67,6 +60,8 @@ type Row = [
   type: string,
   ancestors: string[],
   values: (number | null)[],
+  /** Alternative spellings a source publishes, on the rows that have one */
+  aliases?: string[],
 ];
 
 type Index = { period: string; measures: Measure[]; places: Row[] };
@@ -125,15 +120,27 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
     [index],
   );
 
-  const setSelection = (paths: string[]) => {
+  /*
+    Both halves of a comparison live in the address: `p` for the places and
+    `m` for the measure a reader chose, so a link reopens exactly what was
+    sent. replace, not push: a comparison is one destination a reader adjusts,
+    and filling their back button with every intermediate selection would make
+    leaving the page take six presses.
+  */
+  const setParams = (change: (next: URLSearchParams) => void) => {
     const next = new URLSearchParams(params.toString());
-    if (paths.length) next.set("p", paths.join(","));
-    else next.delete("p");
-    // replace, not push: a comparison is one destination a reader adjusts, and
-    // filling their back button with every intermediate selection would make
-    // leaving the page take six presses.
-    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    change(next);
+    // Paths are slugs joined by "/" and ",", both safe in a query string, so
+    // they are left readable rather than percent-encoded: a shared link
+    // should say ?p=bagmati/kathmandu,karnali/humla.
+    const query = next.toString().replace(/%2F/gi, "/").replace(/%2C/gi, ",");
+    router.replace(`${pathname}?${query}`, { scroll: false });
   };
+  const setSelection = (paths: string[]) =>
+    setParams((next) => {
+      if (paths.length) next.set("p", paths.join(","));
+      else next.delete("p");
+    });
 
   const add = (path: string) => {
     if (selected.includes(path) || selected.length >= MAX) return;
@@ -143,50 +150,79 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
   };
   const remove = (path: string) => setSelection(selected.filter((p) => p !== path));
 
-  /**
-   * The parent's published name, not its slug.
-   *
-   * De-slugging looks close enough until a name has a hyphen in it:
-   * "nawalparasi-east" becomes "nawalparasi east", which is neither the name
-   * nor the slug. The index already carries every ancestor's path, and every
-   * ancestor is itself a row, so the real name is one lookup away.
-   */
-  const parentNameOf = (row: Row): string | null => {
-    const nearest = row[4][0];
-    if (!nearest || nearest === "nepal") return null;
-    return byPath.get(nearest)?.[1] ?? null;
-  };
-
   /* ----------------------------------------------------------- suggestions */
 
-  const suggestions = useMemo(() => {
-    if (!index) return [];
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    const scored: { row: Row; score: number }[] = [];
-    for (const row of index.places) {
-      if (selected.includes(row[0])) continue;
-      const name = row[1].toLowerCase();
-      // Prefix beats contains, so typing "kath" offers Kathmandu before
-      // Lekhnath. Nepali matches too, because the name is the data.
-      const score = name.startsWith(q)
-        ? 0
-        : name.includes(q)
-          ? 1
-          : (row[2] ?? "").includes(query.trim())
-            ? 2
-            : -1;
-      if (score < 0) continue;
-      scored.push({ row, score });
+  /*
+    The same matcher as site search (lib/search-match.ts), fed the comparison
+    index's places: punctuation and spacing tolerant, Nepali with or without
+    its type word, published alternative spellings, and a type word or parent
+    in the query ("Kathmandu district", "Madi Chitawan") to pick between
+    namesakes. It used to be a lowercase prefix test, which missed "Chitwan"
+    and "Balan Bihul" and could not tell the two Kathmandus apart by typing.
+  */
+  const searchable = useMemo(() => {
+    if (!index) return null;
+    const nameByPath = new Map(index.places.map((r) => [r[0], r[1]]));
+    const entries: Entry[] = index.places.map((r) => ({
+      k: "place",
+      t: r[1],
+      n: r[2],
+      // Parents' published names, nearest first, Nepal left out: "Humla,
+      // Karnali". Names, not de-slugged paths: "nawalparasi-east" is neither.
+      // Ties are offered coarsest first (TYPE_ORDER), so Nepal is never buried.
+      c: r[4]
+        .filter((a) => a !== "nepal")
+        .map((a) => nameByPath.get(a) ?? "")
+        .join(", "),
+      h: r[0],
+      y: TYPE_CODE[r[3]],
+      a: r[6],
+    }));
+    return prepare(entries);
+  }, [index]);
+
+  const ranked = useMemo(() => {
+    if (!searchable || !query.trim()) return { list: [], exact: false };
+    const { matches, exact } = rankPlaces(searchable, query);
+    return {
+      list: matches.filter((m) => !selected.includes(m.place.e.h)).slice(0, 8),
+      exact: exact && !selected.includes(matches[0].place.e.h),
+    };
+  }, [searchable, query, selected]);
+  const suggestions = ranked.list;
+
+  const listRef = useRef<HTMLUListElement>(null);
+  const focusSuggestion = (i: number) => {
+    const buttons = listRef.current?.querySelectorAll("button");
+    if (!buttons?.length) return;
+    buttons[(i + buttons.length) % buttons.length].focus();
+  };
+  const onInputKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "ArrowDown" && suggestions.length) {
+      e.preventDefault();
+      focusSuggestion(0);
+    } else if (e.key === "Escape") {
+      setQuery("");
+    } else if (e.key === "Enter" && suggestions.length) {
+      e.preventDefault();
+      // Only a place named outright is added on Enter. "Kathmandu" is a
+      // district and a city; adding either on a guess is how a reader ends up
+      // comparing the wrong one without noticing.
+      if (ranked.exact) add(suggestions[0].place.e.h);
+      else focusSuggestion(0);
     }
-    scored.sort(
-      (a, b) =>
-        a.score - b.score ||
-        (TYPE_RANK[a.row[3]] ?? 9) - (TYPE_RANK[b.row[3]] ?? 9) ||
-        a.row[1].localeCompare(b.row[1]),
-    );
-    return scored.slice(0, 8).map((s) => s.row);
-  }, [index, query, selected]);
+  };
+  const onSuggestionKey = (e: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (e.key === "ArrowUp" && i === 0) inputRef.current?.focus();
+      else focusSuggestion(i + (e.key === "ArrowDown" ? 1 : -1));
+    } else if (e.key === "Escape") {
+      setQuery("");
+      inputRef.current?.focus();
+    }
+  };
 
   /* --------------------------------------------------------------- panel */
 
@@ -205,22 +241,34 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
       price_basis: null,
     }) as unknown as Unit;
 
+  /*
+    Nepal, when it is chosen, is the national benchmark rather than a peer:
+    every other place is inside it. It is labelled so in the chips and in the
+    table, rather than sitting in the ranking as if it were a fifth district.
+  */
+  const isBenchmark = (r: Row) => r[3] === "country";
+  /*
+    Two chosen places can share a name -- Kathmandu the district and the
+    metropolitan city inside it -- and a table with two rows reading
+    "Kathmandu" cannot be read. Where a name repeats, each carries its type.
+  */
+  const repeated = new Set(
+    rows.map((r) => r[1]).filter((n, i, all) => all.indexOf(n) !== i),
+  );
+  const nameOf = (r: Row) =>
+    repeated.has(r[1]) ? `${r[1]} (${TYPE_LABEL[r[3]] ?? r[3]})` : r[1];
+  const typeLabelOf = (r: Row) =>
+    isBenchmark(r) ? "National benchmark" : (TYPE_LABEL[r[3]] ?? r[3]);
+
   const panelPlaces = rows.map((r) => ({
     placeId: r[0],
-    name: r[1],
+    name: isBenchmark(r) ? `${r[1]} (national benchmark)` : nameOf(r),
     href: r[0] === "nepal" ? "/np/" : `/np/${r[0]}/`,
     values: Object.fromEntries(
       (index?.measures ?? [])
         .map((m, i) => [m.id, r[5][i]] as const)
         .filter(([, v]) => v !== null && v !== undefined),
     ) as Record<string, number>,
-  }));
-
-  const panelMetrics = (index?.measures ?? []).map((m) => ({
-    id: m.id,
-    label: m.label,
-    unit: unitFor(m),
-    isAdditive: m.additive,
   }));
 
   /*
@@ -239,7 +287,10 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
     for (const child of rows) {
       for (const parent of rows) {
         if (!child[4].includes(parent[0])) continue;
-        byParent.set(parent[1], [...(byParent.get(parent[1]) ?? []), child[1]]);
+        byParent.set(nameOf(parent), [
+          ...(byParent.get(nameOf(parent)) ?? []),
+          nameOf(child),
+        ]);
       }
     }
     return [...byParent.entries()].map(([parent, children]) => {
@@ -251,7 +302,74 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
     });
   })();
 
-  const levels = new Set(rows.map((r) => r[3]));
+  /* ------------------------------------------------------------- measure */
+
+  // A reader's ?m= wins; otherwise a common rate across unlike levels, else
+  // population. See lib/compare-measure.ts.
+  const measures = index?.measures ?? [];
+  const {
+    measure,
+    chosen: chosenMeasure,
+    commonRate,
+    mixedLevels,
+  } = pickMeasure(measures, rows, params.get("m"));
+  const defaultMeasure = commonRate?.id ?? "population";
+
+  const chooseMeasure = (id: string) =>
+    setParams((next) => {
+      next.set("m", id);
+    });
+
+  /*
+    ComparePanel owns its "Rank by" state and offers no callback, so the
+    choice is read as it bubbles: the select's change event carries the
+    measure id as its value, and a sortable column header is the measure at
+    that column's position. The panel is remounted only when the default
+    changes under a reader who has not chosen -- remounting on their own
+    choice would drop keyboard focus from the select mid-arrow.
+  */
+  const panelKey = useRef<string | null>(null);
+  if (!chosenMeasure) panelKey.current = `default:${defaultMeasure}`;
+  else panelKey.current ??= "chosen";
+
+  /*
+    The measure the panel opens ranked by is its first column. Columns are
+    otherwise alphabetical, and on a phone only the first is on screen, so a
+    mixed comparison ranked by literacy rate showed "Absent population living
+    abroad" and hid the column doing the ranking. Fixed per mount: a later
+    choice re-ranks without moving columns under the reader.
+  */
+  const lead = useRef<{ key: string | null; id: string | undefined }>({
+    key: null,
+    id: undefined,
+  });
+  if (lead.current.key !== panelKey.current) {
+    lead.current = { key: panelKey.current, id: measure };
+  }
+  const panelMetrics = [...measures]
+    .sort((a, b) => Number(b.id === lead.current.id) - Number(a.id === lead.current.id))
+    .map((m) => ({
+      id: m.id,
+      label: m.label,
+      unit: unitFor(m),
+      isAdditive: m.additive,
+    }));
+
+  const onPanelChange = (e: React.FormEvent<HTMLDivElement>) => {
+    const target = e.target;
+    if (
+      target instanceof HTMLSelectElement &&
+      measures.some((m) => m.id === target.value)
+    )
+      chooseMeasure(target.value);
+  };
+  const onPanelClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const button = (e.target as Element).closest("th button[aria-pressed]");
+    const cell = button?.closest("th");
+    if (!cell) return;
+    const metric = panelMetrics[cell.cellIndex - 1];
+    if (metric) chooseMeasure(metric.id);
+  };
 
   return (
     <div>
@@ -259,10 +377,13 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
       <div className="border-line mb-8 border-b pb-8">
         <label
           htmlFor="compare-add"
-          className="text-label text-ink-faint mb-2 block uppercase"
+          className="text-label text-ink-faint mb-1 block uppercase"
         >
           Add a place
         </label>
+        <p id="compare-instruction" className="text-ink-soft mb-3 text-[14px]">
+          Choose two to five places to compare.
+        </p>
 
         <div className="flex flex-wrap items-start gap-3">
           <div className="relative w-full max-w-md">
@@ -272,7 +393,13 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              disabled={selected.length >= MAX || !index}
+              onKeyDown={onInputKey}
+              aria-describedby="compare-instruction"
+              // Read-only rather than disabled when full: disabling the
+              // focused field as the fifth place is added dropped keyboard
+              // focus to the top of the document.
+              disabled={!index}
+              readOnly={selected.length >= MAX}
               placeholder={
                 selected.length >= MAX
                   ? `Five places is the maximum`
@@ -282,43 +409,59 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
               role="combobox"
               aria-expanded={suggestions.length > 0}
               aria-controls="compare-suggestions"
-              className="border-line focus-visible:outline-accent w-full rounded-md border px-3 py-2 text-[14px] focus-visible:outline-2 focus-visible:outline-offset-1 disabled:opacity-50"
+              className="border-line focus-visible:outline-accent w-full rounded-md border px-3 py-2 text-[14px] read-only:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 disabled:opacity-50"
             />
 
             {suggestions.length > 0 && (
               <ul
+                ref={listRef}
                 id="compare-suggestions"
-                className="border-line bg-surface divide-line absolute z-10 mt-1 w-full divide-y rounded-md border shadow-sm"
+                // Above the comparison table, whose sticky place column is
+                // z-10 and painted over the list when the two tied.
+                className="border-line bg-surface divide-line absolute z-40 mt-1 w-full divide-y rounded-md border shadow-sm"
               >
-                {suggestions.map((row) => (
-                  <li key={row[0]}>
+                {suggestions.map(({ place, alias }, i) => (
+                  <li key={place.e.h}>
+                    {/*
+                      Type and parent, always. Four places are called Madi
+                      and 22 local-government names are shared, so a list of
+                      bare names is a list a reader cannot choose from. Laid
+                      out as site search lays it out: name and type on the
+                      first line, parents underneath, so a long parent line
+                      wraps instead of squeezing the name on a phone.
+                    */}
                     <button
                       type="button"
-                      onClick={() => add(row[0])}
-                      className="hover:bg-surface-sunken focus-visible:bg-surface-sunken flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left"
+                      onClick={() => add(place.e.h)}
+                      onKeyDown={(e) => onSuggestionKey(e, i)}
+                      className="hover:bg-surface-sunken focus-visible:bg-surface-sunken block w-full px-3 py-2 text-left"
                     >
-                      <span className="text-ink text-[14px]">
-                        {row[1]}
-                        {row[2] && (
-                          <span
-                            className="text-ink-faint ne ml-2 text-[12px]"
-                            lang="ne"
-                          >
-                            {row[2]}
-                          </span>
-                        )}
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="text-ink min-w-0 text-[14px]">
+                          {place.e.t}
+                          {place.e.n && (
+                            <span
+                              className="text-ink-faint ne ml-2 text-[12px]"
+                              lang="ne"
+                            >
+                              {place.e.n}
+                            </span>
+                          )}
+                        </span>
+                        <span
+                          className="text-ink-soft shrink-0 font-medium"
+                          style={{ fontSize: TYPE.small }}
+                        >
+                          {TYPE_LABEL[place.type ?? ""] ?? place.type}
+                        </span>
                       </span>
-                      {/*
-                        Type and parent, always. Four places are called Madi
-                        and 22 local-government names are shared, so a list of
-                        bare names is a list a reader cannot choose from.
-                      */}
                       <span
-                        className="text-ink-faint shrink-0 text-right"
-                        style={{ fontSize: TYPE.micro }}
+                        className="text-ink-faint mt-0.5 block"
+                        style={{ fontSize: 12 }}
                       >
-                        {TYPE_LABEL[row[3]] ?? row[3]}
-                        {parentNameOf(row) && <> · {parentNameOf(row)}</>}
+                        {[alias ? `Also written ${alias}` : "", parentLine(place)]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     </button>
                   </li>
@@ -351,16 +494,21 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
                     pseudo-element for the same reason: visible, and not part
                     of the name either side of the comparison.
                   */
-                  aria-label={`${r[1]} ${TYPE_LABEL[r[3]] ?? r[3]}, remove`}
+                  aria-label={`${r[1]} ${typeLabelOf(r)}, remove`}
                 >
                   <span>{r[1]}</span>{" "}
                   <span className="text-ink-faint" style={{ fontSize: TYPE.micro }}>
-                    {TYPE_LABEL[r[3]] ?? r[3]}
+                    {typeLabelOf(r)}
                   </span>
                 </button>
               </li>
             ))}
           </ul>
+        )}
+        {/* The address is the comparison (?p= places, &m= measure), so the
+            link copied is the page's own, as it stands. */}
+        {rows.length >= 2 && (
+          <CopyLink label="Copy link to this comparison" className="mt-3 text-[13px]" />
         )}
       </div>
 
@@ -378,9 +526,9 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
 
       {index && rows.length < 2 && (
         <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
-          Choose at least two places. They can be at any level and need not share a
-          parent — two districts in different provinces, a municipality against its
-          district, or any province against Nepal.
+          {rows.length === 1 ? "Add at least one more. " : ""}Places can be at any level
+          and need not share a parent — two districts in different provinces, a
+          municipality against its district, or any province against Nepal.
         </p>
       )}
 
@@ -395,19 +543,33 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
             </p>
           )}
 
-          <ComparePanel
-            places={panelPlaces}
-            metrics={panelMetrics}
-            peerLabel="places"
-            defaultMetricId="population"
-          />
+          {mixedLevels && !chosenMeasure && commonRate && (
+            <p
+              className="text-ink-soft mb-3 max-w-prose leading-relaxed"
+              style={{ fontSize: TYPE.body }}
+            >
+              Ranked by {commonRate.name.toLowerCase()}: these places are at different
+              levels, and a rate compares them fairly where a count mostly measures
+              size.
+            </p>
+          )}
+
+          <div onChange={onPanelChange} onClick={onPanelClick}>
+            <ComparePanel
+              key={panelKey.current}
+              places={panelPlaces}
+              metrics={panelMetrics}
+              peerLabel="places"
+              defaultMetricId={measure}
+            />
+          </div>
 
           <p
             className="text-ink-faint mt-5 max-w-prose leading-relaxed"
             style={{ fontSize: TYPE.small }}
           >
             {index.period} census · National Statistics Office.{" "}
-            {levels.size > 1 &&
+            {mixedLevels &&
               "These places are at different levels of the hierarchy; rates compare directly, counts do not. "}
             Only measures published below the national level can be compared — the rest
             are national series with no breakdown by place.

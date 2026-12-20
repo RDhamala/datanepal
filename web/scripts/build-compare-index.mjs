@@ -23,6 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
+import { publishedAliases } from "../lib/search-normalize.mjs";
 
 const DIST = path.join(process.cwd(), "..", "publish", "dist");
 const OUT = path.join(process.cwd(), "public", "compare-index.json");
@@ -84,13 +85,16 @@ async function read(file) {
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts.
 const HELD_PERIOD_TYPES = new Set(["fiscal_year"]);
 
-const [places, allObservations, indicators, units] = await Promise.all([
+const [places, allObservations, indicators, units, placeNames] = await Promise.all([
   read("places.parquet"),
   read("observations.parquet"),
   read("indicators.parquet"),
   read("units.parquet"),
+  read("place_names.parquet"),
 ]);
-const observations = allObservations.filter((o) => !HELD_PERIOD_TYPES.has(o.period_type));
+const observations = allObservations.filter(
+  (o) => !HELD_PERIOD_TYPES.has(o.period_type),
+);
 
 const byId = new Map(places.map((p) => [p.place_id, p]));
 
@@ -237,6 +241,7 @@ for (const o of observations) {
   else rowsFor.set(key, [o]);
 }
 
+const aliasesById = publishedAliases(byId, placeNames);
 const out = [];
 let periodMin = Infinity;
 let periodMax = -Infinity;
@@ -259,14 +264,20 @@ for (const place of places) {
   }
   if (!any) continue;
 
-  out.push([
+  const row = [
     pathOf(place),
     place.name_en,
     place.name_ne ?? null,
     place.place_type,
     ancestorPaths(place),
     values,
-  ]);
+  ];
+  // Alternative spellings a source publishes, on the few rows that have one,
+  // so "Chitwan" finds Chitawan here exactly as it does in site search. See
+  // publishedAliases for what counts and why nothing is guessed.
+  const aliases = aliasesById.get(place.place_id);
+  if (aliases?.length) row.push(aliases);
+  out.push(row);
 }
 
 out.sort((a, b) => a[1].localeCompare(b[1]));
@@ -274,8 +285,8 @@ out.sort((a, b) => a[1].localeCompare(b[1]));
 const payload = {
   generated_at: new Date().toISOString(),
   period: periodMin === periodMax ? String(periodMin) : `${periodMin}–${periodMax}`,
-  // [path, name, nameNe, type, ancestorPaths, values]
-  columns: ["path", "name", "name_ne", "type", "ancestors", "values"],
+  // [path, name, nameNe, type, ancestorPaths, values, aliases?]
+  columns: ["path", "name", "name_ne", "type", "ancestors", "values", "aliases"],
   measures,
   places: out,
 };

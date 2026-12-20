@@ -40,7 +40,9 @@ export const phrase = {
     ...a: [pct: string]
   ) => string,
   /** "Gap 6.1 points" in the dumbbell's tooltip. */
-  gapPoints: ((p) => `Gap ${p} points`) satisfies (...a: [points: string]) => string,
+  gapPoints: ((p) => `Gap ${p} percentage points`) satisfies (
+    ...a: [points: string]
+  ) => string,
   /** "12,345 people" */
   people: ((n) => `${n} people`) satisfies (...a: [count: string]) => string,
   /** Accessible name of a choropleth: "Map of Nepal's districts by Population". */
@@ -78,7 +80,7 @@ export const phrase = {
   ) => string,
   /** The gap finding; the Nepal comparison is dropped on Nepal's own page. */
   sexGap: ((g, p, n) =>
-    `${g} points between men and women in ${p}${n ? `, against ${n} for Nepal` : ""}.`) satisfies (
+    `${g} percentage points between men and women in ${p}${n ? `, against ${n} for Nepal` : ""}.`) satisfies (
     ...a: [points: string, place: string, nepalPoints: string | null]
   ) => string,
   sexTableCaption: ((p) => `Literacy of women and men, ${p}`) satisfies (
@@ -104,11 +106,11 @@ export const phrase = {
   when: ((y, s) => `${y} ${s}`) satisfies (
     ...a: [year: string, status: string]
   ) => string,
-  /** "Matches the national figure" / "3.6 points above the national figure" */
+  /** "Matches the national figure" / "3.6 percentage points above the national figure" */
   gapNational: ((p, d) =>
     d === "same"
       ? "Matches the national figure"
-      : `${p} points ${d === "above" ? "above" : "below"} the national figure`) satisfies (
+      : `${p} percentage points ${d === "above" ? "above" : "below"} the national figure`) satisfies (
     ...a: [points: string, direction: "above" | "below" | "same"]
   ) => string,
   /** The hint under a strip of every peer. */
@@ -117,3 +119,11 @@ export const phrase = {
     ...a: [count: string, noun: string]
   ) => string,
 };
+
+/**
+ * What a figure says when the dataset that produced it cannot be resolved.
+ * Shown instead of borrowing another source's name: a boundary publisher
+ * credited for an election result is worse than a visible gap, and
+ * `lib/data.test.ts` fails if any published headline reaches this state.
+ */
+export const ATTRIBUTION_UNAVAILABLE = "Attribution unavailable";

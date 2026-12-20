@@ -752,7 +752,13 @@ export type EditorialPlace = {
    * The four census household partitions -- water, cooking fuel, lighting,
    * toilet -- each over private households. Empty where none is published.
    */
-  amenities: { id: string; title: string; titleNe: string; data: CompositionData }[];
+  amenities: {
+    id: string;
+    indicatorId: string;
+    title: string;
+    titleNe: string;
+    data: CompositionData;
+  }[];
   /**
    * Households by size, 1 to 9 or more members. At district level and above
    * these count each institution as one household; local units hold private
@@ -974,7 +980,13 @@ export async function editorialPlace(
     )
   )
     .filter((a): a is typeof a & { data: CompositionData } => a.data !== null)
-    .map(({ id, title, titleNe, data }) => ({ id, title, titleNe, data }));
+    .map(({ id, indicatorId, title, titleNe, data }) => ({
+      id,
+      indicatorId,
+      title,
+      titleNe,
+      data,
+    }));
 
   /* ---- census person tables: attainment, activity, disability ---- */
   const bySex = async (

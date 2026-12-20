@@ -14,6 +14,7 @@ import {
   placeProfile,
   places,
   populationOf,
+  producerOf,
   seriesFor,
   topics,
   units,
@@ -25,9 +26,10 @@ import {
 } from "@/components/IndicatorIndex";
 import { coverageByIndicator } from "@/lib/coverage";
 import { PageHead } from "@/components/kit/PageHead";
+import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 
 export const metadata: Metadata = {
-  title: "Indicators",
+  title: "Statistics by topic",
   description:
     "Every statistic published by DataNepal, with its latest value and source.",
 };
@@ -44,18 +46,6 @@ export const metadata: Metadata = {
   The definition stays, below, because it still matters — it just is not the
   headline.
 */
-
-/** Attribution per indicator. Publisher, never the acquisition path. */
-const PUBLISHER: Record<string, string> = {
-  population: "UNFPA",
-  cpi_inflation_annual: "World Bank",
-  gdp_per_capita_usd: "World Bank",
-  remittances_percent_gdp: "World Bank",
-  remittances_received_usd: "World Bank",
-  population_density: "UNFPA / OCHA",
-  federal_transfers_to_local_governments: "MoF / FCGO",
-  gdp_current_npr: "NSO",
-};
 
 export default async function IndicatorsIndex() {
   const [inds, allTopics, us, np, obs, all] = await Promise.all([
@@ -117,7 +107,16 @@ export default async function IndicatorsIndex() {
       definition: i.definition,
       unitName: unitOf(i.default_unit_id)?.name_en ?? null,
       additive: i.is_additive,
-      publisher: PUBLISHER[i.indicator_id] ?? null,
+      /*
+        The producer of the figure shown, resolved from the observation that
+        supplied it -- not a table of indicator names typed here, which had
+        population as UNFPA while the figure beside it was NSO's census.
+        A figure whose dataset cannot be resolved says so; no figure, no
+        credit.
+      */
+      publisher: h
+        ? (producerOf(h.datasetId)?.publisher ?? ATTRIBUTION_UNAVAILABLE)
+        : null,
       topicId: i.topic_id,
       coverageLabel: c?.label ?? "National",
       coverageLevel: c?.level ?? "national",
@@ -157,7 +156,7 @@ export default async function IndicatorsIndex() {
     <>
       <PageHead
         crumbs={[{ name: "Nepal", href: "/" }]}
-        title="Indicators"
+        title="Statistics by topic"
         titleNe="सूचकहरू"
         lede={`${inds.length} indicators across ${topicOptions.length} topics, ${subNational} of them published below the national level. Values shown are national, latest available period.`}
       />

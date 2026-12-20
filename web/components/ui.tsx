@@ -262,10 +262,10 @@ export async function SourceNote({ sources }: { sources: SourceDataset[] }) {
           </>
         )}
         {official.length > 0 &&
-          `${list.format(publishers(official))} ${publishers(official).length > 1 ? "state" : "states"} no open licence; ` +
-            "these official figures are republished as aggregates, with attribution. "}
+          `No open licence stated by ${list.format(publishers(official))}. ` +
+            "DataNepal republishes these official figures as aggregates, with attribution: that is the project\u2019s assessment, not a licence from the publisher. "}
         {unknown.length > 0 &&
-          `Reuse terms for ${list.format(publishers(unknown))} are unknown. `}
+          `No open licence stated by ${list.format(publishers(unknown))}, and reuse terms are unknown. `}
         {retrieved && `Retrieved ${retrieved}. `}
         <Link href="/datasets/">
           Full metadata, caveats and licences in the data catalogue →

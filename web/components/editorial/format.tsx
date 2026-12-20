@@ -1,4 +1,5 @@
 import type { Figure, Provenance } from "@/lib/editorial";
+import { licenceText } from "@/lib/licence";
 import { formatNumber, formatWithUnit } from "@/lib/format";
 
 /* Formatting and provenance presentation shared across editorial surfaces. */
@@ -66,7 +67,7 @@ export function SourceNote({
   return (
     <p className={`text-ink-faint text-[11px] leading-relaxed ${className}`}>
       {source.publisher}
-      {via} · {source.licence}
+      {via} · {licenceText(source.licence)}
     </p>
   );
 }

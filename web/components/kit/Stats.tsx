@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Unit } from "@/lib/types";
 import {
   DotStrip,
@@ -53,12 +54,19 @@ export function QuickStat({
   accent,
   text,
   extra,
+  href,
 }: {
   label: string;
   value: number;
   unit?: Unit;
   /** "2021 census", "2023 projection". */
   when: string;
+  /**
+   * The page behind this figure. The label becomes a visible link with an
+   * arrow, and the whole figure is its click target, so a reader on a phone
+   * can tap the number they want to know more about.
+   */
+  href?: string;
   compare?: Compare[];
   accent?: string;
   text?: string;
@@ -66,7 +74,7 @@ export function QuickStat({
   extra?: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0">
+    <div className={href ? "group relative min-w-0" : "min-w-0"}>
       <div className="qs-label">
         {accent && (
           <span
@@ -75,7 +83,17 @@ export function QuickStat({
             style={{ background: accent }}
           />
         )}
-        {label}
+        {href ? (
+          <Link
+            href={href}
+            className="text-ink-soft group-hover:text-ink decoration-line-strong underline underline-offset-4 after:absolute after:inset-0 after:content-['']"
+          >
+            {label}
+            <span aria-hidden="true"> →</span>
+          </Link>
+        ) : (
+          label
+        )}
       </div>
       <div className="mt-1.5 leading-none">
         <Figure value={value} unit={unit} text={text} size="qs-size" />

@@ -22,40 +22,28 @@ import { ROLE } from "@/components/editorial/system";
   experience, which is worse than an absence. The site is English (ADR-0014);
   the Devanagari half of the lockup is the name, not a language switch.
 
-  The header's own search stays hidden on narrow screens specifically on the
-  homepage, which already carries a second, more prominent search box in its
-  hero one scroll below -- on mobile the two sat close enough together to read
-  as a mistake rather than a hierarchy. Every other page has only the header's,
+  The header's own search is left out on the homepage, which carries one
+  large search in its hero at every width -- two boxes on one screen read as
+  a mistake rather than a hierarchy. Every other page has only the header's,
   so it stays.
 */
 
 /*
-  Five slots, one question each.
+  Four destinations, each named for what a reader finds there.
 
-  Topics held the sixth and answered the same question as Indicators: both
-  listed the same ten topics with the same indicators and the same headline
-  values. Topic is a filter on /indicators/ now, and /topics/ redirects there.
-  Individual topic pages keep their URLs -- they are hubs with charts and a
-  ranking, and every place page links to one -- they simply stop competing
-  with Indicators for the same reader.
-*/
-/*
-  Three destinations, not five.
-
-  Compare and Datasets were in the primary nav and neither is a browse
-  destination. Compare covers 5 of 36 indicators -- really three distinct ones,
-  since population, population aged 5+ and literate population are the same
-  census count sliced differently -- so top-level billing promises a tool the
-  data cannot back. Datasets is a reference: it is where licences, publishers
-  and retrieval dates live, and it is linked from the provenance line under
-  every figure on the site, which is the moment a reader actually wants it.
-
-  Both keep their routes and move to the footer. Nothing 404s.
+  Places, Topics, Compare and Data. "Topics" is the grouped indicators view
+  at /indicators/ -- /topics/ still redirects there and each topic hub keeps
+  its own URL, so this renames a door rather than adding a second index.
+  Compare and Data are back in the primary nav because the questions they
+  answer ("how does this place compare?", "can I take the numbers away?")
+  are the two a reader on a phone could not find from the footer. About and
+  corrections stay in the footer, which is where a reader looks for them.
 */
 const NAV = [
   { href: "/places/", label: "Places" },
-  { href: "/indicators/", label: "Indicators" },
-  { href: "/about/", label: "About" },
+  { href: "/indicators/", label: "Topics" },
+  { href: "/compare/", label: "Compare" },
+  { href: "/datasets/", label: "Data" },
 ];
 
 export function SiteHeader() {
@@ -85,12 +73,18 @@ export function SiteHeader() {
           aria-label="Main"
           className="order-3 w-full lg:order-none lg:ml-auto lg:w-auto"
         >
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px]">
+          <ul className="-my-2 flex flex-wrap items-center gap-x-5 text-[14px] lg:my-0 lg:text-[13px]">
             {NAV.map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="text-ink-soft hover:text-ink no-underline hover:underline"
+                  aria-current={
+                    path.startsWith(item.href) ||
+                    (item.href === "/indicators/" && path.startsWith("/topics/"))
+                      ? "page"
+                      : undefined
+                  }
+                  className="text-ink-soft hover:text-ink aria-[current=page]:text-ink inline-block py-2.5 no-underline hover:underline lg:py-1"
                 >
                   {item.label}
                 </Link>
@@ -99,15 +93,14 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        {/* Header search stays narrow; the homepage carries the prominent one,
-            so it hides here below lg on that one page rather than doubling it. */}
-        <div
-          className={`order-2 ml-auto w-full max-w-64 lg:order-none lg:ml-0 lg:block ${
-            isHome ? "hidden" : ""
-          }`}
-        >
-          <Search placeholder="Search…" />
-        </div>
+        {/* Header search stays narrow; the homepage carries the one large
+            search, so the header's is left out there at every width rather
+            than doubling it. Every other page keeps it. */}
+        {!isHome && (
+          <div className="order-2 ml-auto w-full max-w-64 lg:order-none lg:ml-0">
+            <Search placeholder="Search…" />
+          </div>
+        )}
       </div>
     </header>
   );
@@ -146,7 +139,7 @@ export function SiteFooter() {
                 <Link href="/compare/">Compare places</Link>
               </li>
               <li>
-                <Link href="/indicators/">Indicators</Link>
+                <Link href="/indicators/">Topics and indicators</Link>
               </li>
             </ul>
           </div>

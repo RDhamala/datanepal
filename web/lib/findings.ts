@@ -32,7 +32,7 @@ export function tenYearBase(points: Point[]) {
   return points.find((p) => p.year === last.year - 10) ?? points[0];
 }
 
-/** "up 4.1 points", "down 12%", "up 2.3 years", or "unchanged". */
+/** "up 4.1 percentage points", "down 12%", "up 2.3 years", or "unchanged". */
 export function movement(from: number, to: number, unit?: Unit) {
   const diff = to - from;
   if (unit?.unit_kind === "duration") {
@@ -44,7 +44,7 @@ export function movement(from: number, to: number, unit?: Unit) {
   const perMille = unit?.unit_kind === "ratio" && !/^%/.test(unit.symbol ?? "%");
   const change = formatChange(from, to, perMille ? undefined : unit);
   if (!change || change.direction === "flat") return "unchanged";
-  return `${change.direction} ${change.text.replace(/^[+-]/, "").replace(" pp", " points")}`;
+  return `${change.direction} ${change.text.replace(/^[+-]/, "").replace(" pp", " percentage points")}`;
 }
 
 /**
@@ -70,4 +70,58 @@ export function trendFinding(indicatorId: string, points: Point[], unit?: Unit) 
     } the ${base.year} figure of ${exactValue(base.value, unit)}.`;
   }
   return `${formatWithUnit(last.value, unit)} in ${last.year}, ${moved} on ${base.year}.`;
+}
+
+/* ------------------------------------------------------ year on year */
+
+/**
+ * How a series' change from one point to the next is stated, by unit.
+ *
+ * A percentage changes in percentage points: literacy going from 70% to 72%
+ * is +2.0, not +2.9%. A duration changes in years. Everything else -- a
+ * count, a currency, an index, a rate per 1,000 -- changes as a percentage
+ * of where it was, which is the only form comparable across years of very
+ * different size.
+ */
+type ChangeKind = "points" | "years" | "percent";
+
+function changeKind(unit?: Unit): ChangeKind {
+  if (unit?.unit_kind === "duration") return "years";
+  if (unit?.unit_kind === "ratio" && /^%/.test(unit.symbol ?? "")) return "points";
+  return "percent";
+}
+
+/** The column heading for a table of year-on-year changes. */
+export function changeHeading(unit?: Unit): string {
+  const k = changeKind(unit);
+  return k === "points"
+    ? "Change (percentage points)"
+    : k === "years"
+      ? "Change (years)"
+      : "Change (%)";
+}
+
+const signed = (n: number, digits: number) => {
+  const fixed = Math.abs(n).toFixed(digits);
+  if (Number(fixed) === 0) return (0).toFixed(digits);
+  return `${n < 0 ? "\u2212" : "+"}${fixed}`;
+};
+
+/**
+ * The change from `prev` to `cur`, in the unit changeHeading names. A gap
+ * in the series is said, not hidden: a change over three years is not a
+ * year-on-year change, and reads "+4.1 since 2019".
+ */
+export function changeCell(prev: Point | undefined, cur: Point, unit?: Unit): string {
+  if (!prev) return "";
+  const k = changeKind(unit);
+  let text: string;
+  if (k === "percent") {
+    if (prev.value === 0) return "Not calculated";
+    text = signed((cur.value / prev.value - 1) * 100, 1);
+  } else {
+    const d = cur.value - prev.value;
+    text = signed(d, Math.abs(d) > 0 && Math.abs(d) < 0.05 ? 2 : 1);
+  }
+  return cur.year - prev.year === 1 ? text : `${text} since ${prev.year}`;
 }

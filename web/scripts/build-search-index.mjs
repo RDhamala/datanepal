@@ -19,6 +19,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
+import { publishedAliases, TYPE_CODE } from "../lib/search-normalize.mjs";
 
 const DIST = path.join(process.cwd(), "..", "publish", "dist");
 const OUT = path.join(process.cwd(), "public", "search-index.json");
@@ -38,24 +39,6 @@ async function read(file) {
   });
 }
 
-const LOCAL_TYPES = new Set([
-  "metropolitan",
-  "sub_metropolitan",
-  "municipality",
-  "rural_municipality",
-]);
-
-const TYPE_LABEL = {
-  country: "Country",
-  province: "Province",
-  district: "District",
-  metropolitan: "Metropolitan city",
-  sub_metropolitan: "Sub-metropolitan city",
-  municipality: "Municipality",
-  rural_municipality: "Rural municipality",
-  protected_area: "Protected area",
-};
-
 // Held from reader pages until every displayed period goes through
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts. An
 // indicator whose every observation is held has no page, so no entry either.
@@ -68,15 +51,116 @@ const OWN_VIEW_INDICATORS = new Set([
   "gdp_current_npr",
 ]);
 
-const [places, topics, allIndicators, observations, manifest] = await Promise.all([
-  read("places.parquet"),
-  read("topics.parquet"),
-  read("indicators.parquet"),
-  read("observations.parquet"),
-  Promise.resolve(
-    JSON.parse(fs.readFileSync(path.join(DIST, "manifest.json"), "utf8")),
-  ),
+const LOCAL_TYPES = new Set([
+  "metropolitan",
+  "sub_metropolitan",
+  "municipality",
+  "rural_municipality",
 ]);
+
+/*
+  Sections of a place page a "place + measure" query may land on, in bit order
+  for the `s` mask each place carries. Ids are the anchors PlaceProfile emits;
+  labels are what its section navigation calls them.
+
+  Each section's presence is decided by the observations that make
+  PlaceProfile render it, read from the same Parquet -- a mask that said
+  "education" for a place whose page has no #education would send a reader to
+  the top of the page with no explanation. search-index.test.ts holds the mask
+  against the built HTML when out/ exists, and SECTION_IDS here is kept in step
+  with SECTIONS in lib/search-match.ts by the same test file.
+*/
+const SECTION_IDS = [
+  "population",
+  "education",
+  "households",
+  "work",
+  "abroad",
+  "economy",
+  "budget",
+];
+const AMENITY_INDICATORS = new Set([
+  "households_by_drinking_water",
+  "households_by_cooking_fuel",
+  "households_by_lighting",
+  "households_by_toilet",
+]);
+/** Which section a place's observation of this indicator turns on. */
+function sectionTurnedOnBy(o, placeType) {
+  switch (o.indicator_id) {
+    case "population":
+      return "population";
+    case "literacy_rate":
+      return "education";
+    case "population_by_economic_activity":
+      return "work";
+    case "absent_population_by_country":
+    case "absent_population_by_reason":
+      return "abroad";
+    case "gdp_current_npr":
+      // Provinces only: Nepal's page covers the economy in its national topics.
+      return placeType === "province" ? "economy" : null;
+    case "federal_transfers_to_local_governments":
+      // budgetFor() needs an allocation row; a release alone draws nothing.
+      return o.status === "allocation" ? "budget" : null;
+    default:
+      return AMENITY_INDICATORS.has(o.indicator_id) ? "households" : null;
+  }
+}
+
+/*
+  Where a reader asking for a measure is sent on a place page. Only measures
+  whose section is about that measure are listed; anything else is answered by
+  its indicator page, never by the nearest-sounding section.
+*/
+const INDICATOR_SECTION = {
+  population: "population",
+  population_by_disability: "population",
+  households: "households",
+  households_by_drinking_water: "households",
+  households_by_cooking_fuel: "households",
+  households_by_lighting: "households",
+  households_by_toilet: "households",
+  literacy_rate: "education",
+  literate_population: "education",
+  population_5plus: "education",
+  population_by_education_level: "education",
+  population_by_economic_activity: "work",
+  absent_population_abroad: "abroad",
+  gdp_current_npr: "economy",
+  federal_transfers_to_local_governments: "budget",
+  local_government_expenditure: "budget",
+};
+const TOPIC_SECTION = {
+  population: "population",
+  education: "education",
+  labour: "work",
+  economy: "economy",
+  government: "budget",
+};
+
+/** Levels an indicator is published at, as letters: n p d l. */
+const LEVEL_LETTER = {
+  country: "n",
+  province: "p",
+  district: "d",
+  metropolitan: "l",
+  sub_metropolitan: "l",
+  municipality: "l",
+  rural_municipality: "l",
+};
+
+const [places, topics, allIndicators, observations, placeNames, manifest] =
+  await Promise.all([
+    read("places.parquet"),
+    read("topics.parquet"),
+    read("indicators.parquet"),
+    read("observations.parquet"),
+    read("place_names.parquet"),
+    Promise.resolve(
+      JSON.parse(fs.readFileSync(path.join(DIST, "manifest.json"), "utf8")),
+    ),
+  ]);
 const heldOnly = new Set();
 const shownIds = new Set();
 for (const o of observations) {
@@ -90,12 +174,54 @@ const indicators = allIndicators.filter(
 );
 
 const byId = new Map(places.map((p) => [p.place_id, p]));
+
+/* Sections per place, and levels per indicator, from the observations. */
+const sectionsOf = new Map();
+const levelsOf = new Map();
+for (const o of observations) {
+  if (!o.place_id || o.value_numeric === null) continue;
+  const type = byId.get(o.place_id)?.place_type;
+  const letter = LEVEL_LETTER[type];
+  if (!letter) continue;
+  // The budget is a fiscal-year series drawn by its own renderer, so the
+  // reader-page hold on fiscal years does not apply to it (OWN_VIEW_INDICATORS).
+  const held =
+    HELD_PERIOD_TYPES.has(o.period_type) && !OWN_VIEW_INDICATORS.has(o.indicator_id);
+  if (held) continue;
+  const levels = levelsOf.get(o.indicator_id) ?? new Set();
+  levels.add(letter);
+  levelsOf.set(o.indicator_id, levels);
+  const section = sectionTurnedOnBy(o, type);
+  if (section) {
+    const set = sectionsOf.get(o.place_id) ?? new Set();
+    set.add(section);
+    sectionsOf.set(o.place_id, set);
+  }
+}
+const maskOf = (placeId) => {
+  const set = sectionsOf.get(placeId);
+  if (!set) return 0;
+  return SECTION_IDS.reduce((m, id, i) => (set.has(id) ? m | (1 << i) : m), 0);
+};
+
+// Alternative spellings a source publishes, never generated. See
+// publishedAliases in lib/search-normalize.mjs for what is kept and why.
+const aliasesOf = publishedAliases(byId, placeNames);
+
 const entries = [];
 
 // --- places -------------------------------------------------------------
+/*
+  The context line of a place is its parents' names: "Humla, Karnali" for a
+  local government, "Karnali" for a district. The search box words them as
+  "Humla District, Karnali Province" and shows the type (`y`, one letter, see
+  TYPE_CODE) as the result's label, so two places called Kathmandu read as a
+  district and a metropolitan city at a glance, and four called Madi as four
+  different paths.
+*/
 for (const p of places) {
   let href = null;
-  let context = TYPE_LABEL[p.place_type] ?? p.place_type;
+  let context = "";
 
   if (p.place_type === "country") {
     href = "/";
@@ -105,7 +231,7 @@ for (const p of places) {
     const prov = p.parent_place_id ? byId.get(p.parent_place_id) : null;
     if (prov) {
       href = `/np/${prov.slug}/${p.slug}/`;
-      context = `District · ${prov.name_en}`;
+      context = prov.name_en;
     }
   } else if (LOCAL_TYPES.has(p.place_type)) {
     // These have their own pages now. Until they did, search pointed at the
@@ -115,52 +241,75 @@ for (const p of places) {
     const prov = district?.parent_place_id ? byId.get(district.parent_place_id) : null;
     if (district && prov) {
       href = `/np/${prov.slug}/${district.slug}/${p.slug}/`;
-      context = `${TYPE_LABEL[p.place_type]} · ${district.name_en}`;
+      context = `${district.name_en}, ${prov.name_en}`;
     }
   }
 
   if (!href) continue;
-  entries.push({
+  const entry = {
     k: "place",
     t: p.name_en,
     n: p.name_ne || null,
     c: context,
     h: href,
-  });
+    y: TYPE_CODE[p.place_type],
+  };
+  const aliases = aliasesOf.get(p.place_id);
+  if (aliases?.length) entry.a = aliases;
+  entry.s = maskOf(p.place_id);
+  entries.push(entry);
 }
 
 // --- topics -------------------------------------------------------------
+// The kind is shown as each result's label, so context lines no longer repeat
+// it ("Topic · 4 indicators" read "Topic" twice on one row).
 for (const t of topics) {
   if (t.status !== "live" || t.observation_count === 0) continue;
-  entries.push({
+  const entry = {
     k: "topic",
     t: t.name_en,
     n: t.name_ne || null,
-    c: `Topic · ${t.indicator_count} indicator${t.indicator_count === 1 ? "" : "s"}`,
+    c: `${t.indicator_count} indicator${t.indicator_count === 1 ? "" : "s"}`,
     h: `/topics/${t.slug}/`,
-  });
+  };
+  if (TOPIC_SECTION[t.topic_id]) entry.x = TOPIC_SECTION[t.topic_id];
+  entries.push(entry);
 }
 
 // --- indicators ---------------------------------------------------------
+/*
+  `v` is the levels an indicator is published at, so a reader asking for
+  "Simkot GDP per capita" is told the figure exists for Nepal as a whole, not
+  for Simkot, rather than being sent to a page that has no such number on it.
+*/
 const topicName = new Map(topics.map((t) => [t.topic_id, t.name_en]));
 for (const i of indicators) {
-  entries.push({
+  const entry = {
     k: "indicator",
     t: i.name_en,
     n: i.name_ne || null,
-    c: `Indicator · ${topicName.get(i.topic_id) ?? ""}`.trim(),
+    c: topicName.get(i.topic_id) ?? "",
     h: `/indicators/${i.indicator_id.replace(/_/g, "-")}/`,
-  });
+  };
+  if (INDICATOR_SECTION[i.indicator_id]) entry.x = INDICATOR_SECTION[i.indicator_id];
+  const levels = levelsOf.get(i.indicator_id);
+  entry.v = "npdl"
+    .split("")
+    .filter((l) => levels?.has(l))
+    .join("");
+  entries.push(entry);
 }
 
 // --- datasets -----------------------------------------------------------
+// Each points at its own entry in the catalogue, which carries the dataset id
+// as its element id; DatasetHashOpener opens the entry's details on arrival.
 for (const s of manifest.sources) {
   entries.push({
     k: "dataset",
     t: s.title,
     n: null,
-    c: `Dataset · ${s.publisher}`,
-    h: "/datasets/",
+    c: s.publisher,
+    h: `/datasets/#${s.dataset_id}`,
   });
 }
 
@@ -174,8 +323,35 @@ const deduped = entries.filter((e) => {
   return true;
 });
 
+/*
+  Sections are nearly always the same for every place of a type -- today all
+  753 local governments have the same eight -- so each type's most common mask
+  is stated once and a place carries `s` only where it differs.
+*/
+const maskCounts = new Map();
+for (const e of deduped) {
+  if (e.k !== "place") continue;
+  const byMask = maskCounts.get(e.y) ?? new Map();
+  byMask.set(e.s, (byMask.get(e.s) ?? 0) + 1);
+  maskCounts.set(e.y, byMask);
+}
+const defaults = Object.fromEntries(
+  [...maskCounts].map(([y, byMask]) => [
+    y,
+    [...byMask].sort((a, b) => b[1] - a[1])[0][0],
+  ]),
+);
+for (const e of deduped) {
+  if (e.k === "place" && e.s === defaults[e.y]) delete e.s;
+}
+
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
-fs.writeFileSync(OUT, JSON.stringify(deduped));
+// { sections, defaults, entries }. Search.tsx still accepts the bare array
+// this used to be, in case a cached copy outlives a deploy.
+fs.writeFileSync(
+  OUT,
+  JSON.stringify({ sections: SECTION_IDS, defaults, entries: deduped }),
+);
 
 const bytes = fs.statSync(OUT).size;
 const counts = deduped.reduce((acc, e) => ({ ...acc, [e.k]: (acc[e.k] ?? 0) + 1 }), {});
