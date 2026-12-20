@@ -164,6 +164,18 @@
   .lp .place-facts dd { font-size: clamp(1rem,5.1vw,1.24rem); }
   .lp-tabs button { font-size: clamp(.7rem,3.32vw,.85rem); }
 }
+/* Give longer names a full line before the locator or the bar. */
+@media (max-width: 30rem) {
+  .lp-name[data-long=true] { display: grid; grid-template-columns: 1fr auto; gap: .3rem; }
+  .lp-name[data-long=true] > div { display: contents; }
+  .lp-name[data-long=true] h1 { grid-column: 1 / -1; font-size: clamp(1.6rem, 8vw, 2rem); }
+  .lp-name[data-long=true] svg { height: 2.6rem; }
+}
+@media (max-width: 40rem) {
+  .lp figure[data-long=true] { --label: 0; --value: 0; }
+  .lp figure[data-long=true] .lp-bar { grid-template-columns: 1fr auto; margin-top: .5rem; }
+  .lp figure[data-long=true] .lp-track { grid-column: 1 / -1; grid-row: 2; min-height: 1.5rem; }
+}
 @media (max-width: 23rem) {
   .lp-axis span:is(:nth-child(2),:nth-child(4)) { display: none; }
   .lp .place-facts dt { font-size: .77rem; }

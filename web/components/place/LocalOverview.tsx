@@ -154,7 +154,7 @@ export function LocalOverview({
               </Link>
             ))}
           </nav>
-          <div className="lp-name">
+          <div className="lp-name" data-long={/\S{11}/.test(profileName(row))}>
             <div>
               <h1>{profileName(row)}</h1>
               {row.ne && (

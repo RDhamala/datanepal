@@ -266,7 +266,12 @@ export function LocalChart({
             <p className="lp-lead">
               <strong>{shareText(value)}</strong> of {definition}.
             </p>
-            <figure aria-label={title + ", 2021 census"}>
+            <figure
+              aria-label={title + ", 2021 census"}
+              data-long={rows.some(
+                (r) => /\S{11}/.test(label(r)) || label(r).length > 23,
+              )}
+            >
               <div className="lp-axis" aria-hidden="true">
                 <span>0%</span>
                 <span>25</span>
