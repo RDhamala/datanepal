@@ -103,6 +103,30 @@ economy as (
     inner join {{ ref('int_place_identifiers') }} pi
         on pi.id_system = 'iso_3166_1_alpha2' and pi.id_value = s.country_code
     inner join {{ ref('int_places') }} p on p.place_id = pi.place_id
+
+    -- WDI stopped returning Nepal's 2017–2025 calendar-year CPI in December
+    -- 2026. Retain only those previously published years at their original
+    -- vintage. Live rows always take precedence. No other gap is filled.
+    union all
+    select
+        h.dataset_id, h.indicator_id, h.place_id, h.period_start, h.period_end,
+        h.period_type, h.value_numeric, h.value_text, h.unit_id, h.status,
+        cast([] as struct(dimension_id varchar, member_id varchar)[]) as dimensions
+    from read_parquet('../history/observation_history.parquet') h
+    where h.is_current
+      and h.dataset_id = 'worldbank-npl'
+      and h.indicator_id = 'cpi_inflation_annual'
+      and h.period_type = 'year' and h.unit_id = 'percent'
+      and h.dimension_key = 'none' and h.value_numeric is not null
+      and year(h.period_start) between 2017 and 2025
+      and not exists (
+          select 1 from {{ ref('stg_worldbank__indicators') }} w
+          where w.indicator_id = h.indicator_id and w.year = year(h.period_start)
+      )
+      and not exists (
+          select 1 from {{ ref('expected_withdrawals') }} e
+          where e.dataset_id = h.dataset_id and e.indicator_id = h.indicator_id
+      )
 ),
 
 

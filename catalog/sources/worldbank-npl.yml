@@ -31,6 +31,8 @@ revises_published_values: true
 ingestion_difficulty: trivial
 contains_personal_data: false
 caveats:
+- 'For calendar-year inflation in 2017–2025, DataNepal retains earlier World Bank
+  figures when the current release omits them. NRB reports fiscal years separately.'
 - 'The World Bank restates figures as national accounts are revised. The API exposes a lastupdated
   date per indicator, which is recorded as the publication date of each observation so revisions
   are traceable.
