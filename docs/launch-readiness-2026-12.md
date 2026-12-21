@@ -27,11 +27,11 @@ local units' Nepali names, and in one summary panel, and each has a fix PR.
 1. Merge the six fix PRs (listed under "Fixes"). Two of them change
    `publish/dist`, so whichever merges second must re-run `make publish`
    rather than resolve `manifest.json` by hand.
-2. Decide the household-size definition (H1). It is a one-line change once
-   decided, but it is a definitional choice, not a bug fix, so it is yours to
-   make.
-3. Decide whether `/api/pilot` launches with the site (S1). If it does, set
+2. Decide whether `/api/pilot` launches with the site (S1). If it does, set
    up rate limiting and an ADR for the first server-side code.
+
+The household-size definition (H1) was decided on 21 December 2026: keep
+NSO's. It no longer blocks launch.
 
 **Can wait until after launch:** everything ranked Medium or below. The
 monthly refresh staying manual (by choice) is acceptable for launch: a
@@ -113,7 +113,7 @@ No published value changes today. The guard that enforces ADR-0007 simply
 would not have fired.
 
 **H1. Household size compares two definitions on every local page.**
-*Decision needed; not changed.*
+*Decided 21 December 2026: keep NSO's definition. Not changed.*
 - **Where:** `web/lib/place.ts:58` (`householdSizeOf`) and
   `web/components/place/PlaceProfile.tsx:243`.
 - **What it does:** these divide `population` by `households` using the
@@ -131,10 +131,17 @@ would not have fired.
   all-residence definition. Changing every level to private households makes
   the comparison honest, but it moves the district, province and national
   figures off NSO's published ones.
-- **Recommendation:** use private households at every level, labelled "per
-  private household". That matches `householdPopulation()`, which spending
-  per person already uses for the same reason. This is a figure change on
-  the place pages, not a layout change.
+- **Recommendation made:** use private households at every level. It
+  would have matched `householdPopulation()`, which spending per person
+  already uses for the same reason.
+- **Decision:** keep NSO's definition. District, province and national
+  figures stay equal to NSO's published ones (Nepal 4.37), which a reader
+  can check against the source. Local units can only be measured on private
+  households, because NSO gives them no institutional rows. The gap between
+  a local unit and its parent marker is therefore partly definitional: about
+  0.03 nationally, 0.8 in Mustang, where institutional residents are 22% of
+  the district. Anyone revisiting this should start from that trade-off, not
+  re-derive it.
 
 ### Medium
 
