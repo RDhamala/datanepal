@@ -121,7 +121,7 @@ sitemap and lang checks guard their invariants.
 *Files:* `components/kit/*`, `components/ui.tsx`, a new
 `scripts/check-targets.mjs` (or a vitest over `out/`).
 
-### P6. The homepage map is small for what it carries
+### P6. The homepage map is small for what it carries — DONE in part (step 6)
 
 **Measured.** At 1440 px the district map fills about 60% of its column, with
 77 labels at 9 px (`TYPE.micro`), many abbreviated. The legend is a thin strip
@@ -136,7 +136,15 @@ larger.
 *Skills:* `datanepal-dataviz`, `datanepal-ui`, `datanepal-visual-review`.
 *Files:* `components/prototype/ProvinceExplorer.tsx`, `app/(en)/page.tsx`.
 
-### P7. Long index and national pages need a way through
+**Done.** Every district map (homepage, topic hubs, indicator pages) now draws
+the seven province outlines over the 77 districts at `STROKE.boundaryGroup`
+in `COLOR.inkSoft`, so the map reads in seven groups. The size change was not
+made, because the measurement behind it no longer holds: at 1440 the map
+already labels all 77 districts at about 10 px with none abbreviated, and a
+full-width map would be about 745 px tall, taller than the screen it is meant
+to fill.
+
+### P7. Long index and national pages need a way through — DONE (step 6)
 
 **Measured.** At 390 px: `/indicators/` is 10,062 px (11.2 screens, 56
 indicators under 10 topic headings), `/np/` is 9,243 px (10.3 screens) and
@@ -149,6 +157,14 @@ do.
 
 *Skills:* `datanepal-ui`, `datanepal-accessibility` (the jump is a `nav` of
 anchor links, not a tab widget).
+
+**Done.** `/indicators/` has the place page's sticky strip, one anchor link
+per topic still shown after filtering. The strip now scrolls itself to keep
+the current section in view on a phone, on every page that uses it. Nothing
+was collapsed on `/np/` or the province pages: both already carry a sticky
+"Jump to" topic menu, and their only ranked lists are the seven provinces,
+inside a closed disclosure, and a province's districts, which the explorer
+already previews with "show all".
 
 ### P8. Housekeeping
 
