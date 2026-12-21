@@ -24,27 +24,52 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Both parents of GitHub's PR merge commit are enough for the comparison.
+          fetch-depth: 2
+
+      # Keep the required build check and validate the committed export even on
+      # web-only PRs. Any other event or uncertain comparison runs the full pipeline.
+      - name: Identify frontend-only pull requests
+        id: scope
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$(git rev-parse HEAD^1)" == "$BASE" && "$(git rev-parse HEAD^2)" == "$HEAD_SHA" ]] &&
+             [[ -n "$(git diff --name-only "$BASE" HEAD -- web/)" ]] &&
+             git diff --quiet --no-renames "$BASE" HEAD -- . ':(top,exclude)web/**'; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+            echo "Web-only PR: validate publish/dist without fetching upstream data."
+          fi
 
       - name: Install uv
+        if: steps.scope.outputs.frontend != 'true'
         uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
       - name: Set up Python
+        if: steps.scope.outputs.frontend != 'true'
         run: uv venv .venv --python 3.12
 
       - name: Install dependencies
+        if: steps.scope.outputs.frontend != 'true'
         run: uv pip install -e ".[dev]"
 
       - name: Lint
+        if: steps.scope.outputs.frontend != 'true'
         run: .venv/bin/ruff check .
 
       - name: Validate catalog and project it into seeds
+        if: steps.scope.outputs.frontend != 'true'
         run: |
           .venv/bin/python -m tests.check_catalog
           .venv/bin/python -m catalog.sync_seeds
 
       - name: Install dbt packages
+        if: steps.scope.outputs.frontend != 'true'
         working-directory: transform
         run: ../.venv/bin/dbt deps
 
@@ -66,6 +91,7 @@ jobs:
       # fingerprint, and is ingested live -- which is the run that tests it.
       # See ingestion/snapshot.py.
       - name: Ingest all sources
+        if: steps.scope.outputs.frontend != 'true'
         run: .venv/bin/python -m ingestion.run --all --from-snapshots
 
       # A published observation going missing is an error in the monthly
@@ -73,21 +99,25 @@ jobs:
       # every source live and an upstream outage is not this change's fault.
       # See transform/tests/assert_no_published_observation_vanishes.sql.
       - name: dbt build
+        if: steps.scope.outputs.frontend != 'true'
         working-directory: transform
         run: >-
           ../.venv/bin/dbt build --profiles-dir .
           --vars '{"vanished_observations_severity": "warn"}'
 
       - name: Fold into revision history
+        if: steps.scope.outputs.frontend != 'true'
         # Append-only. Runs before export so the published history includes this
         # build. In CI the file is not committed back, so this exercises the fold
         # rather than persisting it -- the scheduled refresh job is what commits.
         run: .venv/bin/python -m publish.revisions
 
       - name: Python tests
+        if: steps.scope.outputs.frontend != 'true'
         run: .venv/bin/python -m pytest -q
 
       - name: Export published tables
+        if: steps.scope.outputs.frontend != 'true'
         run: .venv/bin/python -m publish.export
 
       - name: Check published output
@@ -129,6 +159,7 @@ jobs:
           PY
 
       - name: Upload published data
+        if: steps.scope.outputs.frontend != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: published-data
