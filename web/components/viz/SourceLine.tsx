@@ -1,6 +1,5 @@
 import Link from "@/components/kit/Link";
 import type { SourceDataset } from "@/lib/data";
-import { licenceText, termsUrl } from "@/lib/licence";
 import { TYPE } from "@/lib/viz";
 
 /*
@@ -104,10 +103,7 @@ export function SourceDetail({
         </a>
         <p>{s.publisher}</p>
       </div>
-      <div>
-        <span>{s.vintage}</span>
-        <a href={termsUrl(s)}>{licenceText(s.licence)}</a>
-      </div>
+      <div>{s.vintage}</div>
     </>
   );
 }

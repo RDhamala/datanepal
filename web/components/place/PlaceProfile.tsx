@@ -1,5 +1,4 @@
 import { INLINE_MAX, levelOf, stripSource, type StripMeasure } from "@/lib/strips";
-import { licenceText } from "@/lib/licence";
 import { formatDensity } from "@/lib/format";
 import { ResidenceNote } from "@/components/place/ResidenceNote";
 import Link from "@/components/kit/Link";
@@ -1028,9 +1027,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   {s.title}
                 </Link>
                 <span className="text-ink-faint text-[12px]">{s.publisher}</span>
-                <span className="text-ink-faint tabular ml-auto text-[11px]">
-                  {licenceText(s.licence)}
-                </span>
               </li>
             ))}
           </ul>
