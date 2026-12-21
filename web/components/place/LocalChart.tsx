@@ -285,6 +285,7 @@ export function LocalChart({
   const [view, setView] = useState<View>("Overview");
   const [filter, setFilter] = useState<Filter>("All");
   const [query, setQuery] = useState("");
+  const [topicsOpen, setTopicsOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
   const [peer, setPeer] = useState<ProfileRow | null>(null);
@@ -332,6 +333,7 @@ export function LocalChart({
     setDetail(open);
     setView(next);
     setFilter(topic);
+    setTopicsOpen(false);
     setStat("");
     if (!open) focusPanel("profile-metrics");
   }
@@ -462,7 +464,19 @@ export function LocalChart({
                 focusPanel("local-list");
               }}
             >
-              {locals.length} local governments ↓
+              {local ? (
+                <>
+                  <span className="lp-local-label">
+                    All {locals.length} in {parent.name}
+                  </span>
+                  <span className="lp-district-label">
+                    {locals.length} local governments
+                  </span>
+                </>
+              ) : (
+                <>{locals.length} local governments</>
+              )}{" "}
+              ↓
             </button>
           </div>
           <div className="place-facts">
@@ -556,24 +570,41 @@ export function LocalChart({
       </nav>
       <div id="profile-metrics" tabIndex={-1}>
         {view === "Indicators" && (
-          <nav aria-label="Indicator topics" className="lp-topics">
-            {topics.map((t) => (
-              <button
-                key={t}
-                aria-pressed={filter === t}
-                onClick={() => change("Indicators", t)}
-              >
-                {t}
-                {t !== "Elections" && (
-                  <small>
-                    {t === "All"
-                      ? directory.length
-                      : directory.filter((i) => i.topic === t).length}
-                  </small>
-                )}
-              </button>
-            ))}
-          </nav>
+          <>
+            <button
+              type="button"
+              className="lp-topic-toggle"
+              aria-expanded={topicsOpen}
+              aria-controls="profile-topics"
+              onClick={() => setTopicsOpen(!topicsOpen)}
+            >
+              {filter === "All" ? "Filter by topic" : filter}{" "}
+              <span aria-hidden="true">{topicsOpen ? "−" : "+"}</span>
+            </button>
+            <nav
+              id="profile-topics"
+              aria-label="Indicator topics"
+              className="lp-topics"
+              data-open={topicsOpen}
+            >
+              {topics.map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={filter === t}
+                  onClick={() => change("Indicators", t)}
+                >
+                  {t}
+                  {t !== "Elections" && (
+                    <small>
+                      {t === "All"
+                        ? directory.length
+                        : directory.filter((i) => i.topic === t).length}
+                    </small>
+                  )}
+                </button>
+              ))}
+            </nav>
+          </>
         )}
         {view === "Overview" && (
           <>
@@ -637,7 +668,11 @@ export function LocalChart({
                     setDetail(null);
                   }}
                 />
-                <button aria-pressed={compact} onClick={() => setCompact(!compact)}>
+                <button
+                  className="lp-compact"
+                  aria-pressed={compact}
+                  onClick={() => setCompact(!compact)}
+                >
                   Compact
                 </button>
               </div>

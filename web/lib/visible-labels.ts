@@ -9,6 +9,7 @@ export function visibleLabels(
   height: number,
   pixels: number,
   selected?: string,
+  sparse = false,
 ) {
   const labels = features.flatMap((f) => {
     if (!f.label) return [];
@@ -20,7 +21,8 @@ export function visibleLabels(
   });
   if (pixels >= width) return labels;
 
-  const size = (11 * width) / pixels;
+  const size = ((sparse ? 12 : 11) * width) / pixels;
+  const gap = sparse ? size * 0.7 : 0;
   const boxes: { x: number; y: number; w: number; h: number }[] = [];
   return labels
     .sort((a, b) => {
@@ -34,7 +36,11 @@ export function visibleLabels(
       if (2 * w > width || 2 * h > height) return [];
       const x = Math.min(width - w, Math.max(w, l.x));
       const y = Math.min(height - h, Math.max(h, l.y));
-      if (boxes.some((b) => Math.abs(x - b.x) < w + b.w && Math.abs(y - b.y) < h + b.h))
+      if (
+        boxes.some(
+          (b) => Math.abs(x - b.x) < w + b.w + gap && Math.abs(y - b.y) < h + b.h + gap,
+        )
+      )
         return [];
       boxes.push({ x, y, w, h });
       return [{ ...l, x, y, fontSize: size }];

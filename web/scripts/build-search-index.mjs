@@ -49,6 +49,7 @@ const HELD_PERIOD_TYPES = new Set(["fiscal_year"]);
 const OWN_VIEW_INDICATORS = new Set([
   "federal_transfers_to_local_governments",
   "gdp_current_npr",
+  "local_government_expenditure",
 ]);
 
 const LOCAL_TYPES = new Set([
@@ -292,6 +293,7 @@ for (const i of indicators) {
     c: topicName.get(i.topic_id) ?? "",
     h: `/indicators/${i.indicator_id.replace(/_/g, "-")}/`,
   };
+  if (i.indicator_id === "local_government_expenditure") entry.a = ["Local spending"];
   if (INDICATOR_SECTION[i.indicator_id]) entry.x = INDICATOR_SECTION[i.indicator_id];
   const levels = levelsOf.get(i.indicator_id);
   entry.v = "npdl"

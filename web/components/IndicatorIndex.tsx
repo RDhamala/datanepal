@@ -277,6 +277,7 @@ export function IndicatorIndex({
   */
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [coverage, setCoverage] = useState("all");
 
   useEffect(() => {
@@ -311,6 +312,7 @@ export function IndicatorIndex({
     window.history.replaceState(null, "", window.location.pathname);
   };
 
+  const activeFilters = Number(topic !== "all") + Number(coverage !== "all");
   const term = query.trim().toLowerCase();
   const shown = useMemo(
     () =>
@@ -318,7 +320,12 @@ export function IndicatorIndex({
         (r) =>
           (topic === "all" || r.topicId === topic) &&
           matchesCoverage(r.coverageLevel, coverage) &&
-          [r.name, r.nameNe, r.publisher].some((v) => v?.toLowerCase().includes(term)),
+          [
+            r.name,
+            r.nameNe,
+            r.publisher,
+            r.id === "local_government_expenditure" ? "local spending" : null,
+          ].some((v) => v?.toLowerCase().includes(term)),
       ),
     [rows, topic, coverage, term],
   );
@@ -378,7 +385,7 @@ export function IndicatorIndex({
   return (
     <>
       {/* ------------------------------------------------------- controls */}
-      <div className="indicator-tools">
+      <div className="indicator-tools" data-open={filtersOpen}>
         <div className="indicator-fields">
           <label>
             Find an indicator
@@ -389,7 +396,17 @@ export function IndicatorIndex({
               onChange={(event) => setParam("q", event.target.value)}
             />
           </label>
-          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="indicator-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls="topic-options coverage-options"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          >
+            Filters{activeFilters ? ` (${activeFilters})` : ""}{" "}
+            <span aria-hidden="true">{filtersOpen ? "−" : "+"}</span>
+          </button>
+          <div id="topic-options" className="flex items-center gap-2">
             <label
               htmlFor="topic-filter"
               className="text-label text-ink-faint uppercase"
@@ -411,7 +428,7 @@ export function IndicatorIndex({
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div id="coverage-options" className="flex items-center gap-2">
             <label
               htmlFor="coverage-filter"
               className="text-label text-ink-faint uppercase"

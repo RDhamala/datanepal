@@ -235,6 +235,7 @@
 }
 
 @media (width < 48rem) {
+  .home-intro > div:first-child > p:last-child,
   .home-coverage {
     display: none;
   }

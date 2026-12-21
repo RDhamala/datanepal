@@ -355,9 +355,14 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
           Add a place
         </label>
         <p id="compare-instruction" className="text-ink-soft mb-3 text-[14px]">
-          {params.has("p")
-            ? `${selected.length} of ${MAX} selected.${rows.length < 2 ? " Choose at least two." : ""}`
-            : "Example comparison. Add a place or clear the example."}
+          {params.has("p") ? (
+            `${selected.length} of ${MAX} selected.${rows.length < 2 ? " Choose at least two." : ""}`
+          ) : (
+            <>
+              <span className="compare-example">Example comparison. </span>
+              <span className="compare-help">Add a place or clear the example.</span>
+            </>
+          )}
         </p>
 
         <div className="flex flex-wrap items-start gap-3">

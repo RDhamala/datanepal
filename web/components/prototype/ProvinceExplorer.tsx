@@ -94,10 +94,25 @@ export function ProvinceExplorer({
   const showLarge = enlarged && pixels < 1100;
   // Keep nearby labels stable as the pointer moves across the map.
   const highlighted = selected || focusId;
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 760px)");
+    const sync = () => setPhone(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
   const labels = useMemo(
     () =>
-      visibleLabels(features, width, height, showLarge ? width : pixels, highlighted),
-    [features, width, height, showLarge, pixels, highlighted],
+      visibleLabels(
+        features,
+        width,
+        height,
+        showLarge ? width : pixels,
+        highlighted,
+        phone && !showLarge && features.length > 12,
+      ),
+    [features, width, height, showLarge, pixels, highlighted, phone],
   );
   const alphabetical = useMemo(
     () => [...rows].sort((a, b) => a.name.localeCompare(b.name, "en")),

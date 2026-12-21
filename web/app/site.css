@@ -1300,3 +1300,34 @@
   .catalogue > ul > li { grid-template-columns: 1fr; }
   .catalogue > ul > li > div:last-child a { min-width: 0; text-align: start; }
 }
+
+/* Keep the search and results count in view when filters are collapsed. */
+.indicator-toggle { display: none; }
+@media screen and (max-width: 760px) {
+  .indicator-tools { padding: .75rem; gap: .6rem; }
+  .indicator-fields { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .5rem; }
+  .indicator-fields > div { grid-column: 1 / -1; }
+  .indicator-fields > p {
+    grid-area: 2 / 2;
+    align-self: center;
+    text-align: right;
+  }
+  .indicator-fields .indicator-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    min-height: 44px;
+    font-weight: 550;
+    color: var(--color-brand);
+  }
+  .indicator-tools[data-open=false] :is(.indicator-fields > div, figure),
+  #main:has(.indicator-tools, .comparison) .page-head > p:last-child:not(.ne),
+  .comparison .compare-help { display: none; }
+  #main:has(.indicator-tools, .comparison) .page-head {
+    padding-bottom: .8rem;
+    margin-bottom: 1rem;
+  }
+  .comparison .compare-controls { padding: .6rem .75rem; }
+  .comparison #compare-instruction { margin-bottom: .45rem; font-size: .82rem; }
+  .comparison .comparison-finding { margin-block: .6rem; }
+}
