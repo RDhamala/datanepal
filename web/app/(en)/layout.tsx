@@ -21,10 +21,18 @@ export const metadata: Metadata = {
   },
   description:
     "Open, documented public data for Nepal. Population, economy and geography for every province and district, with every figure traceable to its publisher.",
+  /*
+    No title, description or url here. A page's Open Graph block replaces its
+    parent's whole, and no page sets one, so whatever is written here is what
+    all 910 pages claim to be. It said url: SITE_ORIGIN and title "DataNepal",
+    so a link to Simkot shared on Facebook or WhatsApp previewed as the
+    homepage, and Facebook, which treats og:url as the page's identity,
+    counted it as a share of the homepage. Left out, Next fills og:title and
+    og:description from each page's own title and description, and the url
+    resolves like the canonical above.
+  */
   openGraph: {
-    title: "DataNepal",
-    description: "Open, documented public data for Nepal.",
-    url: SITE_ORIGIN,
+    url: "./",
     siteName: "DataNepal",
     type: "website",
   },
