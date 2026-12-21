@@ -1,5 +1,7 @@
 "use client";
 
+import { TrendValue } from "./TrendValue";
+
 import { annualLine, yearLabels } from "@/lib/chart-scale";
 import { useId, useRef, useState } from "react";
 import {
@@ -35,6 +37,7 @@ export function LineCard({
   unit,
   label,
   color,
+  headline = false,
   height = 170,
 }: {
   points: Point[];
@@ -42,6 +45,7 @@ export function LineCard({
   label: string;
   /** A CSS colour, normally var(--color-topic-…). */
   color: string;
+  headline?: boolean;
   height?: number;
 }) {
   const [active, setActive] = useState<number | null>(null);
@@ -133,6 +137,7 @@ export function LineCard({
 
   return (
     <div ref={wrapRef} className="relative">
+      {headline && <TrendValue point={p} previous={prev} unit={unit} />}
       <div
         role="slider"
         tabIndex={0}
@@ -206,7 +211,7 @@ export function LineCard({
             d={sparse ? undefined : area}
             fill={`url(#${gradId})`}
             className="proto-fade"
-            data-seen={seen}
+            data-seen={!headline && seen}
           />
           {sparse &&
             points.map((pt) => (
@@ -227,7 +232,7 @@ export function LineCard({
             strokeLinejoin="round"
             strokeLinecap="round"
             className="proto-draw"
-            data-seen={seen}
+            data-seen={!headline && seen}
           />
 
           {active !== null && (
@@ -250,28 +255,33 @@ export function LineCard({
         </svg>
       </div>
 
-      <Readout>
-        <span className={active !== null ? "text-ink font-semibold" : undefined}>
-          {p.year}
-        </span>
-        {" — "}
-        <span className="tabular text-ink">{exact(p.value, unit)}</span>
-        {change && change.direction !== "flat" && (
-          <>
-            {" · "}
-            <span
-              className="tabular"
-              style={{
-                color:
-                  change.direction === "up" ? "var(--color-rise)" : "var(--color-fall)",
-              }}
-            >
-              {change.direction === "up" ? "▲" : "▼"} {change.text.replace(/^[+-]/, "")}
-            </span>{" "}
-            <span className="text-ink-faint">on {prev!.year}</span>
-          </>
-        )}
-      </Readout>
+      {!headline && (
+        <Readout>
+          <span className={active !== null ? "text-ink font-semibold" : undefined}>
+            {p.year}
+          </span>
+          {" — "}
+          <span className="tabular text-ink">{exact(p.value, unit)}</span>
+          {change && change.direction !== "flat" && (
+            <>
+              {" · "}
+              <span
+                className="tabular"
+                style={{
+                  color:
+                    change.direction === "up"
+                      ? "var(--color-rise)"
+                      : "var(--color-fall)",
+                }}
+              >
+                {change.direction === "up" ? "▲" : "▼"}{" "}
+                {change.text.replace(/^[+-]/, "")}
+              </span>{" "}
+              <span className="text-ink-faint">on {prev!.year}</span>
+            </>
+          )}
+        </Readout>
+      )}
     </div>
   );
 }

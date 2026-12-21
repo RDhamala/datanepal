@@ -51,31 +51,17 @@ export function PlaceSwitcher({ levels }: { levels: SwitchLevel[] }) {
 // Sources is the only topic without a lead chart. Its hash points to the
 // section around the disclosure, while a chart hash can point inside one.
 function revealDetails(target: HTMLElement) {
-  const full = target.closest<HTMLDetailsElement>("details.lp-full");
-  const opened = !!full && !full.open;
-  if (opened) full.open = true;
   const details =
     target.closest<HTMLDetailsElement>("details.profile-more") ??
     (target.id === "sources"
       ? target.querySelector<HTMLDetailsElement>(":scope > details.profile-more")
       : null);
-  if (!details || details.open) return opened;
+  if (!details || details.open) return false;
   details.open = true;
   return true;
 }
 
-/**
- * In-page section links that stay under the site header while scrolling,
- * with the section in view underlined.
- */
-export function SectionTabs({
-  sections,
-  profile = false,
-}: {
-  profile?: boolean;
-  sections: { id: string; label: string }[];
-}) {
-  const [current, setCurrent] = useState(sections[0]?.id);
+export function useProfileLinks(profile: boolean) {
   // Search and shared URLs must reveal the chart as well as its topic title.
   useEffect(() => {
     if (!profile) return;
@@ -84,7 +70,16 @@ export function SectionTabs({
       const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
       if (target && revealDetails(target)) target.scrollIntoView();
     };
-    const onHash = () => reveal(location.hash);
+    let origin: HTMLAnchorElement | null = null;
+    let returning = false;
+    const onHash = () => {
+      reveal(location.hash);
+      if (returning && origin?.isConnected && location.hash === "#profile-metrics") {
+        origin.focus({ preventScroll: true });
+        origin.scrollIntoView({ block: "center" });
+      }
+      returning = false;
+    };
     const onLink = (event: MouseEvent) => {
       if (
         event.metaKey ||
@@ -95,14 +90,20 @@ export function SectionTabs({
       )
         return;
       const link = event.target instanceof Element && event.target.closest("a");
-      if (link && link.pathname === location.pathname && link.hash) reveal(link.hash);
+      if (!link || link.pathname !== location.pathname || !link.hash) return;
+      returning = link.classList.contains("lp-return");
+      if (
+        link.closest(".lp") &&
+        document.getElementById(link.hash.slice(1))?.closest(".lp-panels")
+      ) {
+        origin = link;
+      }
+      reveal(link.hash);
     };
     let closed: HTMLDetailsElement[] = [];
     const beforePrint = () => {
       closed = Array.from(
-        document.querySelectorAll<HTMLDetailsElement>(
-          ".lp-full:not([open]), .profile-more:not([open])",
-        ),
+        document.querySelectorAll<HTMLDetailsElement>(".profile-more:not([open])"),
       );
       closed.forEach((el) => {
         el.open = true;
@@ -124,6 +125,21 @@ export function SectionTabs({
       window.removeEventListener("afterprint", afterPrint);
     };
   }, [profile]);
+}
+
+/**
+ * In-page section links that stay under the site header while scrolling,
+ * with the section in view underlined.
+ */
+export function SectionTabs({
+  sections,
+  profile = false,
+}: {
+  profile?: boolean;
+  sections: { id: string; label: string }[];
+}) {
+  const [current, setCurrent] = useState(sections[0]?.id);
+  useProfileLinks(profile);
 
   // The sticky offset is the site header's measured height: 64px on desktop,
   // about twice that on a phone, where the header wraps onto three rows. A

@@ -204,22 +204,26 @@ export default async function Home() {
             }}
           />
           <p className="text-ink-faint mt-4 text-[12px]">
-            <Link href="/about/#maps">Map boundaries</Link> · OCHA and Open Knowledge
-            Nepal
+            <Link href="/about/#maps">Map credits</Link> · OCHA and Open Knowledge Nepal
           </p>
         </Section>
       )}
 
       {/* --------------------------------------------------------- trends */}
       <Section title="How Nepal has changed">
-        <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
+        <div className="home-trends grid gap-x-14 gap-y-8 lg:grid-cols-2">
           {trends.map((f) => {
             const t = topicOf(f.indicatorId);
+            const title =
+              f.indicatorId === "remittances_percent_gdp"
+                ? "Remittances received"
+                : f.indicatorId === "cpi_inflation_annual"
+                  ? "Consumer price inflation"
+                  : f.label;
             return (
               <div key={f.indicatorId}>
                 <ChartFrame
-                  title={`${f.label}, ${f.points[0]?.year} to ${f.points.at(-1)?.year}`}
-                  finding={trendFinding(f.indicatorId, f.points, f.unit)}
+                  title={title}
                   accent={topic(t)}
                   source={
                     f.source
@@ -228,7 +232,13 @@ export default async function Home() {
                   }
                   status={statusText(f)}
                   about={
-                    [f.definition, sourceNote(f)].filter(Boolean).join(" ") || undefined
+                    [
+                      trendFinding(f.indicatorId, f.points, f.unit),
+                      f.definition,
+                      sourceNote(f),
+                    ]
+                      .filter(Boolean)
+                      .join(" ") || undefined
                   }
                   table={
                     <KitTable
@@ -253,6 +263,7 @@ export default async function Home() {
                 >
                   {f.indicatorId === "cpi_inflation_annual" ? (
                     <Columns
+                      headline
                       points={f.points}
                       unit={f.unit}
                       label={f.label}
@@ -260,6 +271,7 @@ export default async function Home() {
                     />
                   ) : (
                     <LineCard
+                      headline
                       points={f.points}
                       unit={f.unit}
                       label={f.label}

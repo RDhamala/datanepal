@@ -75,6 +75,11 @@ export function LocalRankings({
       </div>
       <div className="lp-line lp-filters">
         <MeasurePicker value={measure} onChange={onChange} />
+        {map && (
+          <a href="#places" className="lp-charts-link">
+            Population &amp; households
+          </a>
+        )}
         {!map && (
           <select
             aria-label="Sort local governments"

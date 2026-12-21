@@ -129,8 +129,16 @@ function checkCommon(
     if (!html.includes('class="lp-reference"') ||
         !html.includes('class="lp-views"'))
       fail(page, "missing place context or primary views");
-    if (!html.includes('id="local-list"') || !html.includes('class="lp-full"'))
-      fail(page, "missing local navigation or detailed profile");
+    if (!html.includes('id="local-list"') || !html.includes('class="place-content lp-panels"'))
+      fail(page, "missing local rankings or chart panels");
+    const places = html.split('<section id="places"')[1]?.split("</section>")[0];
+    if (!places?.includes('aria-label="Local governments ranked by Population"') ||
+        !/<a [^>]*class="rank-link/.test(places) || !places.includes("2021 census"))
+      fail(page, "missing census ranking with links to local governments");
+    if (html.includes('class="lp-full"') || html.includes('aria-label="Sections"'))
+      fail(page, "duplicate profile navigation");
+    if (!html.includes('class="lp-return"') || !html.includes('href="#sources"'))
+      fail(page, "missing profile return or sources link");
   } else if (requireBenchmark && !hasBenchmark) {
     fail(page, "no benchmark against the national figure");
   }
@@ -182,6 +190,13 @@ function checkCommon(
   const topics = ["population", "education", "households", "work", "abroad", "budget", "sources"];
   if (province) topics.push("economy");
   for (const id of topics) {
+    // Local profiles link straight to the dataset list, with no second disclosure.
+    if (localProfile && id === "sources") {
+      const panel = html.split('<section id="sources"')[1]?.split("</section>")[0];
+      if (!panel?.includes('href="/datasets/#') || panel.includes("<details"))
+        fail(page, "sources must link directly to datasets");
+      continue;
+    }
     const at = html.indexOf(`<section id="${id}" class="profile-topic"`);
     if (at < 0 || !html.includes(`href="#${id}"`)) {
       fail(page, `missing topic or link: ${id}`);
@@ -211,7 +226,7 @@ function checkCommon(
   );
   for (const s of summaries) {
     if (
-      !/^(Counts, definitions and source|Exact amounts and sources|All charts, maps and sources|View all \d+ [a-z ]+|View the numbers|What these measure|About this data\s*›?|Change place\s*›?|About this place\s*›?|\d+ more)$/.test(
+      !/^(Counts, definitions and source|Exact amounts and sources|View all \d+ [a-z ]+|View the numbers|What these measure|About this data\s*›?|Change place\s*›?|About this place\s*›?|\d+ more)$/.test(
         s,
       )
     ) {
@@ -330,9 +345,6 @@ for (const prov of provinceDirs) {
     }
     if (!dHtml.includes("Local governments"))
       fail(dPage, "local-government section missing");
-    if (!dHtml.includes("By population, 2021 census")) {
-      fail(dPage, "linked ranking beside the local map missing");
-    }
 
     /* ---------------------------------------------------- local governments */
 
@@ -383,7 +395,6 @@ for (const prov of provinceDirs) {
       // The locator map and the sibling ranking beside it. At this level the
       // comparison is the page: 58,828 means nothing without its neighbours.
       if (!/<h2[^>]*>Local governments in [^<]+ District/.test(lHtml)) fail(lPage, "locator section missing");
-      if (!/By population, 2021/i.test(lHtml)) fail(lPage, "sibling ranking missing");
 
       // 22 local-government names are shared across districts, which is why
       // URLs are hierarchical. The breadcrumb has to carry both parents, or

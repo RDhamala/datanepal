@@ -66,7 +66,7 @@ export function ProvinceExplorer({
   /** The page's own place, outlined on the map and set in bold in the list. */
   focusId?: string;
   /**
-   * Print the range of the selected measure above the map, recomputed when
+   * Print the range of the selected measure below the map, recomputed when
    * the measure changes. Off where the page's own heading already states a
    * finding for a single measure.
    */
@@ -159,23 +159,11 @@ export function ProvinceExplorer({
 
   const active = rows.find((r) => r.placeId === (activeId ?? selected));
 
-  /*
-    The summary is derived from the measure on screen, never passed in.
-    The homepage used to caption this map with a literacy sentence computed
-    outside it, so switching to Population or Households kept a literacy
-    caption over a population map.
-  */
-  const nameOf = (id: string | undefined) => rows.find((r) => r.placeId === id)?.name;
+  // The compact range follows the selected metric and yields to the active place.
   const top = ranked.find((r) => metric.values[r.placeId] !== undefined);
   const bottom = [...ranked]
     .reverse()
     .find((r) => metric.values[r.placeId] !== undefined);
-  const summaryText =
-    top && bottom && top !== bottom
-      ? `${metric.label} runs from ${fmt(metric.values[bottom.placeId])} in ${nameOf(
-          bottom.placeId,
-        )} to ${fmt(metric.values[top.placeId])} in ${nameOf(top.placeId)}.`
-      : null;
   const note = notes?.[metric.id];
 
   // Collapse only when it saves a real stretch of rows: a district of eleven
@@ -191,14 +179,7 @@ export function ProvinceExplorer({
 
   return (
     <div className="district-explorer" data-large={showLarge}>
-      {(summary || note) && (
-        <div className="mb-3 max-w-prose" aria-live="polite">
-          {summary && summaryText && (
-            <p className="text-ink-soft m-0 text-[14px]">{summaryText}</p>
-          )}
-          {note && <p className="text-ink-faint mt-1.5 mb-0 text-[12px]">{note}</p>}
-        </div>
-      )}
+      {note && <p className="text-ink-soft mb-3 max-w-prose text-[13px]">{note}</p>}
 
       {metrics.length > 1 && (
         <div
@@ -214,7 +195,7 @@ export function ProvinceExplorer({
                 type="button"
                 aria-pressed={on}
                 onClick={() => setMetricId(m.id)}
-                className={`-mb-px border-b-2 pt-1 pb-2.5 text-[14px] transition-colors ${
+                className={`-mb-px min-h-11 border-b-2 pt-1 pb-2.5 text-[14px] transition-colors ${
                   on
                     ? "text-ink font-semibold"
                     : "text-ink-faint hover:text-ink border-transparent"
@@ -346,21 +327,10 @@ export function ProvinceExplorer({
                     {active.name}
                   </Link>
                   {" · "}
-                  {metrics.map((m, mi) => (
-                    <span key={m.id}>
-                      {mi > 0 && " · "}
-                      {m.label}{" "}
-                      <span
-                        className={`tabular ${
-                          m.id === metric.id ? "text-ink font-semibold" : ""
-                        }`}
-                      >
-                        {fmt(m.values[active.placeId], m)}
-                      </span>
-                    </span>
-                  ))}
-                  <span className="text-ink-faint">
-                    {" · "}
+                  <strong>{fmt(metric.values[active.placeId])}</strong>
+                  <span>
+                    {" "}
+                    ·{" "}
                     {phrase.ranksOn(
                       N.int(rankOf(active.placeId, metric)),
                       N.int(rows.length),
@@ -368,12 +338,13 @@ export function ProvinceExplorer({
                     )}
                   </span>
                 </>
-              ) : (
+              ) : summary && bottom && top && bottom !== top ? (
                 <span>
-                  {finder && !mobilePanel
-                    ? `Choose a ${areaName} to see its figures. Select a map area to open its profile.`
-                    : "Select an area to open its profile."}
+                  {bottom.name} {fmt(metric.values[bottom.placeId])} to {top.name}{" "}
+                  {fmt(metric.values[top.placeId])}
                 </span>
+              ) : (
+                <span>Select an area to open its profile.</span>
               )}
             </Readout>
           </div>
@@ -383,7 +354,9 @@ export function ProvinceExplorer({
               {metric.label}
               {metric.unit?.name_en &&
               metric.unit.name_en.toLowerCase() !== metric.label.toLowerCase()
-                ? `, ${metric.unit.name_en.toLowerCase()}`
+                ? metric.unit.symbol === "%"
+                  ? " (%)"
+                  : `, ${metric.unit.name_en.toLowerCase()}`
                 : ""}
             </p>
             <div className="flex h-2 overflow-hidden">
@@ -407,8 +380,9 @@ export function ProvinceExplorer({
         {/* ------------------------------------------------------ ranking */}
         <div ref={barsRef} data-hide-mobile={mobilePanel === "Map" || undefined}>
           <p className="text-ink-faint mb-3 text-[12px]">
-            {phrase.rankedBy(noun1, metricLower)}
-            {collapsed && !focusBeyond && ` · Top ${previewRows}`}
+            {collapsed && !focusBeyond
+              ? `Top ${previewRows} ${noun} by ${metricLower}`
+              : phrase.rankedBy(noun1, metricLower)}
           </p>
           {/*
             Long rankings collapse to the top rows behind a "Show all" button,

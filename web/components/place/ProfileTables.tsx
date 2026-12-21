@@ -126,8 +126,8 @@ export function ProfileTables({
         <Table key={t.start + t.status} table={t} place={place} />
       ))}
       <div className="lp-links">
-        <a href={"#" + sections[item.topic]}>{item.topic} charts ↓</a>
-        <a href="#sources">Sources and coverage ↓</a>
+        <a href={"#" + sections[item.topic]}>{item.topic} charts</a>
+        <a href="#sources">Sources and coverage</a>
       </div>
     </div>
   );
