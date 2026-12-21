@@ -112,6 +112,16 @@ palette moves. If you write `outline-none` anywhere, you owe a replacement with
 comparable visibility, and you should confirm it by tabbing rather than by
 reading the class list.
 
+**Every link and control is at least 24 px to hit** (WCAG 2.2 SC 2.5.8),
+unless it sits inside a sentence or nothing else is within 12 px of its
+centre. Size is layout, so no linter sees it: source lines at 16 px, "About
+this data" at 21 px and province links at 20 px all shipped until the 21
+December 2026 review measured them. Give a standalone link the `hit` utility
+(`app/globals.css`), which pads the hit area to 24 px without moving any text;
+where a rule already sets its own `min-height`, that rule also sets
+`margin-block: 0`. `npm run targets` (`scripts/check-targets.mjs`) measures
+the built pages in headless Chrome and runs in CI after the build.
+
 **Match the widget to its real semantics.** The search box is a full combobox
 (`aria-expanded`, `aria-controls`, `aria-activedescendant`, `role="listbox"`,
 `role="option"`). If you extend it, extend the pattern — a `div` with `onClick`
