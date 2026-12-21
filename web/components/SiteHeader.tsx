@@ -13,6 +13,17 @@ const NAV = [
   { href: "/datasets/", label: "Data" },
 ];
 
+function Wordmark({ onClick }: { onClick?: () => void }) {
+  return (
+    <Link href="/" className="wordmark" onClick={onClick}>
+      <span style={ROLE.masthead}>DataNepal</span>
+      <span lang="ne" className="ne">
+        तथ्याङ्क नेपाल
+      </span>
+    </Link>
+  );
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
@@ -47,12 +58,7 @@ export function SiteHeader() {
       }}
     >
       <div className="masthead-inner">
-        <Link href="/" className="wordmark" onClick={() => setPanel(null)}>
-          <span style={ROLE.masthead}>DataNepal</span>
-          <span lang="ne" className="ne">
-            तथ्याङ्क नेपाल
-          </span>
-        </Link>
+        <Wordmark onClick={() => setPanel(null)} />
 
         {hasSearch && (
           <button
@@ -118,64 +124,19 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div className="max-w-page mx-auto px-5 py-10 sm:px-8">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <div className="flex items-baseline gap-2">
-              <span
-                className="text-ink text-[16px] font-semibold"
-                style={ROLE.masthead}
-              >
-                DataNepal
-              </span>
-              <span lang="ne" className="text-ink-soft ne text-[15px]">
-                तथ्याङ्क नेपाल
-              </span>
-            </div>
-            <p className="text-ink-faint mt-2 max-w-xs text-[13px]">
-              Public statistics for Nepal.
-            </p>
-          </div>
-
-          <div>
-            <h2 className="text-label text-ink-faint mb-2 uppercase">Explore</h2>
-            <ul className="space-y-1 text-[13px]">
-              <li>
-                <Link href="/places/">Places</Link>
-              </li>
-              <li>
-                <Link href="/compare/">Compare places</Link>
-              </li>
-              <li>
-                <Link href="/indicators/">Topics and indicators</Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h2 className="text-label text-ink-faint mb-2 uppercase">Data</h2>
-            <ul className="space-y-1 text-[13px]">
-              <li>
-                <Link href="/datasets/">Data catalogue</Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h2 className="text-label text-ink-faint mb-2 uppercase">About</h2>
-            <ul className="space-y-1 text-[13px]">
-              <li>
-                <Link href="/about/">About DataNepal</Link>
-              </li>
-              <li>
-                <Link href="/about/#maps">Map boundaries and credits</Link>
-              </li>
-              <li>
-                <Link href="/about/#corrections">Report a wrong figure</Link>
-              </li>
-            </ul>
-          </div>
-        </div>
+      <div className="footer-inner">
+        <Wordmark />
+        <nav aria-label="Explore">
+          <Link href="/places/">Places</Link>
+          <Link href="/indicators/">Indicators</Link>
+          <Link href="/compare/">Compare</Link>
+          <Link href="/datasets/">Datasets</Link>
+        </nav>
+        <nav aria-label="About DataNepal">
+          <Link href="/about/">About</Link>
+          <Link href="/about/#corrections">Report an error</Link>
+          <Link href="/about/#maps">Map credits</Link>
+        </nav>
       </div>
     </footer>
   );

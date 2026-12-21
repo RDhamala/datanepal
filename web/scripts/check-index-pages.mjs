@@ -61,7 +61,24 @@ if (!home) {
   if (!home.includes('aria-label="Find a district on the map"')) {
     fail("", "missing district picker");
   }
-  if (!home.includes('href="/about/#maps"')) fail("", "missing map credits");
+  // The footer also links to the credits. Check the map attribution separately.
+  const main = home.match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0] ?? "";
+  if (!main.includes('href="/about/#maps"')) fail("", "missing map credits");
+
+  const footer =
+    home.match(/<footer\b[^>]*class="site-footer"[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? "";
+  const about = render("about") ?? "";
+  const destinations = [
+    "/", "/places/", "/indicators/", "/compare/", "/datasets/",
+    "/about/", "/about/#corrections", "/about/#maps",
+  ];
+  for (const href of destinations) {
+    if (!footer.includes(`href="${href}"`)) fail("", `missing footer link to ${href}`);
+    const anchor = href.split("#")[1];
+    if (anchor && !about.includes(`id="${anchor}"`)) {
+      fail("about", `missing footer target #${anchor}`);
+    }
+  }
 }
 
 /* ----------------------------------------------------------- /indicators/ */
@@ -103,8 +120,7 @@ if (!indicators) {
     }
 
     const topics = Number(stated[2]);
-    // One hub link per topic section. Counting <h2> would also catch the
-    // footer's, which is a different kind of heading on the same page.
+    // One hub link per topic section.
     const sections = (indicators.match(/charts and rankings/g) ?? []).length;
     if (sections !== topics) {
       fail("indicators", `${sections} topic sections for ${topics} topics`);

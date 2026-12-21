@@ -32,13 +32,7 @@ function statusText(f: Figure) {
   return f.points.length ? "Annual series" : "Census count";
 }
 
-/*
-  The World Bank's current release omits Nepal's 2017-2025 calendar-year CPI,
-  and the pipeline keeps the earlier figures (int_observations). Which years
-  are affected is known to the model, not to publish/dist, so the page does not
-  guess: it shows the catalogue's own caveat wherever that series is shown,
-  and the note goes when the catalogue drops it.
-*/
+// Keep the catalogue caveat in the trend chart's "About this data" panel.
 function sourceNote(f: Figure) {
   if (f.indicatorId !== "cpi_inflation_annual") return undefined;
   return f.source?.caveats?.find((c) => /inflation/i.test(c));
@@ -113,10 +107,7 @@ export default async function Home() {
           <p lang="ne" className="ne">
             नेपाल, तथ्याङ्कमा
           </p>
-          <p>
-            Explore official statistics for every province, district and municipality in
-            Nepal.
-          </p>
+          <p>Official statistics by place and topic.</p>
         </div>
         <div>
           <Search
@@ -131,10 +122,7 @@ export default async function Home() {
         </div>
       </header>
 
-      <Section
-        title="Nepal at a glance"
-        link={{ href: "/indicators/", label: "All stats" }}
-      >
+      <Section title="Nepal at a glance">
         <div className="home-facts">
           {snapshot.map((f) => (
             <Link
@@ -157,24 +145,10 @@ export default async function Home() {
                 ) : (
                   (f.source?.publisher ?? ATTRIBUTION_UNAVAILABLE)
                 )}
-                {sourceNote(f) && (
-                  <>
-                    <span aria-hidden="true">*</span>
-                    <span className="sr-only"> (see note below)</span>
-                  </>
-                )}
               </span>
             </Link>
           ))}
         </div>
-        {snapshot.filter(sourceNote).map((f) => (
-          <details key={f.indicatorId} className="home-facts-note">
-            <summary>
-              <span aria-hidden="true">* </span>About the inflation figure
-            </summary>
-            <p>{sourceNote(f)}</p>
-          </details>
-        ))}
       </Section>
 
       <Section
@@ -237,10 +211,7 @@ export default async function Home() {
       )}
 
       {/* --------------------------------------------------------- trends */}
-      <Section
-        title="How Nepal has changed"
-        link={{ href: "/indicators/", label: "All series" }}
-      >
+      <Section title="How Nepal has changed">
         <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
           {trends.map((f) => {
             const t = topicOf(f.indicatorId);
