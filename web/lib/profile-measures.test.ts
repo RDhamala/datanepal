@@ -1,8 +1,15 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import profiles from "../generated/profile-measures.json";
 import { censusShare } from "./breakdowns";
 import { numericAt, observations, onSpine, places } from "./data";
-import { difference, peersForPlace, profileName, rate } from "./profile-measures";
+import {
+  difference,
+  peersForPlace,
+  profileName,
+  rankAmong,
+  rate,
+  type ProfileRow,
+} from "./profile-measures";
 
 it("matches the census tables behind all eight overview measures", async () => {
   const obs = await observations();
@@ -68,4 +75,68 @@ it("distinguishes same-name places and searches within a geographic level", () =
   ).toBe("2.6 percentage points above Humla District.");
   expect(difference(52.03, 52, "Nepal")).toBe("Within 0.1 percentage point of Nepal.");
   expect(difference(51, 52, "Nepal")).toBe("1.0 percentage point below Nepal.");
+});
+
+describe("rankAmong", () => {
+  const row = (id: string, level: number, literacy?: [number, number]): ProfileRow =>
+    ({
+      id,
+      level,
+      name: id,
+      parent: "",
+      type: "",
+      ne: null,
+      aliases: [],
+      values: { literacy: literacy ?? [] },
+    }) as unknown as ProfileRow;
+  // Shares 0.9, 0.8, 0.8, 0.5, 0.2 among five districts, plus a province
+  // that must not be counted among them.
+  const rows = [
+    row("a", 2, [9, 10]),
+    row("b", 2, [8, 10]),
+    row("c", 2, [16, 20]),
+    row("d", 2, [5, 10]),
+    row("e", 2, [2, 10]),
+    row("p", 1, [10, 10]),
+    row("x", 2),
+  ];
+  const at = (id: string) =>
+    rankAmong(
+      rows,
+      rows.find((r) => r.id === id)!,
+      "literacy",
+    );
+
+  it("names the ends plainly and counts only places of the same level", () => {
+    expect(at("a")?.text).toBe("Highest of 5 districts");
+    expect(at("e")?.text).toBe("Lowest of 5 districts");
+    expect(at("p")?.text).toBe("Highest of 1 provinces");
+  });
+
+  it("gives tied places the same rank, compared on the exact share", () => {
+    expect(at("b")).toMatchObject({ rank: 2, short: "2nd highest of 5" });
+    expect(at("c")).toMatchObject({ rank: 2, short: "2nd highest of 5" });
+  });
+
+  it("counts from the nearer end", () => {
+    expect(at("d")?.short).toBe("2nd lowest of 5");
+  });
+
+  it("returns nothing for a place without the figure, or for Nepal", () => {
+    expect(at("x")).toBeNull();
+    expect(rankAmong(rows, row("np", 0, [1, 2]), "literacy")).toBeNull();
+  });
+
+  it("ranks against all 77 districts and 753 local governments", () => {
+    const all = profiles as unknown as ProfileRow[];
+    const of = (level: number) =>
+      rankAmong(
+        all,
+        all.find((r) => r.level === level)!,
+        "literacy",
+      )?.of;
+    expect(of(1)).toBe(7);
+    expect(of(2)).toBe(77);
+    expect(of(3)).toBe(753);
+  });
 });

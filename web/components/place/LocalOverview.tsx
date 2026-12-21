@@ -9,7 +9,14 @@ import type { Budget, Place } from "@/lib/data";
 import type { EditorialPlace } from "@/lib/editorial";
 import { formatDensity, formatNumber } from "@/lib/format";
 import type { Locator } from "@/lib/place";
-import { profileName, type ProfileRow } from "@/lib/profile-measures";
+import {
+  homes,
+  people,
+  profileName,
+  rankAmong,
+  type Measure,
+  type ProfileRow,
+} from "@/lib/profile-measures";
 import { directory, headline, type Breakdown } from "@/lib/profile-directory";
 import { LocalChart } from "./LocalChart";
 import { ResidenceNote } from "./ResidenceNote";
@@ -65,6 +72,13 @@ export async function LocalOverview({
   );
   tables.sort((a, b) => b.start.localeCompare(a.start));
   for (const i of directory) headline(i, tables, row);
+  // Ranked here, at build time, against all 838 rows: the client never needs
+  // the whole table to say "31st highest of 77 districts".
+  const ranks: Partial<Record<Measure, { short: string; kind: string }>> = {};
+  for (const m of [...people, ...homes]) {
+    const r = rankAmong(rows, row, m);
+    if (r) ranks[m] = { short: r.short, kind: r.kind };
+  }
   const results = (await (seats ??= districtSeats())).filter(
     (s) => s.district === (district ? row.id : parent.place_id),
   );
@@ -76,6 +90,7 @@ export async function LocalOverview({
         parent={byId.get(parent.place_id)!}
         nepal={byId.get(nepal.place_id)!}
         tables={tables}
+        ranks={ranks}
         map={group.map}
         seats={results}
         compareHref={
