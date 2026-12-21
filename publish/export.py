@@ -59,10 +59,19 @@ LICENCE_RANK = {
     # explicit where gov-open is not.
     "adb-kidb-terms": 3,
     "gov-open": 4,
-    "cc-by-sa-4.0": 5,
-    "odbl-1.0": 6,
-    "unknown": 7,
+    # NSO's census notice reserves all rights and grants no licence; publishing
+    # its aggregates is a recorded project decision (seed_licences.csv), so it
+    # ranks above gov-open, which at least asserts nothing.
+    "nso-official-statistics": 5,
+    "cc-by-sa-4.0": 6,
+    "odbl-1.0": 7,
+    "unknown": 8,
 }
+
+# Licences whose terms propagate to a derived database. Checked against every
+# contributing licence, not only the most restrictive one: "unknown" outranks
+# ODbL, and a table drawing on both still inherits ODbL's share-alike.
+SHARE_ALIKE = frozenset({"cc-by-sa-4.0", "odbl-1.0"})
 
 
 # Credits a licence itself requires, in the licensor's wording, beyond the
@@ -120,10 +129,19 @@ def effective_licence(
         if credit and credit not in attribution:
             attribution.append(credit)
 
-    worst = max(licences, key=lambda lid: LICENCE_RANK.get(lid, 99))
+    unranked = sorted(set(licences) - LICENCE_RANK.keys())
+    if unranked:
+        # An unranked licence used to sort as rank 99, above "unknown" and
+        # ODbL, so it became every table's effective licence and hid any
+        # share-alike source behind it. Rank it deliberately instead.
+        raise SystemExit(
+            f"Licence {', '.join(unranked)} has no rank in publish/export.py "
+            "LICENCE_RANK; add it before publishing."
+        )
+    worst = max(licences, key=LICENCE_RANK.__getitem__)
     return {
         "effective_licence": worst,
-        "share_alike": worst in ("cc-by-sa-4.0", "odbl-1.0"),
+        "share_alike": bool(SHARE_ALIKE & set(licences)),
         "contributing_licences": sorted(set(licences)),
         "attribution": attribution,
     }
