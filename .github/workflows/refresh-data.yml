@@ -26,6 +26,12 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    # A whole run takes about five minutes. Without a limit, an upstream that
+    # trickles bytes rather than failing -- httpx's timeouts are per read, not
+    # per download -- holds a runner for GitHub's default of six hours before
+    # anyone hears of it. An hour is twelve times the normal run and still
+    # leaves room for a live census crawl.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -102,22 +108,40 @@ jobs:
 
           BRANCH="data/refresh-$(date -u +%Y-%m-%d)"
           git checkout -b "$BRANCH"
+          # No Co-Authored-By trailer: this commit is the bot's alone, and a
+          # trailer naming a person or a model would credit someone who did
+          # not write it.
           git commit -m "Refresh published data
 
           Automated re-ingest. All tests passed before the commit, and CI
-          re-runs them on this branch before it can merge.
+          re-runs them on this branch before it can merge."
 
-          Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>"
-          git push --force-with-lease origin "$BRANCH"
+          # A second run on the same day reuses the dated branch, and a bare
+          # --force-with-lease refuses it as "stale info": actions/checkout
+          # fetches main alone, so there is no remote-tracking ref for the
+          # branch to lease against, and fetching one does not help because
+          # the single-branch refspec does not map it. So name the expected
+          # tip explicitly: whatever the branch points at now, or (empty)
+          # that it must not exist. The newer run replaces the earlier one;
+          # a push from anywhere else between the read and this push still
+          # stops it. Reproduced against a shallow single-branch clone.
+          EXPECT=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          git push --force-with-lease="refs/heads/$BRANCH:$EXPECT" origin "$BRANCH"
 
-          gh pr create --base main --head "$BRANCH" \
-            --title "Refresh published data" \
-            --body "Automated monthly re-ingest. Every source re-fetched, the
+          # The same run's earlier PR, if any, now shows the new commit; a
+          # second `gh pr create` would only fail with "already exists".
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            echo "A pull request for $BRANCH is already open; the push updated it."
+          else
+            gh pr create --base main --head "$BRANCH" \
+              --title "Refresh published data" \
+              --body "Automated monthly re-ingest. Every source re-fetched, the
           warehouse rebuilt and tested, and publish/dist re-exported. Merges
           itself once \`build\` and \`web\` pass.
 
           Changed files are in the commit; the diff is parquet, so read the
           manifest rather than the binaries."
+          fi
 
           # Run CI on the branch explicitly. GitHub does not start workflows
           # for events caused by GITHUB_TOKEN, so the PR above gets no
