@@ -165,6 +165,20 @@ anchor links, not a tab widget).
   Lighthouse pass on the homepage, a district page and a local page, and set
   a JS budget before P2 and P6 add map code to more pages.
 
+  **Done (step 7).** `npm run budget` (`web/scripts/check-budget.mjs`, a CI
+  step after the build) checks eight templates against a gzipped total and a
+  180 KB JavaScript ceiling. The budgets were set from a build with the five
+  open UI PRs merged, plus about 15%. Throttled like Lighthouse's mobile
+  preset (1.6 Mbps, 150 ms, 4x CPU), the homepage, Kathmandu and Simkot paint
+  in under a second, with 147-168 ms of blocking time. Two findings are left
+  for their own changes:
+  - The Devanagari subset is 118 KB of every page's ~330 KB, preloaded by
+    design. Subsetting it to the glyphs the site's names actually use is the
+    largest saving available.
+  - Next.js prefetches pages behind links in view: about 240 KB more on the
+    homepage on a phone (557 KB transferred against 328 KB of its own). That
+    gap is most of the pilot brief's 590 KB.
+
 ## Order of work
 
 | Step | Items | Size | Why this order |
