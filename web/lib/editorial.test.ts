@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { country, indicators, PARTITION_INDICATORS } from "./data";
 import {
   dhadingProfile,
+  editorialPlace,
   geographyScale,
   nationalSnapshot,
   topicCards,
@@ -72,5 +74,22 @@ describe("design-reset data", () => {
     // The census alone, not a site-wide inventory: the held 2023
     // projection backs nothing on the page, so it is not cited.
     expect(d!.sources.map((s) => s.dataset_id).sort()).toEqual(["nso-nphc-2021"]);
+  });
+});
+
+describe("Nepal's every-domain panel", () => {
+  it("shows measures, never a breakdown table's total as a headline", async () => {
+    const np = await country();
+    const data = await editorialPlace(np!, FRAME);
+    const partitionNames = new Set(
+      (await indicators())
+        .filter((i) => PARTITION_INDICATORS.has(i.indicator_id))
+        .map((i) => i.name_en),
+    );
+    const labels = data.nationalTopics.flatMap((t) => t.figures.map((f) => f.label));
+    expect(labels.length).toBeGreaterThan(0);
+    // Before: "Absent population abroad by destination 2,190,592" beside
+    // "...by reason 2,190,592", both only the table's base.
+    expect(labels.filter((l) => partitionNames.has(l))).toEqual([]);
   });
 });
