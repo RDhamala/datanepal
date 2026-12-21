@@ -209,6 +209,7 @@
 .lp-reference { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem 1rem; margin-bottom: .85rem; }
 .lp-reference strong { color: var(--color-ink); font-size: 1rem; }
 .lp-map-switch { display: none; }
+.lp .rank-link { min-height: 44px; }
 .lp .lp-definition summary { padding-block: .65rem; min-height: 44px; }
 .lp .lp-definition p { padding-bottom: .5rem; }
 .lp-definition + .lp-bar { margin-top: -.4rem; }
@@ -282,7 +283,9 @@
   .lp-cards[data-count="5"] { grid-template-columns: repeat(5,minmax(0,1fr)); }
   .lp-cards[data-count="4"] { grid-template-columns: repeat(4,minmax(0,1fr)); column-gap: 9%; }
 }
-@media (width < 64rem) {
+/* Match the district explorer's two-column layout in site.css. */
+@media (width < 62rem) {
+  .lp .district-explorer [data-hide-mobile] { display: none; }
   .lp-map-switch {
     display: flex;
     gap: 1.5rem;

@@ -230,7 +230,7 @@ export function ProvinceExplorer({
 
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         {/* ------------------------------------------------------------ map */}
-        <div className={mobilePanel === "Rankings" ? "max-lg:hidden" : undefined}>
+        <div data-hide-mobile={mobilePanel === "Rankings" || undefined}>
           {finder && (
             <div className="map-tools">
               <select
@@ -405,10 +405,7 @@ export function ProvinceExplorer({
         </div>
 
         {/* ------------------------------------------------------ ranking */}
-        <div
-          ref={barsRef}
-          className={mobilePanel === "Map" ? "max-lg:hidden" : undefined}
-        >
+        <div ref={barsRef} data-hide-mobile={mobilePanel === "Map" || undefined}>
           <p className="text-ink-faint mb-3 text-[12px]">
             {phrase.rankedBy(noun1, metricLower)}
             {collapsed && !focusBeyond && ` · Top ${previewRows}`}
@@ -423,9 +420,11 @@ export function ProvinceExplorer({
             reorder animation still has the rows; visibility also drops them
             from the tab order while they cannot be seen.
           */}
+          {/* Place profiles show every row and remount for each indicator.
+              Let their rows grow when long names wrap. */}
           <ol
             className="relative m-0 list-none p-0"
-            style={{ height: listRows * ROW_H }}
+            style={mobilePanel ? undefined : { height: listRows * ROW_H }}
             aria-label={phrase.rankedBy(noun1, metric.label)}
           >
             {/* DOM order is rank order, so a screen reader reads the ranking
@@ -443,12 +442,16 @@ export function ProvinceExplorer({
               return (
                 <li
                   key={r.placeId}
-                  className="proto-slide absolute inset-x-0"
-                  style={{
-                    top: hidden ? 0 : slot * ROW_H,
-                    height: ROW_H,
-                    ...(hidden && { visibility: "hidden" as const }),
-                  }}
+                  className={mobilePanel ? undefined : "proto-slide absolute inset-x-0"}
+                  style={
+                    mobilePanel
+                      ? undefined
+                      : {
+                          top: hidden ? 0 : slot * ROW_H,
+                          height: ROW_H,
+                          ...(hidden && { visibility: "hidden" as const }),
+                        }
+                  }
                 >
                   <Link
                     prefetch={false}
