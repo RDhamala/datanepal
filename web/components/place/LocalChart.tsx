@@ -1,5 +1,6 @@
 "use client";
 
+import { countPilot } from "@/lib/pilot";
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/kit/Link";
 import { useProfileLinks } from "@/components/kit/PlaceNav";
@@ -360,6 +361,7 @@ export function LocalChart({
     setQuery("");
     setDetail(open);
     if (next !== view) {
+      countPilot("view." + next);
       const q = new URLSearchParams(window.location.search);
       if (next === "Overview") q.delete("view");
       else q.set("view", next.toLowerCase());
@@ -393,6 +395,10 @@ export function LocalChart({
   );
   function toggle(id: string) {
     const next = id === detail ? null : id;
+    if (next) {
+      const item = directory.find((i) => i.id === next || i.measure === next);
+      if (item) countPilot("indicator." + item.id);
+    }
     setDetail(next);
   }
   function full(item: Indicator) {

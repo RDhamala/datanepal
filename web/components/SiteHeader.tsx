@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/kit/Link";
 import { usePathname } from "next/navigation";
+import { Pilot } from "@/components/Pilot";
 import { Search } from "@/components/Search";
 import { ROLE } from "@/components/editorial/system";
 
@@ -122,10 +123,25 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const path = usePathname();
+
+  useEffect(() => {
+    function reveal() {
+      const target = document.getElementById(location.hash.slice(1));
+      if (target instanceof HTMLDetailsElement && target.closest(".about-page")) {
+        target.open = true;
+      }
+    }
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, [path]);
+
   return (
     <footer className="site-footer">
       <div className="footer-inner">
         <Wordmark />
+        <Pilot key={path} />
         <nav aria-label="Explore">
           <Link href="/places/">Places</Link>
           <Link href="/indicators/">Topics</Link>
@@ -134,8 +150,7 @@ export function SiteFooter() {
         </nav>
         <nav aria-label="About DataNepal">
           <Link href="/about/">About</Link>
-          <Link href="/about/#methodology">Methodology</Link>
-          <Link href="/about/#corrections">Report an error</Link>
+          <Link href="/about/#corrections">Corrections</Link>
           <Link href="/about/#maps">Map credits</Link>
           <Link href="/about/#privacy">Privacy</Link>
         </nav>

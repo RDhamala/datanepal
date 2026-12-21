@@ -1,6 +1,5 @@
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 import Link from "@/components/kit/Link";
-import { licenceText } from "@/lib/licence";
 import { geographyScale, nationalFigures, type Figure } from "@/lib/editorial";
 import {
   country,
@@ -229,11 +228,7 @@ export default async function Home() {
                 <ChartFrame
                   title={title}
                   accent={topic(t)}
-                  source={
-                    f.source
-                      ? `${f.source.publisher}, ${licenceText(f.source.licence)}`
-                      : ATTRIBUTION_UNAVAILABLE
-                  }
+                  source={f.source?.publisher ?? ATTRIBUTION_UNAVAILABLE}
                   status={statusText(f)}
                   about={
                     [

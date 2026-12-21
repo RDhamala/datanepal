@@ -1,5 +1,4 @@
 import { formatNumber } from "@/lib/format";
-import { licenceText } from "@/lib/licence";
 import {
   period,
   sections,
@@ -68,10 +67,7 @@ function Table({ table: t, note }: { table: Breakdown; note: string | null }) {
       </table>
       {note && <p>{note}</p>}
       <div className="lp-line">
-        <span>
-          <a href={t.source.url}>{t.source.publisher}</a> ·{" "}
-          {licenceText(t.source.licence)}
-        </span>
+        <a href={t.source.url}>{t.source.publisher}</a>
       </div>
     </div>
   );

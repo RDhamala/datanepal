@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { grantsReuse, licenceText, termsUrl } from "@/lib/licence";
 import { manifest } from "@/lib/data";
 import { SourceDetail } from "@/components/viz/SourceLine";
 import { PageHead } from "@/components/kit/PageHead";
@@ -44,6 +45,17 @@ export default function DatasetsIndex() {
           </li>
         ))}
       </ul>
+      <details className="reuse" id="reuse">
+        <summary>Reuse and licences</summary>
+        <p>For sources without listed terms, check with the publisher before reuse.</p>
+        {sources
+          .filter((s) => grantsReuse(s.licence))
+          .map((s) => (
+            <p key={s.dataset_id}>
+              {s.label} · <a href={termsUrl(s)}>{licenceText(s.licence)}</a>
+            </p>
+          ))}
+      </details>
     </div>
   );
 }
