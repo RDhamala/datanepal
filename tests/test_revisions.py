@@ -172,3 +172,42 @@ def test_status_change_alone_counts_as_a_revision(sandbox):
     rows = [r for r in read_history(hist) if r["observation_id"] == observation_id]
     assert {r["revision"] for r in rows} == {1, 2}
     assert next(r for r in rows if r["revision"] == 2)["status"] == "actual"
+
+
+def _nudge(wh: Path, indicator_id: str, change) -> str:
+    """Rewrite one observation's value in the warehouse copy; return its id."""
+    con = duckdb.connect(str(wh))
+    observation_id, value = con.execute(
+        """
+        select observation_id, value_numeric from main_marts.observations
+        where indicator_id = ? order by value_numeric desc limit 1
+        """,
+        [indicator_id],
+    ).fetchone()
+    con.execute(
+        "update main_marts.observations set value_numeric = ? where observation_id = ?",
+        [change(value), observation_id],
+    )
+    con.close()
+    return observation_id
+
+
+def test_float_noise_is_not_a_revision(sandbox):
+    """The audit's case: the same rupees summed in another order."""
+    wh, hist = sandbox
+    revisions.update(date(2026, 8, 23), warehouse=wh, history=hist)
+    # The largest spending total, moved by the last bits of a double.
+    _nudge(wh, "local_government_expenditure", lambda v: v * (1 + 4e-16))
+
+    summary = revisions.update(date(2026, 9, 1), warehouse=wh, history=hist)
+    assert summary["revised_observations"] == 0
+
+
+def test_one_rupee_on_the_national_total_is_still_a_revision(sandbox):
+    """The tolerance must sit far below any change a publisher could make."""
+    wh, hist = sandbox
+    revisions.update(date(2026, 8, 23), warehouse=wh, history=hist)
+    _nudge(wh, "local_government_expenditure", lambda v: v + 1)
+
+    summary = revisions.update(date(2026, 9, 1), warehouse=wh, history=hist)
+    assert summary["revised_observations"] == 1
