@@ -448,6 +448,8 @@
 .indicator-group {
   border-top: 1px solid var(--color-line-strong);
   padding: 1.25rem 0;
+  /* Clear of the site header and the sticky topic strip when jumped to. */
+  scroll-margin-top: 8.5rem;
 }
 .indicator-group li:hover {
   background-color: var(--color-surface-accent);
@@ -779,13 +781,16 @@
   .indicator-story .cf-foot {
     font-size: 0.84rem;
   }
+  /* Already 44 px here, so the hit utility's negative margin must not apply. */
   .indicator-story .cf-foot a {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+    margin-block: 0;
   }
   .indicator-story .cf-foot summary {
     padding-block: 0.75rem;
+    margin-block: 0;
   }
 }
 
@@ -801,14 +806,14 @@
   border-color: var(--story-accent);
   background: var(--story-tint);
 }
-.indicator-story :is(#trend,#categories) .cf-head {
+.indicator-story #trend .cf-head {
   border-radius: 0.5rem;
   border-inline-start: 0.25rem solid var(--story-accent);
   background: var(--story-tint);
   padding: clamp(0.85rem, 2vw, 1.4rem);
   margin-bottom: 0;
 }
-.indicator-story :is(#trend,#categories) .cf-head > div > span[aria-hidden] {
+.indicator-story #trend .cf-head > div > span[aria-hidden] {
   display: none;
 }
 .indicator-story :is(.cf-tab, .view-choice button) {

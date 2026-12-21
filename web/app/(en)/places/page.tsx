@@ -125,7 +125,7 @@ export default async function PlacesIndex() {
                   </summary>
                   <div className="pb-4 pl-5">
                     <p className="mb-3 text-[13px]">
-                      <Link href={hrefOf(prov, byId)}>
+                      <Link href={hrefOf(prov, byId)} className="hit">
                         {prov.name_en} Province page
                       </Link>
                     </p>
@@ -265,7 +265,7 @@ export default async function PlacesIndex() {
                 return (
                   <tr key={p.place_id} className="border-line border-b">
                     <th scope="row" className="py-3 pr-4 text-left font-normal">
-                      <Link href={hrefOf(p, byId)} className="text-ink font-medium">
+                      <Link href={hrefOf(p, byId)} className="hit text-ink font-medium">
                         {p.name_en}
                       </Link>
                       {p.name_ne && (

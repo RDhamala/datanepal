@@ -172,6 +172,7 @@ export default async function Home() {
           <ProvinceExplorer
             previewRows={5}
             features={map.features}
+            groups={map.groups}
             metrics={map.metrics}
             rows={districts.map((d) => ({
               placeId: d.place_id,
@@ -204,7 +205,10 @@ export default async function Home() {
             }}
           />
           <p className="text-ink-faint mt-4 text-[12px]">
-            <Link href="/about/#maps">Map credits</Link> · OCHA and Open Knowledge Nepal
+            <Link href="/about/#maps" className="hit">
+              Map credits
+            </Link>{" "}
+            · OCHA and Open Knowledge Nepal
           </p>
         </Section>
       )}

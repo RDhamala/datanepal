@@ -1088,3 +1088,18 @@ describe("metricMapFor, on a census breakdown", () => {
     expect(households.values[kathmandu.place_id]).toBeGreaterThan(400_000);
   });
 });
+
+describe("metricMapFor, group outlines", () => {
+  it("draws the seven provinces around 77 districts, and nothing around one district's local governments", async () => {
+    const all = await places();
+    const frame = { maxWidth: 840, maxHeight: 560 };
+    const districts = all.filter((p) => p.place_type === "district");
+    const national = await metricMapFor(districts, ["population"], frame);
+    expect(national!.groups).toHaveLength(7);
+    expect(national!.groups.every((d) => d.startsWith("M"))).toBe(true);
+    const humla = districts.find((d) => d.name_en === "Humla")!;
+    const locals = all.filter((p) => p.parent_place_id === humla.place_id);
+    const local = await metricMapFor(locals, ["population"], frame);
+    expect(local!.groups).toHaveLength(0);
+  });
+});

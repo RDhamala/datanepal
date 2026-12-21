@@ -353,6 +353,8 @@
   align-items: center;
   min-height: 44px;
   gap: 0.25rem;
+  /* Already 44 px, so the hit utility's negative margin must not apply. */
+  margin-block: 0;
 }
 .home-trends .cf-tab {
   min-width: 44px;

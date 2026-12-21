@@ -298,6 +298,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
         >
           <ProvinceExplorer
             features={map.features}
+            groups={map.groups}
             metrics={map.metrics}
             rows={districts.map((d) => ({
               placeId: d.place_id,
