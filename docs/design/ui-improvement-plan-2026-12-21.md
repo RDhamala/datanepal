@@ -24,7 +24,7 @@ that own it.
 
 ## Findings and proposals
 
-### P1. Mobile place overviews have no visuals at all
+### P1. Mobile place overviews have no visuals at all — DONE (step 3)
 
 **Measured.** At 390 px, Simkot's overview is a list of nine measures. Each
 shows a name, a value and a line of text naming the parent's figure. There is
@@ -42,6 +42,13 @@ the plain rank ("31st of 77 districts"). The rank is computed at build time
 and is the one comparison a phone reader can take in at a glance.
 
 **Needs your call.** This partly reverses a recent, deliberate decision.
+
+**Done.** Approved and built: the track is back on phones at 4 px, and every
+row ends in one line: the parent's figure, then the rank ("Humla 63.8%",
+"150th lowest of 753"). The rank is counted
+from the nearer end, so no reader has to work out "604th highest". On phones
+the peer noun is kept for screen readers only, so the line never wraps; on
+desktop it shows in full.
 
 *Skills:* `datanepal-place-page`, `datanepal-dataviz`, `datanepal-ui`,
 `datanepal-accessibility` (the track stays decorative and the rank is text).
