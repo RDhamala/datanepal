@@ -145,10 +145,16 @@ def population() -> Iterator[dict[str, Any]]:
             level, len(places), measures // max(len(places), 1),
         )
 
+    # Every expected level, including one the package no longer lists. This
+    # used to skip a level absent from emitted_by_level, so if HDX dropped
+    # the adm0 file the load went ahead with provinces and districts only:
+    # no error, and no national population until someone looked.
     problems = [
-        f"level {lvl}: {len(emitted_by_level.get(lvl, ()))} places (expected {n})"
+        f"level {lvl}: no admpop CSV in the package (expected {n} places)"
+        if lvl not in emitted_by_level
+        else f"level {lvl}: {len(emitted_by_level[lvl])} places (expected {n})"
         for lvl, n in EXPECTED_PLACES.items()
-        if lvl in emitted_by_level and len(emitted_by_level[lvl]) != n
+        if len(emitted_by_level.get(lvl, ())) != n
     ]
 
     # Check measures per place as well as place counts. A renamed column -- the
