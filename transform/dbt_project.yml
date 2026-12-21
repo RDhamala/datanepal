@@ -37,11 +37,13 @@ seeds:
     +schema: seeds
 
     # Empty until someone decides to withdraw a series; typed so an empty
-    # file still has columns to join on.
+    # file still has columns to join on. A blank period_start withdraws the
+    # whole indicator; a date withdraws only the observations starting then.
     expected_withdrawals:
       +column_types:
         dataset_id: VARCHAR
         indicator_id: VARCHAR
+        period_start: DATE
         reason: VARCHAR
 
     np_provinces:
