@@ -113,13 +113,17 @@ function checkCommon(
       html,
     );
   if (localProfile) {
-    const chart = html.split('aria-label="Explore this place"')[1]?.split("</section>")[0] ?? "";
-    if ((chart.match(/class="lp-bar"/g) ?? []).length !== 3 ||
-        (chart.match(/class="lp-bar" data-current="true"/g) ?? []).length !== 1 ||
-        !chart.includes(">Nepal</span>") || !chart.includes("percentage point"))
-      fail(page, "expected the current place, its parent, Nepal and a literacy gap");
-    for (const topic of ["Literacy", "Homes", "Work", "Abroad", "Grants"])
-      if (!chart.includes(topic + "</button>")) fail(page, "missing topic control " + topic);
+    const overview = html.split('id="profile-metrics"')[1]?.split('id="local-list"')[0] ?? "";
+    const benchmarks = [...overview.matchAll(/class="lp-bench">([^<]+) (\d+\.\d)%</g)];
+    if (benchmarks.length !== 9 || benchmarks.some((m) => Number(m[2]) > 100))
+      fail(page, "expected nine labelled percentage benchmarks");
+    const district = page.split("/").length === 3;
+    if (benchmarks.some((m) => (m[1] === "Nepal") !== district))
+      fail(page, "expected Nepal for districts and the district for local governments");
+    for (const key of ["literacy", "work", "abroad", "disability", "internet", "water", "lighting", "toilet", "wood"])
+      if (!overview.includes('data-measure="' + key + '"')) fail(page, "missing overview measure " + key);
+    if (!html.includes('aria-label="Profile views"') || !html.includes('Indicators<small>22</small>'))
+      fail(page, "missing profile navigation or indicator count");
     if (!html.includes('id="local-list"') || !html.includes('class="lp-full"'))
       fail(page, "missing local navigation or detailed profile");
   } else if (requireBenchmark && !hasBenchmark) {

@@ -7,6 +7,10 @@ const share = (indicator, dimension, member, suffix = "") => [
   indicator, dimension + "=" + member + suffix, indicator, dimension + "=all" + suffix,
 ];
 const fields = {
+  wood: share("households_by_cooking_fuel", "cooking_fuel", "firewood"),
+  noToilet: share("households_by_toilet", "toilet_type", "none"),
+  noDisability: share("population_by_disability", "disability", "none", "|sex=all"),
+  unstated: share("population_by_disability", "disability", "not_stated", "|sex=all"),
   literacy: literacy("all"),
   female: literacy("female"),
   male: literacy("male"),
@@ -41,6 +45,14 @@ export function profileMeasures(observations, places, byId, aliases) {
       }
       values[measure] = [x, total];
     }
+    const [none, total] = values.noDisability;
+    const reported = total - none - values.unstated[0];
+    if (reported < 0) throw new Error("Check disability in " + p.place_id);
+    values.disability = [reported, total];
+    values.toilet = [values.noToilet[1] - values.noToilet[0], values.noToilet[1]];
+    delete values.noToilet;
+    delete values.unstated;
+    delete values.noDisability;
     return {
       id: p.place_id, name: p.name_en, // Municipality's own spelling, https://paribartanmun.gov.np/local-level-profile/
       ne: p.name_ne ?? (p.ocha_pcode === "NP0554402" ? "परिवर्तन गाउँपालिका" : null),
