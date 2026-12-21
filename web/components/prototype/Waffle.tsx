@@ -64,11 +64,18 @@ export function Waffle({
   });
 
   return (
-    <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
+    /*
+      Side by side only where both fit. This used to switch at the viewport's
+      sm breakpoint, but the waffle sits in one column of a two-column profile
+      grid from 768px, and there the column is 328px against the 385px the
+      pair needs: the key ran 58px out of its column and off a 768px screen,
+      cutting off the percentages. Wrapping asks the column, not the window.
+    */
+    <div className="flex flex-wrap items-center gap-6">
       <svg
         ref={ref}
         viewBox={`0 0 ${9 + S} ${9 + S}`}
-        className="block w-[13rem] sm:w-[14rem]"
+        className="block w-[13rem] shrink-0 sm:w-[14rem]"
         role="img"
         aria-label={finding ? `${caption.replace(/[.\s]+$/, "")}. ${finding}` : caption}
       >
@@ -88,7 +95,7 @@ export function Waffle({
           ) : null,
         )}
       </svg>
-      <ul className="m-0 list-none space-y-1 p-0">
+      <ul className="m-0 min-w-0 flex-[1_1_9rem] list-none space-y-1 p-0">
         {parts.map((p, i) => (
           <li key={p.id}>
             <button

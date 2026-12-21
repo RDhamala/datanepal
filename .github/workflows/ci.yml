@@ -39,14 +39,39 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Set up Python
-        run: uv venv .venv --python 3.12
-
+      # From uv.lock, exactly. `uv pip install -e ".[dev]"` re-resolved
+      # pyproject's ranges on every run and never read the lock. --locked
+      # also fails the step if pyproject.toml has moved without a re-lock,
+      # rather than quietly resolving something new.
       - name: Install dependencies
-        run: uv pip install -e ".[dev]"
+        run: uv sync --locked --extra dev --python 3.12
 
       - name: Lint
         run: .venv/bin/ruff check .
+
+      # Every locked package, against PyPI's advisory database. Unlike npm,
+      # pip-audit reports no severity, so this fails on any advisory not
+      # listed below; each listed one says why it cannot reach a build.
+      #
+      # sqlparse 0.5.5 (PYSEC-2026-3696..3699, -3923): DoS and formatting bugs
+      # on attacker-supplied SQL. dbt parses only this repository's models,
+      # and the fixed 0.6 is excluded by dbt-core 1.9, which must stay below
+      # 1.10. Remove with the dbt upgrade.
+      # orjson 3.13.0 (PYSEC-2026-4403..4406): memory-safety bugs with no
+      # fixed release to move to. dlt serialises records built from upstream
+      # files, so the path is a crafted source file corrupting memory on a
+      # runner that holds no secrets. Remove when a fix ships.
+      - name: Audit Python dependencies
+        run: |
+          uv export --locked --all-extras --no-emit-project \
+            --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" \
+            --require-hashes --disable-pip \
+            --ignore-vuln PYSEC-2026-3696 --ignore-vuln PYSEC-2026-3697 \
+            --ignore-vuln PYSEC-2026-3698 --ignore-vuln PYSEC-2026-3699 \
+            --ignore-vuln PYSEC-2026-3923 \
+            --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
 
       - name: Validate catalog and project it into seeds
         run: |
@@ -170,6 +195,13 @@ jobs:
       - name: Install
         working-directory: web
         run: npm ci
+
+      # What ships: the runtime dependency tree, failing on high or critical.
+      # Dev tooling (vitest, eslint) runs only on our own code here and on a
+      # laptop, and is upgraded on its own schedule rather than gating merges.
+      - name: Audit runtime dependencies
+        working-directory: web
+        run: npm audit --omit=dev --audit-level=high
 
       # publish/dist is committed, so the frontend checks run against the same
       # data the deployed site uses -- no need to re-run the Python pipeline.
