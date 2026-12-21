@@ -141,6 +141,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="footer-inner">
         <Wordmark />
+        <Pilot key={path} />
         <nav aria-label="Explore">
           <Link href="/places/">Places</Link>
           <Link href="/indicators/">Topics</Link>
@@ -149,8 +150,8 @@ export function SiteFooter() {
         </nav>
         <nav aria-label="About DataNepal">
           <Link href="/about/">About</Link>
-          <Link href="/about/#corrections">Report an error</Link>
-          <Pilot key={path} />
+          <Link href="/about/#corrections">Corrections</Link>
+          <Link href="/about/#maps">Map credits</Link>
           <Link href="/about/#privacy">Privacy</Link>
         </nav>
       </div>

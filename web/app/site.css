@@ -96,6 +96,10 @@
   min-width: 44px;
   min-height: 44px;
 }
+@media (width < 40rem) {
+  .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .site-footer nav { width: 100%; }
+}
 @media (min-width: 40rem) {
   .footer-inner {
     display: grid;
@@ -103,9 +107,8 @@
     align-items: center;
     padding: 1rem 2rem;
   }
-  .site-footer .wordmark {
-    grid-row: span 2;
-  }
+  #pilot { grid-column: 1; grid-row: 2; justify-self: start; }
+  #pilot-panel { grid-column: 1 / -1; }
   .site-footer nav {
     column-gap: 1.5rem;
   }
@@ -1316,7 +1319,7 @@
 .about-page details ul { margin-bottom: 1rem; }
 .reuse a { display: inline-block; min-height: 28px; }
 
-#pilot { scroll-margin-top: 5rem; }
+#pilot { scroll-margin-top: 5rem; font-size: .875rem; }
 #pilot, .pilot-opt { color: var(--color-brand); min-height: 44px; cursor: pointer; }
 #pilot:is(:hover,[aria-expanded=true]) { text-decoration: underline; }
 .pilot { display: contents; }
