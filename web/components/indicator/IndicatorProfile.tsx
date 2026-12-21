@@ -4,7 +4,7 @@ import { Categories, PopulationAge, ProvinceBars, SexComparison } from "./Census
 import { ShareChart } from "./ShareChart";
 import { ConstituencyFinder } from "@/components/topic/ConstituencyFinder";
 import { finderRow } from "@/components/topic/ElectionDashboard";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import {
   comparisonFor,
   numericAt,

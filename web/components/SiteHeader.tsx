@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { usePathname } from "next/navigation";
 import { Search } from "@/components/Search";
 import { ROLE } from "@/components/editorial/system";

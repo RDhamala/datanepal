@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { formatWithUnit, type Benchmark as BenchmarkData } from "@/lib/data";
 import { BAR, COLOR, TYPE } from "@/lib/viz";
 

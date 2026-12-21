@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import type { Unit } from "@/lib/types";
 import { formatWithUnit } from "@/lib/format";
 import { scriptAttrs } from "@/lib/lang";

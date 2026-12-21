@@ -4,7 +4,7 @@ import { DataDisclosure } from "./viz/DataDisclosure";
 import { oneOf } from "@/lib/words";
 import { MapLabelLayer } from "./MapLabels";
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { formatWithUnit } from "@/lib/format";
 import type { Unit } from "@/lib/types";
 

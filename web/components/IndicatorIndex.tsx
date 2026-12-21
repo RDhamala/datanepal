@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { Spark } from "@/components/prototype/Spark";
 import { topicColor } from "@/components/kit/topic";
 import { ROLE } from "@/components/editorial/system";

@@ -1,5 +1,5 @@
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { licenceText } from "@/lib/licence";
 import { geographyScale, nationalFigures, type Figure } from "@/lib/editorial";
 import {

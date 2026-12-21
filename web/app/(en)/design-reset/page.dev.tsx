@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { prototypeRobots } from "@/components/design-reset/shared";
 import { EscapeSiteChrome, SkipLink } from "@/components/design-reset/shared";
 

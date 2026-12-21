@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { ROLE } from "@/components/editorial/system";
 import type { SourceDataset } from "@/lib/data";
 

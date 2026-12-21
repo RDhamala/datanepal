@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { CopyLink } from "@/components/kit/CopyLink";
 import { PlaceSwitcher, type SwitchLevel } from "@/components/kit/PlaceNav";
 import rows from "@/generated/profile-measures.json";

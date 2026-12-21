@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { Suspense } from "react";
 import { CompareExplorer } from "@/components/CompareExplorer";
 import { PageHead } from "@/components/kit/PageHead";

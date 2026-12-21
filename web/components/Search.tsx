@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { useRouter } from "next/navigation";
 import { loadSearchIndex } from "@/lib/search-load";
 import { MAX_RESULTS, search, type Result, type SearchIndex } from "@/lib/search-match";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { notFound } from "next/navigation";
 import { dhadingProfile } from "@/lib/editorial";
 import {
