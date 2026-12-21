@@ -30,6 +30,21 @@
   place of another type. Within a tier, topics come before indicators before
   places before datasets, then coarser places before finer ones.
 
+  Two kinds of forgiveness come after all of that, and only after it:
+
+  - Everyday words. "voter", "electricity", "toilet" and a few dozen others
+    stand for the indicators and topics the site publishes under their
+    official names (search-aliases.ts). A word that names a page by alias
+    ranks with a prefix match, so the page's own title still wins.
+  - Near spellings of a place. When nothing matches a query exactly or as a
+    prefix, places whose name (or published alternative spelling) is within
+    a small edit distance are offered -- one edit for a query of 5 to 8
+    letters, two for 9 or more, transpositions counting as one. "dhadng"
+    finds Dhading. This only ranks names the index already carries and says
+    so above the results; it never creates a spelling, never feeds a
+    comparison or a place-plus-measure answer, and has nothing to do with the
+    pipeline, where fuzzy matching is forbidden for joins (CLAUDE.md).
+
   Ambiguity is reported, not resolved. When two or more results tie at the top
   on an exact name -- Kathmandu the district and Kathmandu the metropolitan
   city; the four Madis -- `ambiguous` is true and Search.tsx refuses to act on
@@ -37,6 +52,7 @@
   government on a guess is worse than asking.
 */
 
+import { aliasHrefs } from "./search-aliases";
 import {
   compact,
   fold,
@@ -227,7 +243,12 @@ export function parentLine(p: Prepared): string {
   return "";
 }
 
-function placeResult(p: Prepared, score: number, alias: string | null): Result {
+function placeResult(
+  p: Prepared,
+  score: number,
+  alias: string | null,
+  near = false,
+): Result {
   const parents = parentLine(p);
   return {
     key: `place:${p.e.h}`,
@@ -238,13 +259,20 @@ function placeResult(p: Prepared, score: number, alias: string | null): Result {
     badge: TYPE_LABEL[p.type ?? ""] ?? KIND_LABEL.place,
     // The spelling the reader typed is named, so a match on "Chitwan" that
     // shows "Chitawan" explains itself instead of looking like a mistake.
-    sub: [alias ? `Also written ${alias}` : "", parents].filter(Boolean).join(" · "),
+    sub: [near ? "Similar spelling" : "", alias ? `Also written ${alias}` : "", parents]
+      .filter(Boolean)
+      .join(" · "),
     score,
   };
 }
 
-function entryResult(p: Prepared, score: number, alias: string | null): Result {
-  if (p.e.k === "place") return placeResult(p, score, alias);
+function entryResult(
+  p: Prepared,
+  score: number,
+  alias: string | null,
+  near = false,
+): Result {
+  if (p.e.k === "place") return placeResult(p, score, alias, near);
   return {
     key: `${p.e.k}:${p.e.h}:${p.e.t}`,
     kind: p.e.k,
@@ -315,10 +343,81 @@ function otherTier(p: Prepared, text: string): number | null {
 /** Penalty for a place whose type contradicts a type word in the query. */
 const WRONG_TYPE = 50;
 
-type Scored = { p: Prepared; score: number; tier: number; alias: string | null };
+type Scored = {
+  p: Prepared;
+  score: number;
+  tier: number;
+  alias: string | null;
+  /** Found by spelling distance, not by any name as written. */
+  near?: boolean;
+};
 
-function scoreAll(index: SearchIndex, q: string): Scored[] {
+/** A page named by an everyday word ranks with a prefix match. */
+const ALIAS_TIER = 3;
+/** The best tier that stops the near-spelling fallback from running. */
+const PREFIX_TIER = 4;
+/** Near spellings rank above a bare substring, below every real prefix. */
+const NEAR_TIER = 4.5;
+
+/**
+ * Optimal-string-alignment distance (Damerau-Levenshtein where a swapped pair
+ * of adjacent letters counts once), giving up above `max`. Works on code
+ * points, so a Devanagari vowel sign is one edit like a Latin letter.
+ */
+export function editDistance(a: string, b: string, max: number): number {
+  const s = Array.from(a);
+  const t = Array.from(b);
+  if (Math.abs(s.length - t.length) > max) return max + 1;
+  let prev2: number[] = [];
+  let prev = Array.from({ length: t.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= s.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= t.length; j++) {
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      let d = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && s[i - 1] === t[j - 2] && s[i - 2] === t[j - 1])
+        d = Math.min(d, prev2[j - 2] + 1);
+      cur[j] = d;
+      if (d < rowMin) rowMin = d;
+    }
+    if (rowMin > max) return max + 1;
+    prev2 = prev;
+    prev = cur;
+  }
+  return prev[t.length];
+}
+
+/** Edits allowed for a query of this many letters: none below five. */
+export function nearBudget(text: string): number {
+  const n = Array.from(text).length;
+  return n < 5 ? 0 : n <= 8 ? 1 : 2;
+}
+
+/** The closest of a place's own names to `text`, if within budget. */
+function nearName(
+  p: Prepared,
+  text: string,
+): { d: number; alias: string | null } | null {
+  const tk = text.replace(/ /g, "");
+  const max = nearBudget(tk);
+  if (!max) return null;
+  let best: { d: number; alias: string | null } | null = null;
+  const own = [p.fk, p.fnk, p.fnbk].filter(Boolean);
+  for (const name of own) {
+    const d = editDistance(tk, name, max);
+    if (d <= max && (!best || d < best.d)) best = { d, alias: null };
+  }
+  p.fak.forEach((name, i) => {
+    const d = editDistance(tk, name, max);
+    if (d <= max && (!best || d < best.d)) best = { d, alias: p.e.a![i] };
+  });
+  return best;
+}
+
+function scoreAll(index: SearchIndex, q: string, near = true): Scored[] {
   const { rest, type } = splitType(q);
+  const aliased = aliasHrefs(q);
   const out: Scored[] = [];
   for (const p of index.entries) {
     const found: { best: Scored | null } = { best: null };
@@ -339,8 +438,28 @@ function scoreAll(index: SearchIndex, q: string): Scored[] {
       const tier = otherTier(p, q);
       if (tier !== null) consider(tier, null);
       else if (p.fc.includes(q)) consider(8, null);
+      // Table order breaks the tie between pages one word stands for.
+      const ai = aliased.indexOf(p.e.h);
+      if (ai >= 0) consider(ALIAS_TIER + ai / 100, null);
     }
     if (found.best) out.push(found.best);
+  }
+
+  // Near spellings, only when nothing matched exactly or as a prefix.
+  if (near && !out.some((s) => s.tier <= PREFIX_TIER)) {
+    const seen = new Map(out.map((s, i) => [s.p, i]));
+    for (const p of index.entries) {
+      if (p.e.k !== "place") continue;
+      const hit = type ? nearName(p, rest) : nearName(p, q);
+      if (!hit) continue;
+      const penalty = type ? (p.type === type ? -1 : WRONG_TYPE) : 0;
+      const tier = NEAR_TIER + (hit.d - 1) / 5;
+      const score = tier * 10 + KIND_RANK.place + penalty;
+      const scored: Scored = { p, score, tier, alias: hit.alias, near: true };
+      const at = seen.get(p);
+      if (at === undefined) out.push(scored);
+      else if (score < out[at].score) out[at] = scored;
+    }
   }
   return out.sort(compareScored);
 }
@@ -367,6 +486,7 @@ export function rankPlaces(
 ): { matches: { place: Prepared; alias: string | null }[]; exact: boolean } {
   const q = normalise(raw);
   if (!q) return { matches: [], exact: false };
+  // Near spellings are offered here too, but never count as exact.
   const scored = scoreAll(index, q).filter((s) => s.p.e.k === "place");
   const top = scored[0];
   const exact =
@@ -388,7 +508,9 @@ const EXACT_TIER = 2;
 export function resolvePlaces(index: SearchIndex, text: string): Prepared[] {
   const q = normalise(text);
   if (!q) return [];
-  const scored = scoreAll(index, q).filter(
+  // Names only as written: a comparison or a measure answer is never built on
+  // a spelling the reader did not type.
+  const scored = scoreAll(index, q, false).filter(
     (s) => s.p.e.k === "place" && s.tier <= EXACT_TIER && s.score < WRONG_TYPE,
   );
   if (!scored.length) return [];
@@ -438,7 +560,13 @@ function matchMeasures(index: SearchIndex, text: string): Measure[] {
   // Indicators answer more precisely than a topic, and a topic more than a
   // bare section label, when they match equally well.
   const order = { indicator: 0, topic: 1, section: 2 };
-  return index.measures
+  // An everyday word ("electricity") names its pages in table order, ahead of
+  // anything its letters merely contain -- but behind a measure it names
+  // exactly, so "budget" is still the Budget section.
+  const aliased = aliasHrefs(q)
+    .map((h) => index.measures.find((m) => m.href === h))
+    .filter((m): m is Measure => !!m);
+  const matched = index.measures
     .map((m) => ({ m, tier: measureTier(m, q) }))
     .filter((x): x is { m: Measure; tier: number } => x.tier !== null)
     .sort(
@@ -446,8 +574,10 @@ function matchMeasures(index: SearchIndex, text: string): Measure[] {
         a.tier - b.tier ||
         order[a.m.kind] - order[b.m.kind] ||
         a.m.ft.length - b.m.ft.length,
-    )
-    .map((x) => x.m);
+    );
+  const exact = matched.filter((x) => x.tier === 0).map((x) => x.m);
+  const first = [...exact, ...aliased.filter((m) => !exact.includes(m))];
+  return [...first, ...matched.map((x) => x.m).filter((m) => !first.includes(m))];
 }
 
 const LEVEL_OF: Record<string, string> = {
@@ -744,7 +874,9 @@ export function search(index: SearchIndex, raw: string): Outcome {
   const measure = measureQuery(index, q);
 
   const scored = scoreAll(index, q);
-  const listed: Result[] = scored.map((s) => entryResult(s.p, s.score, s.alias));
+  const listed: Result[] = scored.map((s) =>
+    entryResult(s.p, s.score, s.alias, s.near),
+  );
 
   if (measure) {
     const seen = new Set(measure.results.map((r) => r.key));
@@ -760,6 +892,20 @@ export function search(index: SearchIndex, raw: string): Outcome {
   const results = listed.slice(0, MAX_RESULTS);
   const top = scored[0];
   const tied = top ? scored.filter((s) => s.score === top.score) : [];
+
+  // A near spelling is a suggestion: say so, and if two places are equally
+  // near, ask rather than pick one.
+  if (top?.near) {
+    const ambiguous = tied.length > 1;
+    return {
+      results,
+      ambiguous,
+      note: ambiguous
+        ? `No place is called “${raw.trim()}”. ${tied.length} places have a similar name; choose the one you mean.`
+        : `No place is called “${raw.trim()}”. Showing the closest spelling.`,
+    };
+  }
+
   const ambiguous = !!top && top.tier <= EXACT_TIER && tied.length > 1;
   return {
     results,

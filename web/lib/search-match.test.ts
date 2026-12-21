@@ -13,9 +13,12 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { ALIAS_TARGETS, ALIAS_WORDS, aliasHrefs } from "./search-aliases";
 import { loadSearchIndex, resetSearchIndex } from "./search-load";
 import {
   coverageText,
+  editDistance,
+  nearBudget,
   prepare,
   rankPlaces,
   search,
@@ -402,6 +405,119 @@ describe("A vs B", () => {
   });
 });
 
+describe("near spellings", () => {
+  it("counts a swapped pair once and gives up above the budget", () => {
+    expect(editDistance("dhadng", "dhading", 1)).toBe(1);
+    expect(editDistance("hmula", "humla", 1)).toBe(1);
+    expect(editDistance("chitaun", "chitawan", 1)).toBe(2);
+    expect(nearBudget("humla")).toBe(1);
+    expect(nearBudget("simk")).toBe(0);
+    expect(nearBudget("kathmanduu")).toBe(2);
+  });
+
+  it("offers the closest place and says it is a near spelling", () => {
+    const o = search(fixture, "Simkott");
+    expect(o.results[0].href).toBe("/np/karnali/humla/simkot/");
+    expect(o.results[0].title).toBe("Simkot");
+    expect(o.results[0].sub).toMatch(/^Similar spelling/);
+    expect(o.note).toMatch(/No place is called “Simkott”/);
+    expect(o.ambiguous).toBe(false);
+  });
+
+  it("asks between namesakes that are equally near", () => {
+    const o = search(fixture, "Kathmandoo");
+    expect(o.ambiguous).toBe(true);
+    expect(o.results.slice(0, 2).map((r) => r.href)).toEqual([
+      "/np/bagmati/kathmandu/",
+      "/np/bagmati/kathmandu/kathmandu/",
+    ]);
+  });
+
+  it("names the published spelling it was near to", () => {
+    expect(search(fixture, "Chitwann").results[0].sub).toMatch(
+      /^Similar spelling · Also written Chitwan/,
+    );
+  });
+
+  it("never runs when a name matches exactly or as a prefix", () => {
+    expect(search(fixture, "Humla").note).toBeNull();
+    expect(search(fixture, "Kath").results.every((r) => !/Similar/.test(r.sub))).toBe(
+      true,
+    );
+  });
+
+  it("leaves short queries alone, and two edits stay too far for a short name", () => {
+    expect(search(fixture, "Hmla").results).toEqual([]);
+    expect(search(fixture, "Chitaun").results).toEqual([]);
+  });
+
+  it("never builds a comparison or a measure answer on a near spelling", () => {
+    expect(search(fixture, "Humlaa vs Simkot").results).toEqual([]);
+    expect(
+      search(fixture, "Simkott literacy").results.map((r) => r.kind),
+    ).not.toContain("section");
+  });
+});
+
+describe("everyday words", () => {
+  const LIGHTING: Entry[] = [
+    {
+      k: "indicator",
+      t: "Households by main source of lighting",
+      n: null,
+      c: "Infrastructure",
+      h: "/indicators/households-by-lighting/",
+      x: "households",
+      v: "npdl",
+    },
+    {
+      k: "indicator",
+      t: "Access to electricity",
+      n: null,
+      c: "Infrastructure",
+      h: "/indicators/electricity-access-pct/",
+      v: "n",
+    },
+  ];
+  // Humla's page here has population and households sections.
+  const withLighting = prepare(
+    [...FIXTURE, ...LIGHTING].map((e) => (e.t === "Humla" ? { ...e, s: 0b101 } : e)),
+  );
+
+  it("lists the local census indicator before the national series", () => {
+    expect(hrefs("electricity", withLighting).slice(0, 2)).toEqual([
+      "/indicators/households-by-lighting/",
+      "/indicators/electricity-access-pct/",
+    ]);
+    expect(hrefs("power", withLighting)[0]).toBe("/indicators/households-by-lighting/");
+    // The index without the census indicator still finds the national one.
+    expect(hrefs("electricity")).toEqual([]);
+  });
+
+  it("answers a place and an everyday word from the place's own page", () => {
+    expect(hrefs("Humla electricity", withLighting)[0]).toBe(
+      "/np/karnali/humla/#households",
+    );
+  });
+
+  it("matches whole words only, with or without a plural s", () => {
+    expect(aliasHrefs("voters")).toEqual(aliasHrefs("voter"));
+    expect(aliasHrefs("elections")).toEqual(aliasHrefs("election"));
+    expect(aliasHrefs("voter").length).toBeGreaterThan(0);
+    expect(aliasHrefs("vot")).toEqual([]);
+    expect(aliasHrefs("")).toEqual([]);
+  });
+
+  it("keeps a measure named exactly ahead of an alias", () => {
+    const index = prepare(
+      FIXTURE.map((e) => (e.t === "Simkot" ? { ...e, s: MASK_ALL_LOCAL } : e)),
+    );
+    const top = search(index, "Simkot budget").results[0];
+    expect(top.href).toBe("/np/karnali/humla/simkot/#budget");
+    expect(top.title).toMatch(/^Budget · Simkot/);
+  });
+});
+
 describe("no results", () => {
   it("returns nothing, not a guess", () => {
     const o = search(fixture, "xyzzy");
@@ -559,6 +675,77 @@ describe("the brief's test table, against the shipped index", () => {
     expect(`${top.title} ${top.sub}`).not.toMatch(/\d/);
     const gdp = file.entries.find((e) => e.h === "/indicators/gdp-per-capita-usd/")!;
     expect(gdp.v).toBe("n");
+  });
+});
+
+describe("forgiving search, against the shipped index (audit F12)", () => {
+  it("dhadng: Dhading, said to be a near spelling", () => {
+    const o = search(real, "dhadng");
+    expect(o.results[0].href).toBe("/np/bagmati/dhading/");
+    expect(o.results[0].title).toBe("Dhading");
+    expect(o.ambiguous).toBe(false);
+    expect(o.note).toMatch(/closest spelling/);
+  });
+
+  it("voter: the Elections topic and the House of Representatives results", () => {
+    const r = hrefs("voter", real);
+    expect(r[0]).toBe("/topics/elections/");
+    expect(r).toContain("/indicators/hor-fptp-votes-received/");
+    for (const q of ["vote", "votes", "election", "turnout"]) {
+      expect(hrefs(q, real)[0], q).toBe("/topics/elections/");
+    }
+  });
+
+  it("electricity: the census lighting indicator, and the World Bank series", () => {
+    const r = hrefs("electricity", real);
+    expect(r[0]).toBe("/indicators/households-by-lighting/");
+    expect(r).toContain("/indicators/electricity-access-pct/");
+  });
+
+  it("Dhading electricity: Dhading's households section", () => {
+    expect(hrefs("Dhading electricity", real)[0]).toBe(
+      "/np/bagmati/dhading/#households",
+    );
+  });
+
+  it("internet, water, toilet, remittance, migration and grants reach their pages", () => {
+    for (const [q, href] of [
+      ["internet", "/indicators/households-by-facility/"],
+      ["water", "/indicators/households-by-drinking-water/"],
+      ["toilet", "/indicators/households-by-toilet/"],
+      ["sanitation", "/indicators/households-by-toilet/"],
+      ["remittance", "/indicators/remittances-received-usd/"],
+      ["migration", "/indicators/absent-population-abroad/"],
+      ["grant", "/indicators/federal-transfers-to-local-governments/"],
+    ]) {
+      expect(hrefs(q, real).slice(0, 3), q).toContain(href);
+    }
+  });
+
+  it("points every everyday word at a page the index carries", () => {
+    const pages = new Set(file.entries.map((e) => e.h));
+    for (const h of ALIAS_TARGETS) expect(pages.has(h), h).toBe(true);
+    // No word shadows a place: a place name always means the place.
+    for (const w of ALIAS_WORDS) {
+      expect(
+        real.entries.some((p) => p.e.k === "place" && (p.ft === w || p.fa.includes(w))),
+        w,
+      ).toBe(false);
+    }
+  });
+
+  it("keeps Devanagari variants, namesakes and comparisons as they were", () => {
+    for (const q of ["काठमाडौं", "काठमाडौँ"]) {
+      const o = search(real, q);
+      expect(o.note, q).toBeNull();
+      expect(o.results[0].href, q).toBe("/np/bagmati/kathmandu/");
+    }
+    const madi = search(real, "Madi");
+    expect(madi.ambiguous).toBe(true);
+    expect(madi.note).toMatch(/places are called Madi/);
+    expect(search(real, "Humla vs Jumla").results.map((r) => r.href)).toEqual([
+      "/compare/?p=karnali/humla,karnali/jumla",
+    ]);
   });
 });
 
