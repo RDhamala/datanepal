@@ -227,15 +227,17 @@ function Comparison({ places, measure }: { places: ProfileRow[]; measure: Measur
           </div>
         );
       })}
-      <p>
-        {difference(
-          rate(place, measure),
-          rate(reference, measure),
-          reference.level === place.level
-            ? peerLabel(reference)
-            : profileName(reference),
-        )}
-      </p>
+      {place.level !== 0 && (
+        <p>
+          {difference(
+            rate(place, measure),
+            rate(reference, measure),
+            reference.level === place.level
+              ? peerLabel(reference)
+              : profileName(reference),
+          )}
+        </p>
+      )}
     </div>
   );
 }
@@ -259,6 +261,7 @@ export function LocalChart({
   ranks,
   children,
   compareHref,
+  regional,
 }: {
   place: ProfileRow;
   parent: ProfileRow;
@@ -271,6 +274,12 @@ export function LocalChart({
   ranks: Partial<Record<Measure, { short: string; kind: string }>>;
   children: React.ReactNode;
   compareHref: string;
+  regional?: {
+    population: number;
+    households: number;
+    noun: string;
+    topics: { id: string; label: string }[];
+  };
 }) {
   useProfileLinks(true);
   const header = useRef<HTMLElement>(null);
@@ -287,6 +296,7 @@ export function LocalChart({
     return () => observer.disconnect();
   }, []);
   const [view, setView] = useState<View>("Overview");
+  const [mapOpen, setMapOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>("All");
   const [query, setQuery] = useState("");
   const [topicsOpen, setTopicsOpen] = useState(false);
@@ -298,11 +308,16 @@ export function LocalChart({
   const local = place.level === 3;
   const district = local ? parent : place;
   const reference = local ? parent : nepal;
-  const group = [place, parent, nepal];
+  const country = place.level === 0;
+  const group = country
+    ? [place, ...locals.map((p) => p.profile)]
+    : regional
+      ? [place, nepal]
+      : [place, parent, nepal];
   const actual = (id: string) =>
     tables.find((t) => t.id === id && t.status === "actual")!.rows[0].all;
-  const population = actual("population"),
-    householdCount = actual("households");
+  const population = regional?.population ?? actual("population"),
+    householdCount = regional?.households ?? actual("households");
   const name = profileName(place);
   const tablePlace = local ? name + ", " + profileName(parent) : name;
   const census = "NSO · 2021 census";
@@ -320,7 +335,8 @@ export function LocalChart({
     function read() {
       const q = new URLSearchParams(window.location.search);
       const v = views.find((x) => x.toLowerCase() === q.get("view"));
-      setView(v ?? "Overview");
+      const next = v ?? "Overview";
+      setView(regional && next !== "Indicators" ? "Overview" : next);
       const match = measures.find((k) => k === q.get("measure"));
       if (match) {
         setMeasure(match);
@@ -330,7 +346,17 @@ export function LocalChart({
     read();
     window.addEventListener("popstate", read);
     return () => window.removeEventListener("popstate", read);
-  }, []);
+  }, [regional]);
+  // Regional maps keep their existing shareable section URL.
+  useEffect(() => {
+    if (!regional) return;
+    function syncMap() {
+      setMapOpen(window.location.hash === "#places");
+    }
+    syncMap();
+    window.addEventListener("hashchange", syncMap);
+    return () => window.removeEventListener("hashchange", syncMap);
+  }, [regional]);
   const urlReady = useRef(false);
   useEffect(() => {
     // Skip the first render, before read() has applied the URL.
@@ -355,6 +381,11 @@ export function LocalChart({
   }, [detail]);
 
   function change(next: View, topic: Filter = "All", open: string | null = null) {
+    if (regional && (next === "Map" || next === "Compare")) {
+      countPilot("view." + next);
+      window.location.assign(next === "Map" ? "#places" : compareHref);
+      return;
+    }
     if (document.querySelector(".lp-panels :target")) {
       window.location.hash = "profile-metrics";
     }
@@ -405,6 +436,15 @@ export function LocalChart({
     return <ProfileTables item={item} tables={tables} />;
   }
   function tools(key: Measure) {
+    if (regional) {
+      return (
+        <div className="lp-links">
+          <a href={`#${sections[forMeasure(key).topic]}`}>Topic charts</a>
+          <a href="#subplaces">Browse {regional.noun}</a>
+          <Link href={compareHref}>Compare places</Link>
+        </div>
+      );
+    }
     return (
       <div className="lp-links">
         <button
@@ -454,8 +494,10 @@ export function LocalChart({
           <span>Indicator</span>
           <span>{place.name}</span>
           <span />
-          <span>{reference.name}</span>
-          <span>{local ? "Local rank" : "District rank"}</span>
+          {!country && <span>{reference.name}</span>}
+          {!country && (
+            <span>{local ? "Local" : regional ? "Province" : "District"} rank</span>
+          )}
         </div>
         <div className="lp-cards" data-count={keys.length}>
           {keys.map((k) => {
@@ -477,25 +519,31 @@ export function LocalChart({
                 {keys === people && <small>{labels[k][1]}</small>}
                 <span className="lp-track" aria-hidden="true">
                   <i style={{ width: n + "%" }} />
-                  <b
-                    style={{ left: `clamp(0px, calc(${bench}% - 1px), 100% - 2px)` }}
-                  />
-                </span>
-                <span className="lp-notes">
-                  <small className="lp-bench">
-                    <span>{reference.name} </span>
-                    {bench.toFixed(1)}%
-                  </small>
-                  {ranks[k] && (
-                    <small className="lp-rank">
-                      {ranks[k].short}
-                      <span className="lp-rank-kind">
-                        {" "}
-                        {local ? `local governments in ${parent.name}` : ranks[k].kind}
-                      </span>
-                    </small>
+                  {!country && (
+                    <b
+                      style={{ left: `clamp(0px, calc(${bench}% - 1px), 100% - 2px)` }}
+                    />
                   )}
                 </span>
+                {!country && (
+                  <span className="lp-notes">
+                    <small className="lp-bench">
+                      <span>{reference.name} </span>
+                      {bench.toFixed(1)}%
+                    </small>
+                    {ranks[k] && (
+                      <small className="lp-rank">
+                        {ranks[k].short}
+                        <span className="lp-rank-kind">
+                          {" "}
+                          {local
+                            ? `local governments in ${parent.name}`
+                            : ranks[k].kind}
+                        </span>
+                      </small>
+                    )}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -504,11 +552,13 @@ export function LocalChart({
           <div id="lp-breakdown" tabIndex={-1}>
             {dismiss}
             <Comparison places={group} measure={selected} />
-            <p className="lp-context">
-              Rank 1 is the highest share among{" "}
-              {local ? `local governments in ${parent.name}` : "Nepal’s districts"}.
-              Ties use unrounded values.
-            </p>
+            {!country && (
+              <p className="lp-context">
+                Rank 1 is the highest share among{" "}
+                {local ? `local governments in ${parent.name}` : ranks[selected]?.kind}.
+                Ties use unrounded values.
+              </p>
+            )}
             {tools(selected)}
             <a href="#sources">NSO · 2021 census</a>
           </div>
@@ -516,6 +566,7 @@ export function LocalChart({
       </section>
     );
   }
+  const currentView = mapOpen ? "Map" : view;
   const rankings = { locals, place, district, measure, onChange: setMeasure };
   const finances = directory.filter((i) => i.topic === "Budget");
   const selectedBudget = finances.find((i) => i.id === detail);
@@ -530,7 +581,7 @@ export function LocalChart({
             <button
               onClick={() => {
                 change("Overview");
-                focusPanel("local-list");
+                focusPanel(regional ? "subplaces" : "local-list");
               }}
             >
               {local ? (
@@ -543,7 +594,9 @@ export function LocalChart({
                   </span>
                 </>
               ) : (
-                <>{locals.length} local governments</>
+                <>
+                  {locals.length} {regional?.noun ?? "local governments"}
+                </>
               )}{" "}
               ↓
             </button>
@@ -591,21 +644,23 @@ export function LocalChart({
                 : "Includes people and households in institutions."}
             </p>
             <div className="lp-links">
-              <button
-                onClick={() =>
-                  change(
-                    "Indicators",
-                    stat === "Population" ? "Population" : "Households",
-                    stat === "Population"
-                      ? "population"
-                      : stat === "Households"
-                        ? "households"
-                        : "households_by_size",
-                  )
-                }
-              >
-                View breakdown
-              </button>
+              {!regional && (
+                <button
+                  onClick={() =>
+                    change(
+                      "Indicators",
+                      stat === "Population" ? "Population" : "Households",
+                      stat === "Population"
+                        ? "population"
+                        : stat === "Households"
+                          ? "households"
+                          : "households_by_size",
+                    )
+                  }
+                >
+                  View breakdown
+                </button>
+              )}
               <a href={stat === "Population" ? "#population" : "#households"}>Charts</a>
               <a href="#sources">NSO · 2021 census</a>
             </div>
@@ -619,7 +674,7 @@ export function LocalChart({
           </span>
         )}
         {views.map((v, j) => (
-          <button key={v} aria-pressed={view === v} onClick={() => change(v)}>
+          <button key={v} aria-pressed={currentView === v} onClick={() => change(v)}>
             {j > 0 && (
               <svg
                 viewBox="0 0 24 24"
@@ -643,12 +698,29 @@ export function LocalChart({
               </svg>
             )}
             {v}
-            {v === "Indicators" && <small>{directory.length}</small>}
+            {!regional && v === "Indicators" && <small>{directory.length}</small>}
           </button>
         ))}
       </nav>
       <div id="profile-metrics" tabIndex={-1}>
-        {view === "Indicators" && (
+        {regional && view === "Indicators" && (
+          <section>
+            <div className="lp-heading">
+              <h2>Indicators by topic</h2>
+              <a href="#sources">Sources</a>
+            </div>
+            <div className="lp-directory">
+              {regional.topics.map((t) => (
+                <a key={t.id} href={`#${t.id}`}>
+                  {t.label}
+                  <span aria-hidden="true">›</span>
+                </a>
+              ))}
+            </div>
+            <Link href="/indicators/">All indicators and coverage →</Link>
+          </section>
+        )}
+        {!regional && view === "Indicators" && (
           <>
             <button
               type="button"
@@ -687,6 +759,25 @@ export function LocalChart({
         )}
         {view === "Overview" && (
           <>
+            {regional && (
+              <nav id="subplaces" aria-labelledby="subplaces-heading" tabIndex={-1}>
+                <h2 id="subplaces-heading">
+                  {country ? "Provinces" : `Districts in ${place.name}`}
+                </h2>
+                <ul>
+                  {[...locals]
+                    .sort((a, b) => a.profile.name.localeCompare(b.profile.name, "en"))
+                    .map((p) => (
+                      <li key={p.profile.id}>
+                        <Link href={p.href}>
+                          {p.profile.name}
+                          <span aria-hidden="true">›</span>
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </nav>
+            )}
             {overviewSet("People", people)}
             {overviewSet("Private households", homes)}
             {(active === "female" || active === "male") && (
@@ -696,40 +787,57 @@ export function LocalChart({
                 {tools(active)}
               </div>
             )}
-            <section>
-              <div className="lp-heading">
-                <h2>Local finances</h2>
-                <span>{local ? "Rupees" : locals.length + " local governments"}</span>
+            {regional ? (
+              <div className="lp-links">
+                {regional.topics
+                  .filter((t) => ["economy", "budget", "domains"].includes(t.id))
+                  .map((t) => (
+                    <a key={t.id} href={`#${t.id}`}>
+                      {t.label} →
+                    </a>
+                  ))}
               </div>
-              <div className="lp-cards" data-count="2">
-                {finances.map((i) => {
-                  const { value, caption } = headline(i, tables, place);
-                  return (
-                    <button
-                      className="lp-card"
-                      key={i.id}
-                      aria-expanded={detail === i.id}
-                      onClick={() => toggle(i.id)}
-                    >
-                      <span>{i.title}</span>
-                      <strong>{value}</strong>
-                      <small>{caption}</small>
-                    </button>
-                  );
-                })}
-              </div>
-              {selectedBudget && (
-                <div id="lp-breakdown" tabIndex={-1}>
-                  {dismiss}
-                  <h3>{selectedBudget.title}</h3>
-                  {full(selectedBudget)}
-                </div>
-              )}
-            </section>
-            <LocalRankings {...rankings} />
+            ) : (
+              <>
+                <section>
+                  <div className="lp-heading">
+                    <h2>Local finances</h2>
+                    <span>
+                      {local ? "Rupees" : locals.length + " local governments"}
+                    </span>
+                  </div>
+                  <div className="lp-cards" data-count="2">
+                    {finances.map((i) => {
+                      const { value, caption } = headline(i, tables, place);
+                      return (
+                        <button
+                          className="lp-card"
+                          key={i.id}
+                          aria-expanded={detail === i.id}
+                          onClick={() => toggle(i.id)}
+                        >
+                          <span>{i.title}</span>
+                          <strong>{value}</strong>
+                          <small>{caption}</small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedBudget && (
+                    <div id="lp-breakdown" tabIndex={-1}>
+                      {dismiss}
+                      <h3>{selectedBudget.title}</h3>
+                      {full(selectedBudget)}
+                    </div>
+                  )}
+                </section>
+                <LocalRankings {...rankings} />
+              </>
+            )}
           </>
         )}
-        {view === "Indicators" &&
+        {!regional &&
+          view === "Indicators" &&
           (filter === "Elections" ? (
             <Elections seats={seats} district={district} local={local} />
           ) : (

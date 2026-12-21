@@ -144,8 +144,21 @@ function checkCommon(
       fail(page, "duplicate profile navigation");
     if (!html.includes('class="lp-return"') || !html.includes('href="#sources"'))
       fail(page, "missing profile return or sources link");
-  } else if (requireBenchmark && !hasBenchmark) {
-    fail(page, "no benchmark against the national figure");
+  } else {
+    const overview = html.split('id="profile-metrics"')[1]?.split('class="place-content lp-panels"')[0] ?? "";
+    if (!html.includes('aria-label="Profile views"') ||
+        (overview.match(/class="lp-card" data-measure=/g) ?? []).length !== 9)
+      fail(page, "missing profile views or census measures");
+    if (province) {
+      const ranks = [...overview.matchAll(/class="lp-rank">Rank (\d+) of (\d+)/g)];
+      if (ranks.length !== 9 || ranks.some((m) => Number(m[2]) !== EXPECTED.provinces ||
+          Number(m[1]) < 1 || Number(m[1]) > EXPECTED.provinces))
+        fail(page, "wrong province ranking");
+      if ((overview.match(/class="lp-bench"><span>Nepal <\/span>\d+\.\d%/g) ?? []).length !== 9)
+        fail(page, "expected nine national benchmarks");
+    } else if (/class="lp-(bench|rank)"/.test(overview)) {
+      fail(page, "Nepal must not rank or benchmark itself");
+    }
   }
   if (!requireBenchmark && hasBenchmark) {
     fail(page, "benchmarks itself against the national figure");

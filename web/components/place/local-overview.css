@@ -1,12 +1,12 @@
 .lp {
-  --lp-teal: #155e76;
+  --lp-teal: var(--color-brand);
   --lp-land: #cfdce1;
   --lp-tint: var(--color-surface-sunken);
-  --lp-home: #49857a;
-  --lp-school: #ab7537;
-  --lp-work: #617fa8;
-  --lp-abroad: #88739e;
-  --lp-people: #467e9b;
+  --lp-home: var(--color-topic-infrastructure);
+  --lp-school: var(--color-topic-education);
+  --lp-work: var(--color-topic-labour);
+  --lp-abroad: var(--color-topic-labour);
+  --lp-people: var(--color-topic-population);
   font-size: .9375rem;
   line-height: 1.45;
   /* break-word, not anywhere: a name breaks only if it cannot fit on a line
@@ -16,13 +16,7 @@
 }
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .lp {
-    --lp-teal: #a4cfdb;
     --lp-land: #50656d;
-    --lp-home: #86baac;
-    --lp-school: #d7ac74;
-    --lp-work: #97afd5;
-    --lp-abroad: #b6a1ce;
-    --lp-people: #86b8d3;
   }
 }
 .lp :is(p,h1,h2,h3,ul,dl,dd,figure) { margin: 0; }
@@ -518,4 +512,34 @@
   .lp-card[data-measure]::after { grid-column: 6; content: "+"; color: var(--lp-teal); font-weight: 600; }
   .lp-card[data-measure][aria-expanded=true]::after { content: "−"; }
   .lp-card[data-measure]:is(:hover,[aria-expanded=true]) { background: var(--lp-tint); }
+}
+
+.lp #subplaces { border-top: 0; scroll-margin-top: 10rem; }
+.lp-directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr));
+  column-gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+.lp-directory a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  border-bottom: var(--profile-rule);
+}
+@media (min-width: 761px) {
+  .lp[data-level="0"] :is(.lp-columns,.lp-card[data-measure]) {
+    grid-template-columns: minmax(10rem,1.35fr) 6rem 3fr 1rem;
+  }
+  .lp[data-level="0"] .lp-card[data-measure]::after { grid-column: 4; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-views button, .lp-card { transition: background-color .12s, border-color .12s; }
+  .lp-track i { transition: width .16s; }
+}
+@media (max-width: 380px) {
+  .lp:is([data-level="0"],[data-level="1"]) .place-facts strong {
+    font-size: clamp(1rem,5vw,1.18rem);
+  }
 }

@@ -1,5 +1,4 @@
 import { INLINE_MAX, levelOf, stripSource, type StripMeasure } from "@/lib/strips";
-import { formatDensity } from "@/lib/format";
 import { ResidenceNote } from "@/components/place/ResidenceNote";
 import Link from "@/components/kit/Link";
 import {
@@ -24,7 +23,6 @@ import type { Unit } from "@/lib/types";
 import { DataDisclosure, DataGrid } from "@/components/viz/DataDisclosure";
 import { Section } from "@/components/kit/Section";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
-import { PlaceHeader } from "@/components/kit/PlaceHeader";
 import { IndicatorRow } from "@/components/kit/Stats";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
 import { Pyramid } from "@/components/prototype/Pyramid";
@@ -104,7 +102,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     educationLevels,
     economicActivity,
     disability,
-    areaSqKm,
     density,
     shareOfParent,
     children,
@@ -154,12 +151,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
 
   /* ------------------------------------------------------- identity */
 
-  const suffix =
-    place.place_type === "province"
-      ? " Province"
-      : place.place_type === "district"
-        ? " District"
-        : "";
   const eyebrow = isNepal
     ? "Country"
     : place.place_type === "province"
@@ -254,15 +245,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
   const parentLit = literacyBenchmarks.find(
     (b) => !b.isSelf && parent && b.placeId === parent.place_id,
   );
-  const gap = literacy && nation ? literacy.value - nation.value : null;
-  const gapText =
-    gap === null
-      ? null
-      : phrase.gapNational(
-          N.fixed(Math.abs(gap), 1),
-          Math.abs(gap) < 0.05 ? "same" : gap > 0 ? "above" : "below",
-        );
-
   /* Literacy of women and men: Nepal against its provinces; anywhere else,
      this place against each of its ancestors. */
   const sexRows = known(
@@ -326,11 +308,10 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       id: "places",
       label: children ? capital(children.noun) : "Nearby places",
     },
-    isNepal && nationalTopics.length > 0 && { id: "domains", label: "Every domain" },
+    isNepal && nationalTopics.length > 0 && { id: "domains", label: "National trends" },
     { id: "sources", label: "Sources" },
   ]);
 
-  const nameNeMissing = !place.name_ne && !isNepal;
 
   const about = (
     <p className="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -352,165 +333,21 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       )}
     </p>
   );
-  const header =
-    level && parent && nepal ? (
+  if (!nepal || (!isNepal && !parent)) throw new Error("Incomplete place hierarchy");
+  return (
+    <div className="place-profile">
       <LocalOverview
         data={data}
-        parent={parent}
+        parent={parent ?? nepal}
         nepal={nepal}
         href={href}
         locator={locator}
         eyebrow={eyebrow}
-        budget={budget}
         levels={levels}
         about={about}
-      />
-    ) : (
-      <PlaceHeader
-        name={`${place.name_en}${suffix}`}
-        nameNe={place.name_ne}
-        eyebrow={eyebrow}
-        crumbs={[
-          ...(isNepal
-            ? []
-            : [
-                {
-                  name: "Nepal",
-                  href: "/np/",
-                },
-              ]),
-          ...lineage.map((a) => ({ name: nm(a), href: href(a) })),
-        ]}
-        meta={
-          nameNeMissing ? (
-            <p className="text-ink-faint m-0 text-[12px]">
-              {"No Nepali name is published for this place."}
-            </p>
-          ) : undefined
-        }
-        overview={
-          <div className="place-overview">
-            <dl className="place-facts">
-              {pop && (
-                <div>
-                  <dt>
-                    <a href="#population">Population</a>
-                  </dt>
-                  <dd>{formatNumber(pop.total)}</dd>
-                  <dd>
-                    {pop.period} {pop.status === "actual" ? "census" : pop.status}
-                  </dd>
-                </div>
-              )}
-              {households && (
-                <div>
-                  <dt>
-                    <a href={amenities.length ? "#households" : "#population"}>
-                      Households
-                    </a>
-                  </dt>
-                  <dd>{formatNumber(households.value)}</dd>
-                  <dd>{households.period} census</dd>
-                </div>
-              )}
-              {size !== undefined && (
-                <div>
-                  <dt>People per household</dt>
-                  <dd>{size.toFixed(2)}</dd>
-                  <dd>{households?.period} census</dd>
-                </div>
-              )}
-              {areaSqKm !== null && (
-                <div>
-                  <dt>Area</dt>
-                  <dd>{formatNumber(Math.round(areaSqKm))} km²</dd>
-                  <dd>
-                    {density !== null
-                      ? `${formatDensity(density)} people per km²`
-                      : "OCHA boundary"}
-                  </dd>
-                </div>
-              )}
-            </dl>
-            {literacy && (
-              <div className="place-benchmark">
-                <h2>
-                  <a href="#education">Literacy rate</a>
-                </h2>
-                <p>{literacy.period} census · Age 5 and over</p>
-                <ul>
-                  {[
-                    { label: place.name_en, value: literacy.value },
-                    ...literacyBenchmarks
-                      .filter((b) => !b.isSelf)
-                      .map((b) => {
-                        const area = b.placeId ? byId.get(b.placeId) : undefined;
-                        return { label: area ? nmq(area) : b.label, value: b.value };
-                      }),
-                  ].map(({ label, value }) => (
-                    <li key={label} data-wide={label.length > 12}>
-                      <span>{label}</span>
-                      <span aria-hidden="true">
-                        <span style={{ width: value + "%" }} />
-                      </span>
-                      <strong>{N.fixed(value, 1)}%</strong>
-                    </li>
-                  ))}
-                </ul>
-                {gapText && <p>{gapText}</p>}
-              </div>
-            )}
-            {children && (
-              <nav id="subplaces" aria-labelledby="subplaces-heading" tabIndex={-1}>
-                <h2 id="subplaces-heading">
-                  {isNepal ? "Provinces" : `Districts in ${place.name_en}`}
-                </h2>
-                <ul>
-                  {[...children.rows]
-                    .sort((a, b) => a.name.localeCompare(b.name, "en"))
-                    .map((child) => (
-                      <li key={child.placeId}>
-                        <Link href={child.href}>
-                          {child.name}
-                          <span aria-hidden="true">›</span>
-                        </Link>
-                      </li>
-                    ))}
-                </ul>
-              </nav>
-            )}
-          </div>
-        }
-        jump={
-          explorer?.map
-            ? {
-                label: children
-                  ? `${formatNumber(children.rows.length)} ${children.noun}`
-                  : "District map",
-                href: "#places",
-              }
-            : undefined
-        }
-        details={about}
-        levels={levels}
         sections={sections}
-        locator={locator ?? undefined}
-        compareHref={
-          isNepal
-            ? "/compare/"
-            : `/compare/?p=${encodeURI(
-                href(place)
-                  .replace(/^\/np\//, "")
-                  .replace(/\/$/, ""),
-              )}`
-        }
-        compareLabel={isNepal ? "Compare places" : `Compare ${place.name_en}${suffix}`}
       />
-    );
-  return (
-    <div className="place-profile">
-      {header}
-      <ProfileBody sections={level ? sections : null}>
+      <ProfileBody sections={sections}>
         {/* --------------------------------- Population & Demographics */}
         {pop && (
           <Section
