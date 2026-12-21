@@ -48,7 +48,11 @@ function checkDistrictMap(route, html) {
     [...map.matchAll(/href="(\/np\/[^"/]+\/[^"/]+\/)"/g)].map((m) => m[1]),
   );
   if (districts.size !== 77) fail(route, `map links to ${districts.size} of 77 districts`);
-  const labels = (map.match(/<text\b/g) ?? []).length;
+  // The full cartographic layer, which wider screens show before the map is
+  // measured. Phone-sized layers sit beside it with fewer names by design.
+  const full =
+    map.match(/<g\b[^>]*data-tier="full"[^>]*>[\s\S]*?<\/g><\/g>/)?.[0] ?? "";
+  const labels = (full.match(/<text\b/g) ?? []).length;
   if (labels !== 77) fail(route, `map renders ${labels} of 77 district labels`);
   if (!html.includes('aria-label="Find a district on the map"')) {
     fail(route, "missing district picker");
@@ -76,8 +80,14 @@ if (!home) {
     home.match(/<footer\b[^>]*class="site-footer"[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? "";
   const about = render("about") ?? "";
   const destinations = [
-    "/", "/places/", "/indicators/", "/compare/", "/datasets/",
-    "/about/", "/about/#corrections", "/about/#maps",
+    "/",
+    "/places/",
+    "/indicators/",
+    "/compare/",
+    "/datasets/",
+    "/about/",
+    "/about/#corrections",
+    "/about/#maps",
   ];
   for (const href of destinations) {
     if (!footer.includes(`href="${href}"`)) fail("", `missing footer link to ${href}`);
@@ -111,11 +121,18 @@ if (!indicators) {
         fail(route, "indicator page missing");
         continue;
       }
-      for (const marker of ['class="cf-finding"', 'class="share-strip"', 'id="about"']) {
+      for (const marker of [
+        'class="cf-finding"',
+        'class="share-strip"',
+        'id="about"',
+      ]) {
         if (!profile.includes(marker)) fail(route, "missing " + marker);
       }
       if (/\b(?:NaN|Infinity)\b/.test(profile)) fail(route, "invalid numeric output");
-      if (profile.includes('class="headline-share"') && !profile.includes('id="categories"')) {
+      if (
+        profile.includes('class="headline-share"') &&
+        !profile.includes('id="categories"')
+      ) {
         fail(route, "a census share is missing its category breakdown");
       }
     }
@@ -180,7 +197,11 @@ const ROUTES = [
   {
     route: "datasets",
     h1: "Data catalogue",
-    mustContain: ['id="sources"', 'id="nso-nphc-2021"', 'href="https://censusresults.nsonepal.gov.np/"'],
+    mustContain: [
+      'id="sources"',
+      'id="nso-nphc-2021"',
+      'href="https://censusresults.nsonepal.gov.np/"',
+    ],
   },
   {
     route: "compare",
@@ -254,8 +275,9 @@ if (!spending?.includes("Actual expenditure") || !/FY 20\d{2}\/\d{2}/.test(spend
 }
 const catalog = render("datasets");
 const manifest = JSON.parse(fs.readFileSync("../publish/dist/manifest.json", "utf8"));
-for (const {dataset_id} of manifest.sources) {
-  if (!catalog?.includes('id="' + dataset_id + '"')) fail("datasets", "missing " + dataset_id);
+for (const { dataset_id } of manifest.sources) {
+  if (!catalog?.includes('id="' + dataset_id + '"'))
+    fail("datasets", "missing " + dataset_id);
 }
 (function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -265,8 +287,14 @@ for (const {dataset_id} of manifest.sources) {
     else if (/\.(csv|parquet|xlsx?|duckdb|zip)(\.gz)?$/i.test(e.name)) {
       fail(rel, "published a data file");
     } else if (e.name.endsWith(".html")) {
-      const html = fs.readFileSync(full, "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
-      if (/href="(?:\/data\/|data:text\/csv|[^"]*\.(?:csv|parquet)\b)|<a\b[^>]*\sdownload[\s=>]|Download CSV|Get data|#export-/i.test(html)) {
+      const html = fs
+        .readFileSync(full, "utf8")
+        .replace(/<script[\s\S]*?<\/script>/g, "");
+      if (
+        /href="(?:\/data\/|data:text\/csv|[^"]*\.(?:csv|parquet)\b)|<a\b[^>]*\sdownload[\s=>]|Download CSV|Get data|#export-/i.test(
+          html,
+        )
+      ) {
         fail(rel, "has a download link or control");
       }
     }

@@ -32,6 +32,31 @@ const DEFAULT_LIMIT = 10;
  * Every shape and every row is a real link. Highlighting follows focus as well
  * as hover, so a keyboard user gets the same linked view.
  */
+/*
+  Label layers for the page as it arrives, before anything can measure it.
+
+  The label set depends on how wide the map is drawn, and the server cannot
+  know that. It lays out the full cartographic set, all 77 names, which is
+  right beside the ranking on a desktop and on a phone prints every district
+  name at 4-5px: an unreadable mat that a reader on 3G looks at for several
+  seconds before scripts arrive, and that a reader without scripts never gets
+  past.
+
+  So under 761px the HTML also carries a phone layer, laid out for the
+  narrowest map in its band (320px up to 479, 440px from 480), and site.css
+  shows only the layer that matches. On a wider phone in the same band the
+  names come out somewhat larger, never smaller. The full layer is still
+  there and is what wider screens show, so every district keeps its name in
+  the markup; check-index-pages counts it. Once the map has been measured,
+  the single layer laid out for its real width replaces all of them. The
+  bands match the 760px phone query below.
+*/
+const PRERENDER_TIERS = [
+  { tier: "phone", pixels: 320, sparse: true },
+  { tier: "large-phone", pixels: 440, sparse: true },
+  { tier: "full", pixels: Infinity, sparse: false },
+] as const;
+
 export function ProvinceExplorer({
   features,
   metrics,
@@ -88,6 +113,19 @@ export function ProvinceExplorer({
   const [expanded, setExpanded] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const pixels = useViewWidth(mapRef, width, 200, 1500);
+  // False until the map's drawn width has been observed. Set by its own
+  // observer on the same element, so React commits it with the width above.
+  const [measured, setMeasured] = useState(false);
+  useEffect(() => {
+    const el = mapRef.current?.parentElement;
+    if (!el) return setMeasured(true);
+    const ro = new ResizeObserver(() => {
+      setMeasured(true);
+      ro.disconnect();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [enlarged, setEnlarged] = useState(false);
   const [selected, setSelected] = useState("");
   // How the last press arrived: a touch previews before it navigates.
@@ -142,6 +180,10 @@ export function ProvinceExplorer({
         phone && !showLarge && features.length > 12,
       ),
     [features, width, height, showLarge, pixels, highlighted, phone],
+  );
+  const dots = useMemo(
+    () => features.filter((f) => f.dot).map((f) => ({ x: f.dot!.x, y: f.dot!.y })),
+    [features],
   );
   const alphabetical = useMemo(
     () => [...rows].sort((a, b) => a.name.localeCompare(b.name, "en")),
@@ -450,17 +492,38 @@ export function ProvinceExplorer({
                   })}
               </g>
               <g className="pointer-events-none">
-                <MapLabelLayer
-                  labels={labels.map((label) => ({
-                    at: { x: label.x, y: label.y },
-                    selected: label.placeId === selected,
-                    lines: label.lines,
-                    fontSize: label.fontSize,
-                  }))}
-                  dots={features
-                    .filter((f) => f.dot)
-                    .map((f) => ({ x: f.dot!.x, y: f.dot!.y }))}
-                />
+                {measured ? (
+                  <MapLabelLayer
+                    labels={labels.map((label) => ({
+                      at: { x: label.x, y: label.y },
+                      selected: label.placeId === selected,
+                      lines: label.lines,
+                      fontSize: label.fontSize,
+                    }))}
+                    dots={dots}
+                  />
+                ) : (
+                  PRERENDER_TIERS.map(({ tier, pixels: guess, sparse }) => (
+                    <g key={tier} className="map-label-tier" data-tier={tier}>
+                      <MapLabelLayer
+                        labels={visibleLabels(
+                          features,
+                          width,
+                          height,
+                          guess,
+                          undefined,
+                          sparse && features.length > 12,
+                        ).map((label) => ({
+                          at: { x: label.x, y: label.y },
+                          selected: false,
+                          lines: label.lines,
+                          fontSize: label.fontSize,
+                        }))}
+                        dots={dots}
+                      />
+                    </g>
+                  ))
+                )}
               </g>
             </svg>
           </div>
