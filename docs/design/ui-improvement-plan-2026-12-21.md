@@ -79,7 +79,7 @@ figures meet: different source, year and definition (people vs households).
 *Files:* `components/topic/TopicHub.tsx`, `app/(en)/topics/[topic]/page.tsx`,
 reusing `ProvinceExplorer`/`MetricMap`.
 
-### P3. Indicator pages bury "where" below "what"
+### P3. Indicator pages bury "where" below "what" — DONE (step 4)
 
 **Measured.** On `/indicators/households-by-lighting/` the sections run:
 Latest figure, a five-bar national composition, then "Electric lighting by
@@ -92,6 +92,15 @@ fold it into the headline as a single parts bar.
 
 *Skills:* `datanepal-dataviz`, `datanepal-ui`.
 *Files:* `app/(en)/indicators/[indicator]/page.tsx`.
+
+**Done.** The national composition now follows the district map and the
+province comparison rather than preceding them. On census share pages the map
+section starts 413 to 520 px down at every width from 390 to 1440, so its
+heading and the top of the map are on the first screen. At 1440 the top-10
+ranking is on the first screen too. The composition lost the tinted lead-chart
+header it had shared with the national trend, since it no longer leads. Folding
+it into the headline as a parts bar was not done: the five-bar chart says more
+than one bar could, and it now costs nothing above the fold.
 
 ### P4. Line-chart axes label the data range, not round numbers — DONE (step 1)
 

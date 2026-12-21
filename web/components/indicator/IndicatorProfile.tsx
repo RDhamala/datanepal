@@ -385,9 +385,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           )}
         </section>
       )}
-      {share && country && (
-        <Categories {...censusProps} share={share} place={country} />
-      )}
       {byConstituency && (
         <Section
           id="constituencies"
@@ -503,6 +500,13 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             text: exactValue(r.value, provinceCmp.unit),
           }))}
         />
+      )}
+      {/* What the national figure is made of comes after where it differs:
+          the district map is the view only this site offers, and leading
+          with a national composition put it on the fifth screen of a phone
+          (UI improvement plan P3). */}
+      {share && country && (
+        <Categories {...censusProps} share={share} place={country} />
       )}
       {kind === "subnational" && (
         <SexComparison
