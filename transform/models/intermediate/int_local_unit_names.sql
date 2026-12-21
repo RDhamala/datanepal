@@ -57,18 +57,41 @@ nso as (
     select
         c.place_id,
         n.name_ne,
-        'nso' as name_source
+        n.name_en = c.raw_name as is_exact
     from census c
     inner join {{ ref('stg_nso__local_unit_names') }} n
         on c.match_key = n.match_key
     where c.match_key not in (select match_key from excluded)
+),
+
+/*
+  NSO's aliases usually agree, and then any of them will do. Four keys do not:
+  the normalised key drops spaces, and "Shuva Kalika" and "Shuvakalika" are
+  two of NSO's entries with two different Devanagari names. This used to keep
+  whichever name sorted first, which is a guess, and published the wrong name
+  for five places -- among them Kaligandaki (Syangja) and Kali Gandaki
+  (Gulmi), which NSO names differently and which both came out as one of the
+  two.
+
+  So: the alias spelled exactly as the census row is NSO's own answer and
+  wins. Failing that, the aliases must agree. A place whose aliases disagree
+  and which has no exact entry gets no NSO name at all, and falls back to
+  Wikidata in the places mart or stays NULL for the coverage test to report.
+*/
+resolved as (
+    select
+        place_id,
+        case
+            when count(distinct name_ne) filter (where is_exact) = 1
+                then min(name_ne) filter (where is_exact)
+            when count(distinct name_ne) filter (where is_exact) = 0
+             and count(distinct name_ne) = 1
+                then min(name_ne)
+        end as name_ne
+    from nso
+    group by place_id
 )
 
--- One place can reach several aliases that resolve to the same name; keep one
--- deterministically so the crosswalk stays 1:1 whatever the scan order.
-select place_id, name_ne, name_source
-from (
-    select *, row_number() over (partition by place_id order by name_ne) as pick
-    from nso
-)
-where pick = 1
+select place_id, name_ne, 'nso' as name_source
+from resolved
+where name_ne is not null
