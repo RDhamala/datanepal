@@ -46,8 +46,10 @@ import { SourceNote } from "@/components/ui";
 
   The topic's colour and name, its headline figures, one lead chart for the
   topic's most important measure, then every indicator in the topic as a
-  ruled row with its sparkline. Census topics lead with the district map;
-  World Bank topics lead with a line; Elections leads with the seats.
+  ruled row with its sparkline. Topics whose census measures reach every
+  district lead with the district map, and a national series follows it as
+  the second module where the topic has one (UI improvement plan P2). World
+  Bank topics lead with a line; Elections leads with the seats.
 
   What varies between topics is configuration, not layout.
 */
@@ -55,8 +57,15 @@ import { SourceNote } from "@/components/ui";
 type View = {
   /** The figure the hub leads with. Stated, so ingestion order cannot change it. */
   headline: string;
-  /** Census measures for the district map's tabs. */
+  /** Census measures for the district map's tabs. A census breakdown is
+   *  mapped as the share it names (lib/breakdowns), not as its base. */
   map?: string[];
+  /** The national series drawn as a line. Without a map it defaults to the
+   *  headline; with one, the map leads and this line is the second module. */
+  trend?: string;
+  /** Where a national series and a census measure answer near the same
+   *  question, the sentence that says why their figures differ. */
+  differ?: { census: string; why: string };
   pyramid?: boolean;
   literacyBySex?: boolean;
   seats?: string;
@@ -75,9 +84,26 @@ const VIEW: Record<string, View> = {
   education: { headline: "literacy_rate", map: ["literacy_rate"], literacyBySex: true },
   health: { headline: "life_expectancy_at_birth" },
   agriculture: { headline: "agriculture_value_added_pct_gdp" },
-  infrastructure: { headline: "electricity_access_pct" },
+  infrastructure: {
+    headline: "electricity_access_pct",
+    map: [
+      "households_by_lighting",
+      "households_by_drinking_water",
+      "households_by_toilet",
+      "households_by_facility",
+    ],
+    trend: "electricity_access_pct",
+    differ: {
+      census: "households_by_lighting",
+      why: "the first is the World Bank's modelled share of people with access to electricity; the second is the census count of private households whose main source of light is electricity, so a household lit mainly by solar is not in it",
+    },
+  },
   environment: { headline: "protected_areas_pct" },
-  labour: { headline: "unemployment_rate" },
+  labour: {
+    headline: "unemployment_rate",
+    map: ["population_by_economic_activity", "absent_population_by_reason"],
+    trend: "unemployment_rate",
+  },
   government: { headline: "government_revenue_pct_gdp" },
   economy: { headline: "gdp_per_capita_usd", gdp: true },
   elections: {
@@ -209,8 +235,16 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       ? `Men are more literate than women in all ${literacyGap.length} provinces. The gap is widest in ${widest.name}, at ${(widest.men - widest.women).toFixed(1)} percentage points.`
       : undefined;
 
-  const seriesLead =
-    !map && !seats.length && lead && lead.points.length >= 3 ? lead : null;
+  const trend = view.trend ? figById.get(view.trend) : map ? undefined : lead;
+  const seriesLead = !seats.length && trend && trend.points.length >= 3 ? trend : null;
+  const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+  const differ = (() => {
+    if (!view.differ || !seriesLead) return null;
+    const census = items.find((i) => i.id === view.differ!.census);
+    const last = seriesLead.points.at(-1)!;
+    if (!census?.value) return null;
+    return `${seriesLead.label} (${exactValue(last.value, seriesLead.unit)}, ${last.year}) and ${lowerFirst(census.note ?? census.name)} (${census.value}, ${census.when}) measure different things: ${view.differ.why}.`;
+  })();
 
   /* ------------------------------------------------- section strip */
   // The same strip place pages carry, listing the sections this hub will
@@ -384,6 +418,9 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
               />
             )}
           </ChartFrame>
+          {differ && (
+            <p className="text-ink-soft mt-4 max-w-prose text-[14px]">{differ}</p>
+          )}
         </Section>
       )}
 

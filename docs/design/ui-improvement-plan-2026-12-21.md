@@ -54,7 +54,7 @@ desktop it shows in full.
 `datanepal-accessibility` (the track stays decorative and the rank is text).
 *Files:* `components/place/LocalOverview.tsx`, `local-overview.css`.
 
-### P2. Topic hubs lead with a national line even when the topic is local
+### P2. Topic hubs lead with a national line even when the topic is local — DONE (step 5)
 
 **Measured.** `/topics/infrastructure/` opens on "Access to electricity, 1996
 to 2024", a World Bank national series. Yet 8 of the hub's 12 indicators are
@@ -78,6 +78,16 @@ figures meet: different source, year and definition (people vs households).
 (the accessor that picks a hub's map measures).
 *Files:* `components/topic/TopicHub.tsx`, `app/(en)/topics/[topic]/page.tsx`,
 reusing `ProvinceExplorer`/`MetricMap`.
+
+**Done.** Infrastructure now leads with a district map of four census shares
+(electric lighting, piped water, flush toilet with septic tank, internet at
+home), and Labour & Migration with two (employed, abroad for paid work). The
+national line follows as the second module on both. Population and Education
+already led with a map and are unchanged. Under the electricity line, one
+sentence says why 97.9% and 92.2% differ: people against households, modelled
+access against main source of light. `metricMapFor` now maps a census
+breakdown as the share it names rather than its base, which is what let a hub
+map these tables at all.
 
 ### P3. Indicator pages bury "where" below "what" — DONE (step 4)
 

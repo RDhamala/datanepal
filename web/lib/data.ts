@@ -2030,6 +2030,7 @@ export async function allLocalUnitPaths(): Promise<
 
 /* ------------------------------------------------- interactive metric maps */
 
+import { breakdowns, censusShare } from "./breakdowns";
 import { labelBox, layoutLabels } from "./maplabels";
 import { parseGeometry, projector, toPath } from "./geo";
 import type { Metric, MetricMapFeature } from "@/components/MetricMap";
@@ -2143,12 +2144,36 @@ export async function metricMapFor(
     .map((indicatorId): Metric | null => {
       const indicator = inds.find((i) => i.indicator_id === indicatorId);
       if (!indicator) return null;
+      /* A census breakdown's headline value is its base -- every household,
+         say -- which maps nothing worth reading. Such a table is mapped as the
+         share its breakdown names: "Electric lighting", not "Households by
+         main source of lighting". */
+      const breakdown = breakdowns[indicatorId];
       const values: Record<string, number> = {};
       for (const place of shown) {
-        const row = pickHeadline(numericAt(obs, place.place_id, indicatorId));
-        if (row?.value_numeric != null) values[place.place_id] = row.value_numeric;
+        const rows = numericAt(obs, place.place_id, indicatorId);
+        const row = pickHeadline(rows);
+        if (row?.value_numeric == null) continue;
+        if (!breakdown) {
+          values[place.place_id] = row.value_numeric;
+          continue;
+        }
+        const share = censusShare(
+          indicatorId,
+          rows,
+          Number(row.period_start.slice(0, 4)),
+        );
+        if (share) values[place.place_id] = share.share;
       }
       if (Object.keys(values).length === 0) return null;
+      if (breakdown)
+        return {
+          id: indicatorId,
+          label: breakdown.label,
+          unit: us.find((u) => u.unit_id === "percent"),
+          values,
+          note: `share of ${breakdown.base}, not additive across places`,
+        };
       return {
         id: indicatorId,
         label: indicator.name_en,
