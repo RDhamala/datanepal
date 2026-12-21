@@ -2,7 +2,13 @@
 
 import { TrendValue } from "./TrendValue";
 
-import { annualLine, lineDomain, yearLabels } from "@/lib/chart-scale";
+import {
+  annualLine,
+  breaksIn,
+  lineDomain,
+  niceTicks,
+  yearLabels,
+} from "@/lib/chart-scale";
 import { useId, useRef, useState } from "react";
 import {
   formatChange,
@@ -66,12 +72,13 @@ export function LineCard({
   const values = points.map((p) => p.value);
   const minYear = years[0];
   const maxYear = years[years.length - 1];
-  const [lo, hi] = lineDomain(
+  const [rawLo, rawHi] = lineDomain(
     indicatorId,
     Math.min(...values),
     Math.max(...values),
     unit?.unit_kind === "ratio",
   );
+  const { lo, hi, ticks } = niceTicks(rawLo, rawHi);
 
   const x = (yr: number) =>
     PAD.left + ((yr - minYear) / Math.max(maxYear - minYear, 1)) * plotW;
@@ -88,7 +95,7 @@ export function LineCard({
   const yearsShown = yearLabels(minYear, maxYear, plotW);
   const area = `${line}L${x(maxYear)},${baseY}L${x(minYear)},${baseY}Z`;
   const lastIdx = points.length - 1;
-  const ticks = [lo, (lo + hi) / 2, hi];
+  const breaks = breaksIn(indicatorId, minYear, maxYear);
 
   const select = (idx: number) => setActive(idx);
 
@@ -233,6 +240,32 @@ export function LineCard({
             data-seen={!headline && seen}
           />
 
+          {breaks.map((b) => {
+            // Between the last year before the break and the first after it.
+            const bx = x(b.year - 0.5);
+            const roomLeft = bx - PAD.left > 36;
+            return (
+              <g key={b.year} className="series-break">
+                <line
+                  x1={bx}
+                  x2={bx}
+                  y1={PAD.top}
+                  y2={PAD.top + plotH}
+                  className="stroke-ink-faint"
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={roomLeft ? bx - 4 : bx + 4}
+                  y={PAD.top + 8}
+                  textAnchor={roomLeft ? "end" : "start"}
+                  className="fill-ink-faint text-[10px]"
+                >
+                  Break
+                </text>
+              </g>
+            );
+          })}
+
           {active !== null && (
             <line
               x1={x(p.year)}
@@ -280,6 +313,11 @@ export function LineCard({
           )}
         </Readout>
       )}
+      {breaks.map((b) => (
+        <p key={b.year} className="text-ink-faint mt-1 text-xs">
+          Break: {b.note}
+        </p>
+      ))}
     </div>
   );
 }

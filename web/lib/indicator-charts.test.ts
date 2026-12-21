@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { breakdowns, censusShare, shareText } from "./breakdowns";
-import { annualLine, lineDomain, yearLabels, rangeStarts } from "./chart-scale";
+import {
+  annualLine,
+  lineDomain,
+  breaksIn,
+  niceTicks,
+  yearLabels,
+  rangeStarts,
+} from "./chart-scale";
 import { baseline } from "./findings";
 import { country, numericAt, observations } from "./data";
 
@@ -116,4 +123,60 @@ it("offers distinct trend windows starting at real observations", () => {
   expect(starts(1970, 2025)).toEqual([1970]);
   expect(starts(1995, 2024, 2025)).toEqual([1995, 2024]);
   expect(starts(2020, 2021)).toEqual([2020]);
+});
+
+describe("niceTicks", () => {
+  it("labels the axis with round numbers and never clips the data", () => {
+    // GDP per capita, 1960-2025: zero to 1,536 padded to about 1,690.
+    expect(niceTicks(0, 1690).ticks).toEqual([0, 500, 1000, 1500, 2000]);
+    // Remittances, share of GDP: 16.2-32.3% padded.
+    const r = niceTicks(14.6, 33.9);
+    expect(r.lo).toBeLessThanOrEqual(14.6);
+    expect(r.hi).toBeGreaterThanOrEqual(33.9);
+    expect(r.ticks).toEqual([10, 20, 30, 40]);
+    // A share is never pushed past 100.
+    expect(niceTicks(40, 98).ticks).toEqual([40, 60, 80, 100]);
+    // Inflation crossing zero keeps its negative range.
+    expect(niceTicks(-2.1, 11.3).ticks).toEqual([-5, 0, 5, 10, 15]);
+    // A flat series still gets an axis.
+    expect(niceTicks(5, 5).ticks).toEqual([5]);
+    // Never more than four gaps, whatever the range.
+    for (const [a, b] of [
+      [0, 7],
+      [3.3, 9.9],
+      [0, 29_164_578],
+      [-0.4, 0.4],
+    ])
+      expect(niceTicks(a, b).ticks.length).toBeLessThanOrEqual(5);
+  });
+});
+
+describe("series breaks", () => {
+  it("are marked only when the plotted range spans them", () => {
+    expect(breaksIn("remittances_percent_gdp", 1993, 2025).map((b) => b.year)).toEqual([
+      2002,
+    ]);
+    // A 10-year view starts after the 2002 break, so it draws none.
+    expect(breaksIn("remittances_percent_gdp", 2015, 2025)).toEqual([]);
+    expect(breaksIn("mobile_subscriptions_per100", 2015, 2025)).toHaveLength(1);
+    expect(breaksIn("gdp_per_capita_usd", 1960, 2025)).toEqual([]);
+  });
+
+  it("sit where the published series actually jumps", async () => {
+    const np = await country();
+    const obs = await observations();
+    for (const [id, year] of [
+      ["remittances_percent_gdp", 2002],
+      ["mobile_subscriptions_per100", 2024],
+    ] as const) {
+      const at = (y: number) =>
+        numericAt(obs, np!.place_id, id).find(
+          (o) => new Date(o.period_start).getUTCFullYear() === y,
+        )?.value_numeric;
+      const before = at(year - 1);
+      const after = at(year);
+      expect(before, id).toBeTypeOf("number");
+      expect(Math.abs(after! / before! - 1), id).toBeGreaterThan(0.15);
+    }
+  });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { niceTicks } from "@/lib/chart-scale";
 import { formatChange, formatCompact, formatWithUnit } from "@/lib/format";
 import type { Unit } from "@/lib/types";
 import { STROKE, TYPE } from "@/lib/viz";
@@ -63,8 +64,10 @@ export function TrendPlot({
   // change. Rates that go negative keep their own range, because forcing zero
   // on an inflation series hides the thing the reader came for.
   const includeZero = unit?.unit_kind !== "ratio" && rawMin >= 0;
-  const lo = includeZero ? 0 : rawMin - (rawMax - rawMin) * 0.1;
-  const hi = rawMax + (rawMax - rawMin) * 0.1 || rawMax * 1.1 || 1;
+  const { lo, hi, ticks } = niceTicks(
+    includeZero ? 0 : rawMin - (rawMax - rawMin) * 0.1,
+    rawMax + (rawMax - rawMin) * 0.1 || rawMax * 1.1 || 1,
+  );
 
   const x = (yr: number) =>
     PAD.left + ((yr - minYear) / Math.max(maxYear - minYear, 1)) * plotW;
@@ -76,7 +79,6 @@ export function TrendPlot({
   const lastIdx = points.length - 1;
   const last = points[lastIdx];
 
-  const ticks = [lo, (lo + hi) / 2, hi];
   const xTicks = [minYear, Math.round((minYear + maxYear) / 2), maxYear];
   const zeroCrossing = lo < 0 && hi > 0;
 

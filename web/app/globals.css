@@ -292,10 +292,10 @@
       --color-men: #619130;
 
       /* Anchor flipped: dark = low on a dark surface. */
-      --color-seq-1: #16283d;
-      --color-seq-2: #1d4270;
-      --color-seq-3: #2a6bb5;
-      --color-seq-4: #5698e2;
+      --color-seq-1: #364960;
+      --color-seq-2: #416798;
+      --color-seq-3: #4686d2;
+      --color-seq-4: #66a8f4;
       --color-seq-5: #a8caf1;
 
       --color-group-1: #1a222e;
@@ -314,25 +314,25 @@
       --color-topic-environment: #3cc0cf;
       --color-topic-labour: #c99472;
 
-      --color-seq-education-1: #2b1a0e;
-      --color-seq-education-2: #5a3014;
-      --color-seq-education-3: #9a531f;
-      --color-seq-education-4: #e0813c;
+      --color-seq-education-1: #574336;
+      --color-seq-education-2: #885a3e;
+      --color-seq-education-3: #bb7140;
+      --color-seq-education-4: #ec8c48;
       --color-seq-education-5: #f7bd8f;
-      --color-seq-infrastructure-1: #2a210e;
-      --color-seq-infrastructure-2: #534011;
-      --color-seq-infrastructure-3: #8c6515;
-      --color-seq-infrastructure-4: #cc9428;
+      --color-seq-infrastructure-1: #504632;
+      --color-seq-infrastructure-2: #7c683b;
+      --color-seq-infrastructure-3: #b18940;
+      --color-seq-infrastructure-4: #e6ac47;
       --color-seq-infrastructure-5: #ffdd84;
-      --color-seq-health-1: #2d1526;
-      --color-seq-health-2: #572042;
-      --color-seq-health-3: #8d3469;
-      --color-seq-health-4: #cd63a4;
+      --color-seq-health-1: #593e50;
+      --color-seq-health-2: #8d5173;
+      --color-seq-health-3: #c26499;
+      --color-seq-health-4: #ef81c3;
       --color-seq-health-5: #ffb8de;
-      --color-seq-labour-1: #291d15;
-      --color-seq-labour-2: #51321e;
-      --color-seq-labour-3: #855636;
-      --color-seq-labour-4: #c5895f;
+      --color-seq-labour-1: #52453c;
+      --color-seq-labour-2: #815f4a;
+      --color-seq-labour-3: #ae7c5b;
+      --color-seq-labour-4: #da9d72;
       --color-seq-labour-5: #f4c7a0;
 
       --color-rise: #5fbe8d;

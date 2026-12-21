@@ -65,3 +65,62 @@ export function rangeStarts(history: { year: number }[]) {
   }
   return starts;
 }
+
+/**
+ * Round gridlines for a value axis, and the domain widened to meet them.
+ *
+ * The line charts labelled their axis with the bottom, middle and top of the
+ * padded data range, so GDP per capita read "0 / 857 / 1.7k" and remittances
+ * "16.2% / 32.3%". A reader compares against gridlines; they should be
+ * numbers people say. Steps are 1, 2, 2.5 or 5 times a power of ten, chosen
+ * for at most `max` intervals. The domain only ever grows, so no
+ * observation is clipped; a 0-100 share is never pushed past 100.
+ */
+export function niceTicks(lo: number, hi: number, max = 4) {
+  if (!(hi > lo)) return { lo, hi, ticks: [lo] };
+  const raw = (hi - lo) / max;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  // The smallest round step whose rounded-out domain fits in `max` gaps.
+  const step = [1, 2, 2.5, 5, 10, 20]
+    .map((m) => m * mag)
+    .find((s) => Math.ceil(hi / s - 1e-9) - Math.floor(lo / s + 1e-9) <= max)!;
+  const round = (v: number) => Math.round(v / step) * step;
+  let nlo = Math.floor(lo / step + 1e-9) * step;
+  let nhi = Math.ceil(hi / step - 1e-9) * step;
+  if (hi <= 100 && nhi > 100) nhi = 100;
+  if (lo >= 0 && nlo < 0) nlo = 0;
+  const ticks: number[] = [];
+  for (let t = nlo; t <= nhi + step * 1e-9; t += step) ticks.push(round(t));
+  if (ticks.at(-1)! < nhi) ticks.push(nhi);
+  return { lo: nlo, hi: nhi, ticks };
+}
+
+/**
+ * Years where a series changes for reasons other than the thing it measures.
+ *
+ * Remittances go from 2.5% of GDP in 2001 to 11.2% in 2002, and mobile
+ * subscriptions fall from 118 to 100 per 100 people in 2024. Drawn as plain
+ * lines, both read as events. Each is marked on the chart with a one-line
+ * note, and the note says only what the source supports.
+ */
+const REMITTANCE_BREAK = {
+  year: 2002,
+  note: "2002 jump is partly a change in how remittances were recorded.",
+};
+export const SERIES_BREAKS: Record<string, { year: number; note: string }[]> = {
+  remittances_received_usd: [REMITTANCE_BREAK],
+  remittances_percent_gdp: [REMITTANCE_BREAK],
+  mobile_subscriptions_per100: [
+    {
+      year: 2024,
+      note: "2024 fall is in subscriptions counted; the source gives no reason.",
+    },
+  ],
+};
+
+/** Breaks that fall inside a plotted range, i.e. after its first year. */
+export function breaksIn(indicatorId: string, minYear: number, maxYear: number) {
+  return (SERIES_BREAKS[indicatorId] ?? []).filter(
+    (b) => b.year > minYear && b.year <= maxYear,
+  );
+}

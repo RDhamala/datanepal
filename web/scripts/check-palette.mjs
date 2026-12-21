@@ -178,7 +178,7 @@ const DARK = {
   },
   categorical: { "series-1": "#3987e5", "series-2": "#d95926" },
   sex: { women: "#aa6ac4", men: "#619130" },
-  sequential: ["#16283d", "#1d4270", "#2a6bb5", "#5698e2", "#a8caf1"],
+  sequential: ["#364960", "#416798", "#4686d2", "#66a8f4", "#a8caf1"],
   grouping: ["#1a222e", "#1d1f1b", "#243046", "#2b3029"],
   topics: {
     population: "#5b9bf0",
@@ -193,10 +193,10 @@ const DARK = {
     labour: "#c99472",
   },
   topicRamps: {
-    infrastructure: ["#2a210e", "#534011", "#8c6515", "#cc9428", "#ffdd84"],
-    health: ["#2d1526", "#572042", "#8d3469", "#cd63a4", "#ffb8de"],
-    labour: ["#291d15", "#51321e", "#855636", "#c5895f", "#f4c7a0"],
-    education: ["#2b1a0e", "#5a3014", "#9a531f", "#e0813c", "#f7bd8f"],
+    infrastructure: ["#504632", "#7c683b", "#b18940", "#e6ac47", "#ffdd84"],
+    health: ["#593e50", "#8d5173", "#c26499", "#ef81c3", "#ffb8de"],
+    labour: ["#52453c", "#815f4a", "#ae7c5b", "#da9d72", "#f4c7a0"],
+    education: ["#574336", "#885a3e", "#bb7140", "#ec8c48", "#f7bd8f"],
   },
 };
 
@@ -252,6 +252,21 @@ function checkSequential(name, ramp) {
       `${name} sequential: monotonic ${rising ? "rising" : "falling"}, span ${span.toFixed(2)}`,
     );
   }
+}
+
+/*
+  Dark mode puts the low end of every ramp next to a near-black surface, and
+  the first dark ramps started at 1.15-1.3:1 against it: the least-populated
+  districts all but vanished into the page. Each ramp's lightest-against-
+  surface step must stay visible as a filled shape.
+*/
+const DARK_RAMP_FLOOR = 1.8;
+
+function checkDarkRampFloor(name, ramp, surface) {
+  const k = contrast(ramp[0], surface);
+  const line = `${name} low step on surface: contrast ${k.toFixed(2)}`;
+  if (k < DARK_RAMP_FLOOR) fail(`${line} (need >= ${DARK_RAMP_FLOOR})`);
+  else pass(line);
 }
 
 function checkGrouping(name, palette) {
@@ -406,6 +421,13 @@ for (const [name, palette] of [
   checkGrouping(name, palette);
   checkTopics(name, palette);
   checkSex(name, palette);
+  if (name === "dark") {
+    const surface = palette.surfaces.surface;
+    checkDarkRampFloor("dark sequential", palette.sequential, surface);
+    for (const [t, ramp] of Object.entries(palette.topicRamps)) {
+      checkDarkRampFloor(`dark ${t}`, ramp, surface);
+    }
+  }
 }
 
 console.log(failures === 0 ? "\npalette ok\n" : `\n${failures} palette failure(s)\n`);
