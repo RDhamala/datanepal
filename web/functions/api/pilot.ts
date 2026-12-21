@@ -38,6 +38,7 @@ type Context = {
     PILOT_DB?: {
       prepare(sql: string): {
         bind(...values: string[]): { run(): Promise<{ success: boolean }> };
+        first(): Promise<unknown>;
       };
     };
   };
@@ -47,7 +48,22 @@ function reply(status: number) {
   return new Response(null, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+// A read-only probe for the watchdog (scripts/watchdog.py). A missing
+// binding or table used to show up only as a 503 on a reader's POST, which
+// nobody sees; reading the table answers the same question without adding a
+// count. Nothing is written and nothing about the request is kept.
+async function health(env: Context["env"]) {
+  if (!env.PILOT_DB) return reply(503);
+  try {
+    await env.PILOT_DB.prepare("SELECT 1 FROM pilot_counts LIMIT 1").first();
+    return reply(204);
+  } catch {
+    return reply(503);
+  }
+}
+
 export async function onRequest({ request, env }: Context) {
+  if (request.method === "GET") return health(env);
   if (request.method !== "POST") return reply(405);
   const url = new URL(request.url);
   if (url.search || request.headers.get("Origin") !== url.origin) return reply(403);
