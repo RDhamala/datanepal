@@ -269,6 +269,8 @@ jobs:
   # web as required checks even when the committed export is all the site needs.
   scope:
     runs-on: ubuntu-latest
+    # A sparse checkout of .github and one diff: seconds.
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:

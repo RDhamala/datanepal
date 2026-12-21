@@ -115,6 +115,9 @@ jobs:
     needs: refresh
     if: needs.refresh.outputs.changed == 'true'
     runs-on: ubuntu-latest
+    # git and gh over a 31 MB artifact: about a minute. Fifteen leaves room
+    # for a slow artifact download without the six-hour default.
+    timeout-minutes: 15
     permissions:
       contents: write        # push the data branch
       pull-requests: write   # open it and enable auto-merge
