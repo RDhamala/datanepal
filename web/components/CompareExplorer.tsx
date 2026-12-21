@@ -140,7 +140,28 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
     setQuery("");
     inputRef.current?.focus();
   };
-  const remove = (path: string) => setSelection(selected.filter((p) => p !== path));
+  /*
+    Removing a place deletes the button that was pressed, and a focused
+    element that leaves the DOM drops focus to <body>: a keyboard user's next
+    Tab started again from "Skip to content". Focus moves instead to the chip
+    that slid into its place, or the one before it, or the search box once
+    none are left. The URL update is asynchronous, so this waits for the
+    selection to change rather than guessing when the chip is gone.
+  */
+  const chipsRef = useRef<HTMLUListElement>(null);
+  const refocus = useRef<number | null>(null);
+  const remove = (path: string) => {
+    refocus.current = selected.indexOf(path);
+    setSelection(selected.filter((p) => p !== path));
+  };
+  useEffect(() => {
+    const i = refocus.current;
+    if (i === null) return;
+    refocus.current = null;
+    const chips = chipsRef.current?.querySelectorAll<HTMLButtonElement>("button");
+    if (chips?.length) chips[Math.min(i, chips.length - 1)].focus();
+    else inputRef.current?.focus();
+  }, [selected]);
 
   /* ----------------------------------------------------------- suggestions */
 
@@ -453,7 +474,7 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
 
         {/* Chosen places, removable. */}
         {rows.length > 0 && (
-          <ul className="mt-4 flex flex-wrap gap-2">
+          <ul ref={chipsRef} className="mt-4 flex flex-wrap gap-2">
             {rows.map((r) => (
               <li key={r[0]}>
                 <button
@@ -513,6 +534,8 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
             type="button"
             onClick={() => {
               setQuery("");
+              // This button leaves with the selection; the search box is next.
+              refocus.current = 0;
               setSelection([]);
             }}
           >
