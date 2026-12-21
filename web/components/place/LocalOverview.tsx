@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import Link from "next/link";
 import { CopyLink } from "@/components/kit/CopyLink";
 import {
@@ -6,120 +8,42 @@ import {
   type SwitchLevel,
 } from "@/components/kit/PlaceNav";
 import rows from "@/generated/profile-measures.json";
-import { shareOf } from "@/lib/budget";
+import { constituencyResults, places } from "@/lib/data";
 import type { Budget, Place } from "@/lib/data";
 import type { EditorialPlace } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
 import type { Locator } from "@/lib/place";
 import { profileName, type ProfileRow } from "@/lib/profile-measures";
-import { rupees } from "./BudgetSection";
+import { directory, headline, type Breakdown } from "@/lib/profile-directory";
 import { LocalChart } from "./LocalChart";
 import { ResidenceNote } from "./ResidenceNote";
 import "./local-overview.css";
 
 const byId = new Map<string, ProfileRow>(rows.map((row) => [row.id, row]));
-const exact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
-function GrantSummary({
-  budget,
-  district,
-}: {
-  budget: Budget | null;
-  district: boolean;
-}) {
-  const latest = budget?.years.at(-1);
-  if (!latest || !budget)
-    return <p className="lp-body">Grant figures are unavailable for this place.</p>;
-  const year = budget.releasedYear;
-  const pct = shareOf(budget);
-  return (
-    <>
-      <div className="lp-body">
-        <h2>Federal grants</h2>
-        <p className="lp-lead">
-          {district
-            ? "For all local governments in the district"
-            : "For this local government"}{" "}
-          · {latest.label}
-        </p>
-        <p>
-          <strong>{rupees(latest.allocated)} allocated</strong>
-          {latest.released == null ? ". Release data unavailable for this year." : "."}
-        </p>
-        {year && year.released != null && (
-          <figure>
-            <figcaption>{year.label} · Allocation and release</figcaption>
-            {(
-              [
-                ["Allocated", year.allocated],
-                ["Released", year.released],
-              ] as const
-            ).map(([label, value]) => (
-              <div className="lp-grant" key={label}>
-                <span>{label}</span>
-                <strong>{rupees(value)}</strong>
-                <span className="lp-track" aria-hidden="true">
-                  <span
-                    style={{
-                      width:
-                        (value / Math.max(1, year.allocated, year.released!)) * 100 +
-                        "%",
-                    }}
-                  />
-                </span>
-              </div>
-            ))}
-            {pct != null && (
-              <p className="lp-note">
-                The government released {pct.toFixed(1)}% of the amount allocated in{" "}
-                {year.label}.
-              </p>
-            )}
-          </figure>
-        )}
-      </div>
-      <details className="lp-counts">
-        <summary>Exact amounts and sources</summary>
-        <table>
-          <caption>Federal grants in rupees</caption>
-          <thead>
-            <tr>
-              <th scope="col">Fiscal year</th>
-              <th scope="col">Allocated</th>
-              <th scope="col">Released</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...budget.years].reverse().map((y) => (
-              <tr key={y.label}>
-                <th scope="row">{y.label}</th>
-                <td>{exact.format(y.allocated)}</td>
-                <td>{y.released == null ? "Unavailable" : exact.format(y.released)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p>
-          The Ministry of Finance sets allocations. The Financial Comptroller General
-          Office reports releases. Local spending includes other revenue.
-        </p>
-        <p>
-          <a href="#budget">Grant types and spending</a> ·{" "}
-          <a href="#sources">Sources</a>
-        </p>
-      </details>
-    </>
-  );
+// Keep constituency results at district level. Never send individual names
+// or infer a local-government result from constituency boundaries.
+async function districtSeats() {
+  const [results, all] = await Promise.all([constituencyResults(), places()]);
+  const parents = new Map(all.map((p) => [p.place_id, p.parent_place_id]));
+  return results.map(({ placeId, name, winner, runnerUp, margin, totalVotes }) => ({
+    district: parents.get(placeId),
+    name,
+    winner,
+    runnerUp,
+    margin,
+    totalVotes,
+  }));
 }
+let seats: ReturnType<typeof districtSeats> | undefined;
 
-export function LocalOverview({
+export async function LocalOverview({
   data,
   parent,
   nepal,
   locator,
   href,
   levels,
-  budget,
   eyebrow,
   about,
 }: {
@@ -133,27 +57,58 @@ export function LocalOverview({
   eyebrow: string;
   about: React.ReactNode;
 }) {
-  const { place, ancestors, population, households, areaSqKm, density } = data;
+  const { place, ancestors, areaSqKm, density } = data;
   const row = byId.get(place.place_id)!;
   const district = row.level === 2;
-  const districtPlace = district ? place : parent;
-  const locals = [...(data.children ?? data.siblings)!.rows].sort((a, b) =>
-    a.name.localeCompare(b.name, "en"),
+  const group = (data.children ?? data.siblings)!;
+  const tables: Breakdown[] = JSON.parse(
+    fs.readFileSync(
+      path.join(process.cwd(), "generated", "profiles", row.id + ".json"),
+      "utf8",
+    ),
   );
-  const path = href(place)
-    .replace(/^\/np\//, "")
-    .replace(/\/$/, "");
+  tables.sort((a, b) => b.start.localeCompare(a.start));
+  for (const i of directory) headline(i, tables, row);
+  const results = (await (seats ??= districtSeats())).filter(
+    (s) => s.district === (district ? row.id : parent.place_id),
+  );
   return (
-    <div className="lp">
-      <section id="overview" className="lp-head" aria-label="Place overview">
+    <div className="lp" id="overview">
+      <LocalChart
+        key={row.id}
+        place={row}
+        parent={byId.get(parent.place_id)!}
+        nepal={byId.get(nepal.place_id)!}
+        tables={tables}
+        map={group.map}
+        seats={results}
+        compareHref={
+          "/compare/?p=" +
+          encodeURI(
+            href(place)
+              .replace(/^\/np\//, "")
+              .replace(/\/$/, ""),
+          )
+        }
+        locals={group.rows.map((p) => ({
+          href: p.href,
+          profile: byId.get(p.placeId)!,
+        }))}
+      >
         <div className="lp-id">
-          <nav aria-label="Breadcrumb">
-            {[...ancestors].reverse().map((p) => (
-              <Link key={p.place_id} href={href(p)}>
-                {profileName(byId.get(p.place_id)!)}
-              </Link>
-            ))}
-          </nav>
+          <div className="lp-line">
+            <nav aria-label="Breadcrumb">
+              {[...ancestors].reverse().map((p) => (
+                <Link key={p.place_id} href={href(p)}>
+                  {profileName(byId.get(p.place_id)!)}
+                </Link>
+              ))}
+            </nav>
+            <details className="lp-change">
+              <summary>Change place</summary>
+              <PlaceSwitcher levels={levels} />
+            </details>
+          </div>
           <div className="lp-name" data-long={/\S{11}/.test(profileName(row))}>
             <div>
               <h1>{profileName(row)}</h1>
@@ -182,113 +137,44 @@ export function LocalOverview({
               </svg>
             )}
           </div>
-          <p>{eyebrow}</p>
-        </div>
-        <div className="lp-stats">
-          <p className="lp-kicker">2021 census</p>
-          <dl className="place-facts">
-            <div>
-              <dt>
-                <a href="#population">Population</a>
-              </dt>
-              <dd>{formatNumber(population?.total)}</dd>
-            </div>
-            <div>
-              <dt>
-                <a href="#households">Households</a>
-              </dt>
-              <dd>{formatNumber(households?.value)}</dd>
-            </div>
-            <div>
-              <dt>People per household</dt>
-              <dd>
-                {population && households?.value
-                  ? (population.total / households.value).toFixed(2)
-                  : "—"}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-      <div className="lp-layout">
-        <div>
-          <LocalChart
-            key={row.id}
-            place={row}
-            parent={byId.get(parent.place_id)!}
-            nepal={byId.get(nepal.place_id)!}
-          >
-            <GrantSummary budget={budget} district={district} />
-          </LocalChart>
-          {district ? (
-            <ResidenceNote place={place} mode="children" className="lp-coverage" />
-          ) : (
-            <p className="lp-coverage">
-              Local population counts cover private households. District totals also
-              include people living in institutions.
-            </p>
-          )}
-          <div className="lp-actions">
-            <a href="#local-list">{locals.length} local governments</a>
-            <Link href={"/compare/?p=" + encodeURI(path)}>Compare more indicators</Link>
-            <CopyLink label="Copy link" />
-          </div>
-          <details className="lp-extra">
-            <summary>Change place</summary>
-            <PlaceSwitcher levels={levels} />
-          </details>
-          <details className="lp-extra">
-            <summary>About this place</summary>
-            {about}
+
+          <div className="lp-meta">
             {areaSqKm != null && (
-              <p>
-                Area {formatNumber(Math.round(areaSqKm))} km²
+              <span>
+                {formatNumber(Math.round(areaSqKm))} km²
                 {density != null
                   ? " · " + formatNumber(Math.round(density)) + " people per km²"
                   : ""}
-              </p>
+              </span>
             )}
-            {place.ocha_pcode === "NP0554402" && (
-              <a href="https://paribartanmun.gov.np/local-level-profile/">
-                Nepali name from the rural municipality
-              </a>
-            )}
-          </details>
-        </div>
-        <aside
-          className="lp-panel lp-local"
-          id="local-list"
-          aria-label="Explore the district"
-        >
-          <p className="lp-kicker">Explore the district</p>
-          <h2>
-            {district ? (
-              profileName(row)
-            ) : (
-              <Link href={href(parent)}>{districtPlace.name_en} District</Link>
-            )}
-          </h2>
-          <p>
-            {locals.length} local governments · <a href="#places">Map and rankings</a>
-          </p>
-          <ul>
-            {locals.map((p) => (
-              <li key={p.placeId}>
-                {p.placeId === row.id ? (
-                  <span aria-current="page">
-                    {profileName(row)} <small>Here</small>
-                  </span>
+            <details>
+              <summary>About this place</summary>
+              <div className="lp-about">
+                <p>{eyebrow}</p>
+                {about}
+                {district ? (
+                  <ResidenceNote
+                    place={place}
+                    mode="children"
+                    className="lp-coverage"
+                  />
                 ) : (
-                  <Link prefetch={false} href={p.href}>
-                    {profileName(byId.get(p.placeId)!)}
-                    <span aria-hidden="true">›</span>
-                  </Link>
+                  <p>
+                    Local counts cover private households. District totals also include
+                    people living in institutions.
+                  </p>
                 )}
-              </li>
-            ))}
-          </ul>
-        </aside>
-      </div>
+                {place.ocha_pcode === "NP0554402" && (
+                  <a href="https://paribartanmun.gov.np/local-level-profile/">
+                    Nepali name from the rural municipality
+                  </a>
+                )}
+                <CopyLink label="Copy link" />
+              </div>
+            </details>
+          </div>
+        </div>
+      </LocalChart>
     </div>
   );
 }

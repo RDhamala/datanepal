@@ -1,76 +1,35 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { shareText } from "@/lib/breakdowns";
+import Link from "next/link";
+import type { ConstituencyResult } from "@/lib/data";
+import type { ChildGroup } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
+import { scriptAttrs } from "@/lib/lang";
 import {
-  topics,
   difference,
   peersForPlace,
   peerLabel,
   profileName,
   rate,
+  homes,
+  people,
+  measures,
   type Measure,
   type ProfileRow,
 } from "@/lib/profile-measures";
-
-const measures: Record<Measure, [string, string, string, string]> = {
-  literacy: [
-    "Literacy rate",
-    "Everyone 5+",
-    "people aged 5 and over could read and write",
-    "literacy-rate",
-  ],
-  female: [
-    "Female literacy",
-    "Females 5+",
-    "women and girls aged 5 and over could read and write",
-    "literacy-rate",
-  ],
-  male: [
-    "Male literacy",
-    "Males 5+",
-    "men and boys aged 5 and over could read and write",
-    "literacy-rate",
-  ],
-  water: [
-    "Piped water",
-    "Piped water",
-    "private households used piped water on their premises as their main source of drinking water",
-    "households-by-drinking-water",
-  ],
-  internet: [
-    "Home internet",
-    "Internet",
-    "private households reported internet access at home",
-    "households-by-facility",
-  ],
-  lighting: [
-    "Electric lighting",
-    "Lighting",
-    "private households used electricity as their main source of light",
-    "households-by-lighting",
-  ],
-  work: [
-    "Employment",
-    "Employment",
-    "people aged 10 and over were usually economically active and employed",
-    "population-by-economic-activity",
-  ],
-  abroad: [
-    "Paid work abroad",
-    "Paid work",
-    "members reported abroad by households went for a salary or wage",
-    "absent-population-by-reason",
-  ],
-};
-const icons = [
-  "M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20Z M12 6V21",
-  "M3 11 12 3 21 11V21H3Z M9 21V14H15V21",
-  "M3 7H21V21H3Z M8 7V3H16V7 M3 12H21 M12 11V14",
-  "M22 2 15 22 10 14 2 9Z M10 14 22 2",
-  "M2 9 12 3 22 9H2 M5 12V18 M12 12V18 M19 12V18 M2 21H22",
-];
+import {
+  directory,
+  sections,
+  forMeasure,
+  headline,
+  labels,
+  type Indicator,
+  type Topic,
+  type Breakdown,
+} from "@/lib/profile-directory";
+import { LocalRankings, MeasurePicker, type Local } from "./LocalRankings";
+import { ProfileTables } from "./ProfileTables";
 
 function PeerPicker({
   place,
@@ -182,168 +141,554 @@ function PeerPicker({
   );
 }
 
+const views = ["Overview", "Indicators", "Map", "Compare"] as const;
+type View = (typeof views)[number];
+type Filter = Topic | "All" | "Elections";
+const topics: Filter[] = ["All", ...(Object.keys(sections) as Topic[]), "Elections"];
+type Seat = Pick<
+  ConstituencyResult,
+  "name" | "winner" | "runnerUp" | "margin" | "totalVotes"
+>;
+
+function Elections({
+  seats,
+  district,
+  local,
+}: {
+  seats: Seat[];
+  district: ProfileRow;
+  local: boolean;
+}) {
+  return (
+    <section>
+      <div className="lp-heading">
+        <h2>House elections · {district.name}</h2>
+        <span>ECN · 2026</span>
+      </div>
+      <p className="lp-context">
+        {local ? "Results cover district constituencies. " : ""}Local voter registration
+        figures are unavailable.
+      </p>
+      {!seats.length && <p>Constituency results unavailable.</p>}
+      {seats.map((s) => (
+        <div key={s.name} className="lp-seat">
+          <h3>{s.name}</h3>
+          <p>
+            Winning party ·{" "}
+            <strong {...scriptAttrs(s.winner.party)}>{s.winner.party}</strong> ·{" "}
+            {formatNumber(s.winner.votes)} votes
+          </p>
+          {s.runnerUp && (
+            <p>
+              Runner-up ·{" "}
+              <span {...scriptAttrs(s.runnerUp.party)}>{s.runnerUp.party}</span> ·{" "}
+              {formatNumber(s.runnerUp.votes)} votes
+            </p>
+          )}
+          <p>
+            {formatNumber(s.totalVotes)} votes counted · Margin {formatNumber(s.margin)}
+          </p>
+        </div>
+      ))}
+      <a href="https://result.election.gov.np/">Election Commission Nepal</a> · No open
+      licence stated
+    </section>
+  );
+}
+
+function Comparison({ places, measure }: { places: ProfileRow[]; measure: Measure }) {
+  const [place, reference] = places;
+  const [count, total] = place.values[measure];
+  return (
+    <div className="lp-comparison">
+      <h3>
+        {place.name} · {labels[measure][0]}
+      </h3>
+      <p>
+        {formatNumber(count)} of {formatNumber(total)} {labels[measure][2]}.
+      </p>
+      {places.map((r, index) => {
+        const n = rate(r, measure);
+        return (
+          <div className="lp-bar" data-current={index === 0} key={r.id}>
+            <span>
+              {r.level === place.level && index > 0 ? peerLabel(r) : profileName(r)}
+            </span>
+            <span className="lp-track" aria-hidden="true">
+              <i style={{ width: n + "%" }} />
+            </span>
+            <strong>{n.toFixed(1)}%</strong>
+          </div>
+        );
+      })}
+      <p>
+        {difference(
+          rate(place, measure),
+          rate(reference, measure),
+          reference.level === place.level
+            ? peerLabel(reference)
+            : profileName(reference),
+        )}
+      </p>
+    </div>
+  );
+}
+
+function focusPanel(id: string) {
+  requestAnimationFrame(() => {
+    const panel = document.getElementById(id);
+    panel?.focus({ preventScroll: true });
+    panel?.scrollIntoView({ block: "start" });
+  });
+}
+
 export function LocalChart({
   place,
   parent,
   nepal,
+  locals,
+  map,
+  seats,
+  tables,
   children,
+  compareHref,
 }: {
   place: ProfileRow;
   parent: ProfileRow;
   nepal: ProfileRow;
+  locals: Local[];
+  map: ChildGroup["map"];
+  seats: Seat[];
+  tables: Breakdown[];
   children: React.ReactNode;
+  compareHref: string;
 }) {
-  const [topic, setTopic] = useState<(typeof topics)[number]>(topics[0]);
-  const [metric, setMetric] = useState<Measure>("literacy");
+  const [view, setView] = useState<View>("Overview");
+  const [filter, setFilter] = useState<Filter>("All");
+  const [query, setQuery] = useState("");
+  const [compact, setCompact] = useState(false);
+  const [detail, setDetail] = useState<string | null>(null);
   const [peer, setPeer] = useState<ProfileRow | null>(null);
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
-  const [title, , definition, slug] = measures[metric];
-  const reference = peer ?? parent;
-  const label = (row: ProfileRow) => (row === peer ? peerLabel(row) : profileName(row));
-  const value = rate(place, metric);
-  const rows = peer ? [place, peer] : [place, parent, nepal];
-  const gap = difference(value, rate(reference, metric), label(reference));
-  const choices: readonly Measure[] = topic.measures;
+  const [measure, setMeasure] = useState<Measure>("literacy");
+  const [stat, setStat] = useState("");
+  const local = place.level === 3;
+  const district = local ? parent : place;
+  const reference = local ? parent : nepal;
+  const group = [place, parent, nepal];
+  const actual = (id: string) =>
+    tables.find((t) => t.id === id && t.status === "actual")!.rows[0].all;
+  const population = actual("population"),
+    householdCount = actual("households");
+  const name = profileName(place);
+  const tablePlace = local ? name + ", " + profileName(parent) : name;
+  const census = "NSO · 2021 census";
+  const results = directory.filter(
+    (i) =>
+      (filter === "All" || i.topic === filter) &&
+      [i.title, i.subtitle, i.topic, i.id, i.measure && labels[i.measure][0]]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get("measure");
+    const match = measures.find((k) => k === value);
+    if (match) {
+      setMeasure(match);
+      if (window.location.hash === "#profile-metrics") setDetail(match);
+    }
+  }, []);
+
+  // A ranking link can request a detail before its panel exists. Wait for
+  // React to mount it before moving focus below the sticky navigation.
+  useEffect(() => {
+    if (detail) focusPanel("lp-breakdown");
+  }, [detail]);
+
+  function change(next: View, topic: Filter = "All", open: string | null = null) {
+    setQuery("");
+    setDetail(open);
+    setView(next);
+    setFilter(topic);
+    setStat("");
+    if (!open) focusPanel("profile-metrics");
+  }
+  function closeDetail() {
+    const origin = document.querySelector<HTMLButtonElement>(
+      '.lp-card[aria-expanded="true"], .lp-entry[aria-expanded="true"]',
+    );
+    setDetail(null);
+    if (origin) {
+      origin.focus({ preventScroll: true });
+      origin.scrollIntoView({ block: "center" });
+    } else focusPanel("profile-metrics");
+  }
+  const dismiss = (
+    <button className="lp-close" aria-label="Close details" onClick={closeDetail}>
+      ×
+    </button>
+  );
+  function toggle(id: string) {
+    const next = id === detail ? null : id;
+    setDetail(next);
+  }
+  function full(item: Indicator) {
+    return <ProfileTables item={item} tables={tables} place={tablePlace} />;
+  }
+  function tools(key: Measure) {
+    return (
+      <div className="lp-links">
+        <button
+          onClick={() =>
+            change("Indicators", forMeasure(key).topic, forMeasure(key).id)
+          }
+        >
+          Full table
+        </button>
+        <button
+          onClick={() => {
+            setMeasure(key);
+            focusPanel("local-list");
+          }}
+        >
+          Local rankings
+        </button>
+        <button
+          onClick={() => {
+            setMeasure(key);
+            change("Map");
+          }}
+        >
+          View map
+        </button>
+        <button
+          onClick={() => {
+            setMeasure(key);
+            change("Compare");
+          }}
+        >
+          Compare places
+        </button>
+      </div>
+    );
+  }
+  function overviewSet(title: string, keys: readonly Measure[]) {
+    const selected = keys.find((k) => detail === k);
+    return (
+      <section>
+        <div className="lp-heading">
+          <h2>{title}</h2>
+          <span>{census}</span>
+        </div>
+        <div className="lp-cards" data-count={keys.length}>
+          {keys.map((k) => {
+            const n = rate(place, k),
+              bench = rate(reference, k);
+            return (
+              <button
+                className="lp-card"
+                data-measure={k}
+                key={k}
+                aria-expanded={detail === k}
+                onClick={() => {
+                  setMeasure(k);
+                  toggle(k);
+                }}
+              >
+                <span>{labels[k][0]}</span>
+                <strong>{n.toFixed(1)}%</strong>
+                {keys === people && <small>{labels[k][1]}</small>}
+                <span className="lp-track" aria-hidden="true">
+                  <i style={{ width: n + "%" }} />
+                  <b style={{ left: bench + "%" }} />
+                </span>
+                <small className="lp-bench">
+                  {reference.name} {bench.toFixed(1)}%
+                </small>
+              </button>
+            );
+          })}
+        </div>
+        {selected && (
+          <div id="lp-breakdown" tabIndex={-1}>
+            {dismiss}
+            <Comparison places={group} measure={selected} />
+            {tools(selected)}
+            <a href="#sources">National Statistics Office · 2021 census</a>
+          </div>
+        )}
+      </section>
+    );
+  }
+  const rankings = { locals, place, district, measure, onChange: setMeasure };
+  const finances = directory.filter((i) => i.topic === "Budget");
+  const selectedBudget = finances.find((i) => i.id === detail);
+  const active = measures.find((m) => m === detail);
   return (
-    <section className="lp-chart lp-panel" aria-label="Explore this place">
-      <nav className="lp-tabs" aria-label="Profile topics">
-        {topics.map((item, i) => (
-          <button
-            key={item.section}
-            type="button"
-            aria-pressed={topic === item}
-            disabled={!ready}
-            onClick={() => {
-              if (item === topic) return;
-              setTopic(item);
-              setMetric(item.measures[0] ?? "literacy");
-            }}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-              strokeLinecap="round"
+    <>
+      <section className="lp-head" aria-label="Place overview">
+        {children}
+        <div className="lp-stats">
+          <div className="lp-line">
+            <span>2021 census</span>
+            <button
+              onClick={() => {
+                change("Overview");
+                focusPanel("local-list");
+              }}
             >
-              <path d={icons[i]} />
-            </svg>
-            {item.name}
+              {locals.length} local governments ↓
+            </button>
+          </div>
+          <div className="place-facts">
+            {[
+              ["Population", formatNumber(population)],
+              ["Households", formatNumber(householdCount)],
+              ["People per household", (population / householdCount).toFixed(2)],
+            ].map(([title, value]) => (
+              <button
+                key={title}
+                aria-expanded={stat === title}
+                onClick={() => setStat(stat === title ? "" : title)}
+              >
+                <strong>{value}</strong>
+                <span>{title}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {stat && (
+          <div className="lp-stat-detail">
+            <h3>{stat} · 2021 census</h3>
+            {stat === "People per household" && (
+              <p>
+                {formatNumber(population)} residents ÷ {formatNumber(householdCount)}{" "}
+                households = {(population / householdCount).toFixed(2)} people per
+                household.
+              </p>
+            )}
+            <p>
+              {local
+                ? "Local counts cover private households. District totals also include institutions."
+                : "District totals include institutions. Local counts cover private households."}
+            </p>
+            <div className="lp-links">
+              <button
+                onClick={() =>
+                  change(
+                    "Indicators",
+                    stat === "Population" ? "Population" : "Households",
+                    stat === "Population"
+                      ? "population"
+                      : stat === "Households"
+                        ? "households"
+                        : "households_by_size",
+                  )
+                }
+              >
+                View breakdown
+              </button>
+              <a href="#sources">National Statistics Office · 2021 census</a>
+            </div>
+          </div>
+        )}
+      </section>
+      <nav aria-label="Profile views" className="lp-views">
+        {views.map((v, j) => (
+          <button key={v} aria-pressed={view === v} onClick={() => change(v)}>
+            {j > 0 && (
+              <svg
+                viewBox="0 0 24 24"
+                width="17"
+                height="17"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              >
+                <path
+                  d={
+                    [
+                      "",
+                      "M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z",
+                      "M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22",
+                      "M2 7H21L16 2M22 17H3L8 22",
+                    ][j]
+                  }
+                />
+              </svg>
+            )}
+            {v}
+            {v === "Indicators" && <small>{directory.length}</small>}
           </button>
         ))}
       </nav>
-      {!ready && <noscript>Open the full profile below for every topic.</noscript>}
-      <div className="lp-live" role="status">
-        {choices.length
-          ? title + ". " + shareText(value) + ". " + gap
-          : "Federal grants"}
-      </div>
-      {!choices.length ? (
-        children
-      ) : (
-        <>
-          <div className="lp-body">
-            <div className="lp-line">
-              <h2>{title}</h2>
-              {choices.length > 1 && (
-                <select
-                  aria-label={"Measure for " + topic.name}
-                  value={metric}
-                  disabled={!ready}
-                  onChange={(e) => setMetric(e.target.value as Measure)}
-                >
-                  {choices.map((k) => (
-                    <option key={k} value={k}>
-                      {measures[k][1]}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <p className="lp-lead">
-              <strong>{shareText(value)}</strong> of {definition}.
-            </p>
-            <figure
-              aria-label={title + ", 2021 census"}
-              data-long={rows.some(
-                (r) => /\S{11}/.test(label(r)) || label(r).length > 23,
-              )}
-            >
-              <div className="lp-axis" aria-hidden="true">
-                <span>0%</span>
-                <span>25</span>
-                <span>50</span>
-                <span>75</span>
-                <span>100%</span>
+      <div id="profile-metrics" tabIndex={-1}>
+        {(view === "Overview" || view === "Indicators") && (
+          <nav aria-label="Indicator topics" className="lp-topics">
+            {topics.map((t) => (
+              <button
+                key={t}
+                aria-pressed={view === "Indicators" && filter === t}
+                onClick={() => change("Indicators", t)}
+              >
+                {t}
+                {t !== "Elections" && (
+                  <small>
+                    {t === "All"
+                      ? directory.length
+                      : directory.filter((i) => i.topic === t).length}
+                  </small>
+                )}
+              </button>
+            ))}
+          </nav>
+        )}
+        {view === "Overview" && (
+          <>
+            {overviewSet("People", people)}
+            {overviewSet("Private households", homes)}
+            {(active === "female" || active === "male") && (
+              <div id="lp-breakdown" tabIndex={-1}>
+                {dismiss}
+                <Comparison places={group} measure={active} />
+                {tools(active)}
               </div>
-              {rows.map((row) => (
-                <div key={row.id} className="lp-bar" data-current={row.id === place.id}>
-                  <span>{label(row)}</span>
-                  <span className="lp-track" aria-hidden="true">
-                    <span style={{ width: rate(row, metric) + "%" }} />
-                  </span>
-                  <strong>{shareText(rate(row, metric))}</strong>
+            )}
+            <section>
+              <div className="lp-heading">
+                <h2>Local finances</h2>
+                <span>{local ? "NPR" : locals.length + " local governments"}</span>
+              </div>
+              <div className="lp-cards" data-count="2">
+                {finances.map((i) => {
+                  const { value, caption } = headline(i, tables, place);
+                  return (
+                    <button
+                      className="lp-card"
+                      key={i.id}
+                      aria-expanded={detail === i.id}
+                      onClick={() => toggle(i.id)}
+                    >
+                      <span>{i.title}</span>
+                      <strong>{value}</strong>
+                      <small>{caption}</small>
+                    </button>
+                  );
+                })}
+              </div>
+              {selectedBudget && (
+                <div id="lp-breakdown" tabIndex={-1}>
+                  {dismiss}
+                  <h3>{selectedBudget.title}</h3>
+                  {full(selectedBudget)}
                 </div>
-              ))}
-            </figure>
-            <p className="lp-note">{gap}</p>
-            <div className="lp-line lp-tools">
-              {ready && <PeerPicker place={place} peer={peer} onChange={setPeer} />}
-              <span>NSO · 2021 census</span>
+              )}
+            </section>
+            <LocalRankings {...rankings} />
+          </>
+        )}
+        {view === "Indicators" &&
+          (filter === "Elections" ? (
+            <Elections seats={seats} district={district} local={local} />
+          ) : (
+            <>
+              <div className="lp-line lp-filters">
+                <h2>{filter === "All" ? "All indicators" : filter}</h2>
+                <input
+                  type="search"
+                  aria-label="Search indicators"
+                  placeholder="Search indicators"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setDetail(null);
+                  }}
+                />
+                <button aria-pressed={compact} onClick={() => setCompact(!compact)}>
+                  Compact
+                </button>
+              </div>
+              <p role="status" className="lp-context">
+                {results.length
+                  ? results.length + " of " + directory.length + " indicators"
+                  : "No matching indicators."}{" "}
+                {query && (
+                  <button onClick={() => change("Indicators")}>Clear filters</button>
+                )}
+              </p>
+              {topics.map((t) => {
+                const items = results.filter((i) => i.topic === t);
+                if (!items.length) return null;
+                return (
+                  <section key={t}>
+                    <div className="lp-heading">
+                      <h3>
+                        {t} <small>{items.length}</small>
+                      </h3>
+                      <span>{t === "Budget" ? "MoF · FCGO" : census}</span>
+                    </div>
+                    {items.map((i) => {
+                      const { value, caption } = headline(i, tables, place);
+                      return (
+                        <div key={i.id}>
+                          <button
+                            className="lp-entry"
+                            data-compact={compact}
+                            aria-expanded={detail === i.id}
+                            onClick={() => toggle(i.id)}
+                          >
+                            <span>
+                              {i.title}
+                              <small>{caption}</small>
+                            </span>
+                            <strong>{value}</strong>
+                          </button>
+                          {detail === i.id && (
+                            <div id="lp-breakdown" tabIndex={-1}>
+                              {dismiss}
+                              {!i.measure && <h3>{i.title}</h3>}
+                              {i.measure && (
+                                <Comparison places={group} measure={i.measure} />
+                              )}
+                              {full(i)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </section>
+                );
+              })}
+            </>
+          ))}
+        {view === "Map" && (
+          <>
+            {!map && <p>Map unavailable. Local rankings are shown below.</p>}
+            <LocalRankings {...rankings} map={map} />
+          </>
+        )}
+        {view === "Compare" && (
+          <>
+            <div className="lp-heading">
+              <h2>Compare places</h2>
+              <span>{census}</span>
             </div>
-          </div>
-          <details className="lp-counts">
-            <summary>Counts, definitions and source</summary>
-            <table>
-              <caption>{title} · 2021 census</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Place</th>
-                  <th scope="col">Count</th>
-                  <th scope="col">Group total</th>
-                  <th scope="col">Share</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row">{label(row)}</th>
-                    <td>{formatNumber(row.values[metric][0])}</td>
-                    <td>{formatNumber(row.values[metric][1])}</td>
-                    <td>{rate(row, metric).toFixed(2)}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p>
-              Each share divides the count by the group total. Differences use unrounded
-              shares.
-            </p>
-            {metric === "abroad" && (
-              <p>
-                The group covers members living abroad reported by households in Nepal.
-                It can miss families where everyone moved abroad.
-              </p>
-            )}
-            {metric === "work" && (
-              <p>
-                The denominator includes everyone aged 10 or over, including people
-                outside the labour force.
-              </p>
-            )}
-            <p>
-              <a href="https://censusresults.nsonepal.gov.np/">
-                National Statistics Office
-              </a>{" "}
-              · <a href={"/indicators/" + slug + "/"}>Full indicator</a> ·{" "}
-              <a href={"#" + topic.section}>More on {topic.name}</a>
-            </p>
-          </details>
-        </>
-      )}
-    </section>
+            <div className="lp-line lp-filters">
+              <MeasurePicker value={measure} onChange={setMeasure} />
+              <PeerPicker place={place} peer={peer} onChange={setPeer} />
+            </div>
+            <Comparison
+              places={peer ? [place, peer, parent, nepal] : group}
+              measure={measure}
+            />
+            <div className="lp-links">
+              <Link href={compareHref}>Compare more indicators →</Link>
+              <a href="#sources">Sources and coverage</a>
+            </div>
+          </>
+        )}
+      </div>
+    </>
   );
 }

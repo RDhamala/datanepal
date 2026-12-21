@@ -25,6 +25,7 @@ import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { publishedAliases } from "../lib/search-normalize.mjs";
 import { profileMeasures } from "./profile-measures.mjs";
+import { writeProfileTables } from "./profile-tables.mjs";
 
 const DIST = path.join(process.cwd(), "..", "publish", "dist");
 const OUT = path.join(process.cwd(), "generated", "compare-index.json");
@@ -345,3 +346,10 @@ const profiles = profileMeasures(
 );
 if (profiles.length !== 838) throw new Error("Incomplete profile comparisons");
 fs.writeFileSync(path.join(path.dirname(OUT), "profile-measures.json"), JSON.stringify(profiles));
+writeProfileTables(
+  path.join(path.dirname(OUT), "profiles"),
+  profiles.filter((p) => p.level >= 2),
+  allObservations,
+  await read("dimension_members.parquet"),
+  await read("datasets.parquet"),
+);
