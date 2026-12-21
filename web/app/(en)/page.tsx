@@ -1,6 +1,5 @@
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 import Link from "@/components/kit/Link";
-import { licenceText } from "@/lib/licence";
 import { geographyScale, nationalFigures, type Figure } from "@/lib/editorial";
 import {
   country,
@@ -115,10 +114,10 @@ export default async function Home() {
             placeholder="Search a place or topic"
             examples={["Kathmandu", "Simkot", "Literacy", "Budget"]}
           />
-          <Link className="home-coverage" href="/places/">
-            {scale.provinces} provinces · {scale.districts} districts ·{" "}
-            {scale.localGovernments} local governments
-          </Link>
+          <nav className="home-coverage" aria-label="Browse places">
+            <Link href="/np/">Nepal</Link>
+            <Link href="/np/#subplaces">Browse {scale.provinces} provinces →</Link>
+          </nav>
         </div>
       </header>
 
@@ -229,11 +228,7 @@ export default async function Home() {
                 <ChartFrame
                   title={title}
                   accent={topic(t)}
-                  source={
-                    f.source
-                      ? `${f.source.publisher}, ${licenceText(f.source.licence)}`
-                      : ATTRIBUTION_UNAVAILABLE
-                  }
+                  source={f.source?.publisher ?? ATTRIBUTION_UNAVAILABLE}
                   status={statusText(f)}
                   about={
                     [

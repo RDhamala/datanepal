@@ -96,6 +96,10 @@
   min-width: 44px;
   min-height: 44px;
 }
+@media (width < 40rem) {
+  .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .site-footer nav { width: 100%; }
+}
 @media (min-width: 40rem) {
   .footer-inner {
     display: grid;
@@ -103,9 +107,8 @@
     align-items: center;
     padding: 1rem 2rem;
   }
-  .site-footer .wordmark {
-    grid-row: span 2;
-  }
+  #pilot { grid-column: 1; grid-row: 2; justify-self: start; }
+  #pilot-panel { grid-column: 1 / -1; }
   .site-footer nav {
     column-gap: 1.5rem;
   }
@@ -1290,20 +1293,56 @@
   color: var(--color-ink-soft);
   font-size: 0.9rem;
 }
-.catalogue > ul > li > div:last-child {
-  display: flex;
-  gap: 0.35rem 1rem;
-  flex-wrap: wrap;
-  font-variant-numeric: tabular-nums;
-}
-.catalogue > ul > li > div:last-child a {
-  color: inherit;
-  text-align: end;
-  min-width: 11rem;
-}
+.catalogue > ul > li > div:last-child { font-variant-numeric: tabular-nums; }
 @media (width < 44rem) {
-  .catalogue > ul > li { grid-template-columns: 1fr; }
-  .catalogue > ul > li > div:last-child a { min-width: 0; text-align: start; }
+  .catalogue > ul > li { grid-template-columns: 1fr; gap: .1rem; padding-block: .85rem; }
+}
+.about-page { max-width: 42rem; }
+.about-page > p { margin: 1rem 0 1.5rem; }
+.about-page details, .reuse {
+  border-top: 1px solid var(--color-line);
+  padding-block: .35rem;
+  scroll-margin-top: 5rem;
+}
+.about-page summary, .reuse summary {
+  display: flex;
+  justify-content: space-between;
+  list-style: none;
+  padding-block: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.about-page summary::-webkit-details-marker, .reuse summary::-webkit-details-marker { display: none; }
+.about-page summary::after, .reuse summary::after { content: "+"; color: var(--color-brand); }
+.about-page [open] summary::after, .reuse[open] summary::after { content: "−"; }
+.about-page details p, .reuse p { margin-bottom: .7rem; }
+.about-page details ul { margin-bottom: 1rem; }
+.reuse a { display: inline-block; min-height: 28px; }
+
+#pilot { scroll-margin-top: 5rem; font-size: .875rem; }
+#pilot, .pilot-opt { color: var(--color-brand); min-height: 44px; cursor: pointer; }
+#pilot:is(:hover,[aria-expanded=true]) { text-decoration: underline; }
+.pilot { display: contents; }
+#pilot-panel { order: 1; flex-basis: 100%; min-width: 0; padding-bottom: 1rem; font-size: .9rem; }
+#pilot-panel p { margin: .4rem 0; color: var(--color-ink-soft); }
+.pilot-row, .pilot-opt { display: flex; gap: .5rem; align-items: center; }
+.pilot-row { margin-block: .5rem; flex-wrap: wrap; }
+.pilot-row :is(button,select) {
+  min-height: 44px;
+  padding: .5rem;
+  font-size: 1rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-radius: .25rem;
+  max-width: 100%;
+}
+.pilot-row button:enabled { color: var(--color-brand); border-color: currentColor; cursor: pointer; }
+.pilot-row button:disabled { color: var(--color-ink-faint); }
+.pilot-opt input { width: 1.1rem; height: 1.1rem; flex: none; }
+@media (width < 40rem) {
+  .pilot-row > * { width: 100%; }
+  .pilot-row select { text-overflow: ellipsis; }
 }
 
 /* Keep the search and results count in view when filters are collapsed. */
@@ -1379,4 +1418,37 @@
   .map-pick strong { text-align: right; font-variant-numeric: tabular-nums; }
   .map-pick span:nth-child(3) { text-wrap: balance; font-size: .8125rem; color: var(--color-ink-soft); font-weight: 400; }
   .map-pick span:last-child { font-size: .875rem; color: var(--color-brand); text-align: right; text-decoration: underline; }
+}
+
+/* Keep the next level reachable before the subject sections and maps. */
+#subplaces {
+  grid-column: 1 / -1;
+  scroll-margin-top: 9rem;
+  border-top: 1px solid var(--color-line);
+  padding-top: .85rem;
+}
+#subplaces h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: .35rem; }
+#subplaces ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  column-gap: 1.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#subplaces a {
+  text-decoration: none;
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-brand);
+  font-size: .9rem;
+  border-bottom: 1px solid var(--color-line);
+}
+#subplaces a:hover { text-decoration: underline; }
+@media (max-width: 600px) {
+  #subplaces ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+  #subplaces a { overflow-wrap: anywhere; }
 }

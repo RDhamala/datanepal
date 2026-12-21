@@ -55,6 +55,22 @@ const PAGES = [
 ];
 const WIDTHS = [390, 1280];
 
+// The server below answers a missing file with the 404 page, so a page here
+// that was renamed or stopped being built would be measured as the 404 page
+// and pass. Every page but the deliberate one must exist before anything is
+// measured.
+const NOT_FOUND = "/this-page-does-not-exist/";
+const missing = PAGES.filter(
+  (p) => p !== NOT_FOUND && !fs.existsSync(path.join(OUT, p, "index.html")),
+);
+if (missing.length) {
+  console.error(
+    `check-targets: not in the build, so not measured: ${missing.join(", ")}. ` +
+      "Update PAGES to a page that exists.",
+  );
+  process.exit(1);
+}
+
 /* ------------------------------------------------------------ static server */
 
 const TYPES = {
@@ -131,19 +147,45 @@ const chrome = spawn(
     "--hide-scrollbars",
     "about:blank",
   ],
-  { stdio: "ignore" },
+  { stdio: ["ignore", "ignore", "pipe"] },
 );
+// Kept so a launch that fails can say why; Chrome is chatty on stderr even
+// when healthy, so only the tail is ever printed.
+let chromeStderr = "";
+chrome.stderr.on("data", (d) => {
+  chromeStderr = (chromeStderr + d).slice(-4000);
+});
+let chromeExit = null;
+chrome.once("exit", (code, signal) => {
+  chromeExit = signal ?? code;
+});
+
+/*
+  A cold GitHub runner has taken longer than 10 s to bring Chrome up (PR 94,
+  2026-12-21: one failure in fifteen runs, nothing to do with the change), so
+  it gets 45. A Chrome that exits is reported at once rather than waited out,
+  and either way the error carries the tail of its stderr -- "Chrome did not
+  start" alone gave nothing to go on.
+*/
+const CHROME_START_MS = 45_000;
 
 async function devtoolsPort() {
   const file = path.join(profile, "DevToolsActivePort");
-  for (let i = 0; i < 100; i++) {
+  const started = Date.now();
+  while (Date.now() - started < CHROME_START_MS) {
     if (fs.existsSync(file)) {
       const port = fs.readFileSync(file, "utf8").split("\n")[0];
       if (port) return port;
     }
+    if (chromeExit !== null) break;
     await new Promise((r) => setTimeout(r, 100));
   }
-  throw new Error("Chrome did not start");
+  const why =
+    chromeExit !== null
+      ? `exited (${chromeExit}) before opening its DevTools port`
+      : `did not open its DevTools port within ${CHROME_START_MS / 1000} s`;
+  const tail = chromeStderr.trim().split("\n").slice(-15).join("\n");
+  throw new Error(`Chrome ${why}: ${chromePath}${tail ? `\n--- stderr ---\n${tail}` : ""}`);
 }
 
 function connect(wsUrl) {
@@ -291,9 +333,11 @@ try {
   }
   page.close();
 } finally {
-  const exited = new Promise((r) => chrome.once("exit", r));
-  chrome.kill();
-  await exited;
+  if (chromeExit === null) {
+    const exited = new Promise((r) => chrome.once("exit", r));
+    chrome.kill();
+    await exited;
+  }
   server.close();
   // Chrome's helper processes can outlive the browser on Linux and keep
   // writing into the profile, so a failed cleanup of a temp folder must not

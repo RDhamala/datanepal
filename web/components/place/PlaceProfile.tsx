@@ -1,5 +1,4 @@
 import { INLINE_MAX, levelOf, stripSource, type StripMeasure } from "@/lib/strips";
-import { licenceText } from "@/lib/licence";
 import { formatDensity } from "@/lib/format";
 import { ResidenceNote } from "@/components/place/ResidenceNote";
 import Link from "@/components/kit/Link";
@@ -460,6 +459,25 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 </ul>
                 {gapText && <p>{gapText}</p>}
               </div>
+            )}
+            {children && (
+              <nav id="subplaces" aria-labelledby="subplaces-heading" tabIndex={-1}>
+                <h2 id="subplaces-heading">
+                  {isNepal ? "Provinces" : `Districts in ${place.name_en}`}
+                </h2>
+                <ul>
+                  {[...children.rows]
+                    .sort((a, b) => a.name.localeCompare(b.name, "en"))
+                    .map((child) => (
+                      <li key={child.placeId}>
+                        <Link href={child.href}>
+                          {child.name}
+                          <span aria-hidden="true">›</span>
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </nav>
             )}
           </div>
         }
@@ -1009,9 +1027,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   {s.title}
                 </Link>
                 <span className="text-ink-faint text-[12px]">{s.publisher}</span>
-                <span className="text-ink-faint tabular ml-auto text-[11px]">
-                  {licenceText(s.licence)}
-                </span>
               </li>
             ))}
           </ul>

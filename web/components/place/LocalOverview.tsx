@@ -72,11 +72,12 @@ export async function LocalOverview({
   );
   tables.sort((a, b) => b.start.localeCompare(a.start));
   for (const i of directory) headline(i, tables, row);
-  // Ranked here, at build time, against all 838 rows: the client never needs
-  // the whole table to say "31st highest of 77 districts".
+  // Match the map and benchmark. Local peers come from parent IDs on
+  // the geographic spine, never a display-name match.
+  const peers = district ? rows : group.rows.map((p) => byId.get(p.placeId)!);
   const ranks: Partial<Record<Measure, { short: string; kind: string }>> = {};
   for (const m of [...people, ...homes]) {
-    const r = rankAmong(rows, row, m);
+    const r = rankAmong(peers, row, m);
     if (r) ranks[m] = { short: r.short, kind: r.kind };
   }
   const results = (await (seats ??= districtSeats())).filter(
@@ -110,8 +111,12 @@ export async function LocalOverview({
           <div className="lp-line">
             <nav aria-label="Breadcrumb">
               {[...ancestors].reverse().map((p) => (
-                <Link key={p.place_id} href={href(p)}>
-                  {profileName(byId.get(p.place_id)!)}
+                <Link
+                  key={p.place_id}
+                  href={href(p)}
+                  aria-label={profileName(byId.get(p.place_id)!)}
+                >
+                  {p.name_en}
                 </Link>
               ))}
             </nav>

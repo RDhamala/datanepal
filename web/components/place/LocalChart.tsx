@@ -1,5 +1,6 @@
 "use client";
 
+import { countPilot } from "@/lib/pilot";
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/kit/Link";
 import { useProfileLinks } from "@/components/kit/PlaceNav";
@@ -360,6 +361,7 @@ export function LocalChart({
     setQuery("");
     setDetail(open);
     if (next !== view) {
+      countPilot("view." + next);
       const q = new URLSearchParams(window.location.search);
       if (next === "Overview") q.delete("view");
       else q.set("view", next.toLowerCase());
@@ -393,6 +395,10 @@ export function LocalChart({
   );
   function toggle(id: string) {
     const next = id === detail ? null : id;
+    if (next) {
+      const item = directory.find((i) => i.id === next || i.measure === next);
+      if (item) countPilot("indicator." + item.id);
+    }
     setDetail(next);
   }
   function full(item: Indicator) {
@@ -444,6 +450,13 @@ export function LocalChart({
           <h2>{title}</h2>
           <span>{census}</span>
         </div>
+        <div className="lp-columns" aria-hidden="true">
+          <span>Indicator</span>
+          <span>{place.name}</span>
+          <span />
+          <span>{reference.name}</span>
+          <span>{local ? "Local rank" : "District rank"}</span>
+        </div>
         <div className="lp-cards" data-count={keys.length}>
           {keys.map((k) => {
             const n = rate(place, k),
@@ -470,12 +483,16 @@ export function LocalChart({
                 </span>
                 <span className="lp-notes">
                   <small className="lp-bench">
-                    {reference.name} {bench.toFixed(1)}%
+                    <span>{reference.name} </span>
+                    {bench.toFixed(1)}%
                   </small>
                   {ranks[k] && (
                     <small className="lp-rank">
                       {ranks[k].short}
-                      <span className="lp-rank-kind"> {ranks[k].kind}</span>
+                      <span className="lp-rank-kind">
+                        {" "}
+                        {local ? `local governments in ${parent.name}` : ranks[k].kind}
+                      </span>
                     </small>
                   )}
                 </span>
@@ -487,6 +504,11 @@ export function LocalChart({
           <div id="lp-breakdown" tabIndex={-1}>
             {dismiss}
             <Comparison places={group} measure={selected} />
+            <p className="lp-context">
+              Rank 1 is the highest share among{" "}
+              {local ? `local governments in ${parent.name}` : "Nepal’s districts"}.
+              Ties use unrounded values.
+            </p>
             {tools(selected)}
             <a href="#sources">NSO · 2021 census</a>
           </div>
@@ -534,11 +556,21 @@ export function LocalChart({
             ].map(([title, value]) => (
               <button
                 key={title}
+                aria-label={title + " " + value}
                 aria-expanded={stat === title}
                 onClick={() => setStat(stat === title ? "" : title)}
               >
                 <strong>{value}</strong>
-                <span>{title}</span>
+                <span>
+                  {title === "Avg. household size" ? (
+                    <>
+                      <b className="lp-average">Avg. household size</b>
+                      <b className="lp-size">Household size</b>
+                    </>
+                  ) : (
+                    title
+                  )}
+                </span>
               </button>
             ))}
           </div>

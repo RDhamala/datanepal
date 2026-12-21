@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "@/components/kit/Link";
 import { CORRECTIONS_URL } from "@/lib/site";
 import { PageHead } from "@/components/kit/PageHead";
-import { Section } from "@/components/kit/Section";
 
 export const metadata: Metadata = {
   title: "About",
@@ -12,22 +11,23 @@ export const metadata: Metadata = {
 
 export default function About() {
   return (
-    <div className="max-w-prose space-y-10">
+    <div className="about-page">
       <PageHead
         crumbs={[{ name: "Nepal", href: "/" }]}
         title="About DataNepal"
         titleNe="डेटानेपालको बारेमा"
         lede="Explore public statistics about Nepal by place and topic."
       />
-      <Section id="sources" title="Our sources">
-        <p>
-          We check totals and place names before publishing. We show aggregate figures
-          and label estimates and projections. See the{" "}
-          <Link href="/datasets/">data catalogue</Link> for publishers and licences.
-        </p>
-      </Section>
-
-      <Section id="methodology" title="Methodology">
+      <p id="sources">
+        <Link href="/datasets/">Browse the data catalogue</Link> or{" "}
+        <a id="corrections" href={CORRECTIONS_URL}>
+          report an error on GitHub
+        </a>
+        .
+      </p>
+      <details id="methodology">
+        <summary>How we check the data</summary>
+        <p>We check totals and place names and label estimates and projections.</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
             Places match on UN OCHA codes: 7 provinces, 77 districts, 753 local
@@ -40,9 +40,9 @@ export default function About() {
           <li>Share released = release ÷ original allocation, never capped.</li>
           <li>Sources are checked monthly; changes are kept in a revision history.</li>
         </ul>
-      </Section>
-
-      <Section id="maps" title="Map boundaries">
+      </details>
+      <details id="maps">
+        <summary>Map boundaries and credits</summary>
         <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
           Maps follow Nepal’s revised outline around Limpiyadhura, Lipulekh and
           Kalapani. This area is disputed by Nepal and India. We adapted the northern
@@ -58,16 +58,17 @@ export default function About() {
           (CC BY-IGO 3.0) for Byas, Darchula and Sudur Paschim. Census figures and areas
           retain their original coverage.
         </p>
-      </Section>
-      <Section id="privacy" title="Privacy">
-        <p>Cloudflare Web Analytics counts page views without cookies or tracking.</p>
-      </Section>
-      <Section id="corrections" title="Corrections">
+      </details>
+      <details id="privacy">
+        <summary>Privacy</summary>
+        <p>Cloudflare Web Analytics counts page views without cookies.</p>
         <p>
-          <a href={CORRECTIONS_URL}>Report an error on GitHub</a> with the page link and
-          the figure or name to check.
+          Feedback records your choice and page type. If you opt in, we also count
+          search outcomes, profile views and indicator selections in this tab. You can
+          turn this off under Feedback. We store only totals, without search text,
+          addresses or visitor IDs.
         </p>
-      </Section>
+      </details>
     </div>
   );
 }

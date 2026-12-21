@@ -1,5 +1,6 @@
 "use client";
 
+import { countPilot } from "@/lib/pilot";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "@/components/kit/Link";
 import { useRouter } from "next/navigation";
@@ -93,6 +94,7 @@ export function Search({
   }, []);
 
   const go = (result: Result) => {
+    countPilot("search." + result.kind);
     setOpen(false);
     setQuery("");
     const url = new URL(result.href, window.location.href);
@@ -111,6 +113,8 @@ export function Search({
     setOpen(true);
     if ((keyboard || !ambiguous) && active >= 0 && results[active]) {
       go(results[active]);
+    } else if (index && trimmed && !results.length) {
+      countPilot("search.empty");
     } else if (results.length) {
       setPrompt(
         `${note ?? "Several results match."} Use the arrow keys to choose, then press Enter.`,
