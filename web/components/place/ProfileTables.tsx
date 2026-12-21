@@ -40,7 +40,31 @@ function download(t: Breakdown, place: string) {
   return "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
 }
 
-function Table({ table: t, place }: { table: Breakdown; place: string }) {
+function releaseNote(t: Breakdown, tables: Breakdown[]) {
+  const spending = t.id === "local_government_expenditure";
+  if (!spending && t.status !== "allocation") return null;
+  const release = tables.find(
+    (row) =>
+      row.id === "federal_transfers_to_local_governments" &&
+      row.status === "actual" &&
+      row.start === t.start,
+  );
+  if (!release || release.rows[0].all <= t.rows[0].all) return null;
+
+  return spending
+    ? "Federal grants released that year exceeded total local spending. These are separate flows."
+    : "Releases exceeded this original allocation. Budgets can change during the year.";
+}
+
+function Table({
+  table: t,
+  place,
+  note,
+}: {
+  table: Breakdown;
+  place: string;
+  note: string | null;
+}) {
   const split = t.rows[0].female != null;
   const byAge = t.id === "population";
   const money = t.unit === "npr_current";
@@ -83,6 +107,7 @@ function Table({ table: t, place }: { table: Breakdown; place: string }) {
           ))}
         </tbody>
       </table>
+      {note && <p>{note}</p>}
       <div className="lp-line">
         <span>
           <a href={t.source.url}>{t.source.publisher}</a> ·{" "}
@@ -109,15 +134,6 @@ export function ProfileTables({
   place: string;
 }) {
   const available = tables.filter((t) => t.id === item.id);
-  const aboveAllocation = available.some((release) =>
-    available.some(
-      (plan) =>
-        plan.start === release.start &&
-        plan.status === "allocation" &&
-        release.status === "actual" &&
-        release.rows[0].all > plan.rows[0].all,
-    ),
-  );
   const actual = available.filter((t) => t.status !== "projection");
   const projections = available.filter((t) => t.status === "projection");
   return (
@@ -126,17 +142,18 @@ export function ProfileTables({
         <p>Households may report several amenities.</p>
       )}
       {item.id === "federal_transfers_to_local_governments" && (
-        <p>
-          Grant types and spending categories each add to the same total.
-          {aboveAllocation &&
-            " Releases can exceed the original allocation after budget revisions."}
-        </p>
+        <p>Grant types and spending categories each add to the same total.</p>
       )}
       {item.id === "local_government_expenditure" && (
         <p>Spending includes funds beyond federal grants.</p>
       )}
       {[...actual, ...projections].map((t) => (
-        <Table key={t.start + t.status} table={t} place={place} />
+        <Table
+          key={t.start + t.status}
+          table={t}
+          place={place}
+          note={releaseNote(t, tables)}
+        />
       ))}
       <div className="lp-links">
         <a href={"#" + sections[item.topic]}>{item.topic} charts</a>

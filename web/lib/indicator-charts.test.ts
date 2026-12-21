@@ -77,10 +77,10 @@ describe("annual charts", () => {
       expect(lineDomain(id, 100, 100, true)).toEqual([99, 100]);
       expect(lineDomain(id, 0, 103, true)[1]).toBeGreaterThanOrEqual(103);
     }
-    expect(lineDomain("mobile_subscriptions_per100", 0, 139.5, true)[1]).toBeGreaterThan(
-      139.5,
-    );
-    expect(lineDomain("government_debt_pct_gdp", 10, 96, true)[1]).toBeGreaterThan(100);
+    const mobile = lineDomain("mobile_subscriptions_per100", 0, 139.5, true);
+    const debt = lineDomain("government_debt_pct_gdp", 10, 96, true);
+    expect(mobile[1]).toBeGreaterThan(139.5);
+    expect(debt[1]).toBeGreaterThan(100);
     expect(lineDomain("cpi_inflation_annual", -3, 5, true)[0]).toBeLessThan(0);
   });
 
