@@ -32,6 +32,8 @@ from pathlib import Path
 import duckdb
 import yaml
 
+from publish.fingerprint import fingerprint
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
@@ -379,6 +381,9 @@ def _export_into(out_dir: Path, warehouse: Path) -> dict:
 
     manifest = {
         "generated_at": datetime.now(UTC).isoformat(),
+        # The code this export came from; tests/test_published_manifest.py
+        # fails when the tree no longer matches it. See publish/fingerprint.py.
+        "code_fingerprint": fingerprint(),
         "table_count": len(entries),
         "tables": entries,
         "history": history_entry,

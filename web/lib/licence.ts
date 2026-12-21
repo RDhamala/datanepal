@@ -40,6 +40,28 @@ export const STATED_TERMS: ReadonlyMap<string, string> = new Map([
   ["adb-kidb-terms", "ADB KIDB terms of use"],
 ]);
 
+/**
+ * Credit a licence requires in its own words, beyond naming the publisher.
+ * ADB's KIDB terms ask for the database to be cited as below, with the date
+ * the data was accessed, wherever its figures are used -- including when NSO
+ * or NRB produced them -- so the producer credit alone does not satisfy it.
+ */
+const REQUIRED_CREDIT: ReadonlyMap<string, string> = new Map([
+  [
+    "adb-kidb-terms",
+    "Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)",
+  ],
+]);
+
+/** The credit a source's licence requires, with its access date, or null. */
+export function requiredCredit(s: {
+  licence: string;
+  retrieved: string;
+}): string | null {
+  const credit = REQUIRED_CREDIT.get(s.licence);
+  return credit ? `${credit}, accessed ${s.retrieved}` : null;
+}
+
 /** True when the id records an actual grant of reuse: a licence or stated terms. */
 export function grantsReuse(id: string): boolean {
   return isOpenLicence(id) || STATED_TERMS.has(id);

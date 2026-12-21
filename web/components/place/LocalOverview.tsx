@@ -5,7 +5,7 @@ import { CopyLink } from "@/components/kit/CopyLink";
 import { PlaceSwitcher, type SwitchLevel } from "@/components/kit/PlaceNav";
 import rows from "@/generated/profile-measures.json";
 import { constituencyResults, places } from "@/lib/data";
-import type { Budget, Place } from "@/lib/data";
+import type { Place } from "@/lib/data";
 import type { EditorialPlace } from "@/lib/editorial";
 import { formatDensity, formatNumber } from "@/lib/format";
 import type { Locator } from "@/lib/place";
@@ -49,6 +49,7 @@ export async function LocalOverview({
   levels,
   eyebrow,
   about,
+  sections,
 }: {
   data: EditorialPlace;
   parent: Place;
@@ -56,7 +57,7 @@ export async function LocalOverview({
   locator: Locator | null;
   href: (p: Place) => string;
   levels: SwitchLevel[];
-  budget: Budget | null;
+  sections: { id: string; label: string }[];
   eyebrow: string;
   about: React.ReactNode;
 }) {
@@ -64,27 +65,33 @@ export async function LocalOverview({
   const row = byId.get(place.place_id)!;
   const district = row.level === 2;
   const group = (data.children ?? data.siblings)!;
-  const tables: Breakdown[] = JSON.parse(
-    fs.readFileSync(
-      path.join(process.cwd(), "generated", "profiles", row.id + ".json"),
-      "utf8",
-    ),
-  );
-  tables.sort((a, b) => b.start.localeCompare(a.start));
-  for (const i of directory) headline(i, tables, row);
+  const regional = row.level < 2;
+  const tables: Breakdown[] = [];
+  if (!regional) {
+    const file = path.join(process.cwd(), "generated", "profiles", row.id + ".json");
+    tables.push(...JSON.parse(fs.readFileSync(file, "utf8")));
+    tables.sort((a, b) => b.start.localeCompare(a.start));
+    for (const i of directory) headline(i, tables, row);
+  }
+  if (regional && (!data.population || !data.households || !data.children)) {
+    throw new Error("Incomplete regional profile for " + place.name_en);
+  }
   // Match the map and benchmark. Local peers come from parent IDs on
   // the geographic spine, never a display-name match.
-  const peers = district ? rows : group.rows.map((p) => byId.get(p.placeId)!);
+  const local = row.level === 3;
+  const peers = local ? group.rows.map((p) => byId.get(p.placeId)!) : rows;
   const ranks: Partial<Record<Measure, { short: string; kind: string }>> = {};
   for (const m of [...people, ...homes]) {
     const r = rankAmong(peers, row, m);
     if (r) ranks[m] = { short: r.short, kind: r.kind };
   }
-  const results = (await (seats ??= districtSeats())).filter(
-    (s) => s.district === (district ? row.id : parent.place_id),
-  );
+  const districtId = district ? row.id : parent.place_id;
+  const results = regional ? [] : await (seats ??= districtSeats());
+  const slug = href(place).replace(/^\/np\/|\/$/g, "");
+  const skip = ["overview", "places", "sources"];
+  const topics = sections.filter((s) => !skip.includes(s.id));
   return (
-    <div className="lp" id="overview">
+    <div className="lp" id="overview" data-level={row.level}>
       <LocalChart
         key={row.id}
         place={row}
@@ -92,15 +99,18 @@ export async function LocalOverview({
         nepal={byId.get(nepal.place_id)!}
         tables={tables}
         ranks={ranks}
-        map={group.map}
-        seats={results}
-        compareHref={
-          "/compare/?p=" +
-          encodeURI(
-            href(place)
-              .replace(/^\/np\//, "")
-              .replace(/\/$/, ""),
-          )
+        map={regional ? null : group.map}
+        seats={results.filter((s) => s.district === districtId)}
+        compareHref={slug ? "/compare/?p=" + encodeURI(slug) : "/compare/"}
+        regional={
+          regional
+            ? {
+                population: data.population!.total,
+                households: data.households!.value,
+                noun: group.noun,
+                topics,
+              }
+            : undefined
         }
         locals={group.rows.map((p) => ({
           href: p.href,
@@ -110,6 +120,7 @@ export async function LocalOverview({
         <div className="lp-id">
           <div className="lp-line">
             <nav aria-label="Breadcrumb">
+              {!ancestors.length && <Link href="/">Home</Link>}
               {[...ancestors].reverse().map((p) => (
                 <Link
                   key={p.place_id}
@@ -144,7 +155,7 @@ export async function LocalOverview({
                   <path
                     key={s.id}
                     d={s.d}
-                    fill={s.current ? "var(--lp-teal)" : "var(--lp-land)"}
+                    fill={s.current ? "var(--color-brand)" : "var(--lp-land)"}
                     stroke="var(--color-surface)"
                     strokeWidth="1.4"
                     vectorEffect="non-scaling-stroke"
@@ -178,13 +189,14 @@ export async function LocalOverview({
               <div className="lp-about">
                 <p>{eyebrow}</p>
                 {about}
-                {district ? (
+                {district && (
                   <ResidenceNote
                     place={place}
                     mode="children"
                     className="lp-coverage"
                   />
-                ) : (
+                )}
+                {local && (
                   <p>
                     Local counts cover private households. District totals also include
                     people living in institutions.
@@ -213,10 +225,8 @@ export function ProfileBody({
   sections,
 }: {
   children: React.ReactNode;
-  sections: { id: string; label: string }[] | null;
+  sections: { id: string; label: string }[];
 }) {
-  if (!sections) return <div className="place-content">{children}</div>;
-
   // Keep the chart markup in the static export. A fragment opens just its
   // own topic below the primary views, including on a direct page load.
   return (

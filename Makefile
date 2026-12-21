@@ -16,8 +16,7 @@ help:
 	@echo "clean      Remove the warehouse, dbt target, and published output"
 
 setup:
-	uv venv .venv --python 3.12
-	uv pip install -e ".[dev]"
+	uv sync --locked --extra dev --python 3.12
 	$(DBT) deps
 
 # Provenance has one source of truth: catalog/. This projects it into seeds so
@@ -38,8 +37,13 @@ snapshots:
 		$(PY) -m ingestion.run --source $$s --write-snapshots || exit 1; \
 	done
 
+# --full-refresh: a seed whose columns changed is otherwise truncated and
+# refilled in its old shape, and the first model to read the new column fails
+# with a binder error naming the table alias, not the column. CI and the
+# refresh start from an empty warehouse and never see it; every local
+# warehouse does. Seeds are small, so reloading them all costs nothing.
 build: catalog
-	$(DBT) seed
+	$(DBT) seed --full-refresh
 	$(DBT) run
 	$(DBT) test
 

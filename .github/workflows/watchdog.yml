@@ -1,0 +1,40 @@
+name: Watchdog
+
+# Daily checks for the failures nothing else reports: a refresh that failed
+# or never ran, the site down or deployed from a partial export, published
+# data gone stale, and the pilot endpoint unable to count. See
+# scripts/watchdog.py for each check and why it exists.
+#
+# GitHub emails the failure of a scheduled run to whoever last edited the
+# cron line below, so that person is who hears of it; keep that in mind
+# before moving this file. Like every scheduled workflow, this one is
+# disabled after 60 days without repository activity -- the one failure it
+# cannot report about itself.
+on:
+  schedule:
+    # 05:41 UTC (11:26 in Nepal), off the hour.
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read   # to read the refresh's runs and steps
+
+concurrency:
+  group: watchdog
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check refresh, site, freshness and pilot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Repository variable, "true" while PILOT_DB is meant to be bound.
+          # Unset, a 503 from /api/pilot is reported but does not fail.
+          PILOT_EXPECTED: ${{ vars.PILOT_EXPECTED }}
+        run: python3 scripts/watchdog.py

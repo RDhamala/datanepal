@@ -14,10 +14,12 @@ on:
     - cron: "17 3 3 * *"
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
-  actions: write   # to dispatch CI on the data branch; see the last step
+# Nothing by default; each job asks for its own. The job that installs
+# packages from PyPI and parses what government servers send holds a read-only
+# token. The write scopes belong to a second job that runs only git and gh
+# over the first job's output, so code from a compromised dependency or a
+# hostile source file never shares a runner with a token that can push.
+permissions: {}
 
 concurrency:
   group: refresh-data
@@ -32,19 +34,26 @@ jobs:
     # anyone hears of it. An hour is twelve times the normal run and still
     # leaves room for a live census crawl.
     timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.2
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
-      - name: Set up Python
-        run: uv venv .venv --python 3.12
-
+      # From uv.lock, exactly. `uv pip install -e ".[dev]"` re-resolved
+      # pyproject's ranges on every run and never read the lock. --locked
+      # also fails the step if pyproject.toml has moved without a re-lock,
+      # rather than quietly resolving something new.
       - name: Install dependencies
-        run: uv pip install -e ".[dev]"
+        run: uv sync --locked --extra dev --python 3.12
 
       - name: Validate catalog and project it into seeds
         run: |
@@ -74,6 +83,59 @@ jobs:
       - name: Export published tables
         run: .venv/bin/python -m publish.export
 
+      - name: Check whether the data changed
+        id: diff
+        run: |
+          git add publish/dist history ingestion/snapshots/raw
+          if git diff --cached --quiet; then
+            echo "No data changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Changed files:"
+            git diff --cached --name-only
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The three directories whole, not a diff, so the publish job can
+      # replace its copies outright and a file the export removed stays
+      # removed. 31 MB at December 2026's size.
+      - name: Hand the refreshed data to the publish job
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: refreshed-data
+          path: |
+            publish/dist/
+            history/
+            ingestion/snapshots/raw/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # push the data branch
+      pull-requests: write   # open it and enable auto-merge
+      actions: write         # dispatch CI on the data branch; see below
+    steps:
+      # The commit the refresh job built from, so the only difference on the
+      # branch is the data it produced. Credentials persist here and only
+      # here, because this job pushes; it uploads nothing they could leak into.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Clear the data directories
+        run: rm -rf publish/dist history ingestion/snapshots/raw
+
+      - name: Take the refresh job's output
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: refreshed-data
+          path: .
+
       # Through a pull request, not a push to main.
       #
       # main requires the `build` and `web` checks to pass, and required checks
@@ -91,12 +153,13 @@ jobs:
       # It is the better shape regardless. The data was already tested before
       # this point, but CI ran *after* the commit landed; now it runs before,
       # and the same gate that covers human changes covers the robot's.
-      - name: Open a pull request if the data changed
+      - name: Open a pull request
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # These three paths and nothing else, whatever the artifact held.
           git add publish/dist history ingestion/snapshots/raw
           if git diff --cached --quiet; then
             echo "No data changes."
