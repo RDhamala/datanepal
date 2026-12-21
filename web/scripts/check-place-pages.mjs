@@ -124,6 +124,11 @@ function checkCommon(
       if (!overview.includes('data-measure="' + key + '"')) fail(page, "missing overview measure " + key);
     if (!html.includes('aria-label="Profile views"') || !html.includes('Indicators<small>22</small>'))
       fail(page, "missing profile navigation or indicator count");
+    if (overview.includes('aria-label="Indicator topics"'))
+      fail(page, "topic filters should only appear in Indicators");
+    if (!html.includes('class="lp-reference"') ||
+        !html.includes('class="lp-views"'))
+      fail(page, "missing place context or primary views");
     if (!html.includes('id="local-list"') || !html.includes('class="lp-full"'))
       fail(page, "missing local navigation or detailed profile");
   } else if (requireBenchmark && !hasBenchmark) {

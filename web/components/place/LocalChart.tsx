@@ -166,8 +166,7 @@ function Elections({
         <span>ECN · 2026</span>
       </div>
       <p className="lp-context">
-        {local ? "Results cover district constituencies. " : ""}Local voter registration
-        figures are unavailable.
+        {local ? "District results only. " : ""}Local voter counts unavailable.
       </p>
       {!seats.length && <p>Constituency results unavailable.</p>}
       {seats.map((s) => (
@@ -204,9 +203,14 @@ function Comparison({ places, measure }: { places: ProfileRow[]; measure: Measur
       <h3>
         {place.name} · {labels[measure][0]}
       </h3>
-      <p>
-        {formatNumber(count)} of {formatNumber(total)} {labels[measure][2]}.
-      </p>
+      <details className="lp-definition">
+        <summary>
+          {formatNumber(count)} of {formatNumber(total)} · {labels[measure][1]}
+        </summary>
+        <p>
+          {formatNumber(count)} of {formatNumber(total)} {labels[measure][2]}.
+        </p>
+      </details>
       {places.map((r, index) => {
         const n = rate(r, measure);
         return (
@@ -263,6 +267,19 @@ export function LocalChart({
   children: React.ReactNode;
   compareHref: string;
 }) {
+  const header = useRef<HTMLElement>(null);
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    const head = header.current;
+    if (!head || !("IntersectionObserver" in window)) return;
+    // Show the place only as the profile navigation reaches the masthead.
+    const observer = new IntersectionObserver(
+      ([entry]) => setPinned(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      { rootMargin: "-86px 0px 0px" },
+    );
+    observer.observe(head);
+    return () => observer.disconnect();
+  }, []);
   const [view, setView] = useState<View>("Overview");
   const [filter, setFilter] = useState<Filter>("All");
   const [query, setQuery] = useState("");
@@ -400,7 +417,9 @@ export function LocalChart({
                 {keys === people && <small>{labels[k][1]}</small>}
                 <span className="lp-track" aria-hidden="true">
                   <i style={{ width: n + "%" }} />
-                  <b style={{ left: bench + "%" }} />
+                  <b
+                    style={{ left: `clamp(0px, calc(${bench}% - 1px), 100% - 2px)` }}
+                  />
                 </span>
                 <small className="lp-bench">
                   {reference.name} {bench.toFixed(1)}%
@@ -414,7 +433,7 @@ export function LocalChart({
             {dismiss}
             <Comparison places={group} measure={selected} />
             {tools(selected)}
-            <a href="#sources">National Statistics Office · 2021 census</a>
+            <a href="#sources">NSO · 2021 census</a>
           </div>
         )}
       </section>
@@ -426,7 +445,7 @@ export function LocalChart({
   const active = measures.find((m) => m === detail);
   return (
     <>
-      <section className="lp-head" aria-label="Place overview">
+      <section ref={header} className="lp-head" aria-label="Place overview">
         {children}
         <div className="lp-stats">
           <div className="lp-line">
@@ -444,7 +463,7 @@ export function LocalChart({
             {[
               ["Population", formatNumber(population)],
               ["Households", formatNumber(householdCount)],
-              ["People per household", (population / householdCount).toFixed(2)],
+              ["Avg. household size", (population / householdCount).toFixed(2)],
             ].map(([title, value]) => (
               <button
                 key={title}
@@ -460,7 +479,7 @@ export function LocalChart({
         {stat && (
           <div className="lp-stat-detail">
             <h3>{stat} · 2021 census</h3>
-            {stat === "People per household" && (
+            {stat === "Avg. household size" && (
               <p>
                 {formatNumber(population)} residents ÷ {formatNumber(householdCount)}{" "}
                 households = {(population / householdCount).toFixed(2)} people per
@@ -469,8 +488,8 @@ export function LocalChart({
             )}
             <p>
               {local
-                ? "Local counts cover private households. District totals also include institutions."
-                : "District totals include institutions. Local counts cover private households."}
+                ? "Private households only."
+                : "Includes people and households in institutions."}
             </p>
             <div className="lp-links">
               <button
@@ -488,12 +507,17 @@ export function LocalChart({
               >
                 View breakdown
               </button>
-              <a href="#sources">National Statistics Office · 2021 census</a>
+              <a href="#sources">NSO · 2021 census</a>
             </div>
           </div>
         )}
       </section>
       <nav aria-label="Profile views" className="lp-views">
+        {pinned && (
+          <span className="lp-pin" title={tablePlace}>
+            {name}
+          </span>
+        )}
         {views.map((v, j) => (
           <button key={v} aria-pressed={view === v} onClick={() => change(v)}>
             {j > 0 && (
@@ -524,12 +548,12 @@ export function LocalChart({
         ))}
       </nav>
       <div id="profile-metrics" tabIndex={-1}>
-        {(view === "Overview" || view === "Indicators") && (
+        {view === "Indicators" && (
           <nav aria-label="Indicator topics" className="lp-topics">
             {topics.map((t) => (
               <button
                 key={t}
-                aria-pressed={view === "Indicators" && filter === t}
+                aria-pressed={filter === t}
                 onClick={() => change("Indicators", t)}
               >
                 {t}
@@ -598,10 +622,11 @@ export function LocalChart({
                 <input
                   type="search"
                   aria-label="Search indicators"
-                  placeholder="Search indicators"
+                  placeholder={`Search all ${directory.length} indicators`}
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
+                    if (e.target.value.trim()) setFilter("All");
                     setDetail(null);
                   }}
                 />
@@ -609,23 +634,23 @@ export function LocalChart({
                   Compact
                 </button>
               </div>
-              <p role="status" className="lp-context">
-                {results.length
-                  ? results.length + " of " + directory.length + " indicators"
-                  : "No matching indicators."}{" "}
-                {query && (
-                  <button onClick={() => change("Indicators")}>Clear filters</button>
+              <div role="status" className="lp-results">
+                {query.trim() && (
+                  <>
+                    {results.length
+                      ? results.length + " of " + directory.length + " indicators"
+                      : "No matching indicators."}
+                    <button onClick={() => change("Indicators")}>Clear</button>
+                  </>
                 )}
-              </p>
+              </div>
               {topics.map((t) => {
                 const items = results.filter((i) => i.topic === t);
                 if (!items.length) return null;
                 return (
                   <section key={t}>
                     <div className="lp-heading">
-                      <h3>
-                        {t} <small>{items.length}</small>
-                      </h3>
+                      {filter === "All" && <h3>{t}</h3>}
                       <span>{t === "Budget" ? "MoF · FCGO" : census}</span>
                     </div>
                     {items.map((i) => {

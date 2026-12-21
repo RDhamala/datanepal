@@ -130,12 +130,34 @@
 }
 
 .home-facts-note {
-  margin: 0.9rem 0 0;
+  margin-top: .25rem;
   max-width: 70ch;
-  color: var(--color-ink-faint);
-  font-size: 0.75rem;
+  color: var(--color-ink-soft);
+  font-size: .875rem;
   line-height: 1.5;
 }
+.home-facts-note summary {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  list-style: none;
+  padding-block: 0.75rem;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--color-brand);
+}
+.home-facts-note summary::-webkit-details-marker { display: none; }
+.home-facts-note summary::after {
+  content: "";
+  width: 0.48rem;
+  height: 0.48rem;
+  margin: 0 0.25rem 0.16rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.home-facts-note[open] summary::after { transform: rotate(225deg); }
+.home-facts-note p { margin: 0; }
 
 .home-facts a,
 .home-topics a {

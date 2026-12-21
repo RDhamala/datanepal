@@ -50,6 +50,7 @@ export function LocalRankings({
   map?: ChildGroup["map"];
   district: ProfileRow;
 }) {
+  const [panel, setPanel] = useState<"Map" | "Rankings">("Map");
   const [order, setOrder] = useState("Highest first");
   const ranked = [...locals].sort(({ profile: a }, { profile: b }) => {
     const gap = rate(b, measure) - rate(a, measure);
@@ -86,12 +87,34 @@ export function LocalRankings({
           </select>
         )}
       </div>
-      <p className="lp-context">
-        {labels[measure][1]} · {district.name} {rate(district, measure).toFixed(1)}%
-      </p>
+      <div className="lp-reference" aria-live="polite">
+        <strong>
+          {profileName(place)} {rate(place, measure).toFixed(1)}%
+        </strong>
+        {place.level === 3 && (
+          <span>
+            {profileName(district)} {rate(district, measure).toFixed(1)}%
+          </span>
+        )}
+        <span>{labels[measure][1]}</span>
+      </div>
+      {map && (
+        <div className="lp-map-switch" role="group" aria-label="Local government view">
+          {(["Map", "Rankings"] as const).map((choice) => (
+            <button
+              key={choice}
+              aria-pressed={panel === choice}
+              onClick={() => setPanel(choice)}
+            >
+              {choice}
+            </button>
+          ))}
+        </div>
+      )}
       {map ? (
         <ProvinceExplorer
           key={measure}
+          mobilePanel={panel}
           features={map.features.map((f) => ({
             ...f,
             href: f.href ? link(f.href) : null,

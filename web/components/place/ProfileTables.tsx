@@ -42,6 +42,7 @@ function download(t: Breakdown, place: string) {
 
 function Table({ table: t, place }: { table: Breakdown; place: string }) {
   const split = t.rows[0].female != null;
+  const byAge = t.id === "population";
   const money = t.unit === "npr_current";
   const show = (v: number) =>
     money
@@ -57,7 +58,7 @@ function Table({ table: t, place }: { table: Breakdown; place: string }) {
         </caption>
         <thead>
           <tr>
-            <th scope="col">Category</th>
+            <th scope="col">{byAge ? "Age" : "Group"}</th>
             <th scope="col">Total</th>
             {split && (
               <>
@@ -70,7 +71,7 @@ function Table({ table: t, place }: { table: Breakdown; place: string }) {
         <tbody>
           {t.rows.map((r) => (
             <tr key={r.member}>
-              <th scope="row">{r.label}</th>
+              <th scope="row">{byAge ? r.label.replace(/^Age /, "") : r.label}</th>
               <td>{show(r.all)}</td>
               {split && (
                 <>
@@ -116,15 +117,10 @@ export function ProfileTables({
         <p>Households may report several amenities.</p>
       )}
       {item.id === "federal_transfers_to_local_governments" && (
-        <p>
-          Current and capital spending split the total by use. Grant types split the
-          same allocation by programme.
-        </p>
+        <p>Grant types and spending categories each add to the same total.</p>
       )}
-      {item.topic === "Budget" && (
-        <p>
-          Federal grants are one source of revenue. Local spending includes other funds.
-        </p>
+      {item.id === "local_government_expenditure" && (
+        <p>Spending includes funds beyond federal grants.</p>
       )}
       {[...actual, ...projections].map((t) => (
         <Table key={t.start + t.status} table={t} place={place} />
