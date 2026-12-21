@@ -179,6 +179,13 @@ jobs:
         working-directory: web
         run: npm run targets
 
+      # Page weight per template, gzipped: HTML, scripts, styles, preloaded
+      # fonts. Budgets and the reason for each live in the script; raising
+      # one is a decision to record in the commit that does it.
+      - name: Check page weight
+        working-directory: web
+        run: npm run budget
+
       - name: Verify page count
         run: |
           COUNT=$(find web/out -name index.html | wc -l | tr -d ' ')

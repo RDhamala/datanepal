@@ -198,6 +198,13 @@ claim crawlers learn to ignore. `scripts/check-sitemap.mjs` asserts the sitemap
 and the emitted HTML are the *same set*, in both directions: a sitemap that
 quietly lost the 753 is still valid XML and still passes a spot-check.
 
+**Every page type has a weight budget.** `scripts/check-budget.mjs` (`npm
+run budget`, a CI step after the build) sums what each template makes a phone
+download before it can draw -- HTML, scripts, stylesheets, preloaded fonts,
+gzipped -- and fails past a per-page total or 180 KB of JavaScript. Much of
+Nepal reads this site on 3G. A budget can be raised, but in a commit that says
+why; growth should be chosen, not noticed.
+
 **Look at the rendered page.** Status codes and geometry checks do not tell you
 whether something looks right. Use the Chrome DevTools MCP.
 
