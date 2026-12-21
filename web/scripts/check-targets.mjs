@@ -55,6 +55,22 @@ const PAGES = [
 ];
 const WIDTHS = [390, 1280];
 
+// The server below answers a missing file with the 404 page, so a page here
+// that was renamed or stopped being built would be measured as the 404 page
+// and pass. Every page but the deliberate one must exist before anything is
+// measured.
+const NOT_FOUND = "/this-page-does-not-exist/";
+const missing = PAGES.filter(
+  (p) => p !== NOT_FOUND && !fs.existsSync(path.join(OUT, p, "index.html")),
+);
+if (missing.length) {
+  console.error(
+    `check-targets: not in the build, so not measured: ${missing.join(", ")}. ` +
+      "Update PAGES to a page that exists.",
+  );
+  process.exit(1);
+}
+
 /* ------------------------------------------------------------ static server */
 
 const TYPES = {
