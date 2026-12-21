@@ -1,4 +1,3 @@
-import { ordinal } from "../components/kit/ordinal";
 import { asPercentValue } from "./format";
 import { compact } from "./search-normalize.mjs";
 
@@ -80,18 +79,8 @@ const PEERS: Record<number, string> = {
   3: "local governments",
 };
 
-/**
- * Where a place stands among every place at its own level, counted from the
- * nearer end: "31st highest of 77 districts", "150th lowest of 753 local
- * governments", "Highest of 7 provinces".
- *
- * Ranked on the exact share, not the printed one, and tied places share a
- * rank (competition ranking: 1, 2, 2, 4), so two places printed at the same
- * value never read as one above the other on a guess. Worded as "highest"
- * rather than "best" because none of these shares is good or bad on its own:
- * more firewood is a fact about cooking, not a score. Returns null for Nepal,
- * which has no peers, and for a share with no denominator.
- */
+/** Rank 1 is the largest share in the supplied cohort. Use exact shares
+ * and competition ranks (1, 2, 2, 4), excluding missing denominators. */
 export function rankAmong(
   rows: ProfileRow[],
   place: ProfileRow,
@@ -108,17 +97,6 @@ export function rankAmong(
   const valid = peers.filter((v): v is number => v !== null);
   const rank = valid.filter((v) => v > own).length + 1;
   const of = valid.length;
-  const below = valid.filter((v) => v < own).length;
-  // Counted from whichever end is nearer: "150th lowest" reads at a glance
-  // where "604th highest of 753" has to be worked out.
-  const fromBottom = below + 1;
-  const short =
-    rank === 1
-      ? `Highest of ${of}`
-      : below === 0
-        ? `Lowest of ${of}`
-        : rank <= fromBottom
-          ? `${ordinal(rank)} highest of ${of}`
-          : `${ordinal(fromBottom)} lowest of ${of}`;
+  const short = `Rank ${rank} of ${of}`;
   return { rank, of, short, kind, text: `${short} ${kind}` };
 }

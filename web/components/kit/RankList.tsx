@@ -1,5 +1,6 @@
 "use client";
 
+import { competitionRanks } from "@/lib/ranks";
 import { useState } from "react";
 import Link from "@/components/kit/Link";
 import type { Unit } from "@/lib/types";
@@ -61,13 +62,14 @@ export function RankList({
   const [restShown, setRestShown] = useState(!restOnOpen);
   const ranked = [...rows].sort((a, b) => b.value - a.value);
   const max = ranked[0]?.value || 1;
+  const ranks = competitionRanks(rows);
   const focusIdx = ranked.findIndex((r) => r.id === focusId);
   // Always show the page's own place, even when it ranks below the cut.
   const head = ranked.slice(0, limit);
   const showFocusSeparately = focusIdx >= limit;
   const rest = ranked.slice(limit).filter((r) => r.id !== focusId);
 
-  const row = (r: RankRow, i: number) => {
+  const row = (r: RankRow) => {
     const on = r.id === focusId;
     return (
       <li key={r.id}>
@@ -76,7 +78,7 @@ export function RankList({
           aria-current={on ? "page" : undefined}
           className={r.href ? "rl-row rl-link" : "rl-row"}
         >
-          <span className="rl-n">{i + 1}</span>
+          <span className="rl-n">{ranks.get(r.id)}</span>
           <span className="min-w-0">
             <span
               {...scriptAttrs(
@@ -109,7 +111,7 @@ export function RankList({
   return (
     <div>
       <ol className="m-0 list-none p-0" aria-label={label}>
-        {head.map((r, i) => row(r, i))}
+        {head.map(row)}
         {showFocusSeparately && (
           <>
             {/* Only when rows are skipped: the 9th of 9 follows the 8th directly. */}
@@ -118,7 +120,7 @@ export function RankList({
                 ⋮
               </li>
             )}
-            {row(ranked[focusIdx], focusIdx)}
+            {row(ranked[focusIdx])}
           </>
         )}
       </ol>
@@ -132,7 +134,7 @@ export function RankList({
           </summary>
           {restShown && (
             <ol className="m-0 mt-2 list-none p-0" aria-label={`${label}, continued`}>
-              {rest.map((r) => row(r, ranked.indexOf(r)))}
+              {rest.map(row)}
             </ol>
           )}
         </details>

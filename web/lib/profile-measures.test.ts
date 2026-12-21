@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { competitionRanks } from "./ranks";
 import profiles from "../generated/profile-measures.json";
 import { censusShare } from "./breakdowns";
 import { numericAt, observations, onSpine, places } from "./data";
@@ -108,18 +109,31 @@ describe("rankAmong", () => {
     );
 
   it("names the ends plainly and counts only places of the same level", () => {
-    expect(at("a")?.text).toBe("Highest of 5 districts");
-    expect(at("e")?.text).toBe("Lowest of 5 districts");
-    expect(at("p")?.text).toBe("Highest of 1 provinces");
+    expect(at("a")?.text).toBe("Rank 1 of 5 districts");
+    expect(at("e")?.text).toBe("Rank 5 of 5 districts");
+    expect(at("p")?.text).toBe("Rank 1 of 1 provinces");
   });
 
   it("gives tied places the same rank, compared on the exact share", () => {
-    expect(at("b")).toMatchObject({ rank: 2, short: "2nd highest of 5" });
-    expect(at("c")).toMatchObject({ rank: 2, short: "2nd highest of 5" });
+    expect(at("b")).toMatchObject({ rank: 2, short: "Rank 2 of 5" });
+    expect(at("c")).toMatchObject({ rank: 2, short: "Rank 2 of 5" });
   });
 
-  it("counts from the nearer end", () => {
-    expect(at("d")?.short).toBe("2nd lowest of 5");
+  it("agrees with the map for ties, missing values and zero", () => {
+    const ranks = competitionRanks([
+      { id: "d", value: 0.5 },
+      { id: "a", value: 0.9 },
+      { id: "b", value: 0.8 },
+      { id: "c", value: 0.8 },
+      { id: "x" },
+      { id: "e", value: 0 },
+    ]);
+    expect(ranks.size).toBe(5);
+    for (const [id, rank] of ranks) expect(at(id)?.rank).toBe(rank);
+  });
+
+  it("keeps the same direction below the midpoint", () => {
+    expect(at("d")?.short).toBe("Rank 4 of 5");
   });
 
   it("returns nothing for a place without the figure, or for Nepal", () => {

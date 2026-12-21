@@ -461,6 +461,25 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 {gapText && <p>{gapText}</p>}
               </div>
             )}
+            {children && (
+              <nav id="subplaces" aria-labelledby="subplaces-heading" tabIndex={-1}>
+                <h2 id="subplaces-heading">
+                  {isNepal ? "Provinces" : `Districts in ${place.name_en}`}
+                </h2>
+                <ul>
+                  {[...children.rows]
+                    .sort((a, b) => a.name.localeCompare(b.name, "en"))
+                    .map((child) => (
+                      <li key={child.placeId}>
+                        <Link href={child.href}>
+                          {child.name}
+                          <span aria-hidden="true">›</span>
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </nav>
+            )}
           </div>
         }
         jump={

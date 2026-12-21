@@ -1,3 +1,4 @@
+import { competitionRanks } from "@/lib/ranks";
 import Link from "@/components/kit/Link";
 import type { Unit } from "@/lib/types";
 import {
@@ -162,8 +163,7 @@ export function IndicatorRow({
   const inline = points ?? [];
   const rank = source
     ? (source.focusRank ?? 0)
-    : [...inline].sort((a, b) => b.value - a.value).findIndex((p) => p.id === focusId) +
-      1;
+    : (competitionRanks(inline).get(focusId) ?? 0);
   const count = source?.count ?? inline.length;
   const N = numbers;
 

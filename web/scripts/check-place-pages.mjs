@@ -80,7 +80,7 @@ function checkPlaceLinks(page, html) {
 function checkCommon(
   page,
   html,
-  { name, requireBenchmark = true, province = false, localProfile = false },
+  { name, requireBenchmark = true, province = false, localProfile = false, districtSize },
 ) {
   if (!new RegExp(`<h1[^>]*>${name}`).test(html)) {
     fail(page, `h1 does not open with "${name}"`);
@@ -114,10 +114,15 @@ function checkCommon(
     );
   if (localProfile) {
     const overview = html.split('id="profile-metrics"')[1]?.split('id="local-list"')[0] ?? "";
-    const benchmarks = [...overview.matchAll(/class="lp-bench">([^<]+) (\d+\.\d)%</g)];
+    const benchmarks = [...overview.matchAll(/class="lp-bench"><span>([^<]+) <\/span>(\d+\.\d)%</g)];
     if (benchmarks.length !== 9 || benchmarks.some((m) => Number(m[2]) > 100))
       fail(page, "expected nine labelled percentage benchmarks");
     const district = page.split("/").length === 3;
+    const ranks = [...overview.matchAll(/class="lp-rank">Rank (\d+) of (\d+)</g)];
+    const peerCount = district ? EXPECTED.districts : districtSize;
+    if (ranks.length !== 9 || ranks.some((m) =>
+      Number(m[2]) !== peerCount || Number(m[1]) < 1 || Number(m[1]) > peerCount))
+      fail(page, "wrong rank or comparison group");
     if (benchmarks.some((m) => (m[1] === "Nepal") !== district))
       fail(page, "expected Nepal for districts and the district for local governments");
     for (const key of ["literacy", "work", "abroad", "disability", "internet", "water", "lighting", "toilet", "wood"])
@@ -289,6 +294,16 @@ if (provinceDirs.length !== EXPECTED.provinces) {
   );
 }
 
+function checkChildLinks(page, html, children) {
+  const nav = html.split('id="subplaces"')[1]?.split("</nav>")[0] ?? "";
+  for (const child of children) {
+    if (!nav.includes(`href="/${page}/${child}/"`))
+      fail(page, `missing direct link to ${child}`);
+  }
+}
+
+if (fs.existsSync(countryFile)) checkChildLinks("np", render(countryFile), provinceDirs);
+
 let districtCount = 0;
 let localCount = 0;
 
@@ -320,6 +335,7 @@ for (const prov of provinceDirs) {
     .map((d) => d.name)
     .sort();
 
+  checkChildLinks(page, html, districts);
   for (const dist of districts) {
     const dPage = `np/${prov}/${dist}`;
     const dFile = path.join(OUT, prov, dist, "index.html");
@@ -354,7 +370,10 @@ for (const prov of provinceDirs) {
       .map((e) => e.name)
       .sort();
 
+    const list = dHtml.split('id="local-list"')[1] ?? "";
     for (const local of locals) {
+      if (!list.includes(`href="/${dPage}/${local}/`))
+        fail(dPage, `missing direct link to ${local}`);
       const lPage = `np/${prov}/${dist}/${local}`;
       const lFile = path.join(OUT, prov, dist, local, "index.html");
       if (!fs.existsSync(lFile)) {
@@ -365,7 +384,7 @@ for (const prov of provinceDirs) {
       const lHtml = render(lFile);
       const lName = (lHtml.match(/<h1[^>]*>([^<]+)</) ?? [])[1] ?? "";
 
-      checkCommon(lPage, lHtml, { name: lName, localProfile: true });
+      checkCommon(lPage, lHtml, { name: lName, localProfile: true, districtSize: locals.length });
 
       // The eyebrow carries the legal type. A municipality and a rural
       // municipality are different kinds of thing, and the ranking this page

@@ -90,11 +90,13 @@ export function literacyBySex(place: Place) {
 
 /** Rank (1 = highest) of one place among a set of ids, by a value table. */
 export function rankAmong(values: Map<string, number>, ids: string[], placeId: string) {
-  const sorted = ids
-    .filter((id) => values.has(id))
-    .sort((a, b) => values.get(b)! - values.get(a)!);
-  const i = sorted.indexOf(placeId);
-  return i < 0 ? null : { rank: i + 1, of: sorted.length };
+  const value = values.get(placeId);
+  if (value === undefined || !ids.includes(placeId)) return null;
+  const valid = ids.filter((id) => values.has(id));
+  return {
+    rank: 1 + valid.filter((id) => values.get(id)! > value).length,
+    of: valid.length,
+  };
 }
 
 export type Locator = {

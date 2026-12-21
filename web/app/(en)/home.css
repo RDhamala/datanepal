@@ -91,13 +91,18 @@
 }
 
 .home-coverage {
-  display: inline-block;
-  color: var(--color-ink-faint);
-  font-size: 0.8125rem;
-  text-decoration: none;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.2rem;
+  font-size: .9rem;
+  font-weight: 550;
 }
-
-.home-coverage:hover,
+.home-coverage a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.home-coverage a:hover,
 .home-facts a:hover .fig-num,
 .home-topics a:hover > span,
 .home-all:hover {
@@ -235,8 +240,7 @@
 }
 
 @media (width < 48rem) {
-  .home-intro > div:first-child > p:last-child,
-  .home-coverage {
+  .home-intro > div:first-child > p:last-child {
     display: none;
   }
 

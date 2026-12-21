@@ -115,10 +115,10 @@ export default async function Home() {
             placeholder="Search a place or topic"
             examples={["Kathmandu", "Simkot", "Literacy", "Budget"]}
           />
-          <Link className="home-coverage" href="/places/">
-            {scale.provinces} provinces · {scale.districts} districts ·{" "}
-            {scale.localGovernments} local governments
-          </Link>
+          <nav className="home-coverage" aria-label="Browse places">
+            <Link href="/np/">Nepal</Link>
+            <Link href="/np/#subplaces">Browse {scale.provinces} provinces →</Link>
+          </nav>
         </div>
       </header>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { competitionRanks } from "@/lib/ranks";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { StripMeasure, StripLevel } from "@/lib/strips";
 import type { Unit } from "@/lib/types";
@@ -189,7 +190,7 @@ export function DotStrip({
   const N = numbers;
 
   const ranked = useMemo(() => [...points].sort((a, b) => b.value - a.value), [points]);
-  const rank = new Map(ranked.map((p, i) => [p.id, i + 1]));
+  const rank = competitionRanks(ranked);
   const focus = source?.focus ?? points.find((p) => p.id === focusId);
 
   const all = [
