@@ -1,5 +1,6 @@
 {
-  "generated_at": "2026-12-21T20:16:38.532743+00:00",
+  "generated_at": "2026-12-21T20:31:48.623794+00:00",
+  "code_fingerprint": "0c88e72905e720adf6ae8babd09bd0a0eec7e8bb864f7397975294ef3efd5b0d",
   "table_count": 18,
   "tables": [
     {
@@ -22,7 +23,7 @@
       "row_count": 13,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 9149
+      "bytes": 9148
     },
     {
       "table": "dimension_members",
@@ -178,7 +179,7 @@
       "row_count": 570537,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 6004413
+      "bytes": 6004314
     },
     {
       "table": "observations",
@@ -227,7 +228,7 @@
       "row_count": 308207,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 6430469
+      "bytes": 6430499
     },
     {
       "table": "organisations",
@@ -617,7 +618,7 @@
       "licence_statement_url": "https://data.humdata.org/dataset/cod-ab-npl",
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-20",
+      "retrieved": "2026-12-21",
       "vintage": "2024-2026",
       "time_coverage": "2024-2026",
       "geographic_granularity": "mixed",
@@ -649,7 +650,7 @@
       "licence_statement_url": "https://data.humdata.org/dataset/cod-ps-npl",
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-20",
+      "retrieved": "2026-12-21",
       "vintage": "2023",
       "time_coverage": "2023",
       "geographic_granularity": "district",
@@ -681,7 +682,7 @@
       "licence_statement_url": null,
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-20",
+      "retrieved": "2026-12-21",
       "vintage": "2026",
       "time_coverage": "2026",
       "geographic_granularity": "mixed",
@@ -794,7 +795,7 @@
       "licence_statement_url": null,
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-20",
+      "retrieved": "2026-12-21",
       "vintage": "2018-2026",
       "time_coverage": "2018-2026",
       "geographic_granularity": "country",
@@ -827,7 +828,7 @@
       "licence_statement_url": null,
       "commercial_reuse": "permitted_with_attribution",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-20",
+      "retrieved": "2026-12-21",
       "vintage": "2018-2026",
       "time_coverage": "2018-2026",
       "geographic_granularity": "province",
@@ -906,7 +907,7 @@
       "licence_statement_url": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "commercial_reuse": "permitted",
       "rights_review_status": "reviewed_ok",
-      "retrieved": "2026-12-20",
+      "retrieved": "2026-12-21",
       "vintage": "2026",
       "time_coverage": "2026",
       "geographic_granularity": "municipality",
