@@ -30,8 +30,9 @@ ingest:
 
 # CI replays census, FCGO/MoF and Wikidata names from ingestion/snapshots/raw/
 # rather than the network (see ingestion/snapshot.py). After editing one of
-# those connectors, run this and commit the result, or CI ingests that
-# source live -- correct, just slow -- until the next monthly refresh.
+# those connectors, run this and commit the result: CI ingests the edited
+# source live to test the edit, and then tests/test_snapshot.py fails until
+# the snapshot matches the code, so a stale copy cannot reach main.
 snapshots:
 	for s in fcgo_statements mof_transfers nso_census wikidata_names; do \
 		$(PY) -m ingestion.run --source $$s --write-snapshots || exit 1; \
