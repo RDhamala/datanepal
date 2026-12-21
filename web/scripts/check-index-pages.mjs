@@ -42,6 +42,22 @@ function render(route) {
 const failures = [];
 const fail = (route, msg) => failures.push(`/${route}/: ${msg}`);
 
+function checkDistrictMap(route, html) {
+  const map = html.match(/<svg\b[^>]*role="group"[^>]*>[\s\S]*?<\/svg>/)?.[0] ?? "";
+  const districts = new Set(
+    [...map.matchAll(/href="(\/np\/[^"/]+\/[^"/]+\/)"/g)].map((m) => m[1]),
+  );
+  if (districts.size !== 77) fail(route, `map links to ${districts.size} of 77 districts`);
+  const labels = (map.match(/<text\b/g) ?? []).length;
+  if (labels !== 77) fail(route, `map renders ${labels} of 77 district labels`);
+  if (!html.includes('aria-label="Find a district on the map"')) {
+    fail(route, "missing district picker");
+  }
+  const picker = html.match(/<select[^>]*aria-label="Find a district on the map"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? "";
+  const choices = new Set([...picker.matchAll(/<option[^>]*value="([^"]+)"/g)].map((m) => m[1]));
+  if (choices.size !== 77) fail(route, `picker offers ${choices.size} of 77 districts`);
+}
+
 /* --------------------------------------------------------------- homepage */
 
 const home = render("");
@@ -51,16 +67,7 @@ if (!home) {
   if ((home.match(/role="combobox"/g) ?? []).length !== 1) {
     fail("", "expected one homepage search");
   }
-  const map = home.match(/<svg\b[^>]*role="group"[^>]*>[\s\S]*?<\/svg>/)?.[0] ?? "";
-  const districts = new Set(
-    [...map.matchAll(/href="(\/np\/[^"/]+\/[^"/]+\/)"/g)].map((m) => m[1]),
-  );
-  if (districts.size !== 77) fail("", `map links to ${districts.size} of 77 districts`);
-  const labels = (map.match(/<text\b/g) ?? []).length;
-  if (labels !== 77) fail("", `map renders ${labels} of 77 district labels`);
-  if (!home.includes('aria-label="Find a district on the map"')) {
-    fail("", "missing district picker");
-  }
+  checkDistrictMap("", home);
   // The footer also links to the credits. Check the map attribution separately.
   const main = home.match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0] ?? "";
   if (!main.includes('href="/about/#maps"')) fail("", "missing map credits");
@@ -199,6 +206,14 @@ for (const { route, h1, mustContain } of ROUTES) {
   }
   if (!new RegExp(`<h1[^>]*>${h1.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(html)) {
     fail(route, `h1 is not "${h1}"`);
+  }
+  if (route === "places") {
+    // Check the district explorer itself, independently of the province directory.
+    const section = html.split('id="districts"')[1]?.split("</section>")[0] ?? "";
+    checkDistrictMap(route, section);
+    for (const label of ["Population", "Literacy rate", "Households"]) {
+      if (!section.includes(`>${label}</button>`)) fail(route, `missing map measure: ${label}`);
+    }
   }
   for (const needle of mustContain) {
     if (!html.includes(needle)) fail(route, `rendered HTML is missing "${needle}"`);
