@@ -128,14 +128,16 @@ export function SiteFooter() {
         <Wordmark />
         <nav aria-label="Explore">
           <Link href="/places/">Places</Link>
-          <Link href="/indicators/">Indicators</Link>
+          <Link href="/indicators/">Topics</Link>
           <Link href="/compare/">Compare</Link>
           <Link href="/datasets/">Datasets</Link>
         </nav>
         <nav aria-label="About DataNepal">
           <Link href="/about/">About</Link>
+          <Link href="/about/#methodology">Methodology</Link>
           <Link href="/about/#corrections">Report an error</Link>
           <Link href="/about/#maps">Map credits</Link>
+          <Link href="/about/#privacy">Privacy</Link>
         </nav>
       </div>
     </footer>

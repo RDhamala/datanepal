@@ -36,12 +36,11 @@ protecting.
 ## Three eventual layers
 
 **Public (free, always).** Place pages, indicators, charts, maps, basic
-comparisons, dataset metadata, source provenance, basic downloads, public
-search. This layer builds trust, distribution, and usefulness.
+comparisons, dataset metadata, source provenance, public search. No file
+downloads. This layer builds trust, distribution, and usefulness.
 
-**Pro (possible future).** Larger downloads, advanced comparisons, saved queries
-and places, data-change alerts, higher API quotas, historical revisions, custom
-exports, advanced filtering.
+**Pro (possible future).** Advanced comparisons, saved queries and places,
+data-change alerts, historical revisions, advanced filtering.
 
 **Enterprise (possible future).** High-volume API, SLAs, priority support,
 custom pipelines, private dataset integration, organisation accounts, bespoke

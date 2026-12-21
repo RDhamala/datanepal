@@ -310,14 +310,39 @@ export function LocalChart({
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
+  // The view and the measure live in the query string, so Back, refresh and
+  // a shared link return to what the reader was looking at (audit F8).
   useEffect(() => {
-    const value = new URLSearchParams(window.location.search).get("measure");
-    const match = measures.find((k) => k === value);
-    if (match) {
-      setMeasure(match);
-      if (window.location.hash === "#profile-metrics") setDetail(match);
+    function read() {
+      const q = new URLSearchParams(window.location.search);
+      const v = views.find((x) => x.toLowerCase() === q.get("view"));
+      setView(v ?? "Overview");
+      const match = measures.find((k) => k === q.get("measure"));
+      if (match) {
+        setMeasure(match);
+        if (window.location.hash === "#profile-metrics") setDetail(match);
+      }
     }
+    read();
+    window.addEventListener("popstate", read);
+    return () => window.removeEventListener("popstate", read);
   }, []);
+  const urlReady = useRef(false);
+  useEffect(() => {
+    // Skip the first render, before read() has applied the URL.
+    if (!urlReady.current) {
+      urlReady.current = true;
+      return;
+    }
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("measure") === measure) return;
+    q.set("measure", measure);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `?${q}${window.location.hash}`,
+    );
+  }, [measure]);
 
   // A ranking link can request a detail before its panel exists. Wait for
   // React to mount it before moving focus below the sticky navigation.
@@ -331,6 +356,17 @@ export function LocalChart({
     }
     setQuery("");
     setDetail(open);
+    if (next !== view) {
+      const q = new URLSearchParams(window.location.search);
+      if (next === "Overview") q.delete("view");
+      else q.set("view", next.toLowerCase());
+      const search = q.toString();
+      window.history.pushState(
+        window.history.state,
+        "",
+        `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`,
+      );
+    }
     setView(next);
     setFilter(topic);
     setTopicsOpen(false);
@@ -357,7 +393,7 @@ export function LocalChart({
     setDetail(next);
   }
   function full(item: Indicator) {
-    return <ProfileTables item={item} tables={tables} place={tablePlace} />;
+    return <ProfileTables item={item} tables={tables} />;
   }
   function tools(key: Measure) {
     return (
@@ -620,7 +656,7 @@ export function LocalChart({
             <section>
               <div className="lp-heading">
                 <h2>Local finances</h2>
-                <span>{local ? "NPR" : locals.length + " local governments"}</span>
+                <span>{local ? "Rupees" : locals.length + " local governments"}</span>
               </div>
               <div className="lp-cards" data-count="2">
                 {finances.map((i) => {

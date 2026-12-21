@@ -7,7 +7,8 @@ import {
   type BudgetYear,
   type GrantType,
 } from "@/lib/data";
-import { grantsToSpending, shareOf } from "@/lib/budget";
+import { grantsToSpending, releaseCaveat, rupees, shareOf } from "@/lib/budget";
+import { FCGO_STATEMENTS, MOF_BOOKS } from "@/lib/budget-documents";
 import type { LocalUnitRow } from "@/lib/editorial";
 import type { Unit } from "@/lib/types";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
@@ -54,16 +55,7 @@ export const PERCENT: Unit = {
   price_basis: null,
 };
 
-/** Rs 480.3 million, Rs 1.2 billion: the scale the Nepali press writes in. */
-export function rupees(n: number): string {
-  const abs = Math.abs(n);
-  if (abs >= 1e12) return `Rs ${(n / 1e12).toFixed(abs >= 1e14 ? 0 : 2)} trillion`;
-  if (abs >= 1e9) return `Rs ${(n / 1e9).toFixed(abs >= 1e11 ? 0 : 1)} billion`;
-  if (abs >= 1e6) return `Rs ${(n / 1e6).toFixed(1)} million`;
-  return `Rs ${Math.round(n).toLocaleString("en-US")}`;
-}
-
-export { grantsToSpending, shareOf };
+export { grantsToSpending, rupees, shareOf };
 
 /** Rs 19,345: per-person sums are small enough to print in full. */
 const rupeesExact = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
@@ -111,6 +103,7 @@ export async function BudgetSection({
   const latest = budget.years.at(-1)!;
   const rel = budget.releasedYear;
   const share = shareOf(budget);
+  const caveat = rel ? releaseCaveat(place.place_id, rel) : null;
   // Whether the newest allocation already has its release.
   const latestComplete = rel != null && rel.periodStart === latest.periodStart;
   const spentYear = budget.spentYear;
@@ -172,7 +165,7 @@ export async function BudgetSection({
       key: "per-person",
       tab: "Per person",
       title: `Spending per person across the ${peerNoun} of ${peersOf}, ${spentYear.label}`,
-      note: "Total spending from all sources ÷ people living in households at the 2021 census, the same census for every place. The census is three years older than the spending, so a fast-growing place reads high; and a small place carries fixed costs over few people.",
+      note: "Spending from all sources ÷ 2021 census household population.",
       label: `The ${peerNoun} of ${peersOf}, by spending per person, ${spentYear.label}`,
       values: peerFigures.map((f) => f.pp),
       format: "rupees",
@@ -215,7 +208,9 @@ export async function BudgetSection({
       title="Allocated and released, by fiscal year"
       finding={
         rel && share != null
-          ? `${share.toFixed(1)}% of the original ${rel.label} allocation was released.${share > 100 ? " Budgets can change during the year." : ""}`
+          ? caveat?.shareOfFcgoBudget != null
+            ? `${share.toFixed(1)}% of MoF's ${rel.label} allocation released; ${caveat.shareOfFcgoBudget.toFixed(1)}% of FCGO's.`
+            : `${share.toFixed(1)}% of the original ${rel.label} allocation was released.`
           : undefined
       }
       accent={ACCENT}
@@ -280,6 +275,42 @@ export async function BudgetSection({
           <span className="text-ink-soft">Released</span>
         </li>
       </ul>
+      <p className="text-ink-soft mt-5 text-[13px] leading-relaxed">
+        Source PDFs:{" "}
+        {(
+          [
+            ["MoF", MOF_BOOKS, () => true],
+            ["FCGO", FCGO_STATEMENTS, (y: BudgetYear) => y.released != null],
+          ] as const
+        ).map(([who, docs, keep], i) => (
+          <span key={who}>
+            {i > 0 && " · "}
+            {who}{" "}
+            {budget.years
+              .filter((y) => docs[y.label] && keep(y))
+              .map((y, j) => (
+                <span key={y.label}>
+                  {j > 0 && ", "}
+                  <a href={docs[y.label]} rel="noopener noreferrer">
+                    {y.label.replace("FY ", "")}
+                  </a>
+                </span>
+              ))}
+          </span>
+        ))}
+      </p>
+      {budget.years.some((y) => releaseCaveat(place.place_id, y)) && (
+        <ul className="text-ink-soft mt-3 max-w-prose space-y-1 text-[13px] leading-relaxed">
+          {budget.years.map((y) => {
+            const note = releaseCaveat(place.place_id, y);
+            return note ? (
+              <li key={y.label}>
+                <span className="text-ink font-semibold">{y.label}.</span> {note.text}
+              </li>
+            ) : null;
+          })}
+        </ul>
+      )}
     </ChartFrame>
   );
 
@@ -297,10 +328,10 @@ export async function BudgetSection({
       title={compact ? "Budget" : "Allocation and release"}
       sub={
         place.place_type === "country"
-          ? "The fiscal year runs from mid-July to mid-July. These figures exclude grants to provincial governments."
+          ? "Grants to local governments, by fiscal year (mid-July to mid-July)."
           : isLocal
-            ? `Federal grants to ${place.name_en}: what the Ministry of Finance allocated in each year's budget, what the Financial Comptroller General Office's accounts show was actually released, and what it spent from all its sources. Nepal's fiscal year runs mid-July to mid-July.`
-            : `Federal grants to the local governments of ${place.name_en}, summed: allocated in the budget, actually released, and what they spent from all their sources. ${place.place_type === "province" ? "Grants to the provincial government itself are not included. " : ""}Nepal's fiscal year runs mid-July to mid-July.`
+            ? "Federal grants allocated and released, and total spending, by fiscal year."
+            : `Summed over ${place.name_en}'s local governments, by fiscal year.`
       }
     >
       {/*
@@ -347,6 +378,13 @@ export async function BudgetSection({
               unit={PERCENT}
               when={`${rel.label} · release ÷ allocation`}
               compare={lineageOf(shareOf)}
+              extra={
+                caveat ? (
+                  <span className="text-ink-soft block text-[12px] leading-snug">
+                    {caveat.short}
+                  </span>
+                ) : undefined
+              }
             />
           )}
         </QuickStatRow>
@@ -375,6 +413,13 @@ export async function BudgetSection({
                   unit={PERCENT}
                   when={`${rel.label} · release ÷ allocation`}
                   compare={lineageOf(shareOf)}
+                  extra={
+                    caveat ? (
+                      <span className="text-ink-soft block text-[12px] leading-snug">
+                        {caveat.short}
+                      </span>
+                    ) : undefined
+                  }
                 />
               )}
             </QuickStatRow>
@@ -443,10 +488,7 @@ export async function BudgetSection({
             spent, {spentYear.label}
           </h3>
           <p className="text-ink-faint mb-6 max-w-3xl text-[12px]">
-            Total expenditure from every source: {isLocal ? "its" : "their"} own
-            revenue, revenue shared with {isLocal ? "it" : "them"}, and grants from the
-            federal and provincial governments. Not only the federal grants above, so it
-            is not a measure of how much of those grants was spent.
+            All sources: own revenue, shared revenue and federal and provincial grants.
           </p>
           <QuickStatRow>
             <QuickStat

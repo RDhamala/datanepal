@@ -7,7 +7,7 @@ Nepal's public statistics are scattered across government sites that each use
 their own geography codes, formats, and update cadences — so questions that
 span two datasets are far harder to answer than they should be. This project
 conforms them against a shared geographic spine and publishes the result as
-open, documented, downloadable data.
+open, documented data on the site. The site offers no file downloads.
 
 ## Status
 

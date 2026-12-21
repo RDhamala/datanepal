@@ -377,12 +377,29 @@ export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   "local_government_expenditure",
 ]);
 
+/*
+  Datasets held back from reader pages (not from publish/dist, which keeps
+  them with full provenance).
+
+  cod-ps-npl is UNFPA's 2023 population projection. Beside the 2021 census
+  it implies +5.9% in about 1.6 years -- roughly 3.7% a year against 0.92%
+  between censuses -- and every one of its 85 places sits 1.4% to 10.1%
+  above its census count (audit of 21 December 2026, F1). It is most likely
+  projected from the 2011 base. Labelled "projection", it still read as the
+  newer, better figure. The census carries population and age bands for all
+  838 places, so nothing on a page depends on it. Return it only once
+  assert_projection_growth_is_plausible passes against a new vintage.
+*/
+export const HELD_DATASETS: ReadonlySet<string> = new Set(["cod-ps-npl"]);
+
 // Filtered once and cached as one array: the observation indexes are keyed on
 // the array itself, and a fresh filter per call would rebuild them per call.
 let shownObservations: Promise<Observation[]> | undefined;
 export const observations = (): Promise<Observation[]> =>
   (shownObservations ??= table<Observation>("observations.parquet").then((rows) =>
-    rows.filter((o) => !HELD_PERIOD_TYPES.has(o.period_type)),
+    rows.filter(
+      (o) => !HELD_PERIOD_TYPES.has(o.period_type) && !HELD_DATASETS.has(o.dataset_id),
+    ),
   ));
 
 // An indicator whose every observation is held would otherwise get a page,
@@ -1280,7 +1297,8 @@ export async function datasetsOf(indicatorIds: Iterable<string>): Promise<string
   const wanted = new Set(indicatorIds);
   const ids = new Set<string>();
   for (const o of await table<Observation>("observations.parquet")) {
-    if (wanted.has(o.indicator_id)) ids.add(o.dataset_id);
+    if (wanted.has(o.indicator_id) && !HELD_DATASETS.has(o.dataset_id))
+      ids.add(o.dataset_id);
   }
   return [...ids];
 }

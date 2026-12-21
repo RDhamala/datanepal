@@ -7,7 +7,7 @@ import rows from "@/generated/profile-measures.json";
 import { constituencyResults, places } from "@/lib/data";
 import type { Budget, Place } from "@/lib/data";
 import type { EditorialPlace } from "@/lib/editorial";
-import { formatNumber } from "@/lib/format";
+import { formatDensity, formatNumber } from "@/lib/format";
 import type { Locator } from "@/lib/place";
 import { profileName, type ProfileRow } from "@/lib/profile-measures";
 import { directory, headline, type Breakdown } from "@/lib/profile-directory";
@@ -141,7 +141,7 @@ export async function LocalOverview({
                 {density != null ? (
                   <>
                     {" "}
-                    · {formatNumber(Math.round(density))}
+                    · {formatDensity(density)}
                     <span className="lp-density"> people per </span>
                     <span className="lp-per" aria-hidden="true">
                       /

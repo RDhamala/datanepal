@@ -6,7 +6,9 @@ preferences — several were learned the expensive way.
 ## What this is
 
 A platform that ingests Nepal's public datasets, conforms them to a shared
-geographic spine, and publishes them as open, documented, downloadable data.
+geographic spine, and publishes them as open, documented data. The site offers
+no file downloads: figures are read on its pages, and each source links to its
+publisher.
 Live at [datanepal.org](https://datanepal.org).
 
 ```
@@ -134,7 +136,7 @@ uniformly wrong. Two real examples from this codebase:
   several items for some places. Caught by a uniqueness test.
 
 So: **assert against externally known expectations**, not just internal
-agreement. 7 provinces, 77 districts, 753 local units, 54 measures per place.
+agreement. 7 provinces, 77 districts, 753 local units.
 When a source changes shape, fail loudly at ingestion.
 
 **A partial load is the failure mode to fear.** It raises no error and produces
@@ -190,7 +192,7 @@ a blue-on-blue pair that landed on the Bagmati/Gandaki border.
 output.** 838 place pages have almost no inbound links -- a rural municipality
 in Humla is four clicks from the homepage and nowhere else on the web -- so
 discovery by crawl alone reaches the long tail slowly or never. `app/sitemap.ts`
-lists all 900 URLs with a `lastmod` taken from the revision history rather than
+lists all 910 URLs with a `lastmod` taken from the revision history rather than
 the build clock, because stamping every page as changed on every deploy is a
 claim crawlers learn to ignore. `scripts/check-sitemap.mjs` asserts the sitemap
 and the emitted HTML are the *same set*, in both directions: a sitemap that

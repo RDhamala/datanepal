@@ -19,6 +19,20 @@ export function formatNumber(n: number | null | undefined): string {
 }
 
 /**
+ * People per km², without rounding a sparse place to zero.
+ *
+ * Narpa Bhumi in Manang has about 0.5 people per km²; Math.round printed
+ * "0 people per km²", which reads as uninhabited (audit F6). One decimal
+ * below 10, and "<0.1" where even that would print zero.
+ */
+export function formatDensity(d: number | null | undefined): string {
+  if (d === null || d === undefined || Number.isNaN(d)) return "—";
+  if (d > 0 && d < 0.05) return "<0.1";
+  if (d < 10) return d.toFixed(1);
+  return formatNumber(d);
+}
+
+/**
  * Convert a 0-1 share into the 0-100 value a `percent` unit expects.
  *
  * This exists because the two conventions coexist and mixing them is silent:

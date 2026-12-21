@@ -27,6 +27,21 @@ export default function About() {
         </p>
       </Section>
 
+      <Section id="methodology" title="Methodology">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            Places match on UN OCHA codes: 7 provinces, 77 districts, 753 local
+            governments.
+          </li>
+          <li>
+            Population is the 2021 census. UNFPA&rsquo;s 2023 projection is not shown.
+          </li>
+          <li>Budgets use Nepal&rsquo;s fiscal year (mid-July to mid-July).</li>
+          <li>Share released = release ÷ original allocation, never capped.</li>
+          <li>Sources are checked monthly; changes are kept in a revision history.</li>
+        </ul>
+      </Section>
+
       <Section id="maps" title="Map boundaries">
         <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
           Maps follow Nepal’s revised outline around Limpiyadhura, Lipulekh and
@@ -43,6 +58,9 @@ export default function About() {
           (CC BY-IGO 3.0) for Byas, Darchula and Sudur Paschim. Census figures and areas
           retain their original coverage.
         </p>
+      </Section>
+      <Section id="privacy" title="Privacy">
+        <p>Cloudflare Web Analytics counts page views without cookies or tracking.</p>
       </Section>
       <Section id="corrections" title="Corrections">
         <p>

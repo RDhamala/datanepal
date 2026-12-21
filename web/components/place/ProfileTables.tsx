@@ -7,39 +7,6 @@ import {
   type Breakdown,
 } from "@/lib/profile-directory";
 
-const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-
-function download(t: Breakdown, place: string) {
-  const split = t.rows[0].female != null;
-  const csv = [
-    [
-      "Place",
-      "Indicator",
-      "Period",
-      "Unit",
-      "Category",
-      "Total",
-      ...(split ? ["Female", "Male"] : []),
-      "Source",
-      "Licence",
-    ],
-    ...t.rows.map((r) => [
-      place,
-      t.id,
-      period(t),
-      t.unit,
-      r.label,
-      t.unit === "npr_current" ? r.all.toFixed(2) : r.all,
-      ...(split ? [r.female, r.male] : []),
-      t.source.url,
-      licenceText(t.source.licence),
-    ]),
-  ]
-    .map((row) => row.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(","))
-    .join("\r\n");
-  return "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
-}
-
 function releaseNote(t: Breakdown, tables: Breakdown[]) {
   const spending = t.id === "local_government_expenditure";
   if (!spending && t.status !== "allocation") return null;
@@ -56,21 +23,13 @@ function releaseNote(t: Breakdown, tables: Breakdown[]) {
     : "Releases exceeded this original allocation. Budgets can change during the year.";
 }
 
-function Table({
-  table: t,
-  place,
-  note,
-}: {
-  table: Breakdown;
-  place: string;
-  note: string | null;
-}) {
+function Table({ table: t, note }: { table: Breakdown; note: string | null }) {
   const split = t.rows[0].female != null;
   const byAge = t.id === "population";
   const money = t.unit === "npr_current";
   const show = (v: number) =>
     money
-      ? decimal.format(v)
+      ? formatNumber(v)
       : t.unit === "percent"
         ? v.toFixed(2) + "%"
         : formatNumber(v);
@@ -78,7 +37,7 @@ function Table({
     <div className="lp-table">
       <table>
         <caption>
-          {period(t)} · {money ? "NPR" : t.unit === "percent" ? "Percent" : t.unit}
+          {period(t)} · {money ? "Rupees" : t.unit === "percent" ? "Percent" : t.unit}
         </caption>
         <thead>
           <tr>
@@ -113,12 +72,6 @@ function Table({
           <a href={t.source.url}>{t.source.publisher}</a> ·{" "}
           {licenceText(t.source.licence)}
         </span>
-        <a
-          href={download(t, place)}
-          download={place + "-" + t.id + "-" + t.start + "-" + t.status + ".csv"}
-        >
-          Download CSV
-        </a>
       </div>
     </div>
   );
@@ -127,11 +80,9 @@ function Table({
 export function ProfileTables({
   item,
   tables,
-  place,
 }: {
   item: Indicator;
   tables: Breakdown[];
-  place: string;
 }) {
   const available = tables.filter((t) => t.id === item.id);
   const actual = available.filter((t) => t.status !== "projection");
@@ -148,12 +99,7 @@ export function ProfileTables({
         <p>Spending includes funds beyond federal grants.</p>
       )}
       {[...actual, ...projections].map((t) => (
-        <Table
-          key={t.start + t.status}
-          table={t}
-          place={place}
-          note={releaseNote(t, tables)}
-        />
+        <Table key={t.start + t.status} table={t} note={releaseNote(t, tables)} />
       ))}
       <div className="lp-links">
         <a href={"#" + sections[item.topic]}>{item.topic} charts</a>

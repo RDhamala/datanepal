@@ -14,8 +14,9 @@ import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { describe, expect, it } from "vitest";
 import { headlineOf } from "./indicator";
-import { fiscalYearLabel, formatPeriod } from "./format";
+import { fiscalYearLabel, formatDensity, formatPeriod } from "./format";
 import {
+  HELD_DATASETS,
   HELD_PERIOD_TYPES,
   OWN_VIEW_INDICATORS,
   BUDGET_INDICATOR,
@@ -284,8 +285,13 @@ describe("observations — population", () => {
     const totals = obs.filter(
       (o) =>
         o.indicator_id === "population" &&
-        o.dimension_key === dimensionKey({ sex: "all", age_band: "all" }),
+        // The census, every resident: the institutional population is
+        // carried at district level, so the levels above reconcile exactly.
+        // This used to read the 2023 projection's key, which is now held
+        // from pages (HELD_DATASETS), and so checked only the projection.
+        o.dimension_key === "residence_type=all|sex=all",
     );
+    expect(totals.length).toBe(1 + 7 + 77);
     const sumOf = (type: string) =>
       totals
         .filter((o) => level.get(o.place_id!) === type)
@@ -328,7 +334,7 @@ describe("observations — population", () => {
     2021 households beside 2023 population in one section, where dividing them
     gives 4.0 people per household instead of 3.75.
   */
-  it("leads with the enumeration and keeps the projection as context", async () => {
+  it("leads with the enumeration and shows no held projection beside it", async () => {
     const bagmati = await placeBySlug("province", "bagmati");
     const ktm = await placeBySlug("district", "kathmandu", bagmati!.place_id);
     const pop = await populationOf(ktm!);
@@ -337,11 +343,12 @@ describe("observations — population", () => {
     expect(pop!.period).toBe(2021);
     expect(pop!.total).toBe(2_041_587);
 
-    // The projection is not discarded, just demoted.
-    expect(pop!.laterEstimate).not.toBeNull();
-    expect(pop!.laterEstimate!.period).toBe(2023);
-    expect(pop!.laterEstimate!.status).toBe("projection");
-    expect(pop!.laterEstimate!.value).toBeGreaterThan(pop!.total);
+    // UNFPA's 2023 projection sits 1.4-10.1% above every census count it
+    // covers, an implausible ~3.7% a year (audit F1). It stays in
+    // publish/dist and off the page.
+    expect(pop!.laterEstimate).toBeNull();
+    const shown = await observations();
+    expect(shown.some((o) => HELD_DATASETS.has(o.dataset_id))).toBe(false);
   });
 
   it("uses the census age bands even where a newer projection exists", async () => {
@@ -760,7 +767,8 @@ describe("fiscal years and allocations (ADR-0011)", () => {
 
     const shown = await observations();
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
-    expect(shown.length).toBe(raw.length - fiscal.length);
+    // UNFPA's 2023 projection (4,590 rows, 85 places) is held too (F1).
+    expect(shown.length).toBe(raw.length - fiscal.length - 4590);
     // The budget indicator is held from the generic accessors, but it has a
     // renderer of its own, so it is listed and gets a page.
     const ids = new Set((await indicators()).map((i) => i.indicator_id));
@@ -1043,5 +1051,17 @@ describe("election results", () => {
     for (let i = 1; i < rows.length; i++) {
       expect(rows[i].fptpSeats).toBeLessThanOrEqual(rows[i - 1].fptpSeats);
     }
+  });
+});
+
+describe("density (audit F6)", () => {
+  it("never rounds a sparse place to zero people per km²", () => {
+    // Narpa Bhumi, Manang: about 0.5 people per km².
+    expect(formatDensity(0.47)).toBe("0.5");
+    expect(formatDensity(0.02)).toBe("<0.1");
+    expect(formatDensity(9.94)).toBe("9.9");
+    expect(formatDensity(12.4)).toBe("12");
+    expect(formatDensity(5_169)).toBe("5,169");
+    expect(formatDensity(null)).toBe("—");
   });
 });

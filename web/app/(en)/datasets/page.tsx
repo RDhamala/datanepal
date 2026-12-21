@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 const names: Record<string, string> = {
   "cod-ab-npl": "Administrative boundaries",
-  "cod-ps-npl": "Population projections",
+  "cod-ps-npl": "Population projections (not shown on pages)",
   "ecn-hor-2026": "House of Representatives election results",
   "fcgo-consolidated-financial-statements": "Local spending and transfers received",
   "mof-intergovernmental-transfers": "Federal grants to local governments",

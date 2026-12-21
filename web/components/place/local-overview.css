@@ -9,7 +9,9 @@
   --lp-people: #467e9b;
   font-size: .9375rem;
   line-height: 1.45;
-  overflow-wrap: anywhere;
+  /* break-word, not anywhere: a name breaks only if it cannot fit on a line
+     of its own, never mid-word to squeeze a column ("Budhanilkanth/a"). */
+  overflow-wrap: break-word;
   color: var(--color-ink);
 }
 @media screen and (prefers-color-scheme: dark) {
@@ -417,24 +419,35 @@
   }
   .lp-card[data-measure] > span:first-child { font-size: .94rem; }
   .lp-card[data-measure] > span:first-child::after,
-  .lp-card[data-measure] :is(.lp-track,.lp-bench),
+  .lp-card[data-measure] .lp-track,
   .lp .lp-compact, .lp-district-label,
   .lp-topics[data-open=false] { display: none; }
   .lp-local-label { display: inline; }
   .lp .lp-card[data-measure] strong {
-    grid-area: 1 / 2 / 3 / 3;
+    grid-column: 2;
+    grid-row: 1 / span 3;
     font-size: 1.3rem;
     margin: 0;
     font-variant-numeric: tabular-nums;
   }
   .lp-card[data-measure]::after {
     content: "+";
-    grid-area: 1 / 3 / 3 / 4;
+    grid-column: 3;
+    grid-row: 1 / span 3;
     text-align: center;
     font-weight: 600;
     color: var(--lp-teal);
   }
   .lp-card[data-measure][aria-expanded=true]::after { content: "−"; }
+  /* The national comparison, kept on phones where most readers are
+     (audit F15): one quiet line under the label, no track to read it from. */
+  .lp .lp-card[data-measure] .lp-bench {
+    grid-column: 1;
+    margin: 0;
+    font-size: .78rem;
+    color: var(--color-ink-soft);
+  }
+  .lp .lp-card[data-measure] .lp-bench::before { content: none; }
   .lp .lp-topic-toggle {
     display: flex;
     gap: .5rem;
