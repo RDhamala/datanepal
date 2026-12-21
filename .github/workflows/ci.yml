@@ -150,6 +150,13 @@ jobs:
         working-directory: web
         run: npm ci
 
+      # What ships: the runtime dependency tree, failing on high or critical.
+      # Dev tooling (vitest, eslint) runs only on our own code here and on a
+      # laptop, and is upgraded on its own schedule rather than gating merges.
+      - name: Audit runtime dependencies
+        working-directory: web
+        run: npm audit --omit=dev --audit-level=high
+
       # publish/dist is committed, so the frontend checks run against the same
       # data the deployed site uses -- no need to re-run the Python pipeline.
       - name: Typecheck
