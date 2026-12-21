@@ -168,10 +168,12 @@ export default async function Home() {
           ))}
         </div>
         {snapshot.filter(sourceNote).map((f) => (
-          <p key={f.indicatorId} className="home-facts-note">
-            <span aria-hidden="true">* </span>
-            Inflation: {sourceNote(f)}
-          </p>
+          <details key={f.indicatorId} className="home-facts-note">
+            <summary>
+              <span aria-hidden="true">* </span>About the inflation figure
+            </summary>
+            <p>{sourceNote(f)}</p>
+          </details>
         ))}
       </Section>
 

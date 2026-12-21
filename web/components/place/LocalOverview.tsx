@@ -142,9 +142,19 @@ export async function LocalOverview({
             {areaSqKm != null && (
               <span>
                 {formatNumber(Math.round(areaSqKm))} km²
-                {density != null
-                  ? " · " + formatNumber(Math.round(density)) + " people per km²"
-                  : ""}
+                {density != null ? (
+                  <>
+                    {" "}
+                    · {formatNumber(Math.round(density))}
+                    <span className="lp-density"> people per </span>
+                    <span className="lp-per" aria-hidden="true">
+                      /
+                    </span>
+                    km²
+                  </>
+                ) : (
+                  ""
+                )}
               </span>
             )}
             <details>

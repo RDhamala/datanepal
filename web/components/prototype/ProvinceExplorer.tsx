@@ -44,7 +44,10 @@ export function ProvinceExplorer({
   summary = false,
   previewRows = DEFAULT_LIMIT,
   notes,
+  mobilePanel,
 }: {
+  /** Only the compact place profiles switch between the two panels. */
+  mobilePanel?: "Map" | "Rankings";
   features: MetricMapFeature[];
   metrics: Metric[];
   rows: Row[];
@@ -227,7 +230,7 @@ export function ProvinceExplorer({
 
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         {/* ------------------------------------------------------------ map */}
-        <div>
+        <div className={mobilePanel === "Rankings" ? "max-lg:hidden" : undefined}>
           {finder && (
             <div className="map-tools">
               <select
@@ -367,7 +370,7 @@ export function ProvinceExplorer({
                 </>
               ) : (
                 <span>
-                  {finder
+                  {finder && !mobilePanel
                     ? `Choose a ${areaName} to see its figures. Select a map area to open its profile.`
                     : "Select an area to open its profile."}
                 </span>
@@ -402,7 +405,10 @@ export function ProvinceExplorer({
         </div>
 
         {/* ------------------------------------------------------ ranking */}
-        <div ref={barsRef}>
+        <div
+          ref={barsRef}
+          className={mobilePanel === "Map" ? "max-lg:hidden" : undefined}
+        >
           <p className="text-ink-faint mb-3 text-[12px]">
             {phrase.rankedBy(noun1, metricLower)}
             {collapsed && !focusBeyond && ` · Top ${previewRows}`}

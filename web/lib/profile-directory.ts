@@ -17,11 +17,7 @@ export type Breakdown = {
 };
 
 export const labels: Record<Measure, [string, string, string]> = {
-  literacy: [
-    "Literacy rate",
-    "People aged 5+",
-    "people aged 5 and over could read and write",
-  ],
+  literacy: ["Literacy rate", "Age 5+", "people aged 5 and over could read and write"],
   female: [
     "Female literacy",
     "Age 5+",
@@ -33,8 +29,8 @@ export const labels: Record<Measure, [string, string, string]> = {
     "men and boys aged 5 and over could read and write",
   ],
   work: [
-    "Employment share",
-    "People aged 10+",
+    "Employed",
+    "Age 10+",
     "people aged 10 and over were usually economically active and employed",
   ],
   abroad: [
@@ -53,7 +49,7 @@ export const labels: Record<Measure, [string, string, string]> = {
     "private households reported internet access",
   ],
   water: [
-    "Piped water at home",
+    "Piped water on site",
     "Private households",
     "private households used piped water on the premises as their main drinking water source",
   ],
@@ -68,7 +64,7 @@ export const labels: Record<Measure, [string, string, string]> = {
     "private households had access to a toilet, including public toilets",
   ],
   wood: [
-    "Cooking with firewood",
+    "Firewood for cooking",
     "Private households",
     "private households mainly cooked with firewood",
   ],
@@ -151,7 +147,7 @@ export const directory: Indicator[] = [
     topic: "Households",
     id: "households_by_drinking_water",
     title: "Drinking water source",
-    subtitle: "Piped water at home",
+    subtitle: "Piped water on site",
     measure: "water",
   },
   {
