@@ -61,7 +61,7 @@ function request(body: string, from = origin) {
 
 it("limits counters and rejects a missing database", async () => {
   const bind = vi.fn(() => ({ run: async () => ({ success: true }) }));
-  const env = { PILOT_DB: { prepare: () => ({ bind }) } };
+  const env = { PILOT_DB: { prepare: () => ({ bind, first: async () => null }) } };
   const send = (body: string, from?: string) =>
     onRequest({ request: request(body, from), env }).then((r) => r.status);
   expect(await send("district:feedback.helpful")).toBe(204);
@@ -73,4 +73,25 @@ it("limits counters and rejects a missing database", async () => {
   expect(bind).toHaveBeenCalledTimes(1);
   const req = request("local:indicator.literacy_rate");
   expect((await onRequest({ request: req, env: {} })).status).toBe(503);
+});
+
+it("answers a read-only health probe without counting anything", async () => {
+  const bind = vi.fn();
+  const probe = (env: Parameters<typeof onRequest>[0]["env"]) =>
+    onRequest({ request: new Request("https://datanepal.org/api/pilot"), env }).then(
+      (r) => r.status,
+    );
+  const table = { prepare: () => ({ bind, first: async () => null }) };
+  const noTable = {
+    prepare: () => ({
+      bind,
+      first: async () => {
+        throw new Error("no such table: pilot_counts");
+      },
+    }),
+  };
+  expect(await probe({ PILOT_DB: table })).toBe(204);
+  expect(await probe({ PILOT_DB: noTable })).toBe(503);
+  expect(await probe({})).toBe(503);
+  expect(bind).not.toHaveBeenCalled();
 });

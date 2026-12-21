@@ -1,5 +1,6 @@
 {
-  "generated_at": "2026-12-21T20:22:35.777062+00:00",
+  "generated_at": "2026-12-21T21:16:49.735419+00:00",
+  "code_fingerprint": "f7054f440b925d72bdd2c780a410ee303bb4fc987903ba7b790852f641d9253f",
   "table_count": 18,
   "tables": [
     {
@@ -178,7 +179,7 @@
       "row_count": 570537,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 6004390
+      "bytes": 6004340
     },
     {
       "table": "observations",
@@ -227,7 +228,7 @@
       "row_count": 308207,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 6430514
+      "bytes": 6430460
     },
     {
       "table": "organisations",
@@ -528,7 +529,7 @@
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
     "row_count": 308782,
     "parquet": "observation_history.parquet",
-    "bytes": 6471738
+    "bytes": 6496282
   },
   "sources": [
     {

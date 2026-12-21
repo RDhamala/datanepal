@@ -22,6 +22,7 @@ where (p.value_numeric is null or
        (l.yr is not null and (p.value_numeric is distinct from l.value
                              or p.status is distinct from l.status)))
   and not exists (
-      select 1 from {{ ref('expected_withdrawals') }}
-      where dataset_id = 'worldbank-npl' and indicator_id = 'cpi_inflation_annual'
+      select 1 from {{ ref('expected_withdrawals') }} e
+      where e.dataset_id = 'worldbank-npl' and e.indicator_id = 'cpi_inflation_annual'
+        and (e.period_start is null or year(e.period_start) = y.yr)
   )

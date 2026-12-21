@@ -21,8 +21,12 @@
   So: any current history row whose observation_id this build does not
   produce fails, grouped by dataset and indicator. An observation that
   should go -- a source withdrew a year, an indicator is retired -- is
-  listed in the expected_withdrawals seed with a reason, and the next
-  `make revisions` records it.
+  listed in the expected_withdrawals seed with a reason.
+
+  A seed row with a period_start waives only the observations starting on
+  that date. It used to be (dataset, indicator) or nothing, so withdrawing
+  one year of a series waived every year of it: had CPI's 2016 been listed,
+  losing 2017-2025 the next month would have passed here unseen.
 
   An error by default, which is what the monthly refresh runs: a refresh
   that would silently drop data must not publish. CI sets
@@ -38,7 +42,9 @@ with history as (
     from read_parquet('../history/observation_history.parquet')
     where is_current
 ),
-withdrawn as (select dataset_id, indicator_id from {{ ref('expected_withdrawals') }})
+withdrawn as (
+    select dataset_id, indicator_id, period_start from {{ ref('expected_withdrawals') }}
+)
 
 select
     h.dataset_id || ' ' || h.indicator_id                       as key,
@@ -46,6 +52,10 @@ select
         || min(h.period_start) || ' to ' || max(h.period_start) as problem
 from history h
 left join {{ ref('observations') }} o using (observation_id)
-left join withdrawn w on w.dataset_id = h.dataset_id and w.indicator_id = h.indicator_id
-where o.observation_id is null and w.dataset_id is null
+where o.observation_id is null
+  and not exists (
+      select 1 from withdrawn w
+      where w.dataset_id = h.dataset_id and w.indicator_id = h.indicator_id
+        and (w.period_start is null or w.period_start = h.period_start)
+  )
 group by h.dataset_id, h.indicator_id
