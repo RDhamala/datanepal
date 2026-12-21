@@ -320,7 +320,11 @@ export function LocalChart({
     householdCount = regional?.households ?? actual("households");
   const name = profileName(place);
   const tablePlace = local ? name + ", " + profileName(parent) : name;
-  const census = "NSO · 2021 census";
+  const census = (
+    <>
+      NSO · <time dateTime="2021">2021 census</time>
+    </>
+  );
   const results = directory.filter(
     (i) =>
       (filter === "All" || i.topic === filter) &&
@@ -560,7 +564,7 @@ export function LocalChart({
               </p>
             )}
             {tools(selected)}
-            <a href="#sources">NSO · 2021 census</a>
+            <a href="#sources">{census}</a>
           </div>
         )}
       </section>
@@ -662,7 +666,7 @@ export function LocalChart({
                 </button>
               )}
               <a href={stat === "Population" ? "#population" : "#households"}>Charts</a>
-              <a href="#sources">NSO · 2021 census</a>
+              <a href="#sources">{census}</a>
             </div>
           </div>
         )}
