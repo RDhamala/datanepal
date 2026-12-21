@@ -51,6 +51,28 @@ HISTORY = ROOT / "history" / "observation_history.parquet"
 # unit or period would be a different observation, not a revision of this one.
 REVISABLE = ("value_numeric", "value_text", "status")
 
+# Two doubles closer than this, relative to their size, are the same figure.
+# Comparing them as text recorded 116 spending totals as revised when a rebuild
+# summed the same rupees in a different order (1484720029.1100001 against
+# 1484720029.11), and the World Bank's API moves its own last digit between
+# fetches (24.2502461023191 against ...192). One part in 10^12 is 0.06 rupees
+# on Nepal's whole local-government spending, so no real restatement hides
+# under it.
+REL_TOLERANCE = 1e-12
+
+
+def _differs(col: str) -> str:
+    """SQL: the current build's `col` differs from history's."""
+    if col == "value_numeric":
+        return (
+            f"(c.{col} is null) <> (h.{col} is null) or abs(c.{col} - h.{col}) > "
+            f"{REL_TOLERANCE} * greatest(abs(c.{col}), abs(h.{col}))"
+        )
+    return f"coalesce(cast(c.{col} as varchar), '~') <> coalesce(cast(h.{col} as varchar), '~')"
+
+
+CHANGED = " or ".join(f"({_differs(col)})" for col in REVISABLE)
+
 HISTORY_COLUMNS = [
     "observation_id",
     "revision",
@@ -168,10 +190,7 @@ def update(as_of: date, warehouse: Path = WAREHOUSE, history: Path = HISTORY) ->
         select count(*)
         from current_build c
         join history h on c.observation_id = h.observation_id and h.is_current
-        where {" or ".join(
-            f"coalesce(cast(c.{col} as varchar), '~') "
-            f"<> coalesce(cast(h.{col} as varchar), '~')" for col in REVISABLE
-        )}
+        where {CHANGED}
         """
     ).fetchone()[0]
 
@@ -193,10 +212,7 @@ def update(as_of: date, warehouse: Path = WAREHOUSE, history: Path = HISTORY) ->
             select c.observation_id
             from current_build c
             join history h on c.observation_id = h.observation_id and h.is_current
-            where {" or ".join(
-                f"coalesce(cast(c.{col} as varchar), '~') "
-                f"<> coalesce(cast(h.{col} as varchar), '~')" for col in REVISABLE
-            )}
+            where {CHANGED}
         ),
 
         retired as (

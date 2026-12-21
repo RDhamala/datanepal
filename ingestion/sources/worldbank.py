@@ -101,6 +101,21 @@ INDICATORS: dict[str, tuple[str, str]] = {
 # estimate", "modeled estimate". Matched on the name, not on our code list.
 MODELLED = re.compile(r"\bmodell?ed\b", re.IGNORECASE)
 
+# Series the name does not mark but whose producer models them. The World
+# Bank redistributes each without saying so in the name, so the name check
+# above published all six as `actual`. Each is produced by a programme that
+# fills years between surveys and censuses with a model, and says so in its
+# own documentation; the first three also say so in the World Bank's
+# sourceOrganization metadata (fetched 2026-12-21).
+MODELLED_BY_PRODUCER: dict[str, str] = {
+    "SH.DYN.MORT": "UN Inter-agency Group for Child Mortality Estimation",
+    "SP.DYN.LE00.IN": "UN World Population Prospects",
+    "EN.ATM.PM25.MC.M3": "Global Burden of Disease exposure estimates",
+    "SH.IMM.IDPT": "WHO/UNICEF Estimates of National Immunization Coverage",
+    "EG.ELC.ACCS.ZS": "World Bank SDG 7.1.1 electrification model",
+    "EG.CFT.ACCS.ZS": "WHO Global Household Energy model",
+}
+
 # The API is generous but paginated; one page per indicator is plenty for a
 # single country's annual series.
 PER_PAGE = 500
@@ -198,10 +213,13 @@ def indicators() -> Iterator[dict[str, Any]]:
                 # 100,000 live births)" -- and every data row carries that
                 # name. Reading it here means a series the World Bank relabels
                 # is reclassified on the next run, with no list to maintain.
-                # Only the publisher's words count: UN inter-agency series the
-                # World Bank does not call modelled stay as it presents them.
+                # The name is not enough on its own: UN inter-agency series
+                # are modelled too, without saying so in the name, and are
+                # listed by code in MODELLED_BY_PRODUCER.
                 indicator_name = str((row.get("indicator") or {}).get("value") or "")
-                if status == "actual" and MODELLED.search(indicator_name):
+                if status == "actual" and (
+                    MODELLED.search(indicator_name) or wb_code in MODELLED_BY_PRODUCER
+                ):
                     status = "estimate"
 
                 kept += 1
