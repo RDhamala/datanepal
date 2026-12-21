@@ -49,6 +49,7 @@ const HELD_PERIOD_TYPES = new Set(["fiscal_year"]);
 const OWN_VIEW_INDICATORS = new Set([
   "federal_transfers_to_local_governments",
   "gdp_current_npr",
+  "local_government_expenditure",
 ]);
 
 const LOCAL_TYPES = new Set([

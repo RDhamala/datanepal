@@ -335,6 +335,13 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
   const about = (
     <p className="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
       <span>{locatorSentence}</span>
+      {density != null && (
+        <span>
+          Density is calculated from the 2021 census population and{" "}
+          <a href="/datasets/#cod-ab-npl">OCHA boundary area</a>. Census reports may use
+          a different area.
+        </span>
+      )}
       {place.ocha_pcode && (
         <span>
           <span className="text-ink-faint">OCHA P-code </span>

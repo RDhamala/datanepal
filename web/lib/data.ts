@@ -374,6 +374,7 @@ export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set(["fiscal_year"]);
 export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   "federal_transfers_to_local_governments",
   "gdp_current_npr",
+  "local_government_expenditure",
 ]);
 
 // Filtered once and cached as one array: the observation indexes are keyed on
@@ -448,17 +449,14 @@ export const BUDGET_INDICATOR = "federal_transfers_to_local_governments";
 /*
   What local governments spent, from every source: their own revenue, revenue
   shared with them, and federal and provincial grants (FCGO schedule 4.1).
-  Read only through budgetFor, beside the grants and never added to them. It
-  is not in OWN_VIEW_INDICATORS: it has no indicator page of its own yet.
+  Read only through budgetFor, beside the grants and never added to them. The spending
+  page uses the same fiscal-year series as the place profiles.
 */
 export const SPENDING_INDICATOR = "local_government_expenditure";
 
-/** Every federal-grants observation, held period types included. Spending
-    shares the index below but is not a budget figure, so it is left out. */
+/** Coverage only. Keep grants and actual spending separate by indicator ID. */
 export const budgetObservations = async (): Promise<Observation[]> =>
-  [...(await budgetRows()).values()]
-    .flat()
-    .filter((o) => o.indicator_id === BUDGET_INDICATOR);
+  [...(await budgetRows()).values()].flat();
 export const GRANT_TYPES = [
   "equalization",
   "conditional",
@@ -490,6 +488,7 @@ export type SpendingYear = {
   /** "FY 2081/82", from formatPeriod. */
   label: string;
   periodStart: string;
+  datasetId: string;
   spent: number;
 };
 
@@ -579,6 +578,7 @@ export async function budgetFor(placeId: string): Promise<Budget | null> {
     .map((o) => ({
       label: formatPeriod(o),
       periodStart: o.period_start,
+      datasetId: o.dataset_id,
       spent: o.value_numeric!,
     }));
   return {
@@ -1869,6 +1869,20 @@ export function nationalHeadline(
     count. "Rs" rather than the unit's own symbol, which is Nepali script, as
     BudgetSection writes it on the same English pages.
   */
+  if (indicatorId === SPENDING_INDICATOR) {
+    const latest = ctx.budget?.spending.at(-1);
+    const unit = ctx.units.find((u) => u.unit_id === "npr_current");
+    return latest
+      ? {
+          value: latest.spent,
+          unit: unit && { ...unit, symbol: "Rs " },
+          period: latest.label,
+          status: "Actual expenditure",
+          datasetId: latest.datasetId,
+          points: [],
+        }
+      : null;
+  }
   if (indicatorId === BUDGET_INDICATOR) {
     const latest = ctx.budget?.years.at(-1);
     const unit = ctx.units.find((u) => u.unit_id === "npr_current");

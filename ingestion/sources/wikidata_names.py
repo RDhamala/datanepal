@@ -24,6 +24,7 @@ unit.
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Iterator
 from typing import Any
@@ -49,15 +50,21 @@ LOCAL_UNIT_TYPES = {
     "sub-metropolitan city",
 }
 
+# Bind the accepted types before fetching names and coordinates. The old
+# label service resolved thousands of villages, landmarks and other items
+# that we discarded. English type names are the same ones checked below.
+_TYPE_LABELS = " ".join(f"{json.dumps(label)}@en" for label in sorted(LOCAL_UNIT_TYPES))
+
 QUERY = f"""
 SELECT ?item ?en ?ne ?typeLabel ?districtLabel ?coord WHERE {{
+  VALUES ?typeLabel {{ {_TYPE_LABELS} }}
+  ?type rdfs:label ?typeLabel .
   ?district wdt:P31 wd:{DISTRICT_OF_NEPAL} .
-  ?item wdt:P131 ?district .
-  ?item wdt:P31 ?type .
+  ?item wdt:P131 ?district ; wdt:P31 ?type .
+  OPTIONAL {{ ?district rdfs:label ?districtLabel FILTER(lang(?districtLabel) = "en") }}
   OPTIONAL {{ ?item rdfs:label ?en   FILTER(lang(?en) = "en") }}
   OPTIONAL {{ ?item rdfs:label ?ne   FILTER(lang(?ne) = "ne") }}
   OPTIONAL {{ ?item wdt:P625 ?coord }}
-  SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en". }}
 }}
 """
 
@@ -94,7 +101,10 @@ def place_names() -> Iterator[dict[str, Any]]:
         headers={"Accept": "application/sparql-results+json"},
         timeout=180,
     )
-    bindings = payload["results"]["bindings"]
+    yield from _local_candidates(payload["results"]["bindings"])
+
+
+def _local_candidates(bindings: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
     logger.info("Wikidata returned %d candidate items", len(bindings))
 
     emitted = 0
@@ -122,11 +132,11 @@ def place_names() -> Iterator[dict[str, Any]]:
         }
 
     logger.info("Emitted %d local unit candidates", emitted)
-    if emitted < 400:
+    if emitted < 700:
         # Wikidata occasionally times out and returns a partial result set with
         # a 200. A short read here would silently shrink name coverage.
         raise ValueError(
-            f"Only {emitted} local units returned; expected several hundred. "
+            f"Only {emitted} local units returned; expected at least 700. "
             "Likely a truncated Wikidata response -- retry before trusting this load."
         )
 

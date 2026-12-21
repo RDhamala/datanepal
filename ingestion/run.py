@@ -54,6 +54,12 @@ SOURCES = {
 }
 
 
+# Also snapshot the two Wikidata name tables on the monthly live refresh.
+# Keep source selection here so the three existing snapshot fingerprints
+# (which include the replay implementation) stay valid.
+REPLAY_SOURCES = (*snapshot.SNAPSHOT_SOURCES, "wikidata_names")
+
+
 def run_source(name: str, *, from_snapshot: bool = False, write_snapshot: bool = False) -> None:
     if name not in SOURCES:
         raise SystemExit(f"Unknown source '{name}'. Available: {', '.join(sorted(SOURCES))}")
@@ -71,7 +77,7 @@ def run_source(name: str, *, from_snapshot: bool = False, write_snapshot: bool =
     # CI, unless the connector has changed since it was recorded.
     replay = (
         snapshot.replay_source(name)
-        if from_snapshot and name in snapshot.SNAPSHOT_SOURCES
+        if from_snapshot and name in REPLAY_SOURCES
         else None
     )
     logger.info(
@@ -81,7 +87,7 @@ def run_source(name: str, *, from_snapshot: bool = False, write_snapshot: bool =
     logger.info("%s", info)
     if replay is not None:
         snapshot.stamp_retrieved(name, WAREHOUSE, list(info.loads_ids))
-    elif write_snapshot and name in snapshot.SNAPSHOT_SOURCES:
+    elif write_snapshot and name in REPLAY_SOURCES:
         snapshot.record(name, WAREHOUSE)
 
 

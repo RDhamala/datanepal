@@ -13,11 +13,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { describe, expect, it } from "vitest";
+import { headlineOf } from "./indicator";
 import { fiscalYearLabel, formatPeriod } from "./format";
 import {
   HELD_PERIOD_TYPES,
   OWN_VIEW_INDICATORS,
   BUDGET_INDICATOR,
+  SPENDING_INDICATOR,
   GDP_INDICATOR,
   gdpFor,
   AGE_BANDS,
@@ -763,7 +765,11 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // renderer of its own, so it is listed and gets a page.
     const ids = new Set((await indicators()).map((i) => i.indicator_id));
     expect(ids.has(BUDGET_INDICATOR)).toBe(true);
-    expect([...OWN_VIEW_INDICATORS].sort()).toEqual([BUDGET_INDICATOR, GDP_INDICATOR]);
+    expect([...OWN_VIEW_INDICATORS].sort()).toEqual([
+      BUDGET_INDICATOR,
+      GDP_INDICATOR,
+      SPENDING_INDICATOR,
+    ]);
     // Provincial GDP's every observation is a fiscal year, but it has a
     // renderer of its own (gdpFor, on its indicator page and the Economy
     // hub), so it is listed and gets a page.
@@ -772,20 +778,31 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // renderer of its own yet, so the holding model keeps it off every list
     // and page until that view is built.
     expect(ids.has("cpi_inflation_fiscal_year")).toBe(false);
-    // Local expenditure likewise: published, held off pages until the budget
-    // section is taught to show it beside the grants.
-    expect(ids.has("local_government_expenditure")).toBe(false);
+    expect(ids.has(SPENDING_INDICATOR)).toBe(true);
+    expect(await datasetsOf([SPENDING_INDICATOR])).toEqual([
+      "fcgo-consolidated-financial-statements",
+    ]);
     // Cached as one array, so the observation indexes are built once.
     expect(await observations()).toBe(shown);
     // The Government card counts the budget, which its pages now show.
     const government = (await topics()).find((t) => t.topic_id === "government")!;
-    expect(government.indicator_count).toBe(5);
-    expect(government.observation_count).toBe(140 + 838 * 7 * 4 + 838 * 2);
+    expect(government.indicator_count).toBe(6);
+    expect(government.observation_count).toBe(140 + 838 * 7 * 4 + 838 * 2 + 838 * 3);
     // And the pages that show it cite both publishers.
     expect((await datasetsOf([BUDGET_INDICATOR])).sort()).toEqual([
       "fcgo-consolidated-financial-statements",
       "mof-intergovernmental-transfers",
     ]);
+  });
+
+  it("uses the latest actual spending year even when newer grant allocations exist", async () => {
+    const headline = await headlineOf(SPENDING_INDICATOR);
+    expect(headline).toMatchObject({
+      datasetId: "fcgo-consolidated-financial-statements",
+      status: "Actual expenditure",
+      period: "FY 2081/82",
+    });
+    expect(Math.round(headline!.value)).toBe(437_398_100_502);
   });
 
   it("budgetFor labels fiscal years and keeps allocation and release apart", async () => {

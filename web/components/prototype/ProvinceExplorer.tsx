@@ -94,10 +94,25 @@ export function ProvinceExplorer({
   const showLarge = enlarged && pixels < 1100;
   // Keep nearby labels stable as the pointer moves across the map.
   const highlighted = selected || focusId;
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 760px)");
+    const sync = () => setPhone(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
   const labels = useMemo(
     () =>
-      visibleLabels(features, width, height, showLarge ? width : pixels, highlighted),
-    [features, width, height, showLarge, pixels, highlighted],
+      visibleLabels(
+        features,
+        width,
+        height,
+        showLarge ? width : pixels,
+        highlighted,
+        phone && !showLarge && features.length > 12,
+      ),
+    [features, width, height, showLarge, pixels, highlighted, phone],
   );
   const alphabetical = useMemo(
     () => [...rows].sort((a, b) => a.name.localeCompare(b.name, "en")),
@@ -157,7 +172,23 @@ export function ProvinceExplorer({
   const fmt = (v: number | undefined, m: Metric = metric) =>
     v === undefined ? "no data" : N.withUnit(v, m.unit);
 
-  const active = rows.find((r) => r.placeId === (activeId ?? selected));
+  // Keep the pick visible next to the select, including on an enlarged map.
+  // Touch-generated hover on a different shape must not change the result.
+  const pinned = phone && !!selected;
+  const current = pinned ? selected : (activeId ?? selected);
+  const active = rows.find((r) => r.placeId === current);
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = result.current;
+    if (!selected || !el) return;
+    const frame = requestAnimationFrame(() => {
+      const { top, bottom } = el.getBoundingClientRect();
+      if (top < 140 || bottom > window.innerHeight - 12) {
+        el.scrollIntoView({ block: "center", behavior: "instant" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selected]);
 
   // The compact range follows the selected metric and yields to the active place.
   const top = ranked.find((r) => metric.values[r.placeId] !== undefined);
@@ -240,6 +271,32 @@ export function ProvinceExplorer({
               )}
             </div>
           )}
+          {phone && (
+            <div
+              ref={result}
+              aria-live="polite"
+              aria-atomic="true"
+              className={pinned ? "map-detail map-pick" : undefined}
+            >
+              {pinned && active && (
+                <Link href={active.href} prefetch={false}>
+                  <span lang={langOf(active.name)}>{active.name}</span>
+                  <strong>{fmt(metric.values[active.placeId])}</strong>
+                  <span>
+                    {metric.label}
+                    {metric.values[active.placeId] !== undefined && (
+                      <>
+                        {" "}
+                        · Rank {N.int(rankOf(active.placeId, metric))} of{" "}
+                        {N.int(rows.length)}
+                      </>
+                    )}
+                  </span>
+                  <span>View profile →</span>
+                </Link>
+              )}
+            </div>
+          )}
           {showLarge && (
             <p className="map-hint">
               Scroll to see more of the map, or choose a {areaName} to centre it.
@@ -271,7 +328,7 @@ export function ProvinceExplorer({
                 {features.map((f) => {
                   const v = metric.values[f.placeId];
                   const bin = binOf(v);
-                  const on = f.placeId === (activeId ?? selected);
+                  const on = f.placeId === current;
                   const mine = f.placeId === focusId;
                   const shape = (
                     <path
@@ -319,36 +376,37 @@ export function ProvinceExplorer({
               </g>
             </svg>
           </div>
-          <div className="map-detail">
-            <Readout lines={finder ? 2 : 1}>
-              {active ? (
-                <>
-                  <Link href={active.href} lang={langOf(active.name)}>
-                    {active.name}
-                  </Link>
-                  {" · "}
-                  <strong>{fmt(metric.values[active.placeId])}</strong>
+          {!pinned && (
+            <div className="map-detail">
+              <Readout lines={finder ? 2 : 1}>
+                {active ? (
+                  <>
+                    <Link href={active.href} lang={langOf(active.name)}>
+                      {active.name}
+                    </Link>
+                    {" · "}
+                    <strong>{fmt(metric.values[active.placeId])}</strong>
+                    <span>
+                      {" "}
+                      ·{" "}
+                      {phrase.ranksOn(
+                        N.int(rankOf(active.placeId, metric)),
+                        N.int(rows.length),
+                        metricLower,
+                      )}
+                    </span>
+                  </>
+                ) : summary && bottom && top && bottom !== top ? (
                   <span>
-                    {" "}
-                    ·{" "}
-                    {phrase.ranksOn(
-                      N.int(rankOf(active.placeId, metric)),
-                      N.int(rows.length),
-                      metricLower,
-                    )}
+                    {bottom.name} {fmt(metric.values[bottom.placeId])} to {top.name}{" "}
+                    {fmt(metric.values[top.placeId])}
                   </span>
-                </>
-              ) : summary && bottom && top && bottom !== top ? (
-                <span>
-                  {bottom.name} {fmt(metric.values[bottom.placeId])} to {top.name}{" "}
-                  {fmt(metric.values[top.placeId])}
-                </span>
-              ) : (
-                <span>Select an area to open its profile.</span>
-              )}
-            </Readout>
-          </div>
-
+                ) : (
+                  <span>Select an area to open its profile.</span>
+                )}
+              </Readout>
+            </div>
+          )}
           <div className="map-key">
             <p className="text-ink-faint mt-0 mb-1.5 text-[11px]">
               {metric.label}
@@ -405,7 +463,7 @@ export function ProvinceExplorer({
                 as ranked; `top` is what animates when the order changes. */}
             {ranked.map((r, i) => {
               const v = metric.values[r.placeId];
-              const on = r.placeId === (activeId ?? selected);
+              const on = r.placeId === current;
               // While collapsed, the page's own place stays visible below the
               // cut, in the slot after the top rows; its rank number says how
               // far down it really sits.

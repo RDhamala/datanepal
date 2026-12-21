@@ -232,6 +232,11 @@ if (!fs.existsSync(redirects)) {
 for (const name of ["data", "strips", "generated", "compare-index.json"]) {
   if (fs.existsSync(path.join(OUT, name))) fail(name, "public data export");
 }
+const spendingRoute = "indicators/local-government-expenditure";
+const spending = render(spendingRoute);
+if (!spending?.includes("Actual expenditure") || !/FY 20\d{2}\/\d{2}/.test(spending)) {
+  fail(spendingRoute, "expected actual spending with a fiscal year in the static HTML");
+}
 const catalog = render("datasets");
 const manifest = JSON.parse(fs.readFileSync("../publish/dist/manifest.json", "utf8"));
 for (const {dataset_id} of manifest.sources) {

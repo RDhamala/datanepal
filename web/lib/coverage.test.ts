@@ -24,14 +24,15 @@ const load = async () => {
 };
 
 describe("coverageByIndicator", () => {
-  it("matches the known split: 24 sub-national, 31 national-only", async () => {
+  it("matches the known split: 25 sub-national, 31 national-only", async () => {
     const { coverage, inds } = await load();
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
-    expect(inds.length).toBe(55);
-    expect(subNational.length).toBe(24);
+    expect(inds.length).toBe(56);
+    expect(subNational.length).toBe(25);
     for (const id of [
+      "local_government_expenditure",
       "households_by_facility",
       "households_by_house_ownership",
       "households_by_wall_material",

@@ -16,6 +16,7 @@ import {
   country,
   districtsOf,
   distributionsFor,
+  gdpObservations,
   indicators,
   liveTopics,
   localUnitMapFor,
@@ -35,6 +36,7 @@ import {
   updateLog,
   onSpine,
 } from "./data";
+import { coverageByIndicator } from "./coverage";
 import { pickAggregate, pickMember, statusLabel } from "./format";
 
 /*
@@ -247,25 +249,26 @@ export async function geographyScale(): Promise<GeographyScale> {
     "municipality",
     "rural_municipality",
   ]);
-  // The budget's fiscal-year figures are held from observations(), but they
-  // are published for every local government and shown on their pages.
-  const obs = [...(await observations()), ...(await budgetObservations())];
-  const typeOf = new Map(all.map((p) => [p.place_id, p.place_type]));
-  const sub = new Set<string>();
-  for (const o of obs) {
-    // A text value counts: the elected member is published per constituency
-    // as a name. Same rule as coverageByIndicator, so the homepage and the
-    // indicator index give one number.
-    if ((o.value_numeric === null && o.value_text === null) || !o.place_id) continue;
-    if ((typeOf.get(o.place_id) ?? "country") !== "country") sub.add(o.indicator_id);
-  }
+  // Include the fiscal-year pages, just as the indicator catalogue does.
+  const coverage = coverageByIndicator(
+    [
+      ...(await observations()),
+      ...(await budgetObservations()),
+      ...(await gdpObservations()),
+    ],
+    all,
+  );
+  const sub = inds.filter((i) => {
+    const level = coverage.get(i.indicator_id)?.level;
+    return level && level !== "national" && level !== "none";
+  });
   return {
     provinces: all.filter((p) => p.place_type === "province").length,
     districts: all.filter((p) => p.place_type === "district").length,
     localGovernments: all.filter((p) => LOCAL.has(p.place_type)).length,
     indicators: inds.length,
     datasets: m.sources.length,
-    subNationalIndicators: sub.size,
+    subNationalIndicators: sub.length,
   };
 }
 

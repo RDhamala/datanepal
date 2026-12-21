@@ -51,3 +51,12 @@ describe("district map labels", () => {
     expect(labels[0].x).toBeLessThan(800);
   });
 });
+
+it("creates more space for the selected label on a crowded phone map", () => {
+  const close = [district("A", 180), district("B", 220)];
+  expect(visibleLabels(close, 840, 460, 350)).toHaveLength(2);
+  expect(visibleLabels(close, 840, 460, 350, "B", true).map((l) => l.placeId)).toEqual([
+    "B",
+  ]);
+  expect(visibleLabels(close, 840, 460, 840, "B", true)).toHaveLength(2);
+});

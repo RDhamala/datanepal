@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import {
   BUDGET_INDICATOR,
   GDP_INDICATOR,
+  SPENDING_INDICATOR,
   indicatorBySlug,
   indicatorSlug,
   indicators,
 } from "@/lib/data";
 import { BudgetIndicatorProfile } from "@/components/indicator/BudgetIndicatorProfile";
 import { GdpIndicatorProfile } from "@/components/indicator/GdpIndicatorProfile";
+import { SpendingIndicatorProfile } from "@/components/indicator/SpendingIndicatorProfile";
 import { IndicatorProfile } from "@/components/indicator/IndicatorProfile";
 
 /*
@@ -46,6 +48,8 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
   const { indicator } = await params;
   const ind = await indicatorBySlug(indicator);
   if (!ind) notFound();
+  if (ind.indicator_id === SPENDING_INDICATOR)
+    return <SpendingIndicatorProfile indicator={ind} />;
   return ind.indicator_id === BUDGET_INDICATOR ? (
     <BudgetIndicatorProfile indicator={ind} />
   ) : ind.indicator_id === GDP_INDICATOR ? (
