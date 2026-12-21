@@ -801,14 +801,14 @@
   border-color: var(--story-accent);
   background: var(--story-tint);
 }
-.indicator-story :is(#trend,#categories) .cf-head {
+.indicator-story #trend .cf-head {
   border-radius: 0.5rem;
   border-inline-start: 0.25rem solid var(--story-accent);
   background: var(--story-tint);
   padding: clamp(0.85rem, 2vw, 1.4rem);
   margin-bottom: 0;
 }
-.indicator-story :is(#trend,#categories) .cf-head > div > span[aria-hidden] {
+.indicator-story #trend .cf-head > div > span[aria-hidden] {
   display: none;
 }
 .indicator-story :is(.cf-tab, .view-choice button) {
