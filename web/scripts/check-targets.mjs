@@ -1,0 +1,316 @@
+/**
+ * Check that the built pages' links and controls are big enough to hit.
+ *
+ * WCAG 2.2 SC 2.5.8 (Target Size, Minimum, level AA): a target is at least
+ * 24 x 24 CSS px, unless a 24 px circle on its centre meets no other target
+ * (the spacing exception) or it sits inside a sentence (the inline exception).
+ * The 21 December 2026 review found 44 smaller targets on /np/ alone -- source
+ * links 16 px tall, "About this data" 21 px, province and table links 20 px --
+ * which pass every lint rule because size is a property of layout, not markup.
+ *
+ * So this measures layout: it serves out/, opens a representative page of each
+ * template in a local headless Chrome at a phone and a laptop width, and asks
+ * the rendered page. It needs no npm dependency -- Chrome is driven over the
+ * DevTools protocol with Node's own WebSocket -- and no network: it finds a
+ * Chrome already installed (CHROME_PATH, the macOS app, or google-chrome /
+ * chromium on PATH, which GitHub's ubuntu runners carry).
+ *
+ * Map shapes are links inside an <svg>; their size is the geography's, which
+ * the criterion exempts as essential. Elements hidden until focus (the skip
+ * link) are measured only if visible.
+ *
+ * Run after `npm run build`: `npm run targets`.
+ */
+
+import { spawn, execFileSync } from "node:child_process";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+
+const OUT = path.join(process.cwd(), "out");
+if (!fs.existsSync(path.join(OUT, "index.html"))) {
+  console.error("check-targets: no out/. Run `npm run build` first.");
+  process.exit(1);
+}
+
+// One page per template, plus the long-tail and longest-name cases.
+const PAGES = [
+  "/",
+  "/np/",
+  "/np/bagmati/",
+  "/np/bagmati/dhading/",
+  "/np/karnali/humla/simkot/",
+  "/topics/infrastructure/",
+  "/topics/elections/",
+  "/topics/population/",
+  "/indicators/",
+  "/indicators/households-by-lighting/",
+  "/indicators/gdp-per-capita-usd/",
+  "/places/",
+  "/compare/",
+  "/datasets/",
+  "/about/",
+  "/this-page-does-not-exist/",
+];
+const WIDTHS = [390, 1280];
+
+/* ------------------------------------------------------------ static server */
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain",
+  ".png": "image/png",
+  ".xml": "application/xml",
+};
+const server = http.createServer((req, res) => {
+  const url = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  let file = path.join(OUT, url);
+  if (!file.startsWith(OUT)) return res.writeHead(403).end();
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory())
+    file = path.join(file, "index.html");
+  if (!fs.existsSync(file)) {
+    res.writeHead(404, { "content-type": TYPES[".html"] });
+    return res.end(fs.readFileSync(path.join(OUT, "404.html")));
+  }
+  res.writeHead(200, {
+    "content-type": TYPES[path.extname(file)] ?? "application/octet-stream",
+  });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const origin = `http://127.0.0.1:${server.address().port}`;
+
+/* ------------------------------------------------------------------ chrome */
+
+function findChrome() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+  ];
+  for (const c of candidates) if (c && fs.existsSync(c)) return c;
+  for (const name of [
+    "google-chrome",
+    "google-chrome-stable",
+    "chromium",
+    "chromium-browser",
+  ]) {
+    try {
+      return execFileSync("which", [name], { encoding: "utf8" }).trim();
+    } catch {
+      /* next */
+    }
+  }
+  return null;
+}
+
+const chromePath = findChrome();
+if (!chromePath) {
+  console.error(
+    "check-targets: no Chrome found. Install Chrome or set CHROME_PATH to a Chrome or Chromium binary.",
+  );
+  server.close();
+  process.exit(1);
+}
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "dn-targets-"));
+const chrome = spawn(
+  chromePath,
+  [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-gpu",
+    "--hide-scrollbars",
+    "about:blank",
+  ],
+  { stdio: "ignore" },
+);
+
+async function devtoolsPort() {
+  const file = path.join(profile, "DevToolsActivePort");
+  for (let i = 0; i < 100; i++) {
+    if (fs.existsSync(file)) {
+      const port = fs.readFileSync(file, "utf8").split("\n")[0];
+      if (port) return port;
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error("Chrome did not start");
+}
+
+function connect(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  let id = 0;
+  const pending = new Map();
+  const listeners = new Map();
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result);
+    } else if (msg.method && listeners.has(msg.method)) {
+      for (const fn of listeners.get(msg.method)) fn(msg.params);
+    }
+  };
+  return new Promise((resolve, reject) => {
+    ws.onerror = reject;
+    ws.onopen = () =>
+      resolve({
+        send: (method, params = {}) =>
+          new Promise((res, rej) => {
+            pending.set(++id, { resolve: res, reject: rej });
+            ws.send(JSON.stringify({ id, method, params }));
+          }),
+        once: (method) =>
+          new Promise((res) => {
+            const list = listeners.get(method) ?? [];
+            const fn = (p) => {
+              listeners.set(
+                method,
+                list.filter((f) => f !== fn),
+              );
+              res(p);
+            };
+            list.push(fn);
+            listeners.set(method, list);
+          }),
+        close: () => ws.close(),
+      });
+  });
+}
+
+/* ------------------------------------------------------------- the measure */
+
+// Runs inside the page. Returns the targets that fail, with enough to find them.
+function measure() {
+  const sel =
+    'a[href], button, select, input:not([type=hidden]), summary, [role=button], [role=tab], [role=slider], [role=combobox], [tabindex]:not([tabindex="-1"])';
+  const visible = (e) => {
+    if (e.closest("[aria-hidden=true]")) return false;
+    const cs = getComputedStyle(e);
+    if (cs.visibility === "hidden" || cs.display === "none") return false;
+    const r = e.getBoundingClientRect();
+    // Visually hidden until focus (the skip link, sr-only): clipped to
+    // nothing, so not a target until it is shown, when it is 36 px tall.
+    if (cs.clipPath !== "none" || cs.clip.startsWith("rect")) return false;
+    return r.width > 1 && r.height > 1;
+  };
+  const targets = [...document.querySelectorAll(sel)].filter(
+    (e) => visible(e) && (!e.closest("svg") || e.tagName.toLowerCase() === "svg"),
+  );
+  // A control wrapped in a <label> is hit anywhere on the label.
+  const rects = targets.map((e) =>
+    e.tagName === "INPUT" && e.closest("label")
+      ? e.closest("label").getBoundingClientRect()
+      : e.getBoundingClientRect(),
+  );
+  const inSentence = (e) => {
+    if (e.tagName !== "A" || getComputedStyle(e).display !== "inline") return false;
+    const block = e.parentElement?.closest("p, li, dd, td, figcaption");
+    if (!block) return false;
+    const rest = block.textContent
+      .replace(e.textContent, "")
+      .replace(/[\s·,|()–—-]+/g, " ")
+      .trim();
+    return rest.length > 12;
+  };
+  const fails = [];
+  targets.forEach((e, i) => {
+    const r = rects[i];
+    if (r.width >= 23.5 && r.height >= 23.5) return;
+    if (inSentence(e)) return;
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const crowded = rects.some((q, j) => {
+      if (j === i) return false;
+      const nx = Math.max(q.left, Math.min(cx, q.right));
+      const ny = Math.max(q.top, Math.min(cy, q.bottom));
+      if (Math.hypot(nx - cx, ny - cy) < 12) return true;
+      if (q.width < 23.5 || q.height < 23.5) {
+        return Math.hypot(q.left + q.width / 2 - cx, q.top + q.height / 2 - cy) < 24;
+      }
+      return false;
+    });
+    if (!crowded) return;
+    fails.push({
+      tag: e.tagName.toLowerCase(),
+      text: (e.getAttribute("aria-label") || e.textContent)
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, 40),
+      size: `${Math.round(r.width)}x${Math.round(r.height)}`,
+    });
+  });
+  return fails;
+}
+
+/* --------------------------------------------------------------------- run */
+
+let failures = 0;
+let checked = 0;
+try {
+  const port = await devtoolsPort();
+  const target = await (
+    await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })
+  ).json();
+  const page = await connect(target.webSocketDebuggerUrl);
+  await page.send("Page.enable");
+  for (const width of WIDTHS) {
+    await page.send("Emulation.setDeviceMetricsOverride", {
+      width,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: width < 768,
+    });
+    for (const p of PAGES) {
+      const loaded = page.once("Page.loadEventFired");
+      await page.send("Page.navigate", { url: origin + p });
+      await loaded;
+      // Client components (charts, explorers) render after hydration.
+      await new Promise((r) => setTimeout(r, 600));
+      const { result, exceptionDetails } = await page.send("Runtime.evaluate", {
+        expression: `(${measure.toString()})()`,
+        returnByValue: true,
+      });
+      if (exceptionDetails) throw new Error(`${p}: ${exceptionDetails.text}`);
+      checked++;
+      for (const f of result.value) {
+        failures++;
+        console.error(`  ${width}px ${p}  <${f.tag}> "${f.text}" ${f.size}`);
+      }
+    }
+  }
+  page.close();
+} finally {
+  const exited = new Promise((r) => chrome.once("exit", r));
+  chrome.kill();
+  await exited;
+  server.close();
+  // Chrome's helper processes can outlive the browser on Linux and keep
+  // writing into the profile, so a failed cleanup of a temp folder must not
+  // decide the result: it once failed CI after every page had been measured.
+  try {
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  } catch (e) {
+    console.warn(`check-targets: could not remove ${profile} (${e.code})`);
+  }
+}
+
+if (failures) {
+  console.error(
+    `check-targets FAILED — ${failures} target(s) under 24 px with a neighbour too close (WCAG 2.2 SC 2.5.8). Give them the \`hit\` utility (app/globals.css).`,
+  );
+  process.exit(1);
+}
+console.log(
+  `check-targets ok — ${checked} page views (${PAGES.length} pages at ${WIDTHS.join(" and ")} px), every target at least 24 px or clear of its neighbours`,
+);

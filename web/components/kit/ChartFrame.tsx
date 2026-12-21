@@ -155,12 +155,14 @@ export function ChartFrame({
 
       <div className="cf-foot">
         <span>
-          <Link href="/datasets/">{source}</Link>
+          <Link href="/datasets/" className="hit">
+            {source}
+          </Link>
           {status && <span className="text-ink-soft"> · {status}</span>}
         </span>
         {about && (
           <details className="group">
-            <summary className="hover:text-ink cursor-pointer list-none">
+            <summary className="hit hover:text-ink cursor-pointer list-none">
               {"About this data"}{" "}
               <span
                 aria-hidden

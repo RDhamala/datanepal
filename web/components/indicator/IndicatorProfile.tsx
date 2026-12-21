@@ -587,7 +587,10 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
                       className="border-line grid items-center gap-x-6 border-b pb-2 last:border-0 md:grid-cols-[14rem_minmax(0,1fr)]"
                     >
                       <div className="flex items-baseline justify-between gap-3 md:block">
-                        <a href={g.href} className="text-ink text-[14px] font-medium">
+                        <a
+                          href={g.href}
+                          className="hit text-ink text-[14px] font-medium"
+                        >
                           {g.province.name_en}
                         </a>
                         <div className="text-ink-faint text-[12px]">

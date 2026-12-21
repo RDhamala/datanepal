@@ -607,7 +607,9 @@ export function ProvinceExplorer({
           )}
           <p className="border-line text-ink-faint mt-4 flex flex-wrap justify-between gap-x-4 border-t pt-2 text-[11px]">
             <span>
-              <Link href="/datasets/">{sourceLine}</Link>
+              <Link href="/datasets/" className="hit text-[13px]">
+                {sourceLine}
+              </Link>
             </span>
           </p>
         </div>

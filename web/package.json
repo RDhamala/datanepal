@@ -18,7 +18,8 @@
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run format:ci && npm run palette && npm test",
     "format:ci": "prettier --check \"app/**/*.tsx\" \"components/**/*.tsx\" \"lib/**/*.ts\"",
-    "palette": "node scripts/check-palette.mjs"
+    "palette": "node scripts/check-palette.mjs",
+    "targets": "node scripts/check-targets.mjs"
   },
   "dependencies": {
     "hyparquet": "^1.29.1",

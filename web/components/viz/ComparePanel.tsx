@@ -222,15 +222,20 @@ export function ComparePanel({
                     }`}
                   >
                     <span className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={isPicked}
-                        onChange={() => toggle(p.placeId)}
-                        aria-label={`Compare ${p.name}`}
-                        className="accent-brand"
-                      />
+                      {/* The label is the 24 px target; the box stays 18 px. */}
+                      <label className="-m-[3px] inline-flex cursor-pointer p-[3px]">
+                        <input
+                          type="checkbox"
+                          checked={isPicked}
+                          onChange={() => toggle(p.placeId)}
+                          aria-label={`Compare ${p.name}`}
+                          className="accent-brand m-0 size-[18px]"
+                        />
+                      </label>
                       {p.href && !isSubject ? (
-                        <Link href={p.href}>{p.name}</Link>
+                        <Link href={p.href} className="hit">
+                          {p.name}
+                        </Link>
                       ) : (
                         <span
                           className={isSubject ? "text-ink font-medium" : "text-ink"}

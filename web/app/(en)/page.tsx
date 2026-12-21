@@ -204,7 +204,10 @@ export default async function Home() {
             }}
           />
           <p className="text-ink-faint mt-4 text-[12px]">
-            <Link href="/about/#maps">Map credits</Link> · OCHA and Open Knowledge Nepal
+            <Link href="/about/#maps" className="hit">
+              Map credits
+            </Link>{" "}
+            · OCHA and Open Knowledge Nepal
           </p>
         </Section>
       )}

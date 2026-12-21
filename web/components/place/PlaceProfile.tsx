@@ -911,7 +911,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   {
                     <Link
                       href={`/topics/${tp.slug}/`}
-                      className="text-ink flex items-center gap-2 text-[14px] font-semibold no-underline hover:underline"
+                      className="text-ink flex min-h-6 items-center gap-2 text-[14px] font-semibold no-underline hover:underline"
                     >
                       <span
                         aria-hidden
@@ -1005,7 +1005,9 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 key={s.dataset_id}
                 className="flex flex-wrap items-baseline gap-x-4 py-3"
               >
-                <Link href={`/datasets/#${s.dataset_id}`}>{s.title}</Link>
+                <Link href={`/datasets/#${s.dataset_id}`} className="hit">
+                  {s.title}
+                </Link>
                 <span className="text-ink-faint text-[12px]">{s.publisher}</span>
                 <span className="text-ink-faint tabular ml-auto text-[11px]">
                   {licenceText(s.licence)}
@@ -1014,7 +1016,9 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             ))}
           </ul>
           <p className="text-ink-faint mt-5 max-w-[70ch] text-[12px] leading-relaxed">
-            <Link href="/indicators/">All indicators and their coverage →</Link>
+            <Link href="/indicators/" className="hit">
+              All indicators and their coverage →
+            </Link>
           </p>
         </Section>
       </ProfileBody>
