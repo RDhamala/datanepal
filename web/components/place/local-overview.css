@@ -282,8 +282,6 @@
 @media (min-width: 1000px) {
   .lp-head { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   .lp-stats { border-top: 0; border-left: var(--profile-rule); padding: 0 0 0 1.3rem; }
-  .lp-cards[data-count="5"] { grid-template-columns: repeat(5,minmax(0,1fr)); }
-  .lp-cards[data-count="4"] { grid-template-columns: repeat(4,minmax(0,1fr)); column-gap: 9%; }
 }
 /* Match the district explorer's two-column layout in site.css. */
 @media (width < 62rem) {
@@ -355,9 +353,9 @@
   .lp-links { gap: 0 1rem; }
 }
 @media (max-width: 480px) {
-  .lp-id nav a:not(:last-child) { display: none; }
-  #main .lp-id nav a:last-child::before { content: "‹"; margin-right: .3rem; font-size: 1.12rem; }
-  .lp-id nav { max-width: calc(100% - 7.25rem); }
+  .lp-id nav { gap: 0 .35rem; font-size: .8125rem; }
+  .lp-id nav a { min-height: 36px; }
+  .lp-change { margin-left: auto; }
   .lp-name[data-long=true] { display: grid; grid-template-columns: 1fr auto; gap: .2rem; }
   .lp-name[data-long=true] > div { display: contents; }
   .lp-name[data-long=true] h1 { grid-column: 1 / -1; }
@@ -454,19 +452,15 @@
     margin-block: .4rem .3rem;
   }
   .lp .lp-card[data-measure] .lp-track b { top: -.2rem; height: .65rem; }
-  /* The comparison and the plain rank, kept on phones where most readers are
-     (audit F15): quiet lines under the track. */
-  .lp .lp-card[data-measure] .lp-notes { grid-column: 1 / 3; flex-wrap: nowrap; }
-  .lp .lp-card[data-measure] .lp-notes > * { white-space: nowrap; }
-  /* "of 753" on one line with the comparison; the noun stays for screen
-     readers and comes back on wider screens. */
-  .lp .lp-rank-kind { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+  .lp .lp-card[data-measure] .lp-notes {
+    grid-column: 1 / 3;
+    justify-content: space-between;
+  }
   .lp .lp-card[data-measure] :is(.lp-bench, .lp-rank) {
     margin: 0;
-    font-size: .78rem;
+    font-size: .8125rem;
     color: var(--color-ink-soft);
   }
-  .lp .lp-card[data-measure] .lp-bench::before { content: ""; }
   .lp .lp-topic-toggle {
     display: flex;
     gap: .5rem;
@@ -480,4 +474,48 @@
   .lp .lp-entry strong { font-size: 1.05rem; }
   .lp-filters:has(.lp-compact) { padding-top: .3rem; }
   .lp-filters:has(.lp-compact) h2 { display: none; }
+}
+
+.lp-columns, .lp-size { display: none; }
+.lp .place-facts b { font-weight: inherit; }
+.lp-rank-kind, .lp-bench > span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  .lp-bench > span { position: static; clip-path: none; width: auto; height: auto; }
+  .lp-average { display: none; }
+  .lp-size { display: inline; }
+  .lp .place-facts { grid-template-columns: 1.15fr 1fr 1fr; }
+}
+@media (min-width: 761px) {
+  /* Shared axes for the nine percentages. Keep money in a separate layout. */
+  .lp .lp-cards:not([data-count="2"]) { display: block; }
+  .lp .lp-columns, .lp .lp-card[data-measure] {
+    display: grid;
+    grid-template-columns: minmax(9rem,1.35fr) minmax(5rem,1fr) minmax(6rem,2fr) minmax(5rem,1fr) 7rem 1rem;
+    align-items: center;
+    column-gap: clamp(.65rem, 2vw, 2rem);
+    row-gap: 0;
+    width: 100%;
+    padding-block: .7rem;
+    border-bottom: var(--profile-rule);
+    font-variant-numeric: tabular-nums;
+  }
+  .lp .lp-columns { color: var(--color-ink-soft); font-size: .85rem; }
+  .lp-columns > span:not(:first-child), .lp-card[data-measure] :is(strong,.lp-bench,.lp-rank) { text-align: right; }
+  .lp-card[data-measure] > span:first-child::after, .lp-card[data-measure] .lp-bench::before { display: none; }
+  .lp-card[data-measure] > small { grid-column: 1; grid-row: 2; }
+  .lp-card[data-measure] .lp-notes { display: contents; }
+  .lp-card[data-measure] :is(strong,.lp-track,.lp-bench,.lp-rank), .lp-card[data-measure]::after { grid-row: 1 / 3; }
+  .lp-card[data-measure] strong { grid-column: 2; font-size: 1.35rem; }
+  .lp-card[data-measure] .lp-track { grid-column: 3; margin: 0; }
+  .lp-card[data-measure] .lp-bench { grid-column: 4; font-size: 1rem; }
+  .lp-card[data-measure] .lp-rank { grid-column: 5; font-size: .875rem; }
+  .lp-card[data-measure]::after { grid-column: 6; content: "+"; color: var(--lp-teal); font-weight: 600; }
+  .lp-card[data-measure][aria-expanded=true]::after { content: "−"; }
+  .lp-card[data-measure]:is(:hover,[aria-expanded=true]) { background: var(--lp-tint); }
 }

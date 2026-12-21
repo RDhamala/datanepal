@@ -74,7 +74,7 @@ export async function EconomySection({ place }: { place: Place }) {
   )
     .filter((r): r is { place: Place; gdp: Gdp } => r.gdp != null)
     .sort((a, b) => b.gdp.latest.value - a.gdp.latest.value);
-  const rank = ranked.findIndex((r) => r.place.place_id === place.place_id) + 1;
+  const rank = ranked.filter((r) => r.gdp.latest.value > gdp.latest.value).length + 1;
 
   // Shares are aligned by period, never by array position, so a province
   // missing a year could not silently divide by the wrong national figure.

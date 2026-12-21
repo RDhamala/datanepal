@@ -1,5 +1,6 @@
 "use client";
 
+import { competitionRanks } from "@/lib/ranks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/kit/Link";
 import type { Metric, MetricMapFeature } from "@/components/MetricMap";
@@ -172,13 +173,13 @@ export function ProvinceExplorer({
       ),
     [rows, metric],
   );
-  const rankOf = (placeId: string, m: Metric) =>
-    [...rows]
-      .sort(
-        (a, b) =>
-          (m.values[b.placeId] ?? -Infinity) - (m.values[a.placeId] ?? -Infinity),
-      )
-      .findIndex((r) => r.placeId === placeId) + 1;
+  const ranks = useMemo(
+    () =>
+      competitionRanks(
+        rows.map(({ placeId: id }) => ({ id, value: metric.values[id] })),
+      ),
+    [rows, metric],
+  );
 
   const vals = Object.values(metric.values);
   const lo = Math.min(...vals);
@@ -324,8 +325,8 @@ export function ProvinceExplorer({
                     {metric.values[active.placeId] !== undefined && (
                       <>
                         {" "}
-                        · Rank {N.int(rankOf(active.placeId, metric))} of{" "}
-                        {N.int(rows.length)}
+                        · Rank {N.int(ranks.get(active.placeId)!)} of{" "}
+                        {N.int(ranks.size)}
                       </>
                     )}
                   </span>
@@ -473,15 +474,17 @@ export function ProvinceExplorer({
                     </Link>
                     {" · "}
                     <strong>{fmt(metric.values[active.placeId])}</strong>
-                    <span>
-                      {" "}
-                      ·{" "}
-                      {phrase.ranksOn(
-                        N.int(rankOf(active.placeId, metric)),
-                        N.int(rows.length),
-                        metricLower,
-                      )}
-                    </span>
+                    {ranks.has(active.placeId) && (
+                      <span>
+                        {" "}
+                        ·{" "}
+                        {phrase.ranksOn(
+                          N.int(ranks.get(active.placeId)!),
+                          N.int(ranks.size),
+                          metricLower,
+                        )}
+                      </span>
+                    )}
                   </>
                 ) : summary && bottom && top && bottom !== top ? (
                   <span>
@@ -586,7 +589,9 @@ export function ProvinceExplorer({
                           r.placeId === focusId ? "font-semibold" : ""
                         }`}
                       >
-                        <span className="rank-n">{N.int(i + 1)}</span>
+                        <span className="rank-n">
+                          {v === undefined ? "—" : N.int(ranks.get(r.placeId)!)}
+                        </span>
                         <span lang={langOf(r.name)}>{r.name}</span>
                       </span>
                       <span className="text-ink tabular font-medium">{fmt(v)}</span>
