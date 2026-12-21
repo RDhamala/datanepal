@@ -308,10 +308,9 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       id: "places",
       label: children ? capital(children.noun) : "Nearby places",
     },
-    isNepal && nationalTopics.length > 0 && { id: "domains", label: "National trends" },
+    isNepal && nationalTopics.length > 0 && { id: "domains", label: "All topics" },
     { id: "sources", label: "Sources" },
   ]);
-
 
   const about = (
     <p className="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -333,7 +332,9 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       )}
     </p>
   );
-  if (!nepal || (!isNepal && !parent)) throw new Error("Incomplete place hierarchy");
+  if (!nepal || (!isNepal && !parent)) {
+    throw new Error("Incomplete place hierarchy");
+  }
   return (
     <div className="place-profile">
       <LocalOverview

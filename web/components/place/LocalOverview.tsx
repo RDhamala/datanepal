@@ -78,18 +78,18 @@ export async function LocalOverview({
   }
   // Match the map and benchmark. Local peers come from parent IDs on
   // the geographic spine, never a display-name match.
-  const peers = row.level === 3 ? group.rows.map((p) => byId.get(p.placeId)!) : rows;
+  const local = row.level === 3;
+  const peers = local ? group.rows.map((p) => byId.get(p.placeId)!) : rows;
   const ranks: Partial<Record<Measure, { short: string; kind: string }>> = {};
   for (const m of [...people, ...homes]) {
     const r = rankAmong(peers, row, m);
     if (r) ranks[m] = { short: r.short, kind: r.kind };
   }
-  const results = regional
-    ? []
-    : (await (seats ??= districtSeats())).filter(
-        (s) => s.district === (district ? row.id : parent.place_id),
-      );
-  const slug = href(place).replace(/^\/np\//, "").replace(/\/$/, "");
+  const districtId = district ? row.id : parent.place_id;
+  const results = regional ? [] : await (seats ??= districtSeats());
+  const slug = href(place).replace(/^\/np\/|\/$/g, "");
+  const skip = ["overview", "places", "sources"];
+  const topics = sections.filter((s) => !skip.includes(s.id));
   return (
     <div className="lp" id="overview" data-level={row.level}>
       <LocalChart
@@ -100,7 +100,7 @@ export async function LocalOverview({
         tables={tables}
         ranks={ranks}
         map={regional ? null : group.map}
-        seats={results}
+        seats={results.filter((s) => s.district === districtId)}
         compareHref={slug ? "/compare/?p=" + encodeURI(slug) : "/compare/"}
         regional={
           regional
@@ -108,9 +108,7 @@ export async function LocalOverview({
                 population: data.population!.total,
                 households: data.households!.value,
                 noun: group.noun,
-                topics: sections.filter(
-                  (s) => !["overview", "places", "sources"].includes(s.id),
-                ),
+                topics,
               }
             : undefined
         }
@@ -191,13 +189,14 @@ export async function LocalOverview({
               <div className="lp-about">
                 <p>{eyebrow}</p>
                 {about}
-                {regional ? null : district ? (
+                {district && (
                   <ResidenceNote
                     place={place}
                     mode="children"
                     className="lp-coverage"
                   />
-                ) : (
+                )}
+                {local && (
                   <p>
                     Local counts cover private households. District totals also include
                     people living in institutions.
