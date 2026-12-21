@@ -90,6 +90,8 @@ LAKH = 100_000
 #     recommendation of Rs88bn equalization to local governments
 #     (nnrfc.gov.np, fiscal_equalization_grant_081_82_NNRFC.pdf). No
 #     independent conditional, special or complementary figure was found.
+#     Also pin the Ministry book’s own total of Rs 312,426,100,000.
+#     FCGO’s opening budgets total Rs 312,420,074,000 and can differ by place.
 #   2080/81 and 2079/80: FCGO's consolidated financial statement for the same
 #     year, which prints the local-government transfers' original budget as
 #     Rs 295,020,200,000 (2080/81, PDF page 168) and Rs 300,371,600,000
@@ -106,6 +108,7 @@ EXPECTED_TOTALS_LAKH: dict[str, dict[str, tuple[int, int]]] = {
     },
     "2081/82": {
         "equalization_total": (880_000, 5_000),
+        "total": (3_124_261, 0),
     },
 }
 
@@ -251,6 +254,13 @@ def check_identities(rows: list[Row], expected: int = EXPECTED_UNITS) -> None:
 
 
 def check_totals(fiscal_year: str, rows: list[Row]) -> None:
+    # Regression checks from the archived transfer book, in lakh. Swapping
+    # municipal codes leaves national sums intact but changes release ratios.
+    if fiscal_year == "2081/82":
+        totals = {r.code: r.amounts[COLUMNS.index("total")] for r in rows}
+        for code, want in (("80101120", 3102), ("80101131", 6655)):
+            if totals.get(code) != want:
+                raise ValueError(f"{fiscal_year} {code}: review allocation, expected {want} lakh")
     for column, (stated, tolerance) in EXPECTED_TOTALS_LAKH.get(fiscal_year, {}).items():
         k = COLUMNS.index(column)
         got = sum(r.amounts[k] for r in rows)

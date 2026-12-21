@@ -1,3 +1,31 @@
+// Shares have a natural ceiling. A percent symbol alone is insufficient:
+// growth, debt/GDP and the female-to-male participation ratio can exceed 100.
+const shares = new Set([
+  "agricultural_land_pct",
+  "agriculture_employment_pct",
+  "clean_cooking_fuel_access_pct",
+  "electricity_access_pct",
+  "forest_area_pct",
+  "hor_pr_vote_share_pct",
+  "immunization_dpt_rate",
+  "internet_users_pct",
+  "labor_force_participation_rate",
+  "literacy_rate",
+  "protected_areas_pct",
+  "unemployment_rate",
+]);
+
+export function lineDomain(id: string, min: number, max: number, ratio: boolean) {
+  const pad = (max - min) * 0.12;
+  const lo = min < 0 ? min - pad : ratio ? Math.max(0, min - pad) : 0;
+  const hi = max + (pad || 1);
+  // Limit padding only. Never clip an observation, even an unexpected one.
+  if (shares.has(id) && min >= 0 && max <= 100) {
+    return [Math.min(lo, 99), Math.min(hi, 100)];
+  }
+  return [lo, hi];
+}
+
 // Limit interior year labels to ones with clear space on both sides.
 export function yearLabels(start: number, end: number, width: number) {
   const step =

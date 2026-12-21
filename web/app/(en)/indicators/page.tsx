@@ -164,7 +164,7 @@ export default async function IndicatorsIndex() {
       nameNe: t.name_ne,
     }));
 
-  const subNational = rows.filter((r) => r.coverageLevel !== "national").length;
+  const local = rows.filter((r) => r.coverageLevel === "local").length;
 
   return (
     <>
@@ -172,7 +172,7 @@ export default async function IndicatorsIndex() {
         crumbs={[{ name: "Nepal", href: "/" }]}
         title="Statistics by topic"
         titleNe="सूचकहरू"
-        lede={`${inds.length} indicators across ${topicOptions.length} topics. ${subNational} include data below the national level. Figures show the latest national values.`}
+        lede={`${inds.length} total indicators across ${topicOptions.length} topics. ${local} cover districts and local governments.`}
       />
       <div className="mt-8" />
 

@@ -1,6 +1,7 @@
 /** Check coverage against the published census and national series. */
 
 import { describe, expect, it } from "vitest";
+import { directory } from "./profile-directory";
 import { coverageAtPlace, coverageByIndicator } from "./coverage";
 import {
   budgetObservations,
@@ -31,6 +32,10 @@ describe("coverageByIndicator", () => {
     );
     expect(inds.length).toBe(56);
     expect(subNational.length).toBe(25);
+    const local = inds
+      .map((i) => i.indicator_id)
+      .filter((id) => coverage.get(id)?.level === "local");
+    expect(local.sort()).toEqual(directory.map((item) => item.id).sort());
     for (const id of [
       "local_government_expenditure",
       "households_by_facility",

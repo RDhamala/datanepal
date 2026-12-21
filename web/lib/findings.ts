@@ -47,6 +47,18 @@ export function movement(from: number, to: number, unit?: Unit) {
   return `${change.direction} ${change.text.replace(/^[+-]/, "").replace(" pp", " percentage points")}`;
 }
 
+/** A small or zero base can make relative growth obscure the actual values. */
+export function baseline(base: Point, last: Point, unit?: Unit) {
+  const value = exactValue(base.value, unit);
+  if (
+    unit?.unit_id === "per_100_people" ||
+    (changeKind(unit) === "percent" && last.value >= 2 * base.value)
+  ) {
+    return `${value} in ${base.year}`;
+  }
+  return null;
+}
+
 /**
  * One sentence on how a national series has moved over ten years.
  *
@@ -62,6 +74,10 @@ export function trendFinding(indicatorId: string, points: Point[], unit?: Unit) 
     return `Prices rose ${last.value.toFixed(1)}% in ${last.year}, against an average of ${avg.toFixed(1)}% over the ${recent.length} years to then.`;
   }
   const base = tenYearBase(points)!;
+  const earlier = baseline(base, last, unit);
+  if (earlier) {
+    return `${exactValue(last.value, unit)} in ${last.year}, from ${earlier}.`;
+  }
   const moved = movement(base.value, last.value, unit);
   if (unit?.unit_kind === "currency") {
     const times = last.value / base.value;

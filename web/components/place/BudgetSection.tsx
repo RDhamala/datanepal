@@ -182,7 +182,7 @@ export async function BudgetSection({
       key: "released",
       tab: "Share released",
       title: `Share of allocation released across the ${peerNoun} of ${peersOf}, ${rel.label}`,
-      note: "Release ÷ allocation. A low share can mean money held back, or a budget changed during the year.",
+      note: "Releases can exceed 100% of the original allocation after budget revisions.",
       label: `The ${peerNoun} of ${peersOf}, by share of federal grant allocation released, ${rel.label}`,
       unit: PERCENT,
       // Tenths are all the list prints; the rest is payload.
@@ -215,7 +215,7 @@ export async function BudgetSection({
       title="Allocated and released, by fiscal year"
       finding={
         rel && share != null
-          ? `${share.toFixed(1)}% of the ${rel.label} allocation was released.`
+          ? `${share.toFixed(1)}% of the original ${rel.label} allocation was released.${share > 100 ? " Budgets can change during the year." : ""}`
           : undefined
       }
       accent={ACCENT}
@@ -458,11 +458,11 @@ export async function BudgetSection({
             />
             {toSpending != null && spentYear.released != null && (
               <QuickStat
-                label="Federal grants released, as a share of spending"
+                label="Federal grants released ÷ total spending"
                 value={toSpending}
                 unit={SPENDING_SHARE}
                 when={`${spentYear.label} · release ÷ expenditure`}
-                extra={`${rupees(spentYear.released)} released, ${rupees(spentYear.spent)} spent${toSpending > 100 ? ": more was released than was spent in the year" : ""}`}
+                extra={`${rupees(spentYear.released)} released, ${rupees(spentYear.spent)} spent${toSpending > 100 ? " · releases exceeded total spending that year" : ""}`}
                 compare={lineageOf(grantsToSpending)}
               />
             )}

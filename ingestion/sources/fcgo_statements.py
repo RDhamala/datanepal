@@ -203,6 +203,17 @@ def check_identities(rows: list[Row], expected: int = EXPECTED_UNITS) -> None:
 
 
 def check_totals(fiscal_year: str, rows: list[Row]) -> None:
+    # Annex 2.12 regression checks, in rupees. Myanglung and Urlabari
+    # received more than the MoF book allocation, within the revised budget.
+    # Check both columns by code, since a row swap preserves the totals.
+    if fiscal_year == "2081/82":
+        ledger = {r.code: (r["released"], r["net_budget"]) for r in rows}
+        for code, expected in (
+            ("80101120", (313_507_417, 325_813_000)),
+            ("80101131", (688_520_684.16, 826_926_500)),
+        ):
+            if ledger.get(code) != expected:
+                raise ValueError(f"{fiscal_year} {code}: review release and net, {expected=}")
     for column, (want, tolerance) in EXPECTED_TOTALS[fiscal_year].items():
         got = sum(r[column] for r in rows)
         if abs(got - want) > tolerance:
@@ -360,6 +371,16 @@ def _parse_accounts_from(pages: list[str], expected: int) -> list[Account]:
 
 
 def check_account_totals(fiscal_year: str, rows: list[Account]) -> None:
+    # Check the schedule serials where releases exceeded total spending.
+    # These are expenditures from the local accounts, not ledger "spent".
+    by_serial = {r.serial: r.values["total_expenditure"] for r in rows}
+    checks = {
+        "2079/80": {172: 278_616_948.51, 625: 165_459_609.14},
+        "2081/82": {178: 258_582_942.82, 186: 133_299_458},
+    }
+    for serial, amount in checks.get(fiscal_year, {}).items():
+        if by_serial.get(serial) != amount:
+            raise ValueError(f"{fiscal_year} schedule 4.1 row {serial}: expected Rs {amount}")
     for column, want in EXPECTED_ACCOUNT_TOTALS[fiscal_year].items():
         got = sum(r.values[column] for r in rows)
         if abs(got - want) > want * 1e-5:

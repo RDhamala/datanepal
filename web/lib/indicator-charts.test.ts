@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { breakdowns, censusShare, shareText } from "./breakdowns";
-import { annualLine, yearLabels, rangeStarts } from "./chart-scale";
+import { annualLine, lineDomain, yearLabels, rangeStarts } from "./chart-scale";
+import { baseline } from "./findings";
 import { country, numericAt, observations } from "./data";
 
 describe("indicator breakdowns", () => {
@@ -70,6 +71,26 @@ describe("indicator breakdowns", () => {
   });
 });
 describe("annual charts", () => {
+  it("keeps share axes in range without clipping other measures", () => {
+    for (const id of ["electricity_access_pct", "immunization_dpt_rate"]) {
+      expect(lineDomain(id, 8, 97.9, true)).toEqual([0, 100]);
+      expect(lineDomain(id, 100, 100, true)).toEqual([99, 100]);
+      expect(lineDomain(id, 0, 103, true)[1]).toBeGreaterThanOrEqual(103);
+    }
+    expect(lineDomain("mobile_subscriptions_per100", 0, 139.5, true)[1]).toBeGreaterThan(
+      139.5,
+    );
+    expect(lineDomain("government_debt_pct_gdp", 10, 96, true)[1]).toBeGreaterThan(100);
+    expect(lineDomain("cpi_inflation_annual", -3, 5, true)[0]).toBeLessThan(0);
+  });
+
+  it("keeps the starting value and year for large relative changes", () => {
+    const last = { year: 2025, value: 120 };
+    expect(baseline({ year: 2005, value: 1 }, last)).toBe("1 in 2005");
+    expect(baseline({ year: 2005, value: 0 }, last)).toBe("0 in 2005");
+    expect(baseline({ year: 2005, value: 110 }, last)).toBeNull();
+  });
+
   it("leaves gaps in both the web and exported lines", () => {
     expect(
       annualLine(

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { rangeStarts } from "@/lib/chart-scale";
 import type { Unit } from "@/lib/types";
 import {
+  baseline,
   changeCell,
   changeHeading,
   exactValue,
@@ -40,6 +41,8 @@ export function TrendExplorer({
   const points = history.filter((p) => p.year >= since);
   const gaps = points.some((p, i) => i > 0 && p.year > points[i - 1].year + 1);
   const base = since === history[0].year ? tenYearBase(points)! : points[0];
+  const earlier = baseline(base, last, unit);
+  const mobile = id === "mobile_subscriptions_per100";
   const change = movement(base.value, last.value, unit);
   const mean = points.reduce((sum, p) => sum + p.value, 0) / points.length;
   const finding =
@@ -47,14 +50,22 @@ export function TrendExplorer({
       ? `Annual inflation averaged ${mean.toFixed(1)}% over ${
           points.length
         } published years, from ${since} to ${last.year}.`
-      : `${change.charAt(0).toUpperCase() + change.slice(1)} from ${exactValue(
-          base.value,
-          unit,
-        )} in ${base.year}.`;
+      : mobile
+        ? `${base.value.toFixed(1)} in ${base.year}. One person can have several active SIMs.`
+        : earlier
+          ? `From ${earlier}.`
+          : `${change.charAt(0).toUpperCase() + change.slice(1)} from ${exactValue(
+              base.value,
+              unit,
+            )} in ${base.year}.`;
   return (
     <>
       <ChartFrame
-        title={`${exactValue(last.value, unit)} in ${last.year}`}
+        title={
+          mobile
+            ? `${last.value.toFixed(1)} subscriptions per 100 people in ${last.year}`
+            : `${exactValue(last.value, unit)} in ${last.year}`
+        }
         finding={<span aria-live="polite">{finding}</span>}
         accent={accent}
         source={sourceLine}
@@ -130,6 +141,7 @@ export function TrendExplorer({
           />
         ) : (
           <LineCard
+            indicatorId={id}
             key={since}
             points={points}
             unit={unit}

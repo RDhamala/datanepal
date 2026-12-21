@@ -109,6 +109,15 @@ export function ProfileTables({
   place: string;
 }) {
   const available = tables.filter((t) => t.id === item.id);
+  const aboveAllocation = available.some((release) =>
+    available.some(
+      (plan) =>
+        plan.start === release.start &&
+        plan.status === "allocation" &&
+        release.status === "actual" &&
+        release.rows[0].all > plan.rows[0].all,
+    ),
+  );
   const actual = available.filter((t) => t.status !== "projection");
   const projections = available.filter((t) => t.status === "projection");
   return (
@@ -117,7 +126,11 @@ export function ProfileTables({
         <p>Households may report several amenities.</p>
       )}
       {item.id === "federal_transfers_to_local_governments" && (
-        <p>Grant types and spending categories each add to the same total.</p>
+        <p>
+          Grant types and spending categories each add to the same total.
+          {aboveAllocation &&
+            " Releases can exceed the original allocation after budget revisions."}
+        </p>
       )}
       {item.id === "local_government_expenditure" && (
         <p>Spending includes funds beyond federal grants.</p>
