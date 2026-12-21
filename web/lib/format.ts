@@ -124,8 +124,14 @@ export function formatWithUnit(value: number, unit: Unit | undefined): string {
       // 3,521 kg/ha, not 3521.0 kg/ha: past a thousand the decimal is noise
       // and the missing separator makes the magnitude hard to read.
       return join(Math.abs(value) >= 1000 ? formatNumber(value) : value.toFixed(1));
-    case "currency":
-      return `${symbol}${value >= 1000 ? formatCompact(value) : value.toFixed(2)}`;
+    case "currency": {
+      // The sign goes before the symbol, as a real minus: "−Rs 1.5T". Testing
+      // `value >= 1000` alone sent every deficit to toFixed(2), and Nepal's
+      // trade balance printed as "Rs -1527092533000.00".
+      const abs = Math.abs(value);
+      const text = `${symbol}${abs >= 1000 ? formatCompact(abs) : abs.toFixed(2)}`;
+      return value < 0 ? `\u2212${text}` : text;
+    }
     /*
       Duration and area fell through to formatNumber, which drops the symbol
       entirely: life expectancy rendered as "71" on the Health topic page, the

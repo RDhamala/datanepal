@@ -32,6 +32,7 @@ import { SectionTabs } from "@/components/kit/PlaceNav";
 import { Section } from "@/components/kit/Section";
 import { topicColor, topicRamp } from "@/components/kit/topic";
 import { GdpSection } from "@/components/economy/GdpSection";
+import { FiscalSeriesSection } from "@/components/economy/FiscalSeries";
 import { ElectionDashboard } from "@/components/topic/ElectionDashboard";
 import { Columns } from "@/components/prototype/Columns";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
@@ -73,6 +74,9 @@ type View = {
   election?: boolean;
   /** Provincial GDP, from gdpFor: the one economy measure below national level. */
   gdp?: boolean;
+  /** National fiscal-year series drawn beside each other, from fiscalSeriesFor.
+   *  Never on the axis of a calendar-year series. */
+  fiscal?: { charts: { id: string; title: string }[]; title: string; sub: string };
 };
 
 const VIEW: Record<string, View> = {
@@ -105,7 +109,18 @@ const VIEW: Record<string, View> = {
     trend: "unemployment_rate",
   },
   government: { headline: "government_revenue_pct_gdp" },
-  economy: { headline: "gdp_per_capita_usd", gdp: true },
+  economy: {
+    headline: "gdp_per_capita_usd",
+    gdp: true,
+    fiscal: {
+      charts: [
+        { id: "gdp_growth_real", title: "Real GDP growth" },
+        { id: "current_account_balance_pct_gdp", title: "Current account balance" },
+      ],
+      title: "Growth and the external balance",
+      sub: "Real growth from NSO's national accounts, and the current account from NRB's balance of payments, as ADB's Key Indicators Database compiles them. By fiscal year, mid-July to mid-July.",
+    },
+  },
   elections: {
     headline: "hor_fptp_seats_won",
     seats: "hor_fptp_seats_won",
@@ -263,6 +278,8 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           { id: "constituencies", label: "Constituencies" },
         ]
       : []),
+    ...(view.gdp ? [{ id: "gdp", label: "GDP" }] : []),
+    ...(view.fiscal ? [{ id: "fiscal", label: "Growth" }] : []),
     ...(seriesLead ? [{ id: "trend", label: "Over time" }] : []),
     ...(pop && pop.bands.length > 0 ? [{ id: "age", label: "Age and sex" }] : []),
     ...(literacyGap.length > 0 ? [{ id: "women-men", label: "Women and men" }] : []),
@@ -356,6 +373,8 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
 
       {/* ------------------------------------------- lead: provincial GDP */}
       {view.gdp && <GdpSection />}
+
+      {view.fiscal && <FiscalSeriesSection {...view.fiscal} />}
 
       {/* ---------------------------------------------- lead: national line */}
       {seriesLead && (

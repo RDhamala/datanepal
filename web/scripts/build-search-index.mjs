@@ -168,11 +168,30 @@ const shownIds = new Set();
 for (const o of observations) {
   (HELD_PERIOD_TYPES.has(o.period_type) ? heldOnly : shownIds).add(o.indicator_id);
 }
+/*
+  National fiscal-year series, found by the rule nationalFiscalSeries in
+  lib/data.ts applies: every observation a fiscal year for Nepal itself, and
+  no renderer of its own already. They have a page (FiscalSeriesProfile), so
+  they have an entry; data.test.ts checks this index lists what data.ts does.
+*/
+const HELD_DATASETS = new Set(["cod-ps-npl"]);
+const countryId = places.find((p) => p.place_type === "country")?.place_id;
+const fiscalOnly = new Set();
+const notFiscal = new Set();
+for (const o of observations) {
+  if (HELD_DATASETS.has(o.dataset_id)) continue;
+  const national = o.period_type === "fiscal_year" && o.place_id === countryId;
+  (national ? fiscalOnly : notFiscal).add(o.indicator_id);
+}
+const FISCAL_SERIES = new Set(
+  [...fiscalOnly].filter((id) => !notFiscal.has(id) && !OWN_VIEW_INDICATORS.has(id)),
+);
 const indicators = allIndicators.filter(
   (i) =>
     shownIds.has(i.indicator_id) ||
     !heldOnly.has(i.indicator_id) ||
-    OWN_VIEW_INDICATORS.has(i.indicator_id),
+    OWN_VIEW_INDICATORS.has(i.indicator_id) ||
+    FISCAL_SERIES.has(i.indicator_id),
 );
 
 const byId = new Map(places.map((p) => [p.place_id, p]));
@@ -188,7 +207,9 @@ for (const o of observations) {
   // The budget is a fiscal-year series drawn by its own renderer, so the
   // reader-page hold on fiscal years does not apply to it (OWN_VIEW_INDICATORS).
   const held =
-    HELD_PERIOD_TYPES.has(o.period_type) && !OWN_VIEW_INDICATORS.has(o.indicator_id);
+    HELD_PERIOD_TYPES.has(o.period_type) &&
+    !OWN_VIEW_INDICATORS.has(o.indicator_id) &&
+    !FISCAL_SERIES.has(o.indicator_id);
   if (held) continue;
   const levels = levelsOf.get(o.indicator_id) ?? new Set();
   levels.add(letter);
