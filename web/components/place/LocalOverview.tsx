@@ -2,11 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Link from "next/link";
 import { CopyLink } from "@/components/kit/CopyLink";
-import {
-  PlaceSwitcher,
-  SectionTabs,
-  type SwitchLevel,
-} from "@/components/kit/PlaceNav";
+import { PlaceSwitcher, type SwitchLevel } from "@/components/kit/PlaceNav";
 import rows from "@/generated/profile-measures.json";
 import { constituencyResults, places } from "@/lib/data";
 import type { Budget, Place } from "@/lib/data";
@@ -179,7 +175,10 @@ export async function LocalOverview({
                     Nepali name from the rural municipality
                   </a>
                 )}
-                <CopyLink label="Copy link" />
+                <div className="lp-links">
+                  <a href="#sources">Sources and coverage</a>
+                  <CopyLink label="Copy link" />
+                </div>
               </div>
             </details>
           </div>
@@ -196,13 +195,25 @@ export function ProfileBody({
   children: React.ReactNode;
   sections: { id: string; label: string }[] | null;
 }) {
-  const content = <div className="place-content">{children}</div>;
-  if (!sections) return content;
+  if (!sections) return <div className="place-content">{children}</div>;
+
+  // Keep the chart markup in the static export. A fragment opens just its
+  // own topic below the primary views, including on a direct page load.
   return (
-    <details className="lp-full">
-      <summary>All charts, maps and sources</summary>
-      <SectionTabs sections={sections} profile />
-      {content}
-    </details>
+    <div className="place-content lp-panels">
+      <noscript>
+        <nav aria-label="Profile topics">
+          {sections.map(({ id, label }) => (
+            <a key={id} href={`#${id}`}>
+              {label}
+            </a>
+          ))}
+        </nav>
+      </noscript>
+      <a className="lp-return" href="#profile-metrics">
+        ← Back to profile
+      </a>
+      {children}
+    </div>
   );
 }

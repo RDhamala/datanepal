@@ -1,5 +1,7 @@
 "use client";
 
+import { TrendValue } from "./TrendValue";
+
 import { yearLabels } from "@/lib/chart-scale";
 
 import { useRef, useState } from "react";
@@ -22,12 +24,14 @@ export function Columns({
   unit,
   label,
   color,
+  headline = false,
   height = 170,
 }: {
   points: Point[];
   unit?: Unit;
   label: string;
   color: string;
+  headline?: boolean;
   height?: number;
 }) {
   const [active, setActive] = useState<number | null>(null);
@@ -80,6 +84,9 @@ export function Columns({
 
   return (
     <div ref={wrapRef} className="relative">
+      {headline && (
+        <TrendValue point={p} previous={points[(active ?? last) - 1]} unit={unit} />
+      )}
       <div
         role="slider"
         tabIndex={0}
@@ -143,7 +150,7 @@ export function Columns({
                 stroke={active === i ? "var(--color-ink)" : undefined}
                 strokeWidth={1.5}
                 className={neg ? "proto-col-down" : "proto-col-up"}
-                data-seen={seen}
+                data-seen={!headline && seen}
                 style={{ animationDelay: `${i * 12}ms` }}
               />
             );
@@ -161,21 +168,23 @@ export function Columns({
           ))}
         </svg>
       </div>
-      <Readout>
-        <span className={active !== null ? "text-ink font-semibold" : undefined}>
-          {p.year}
-        </span>
-        {" — "}
-        <span className="tabular text-ink">{formatWithUnit(p.value, unit)}</span>
-        <span className="text-ink-faint">
-          {" · "}
-          {p.value < 0
-            ? "prices fell"
-            : p.value > 0
-              ? "prices rose"
-              : "prices were unchanged"}
-        </span>
-      </Readout>
+      {!headline && (
+        <Readout>
+          <span className={active !== null ? "text-ink font-semibold" : undefined}>
+            {p.year}
+          </span>
+          {" — "}
+          <span className="tabular text-ink">{formatWithUnit(p.value, unit)}</span>
+          <span className="text-ink-faint">
+            {" · "}
+            {p.value < 0
+              ? "prices fell"
+              : p.value > 0
+                ? "prices rose"
+                : "prices were unchanged"}
+          </span>
+        </Readout>
+      )}
     </div>
   );
 }

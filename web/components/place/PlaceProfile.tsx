@@ -814,9 +814,11 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 : `Local governments in ${parent?.name_en} District`
             }
             sub={
-              children
-                ? `${children.rows.length} ${children.noun}. By population, 2021 census.`
-                : `Where ${place.name_en} sits among the ${siblings?.rows.length} local governments of ${parent?.name_en}. By population, 2021 census.`
+              level
+                ? "NSO · 2021 census"
+                : children
+                  ? `${children.rows.length} ${children.noun}. By population, 2021 census.`
+                  : `Where ${place.name_en} sits among the ${siblings?.rows.length} local governments of ${parent?.name_en}. By population, 2021 census.`
             }
             link={{ href: "/places/", label: "All places" }}
           >
@@ -980,10 +982,14 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           id="sources"
           title="Sources and coverage"
           collapsed
-          preview={{
-            topic: "population",
-            text: "Publishers, dates and geographic coverage.",
-          }}
+          preview={
+            level
+              ? undefined
+              : {
+                  topic: "population",
+                  text: "Publishers, dates and geographic coverage.",
+                }
+          }
         >
           <ul className="divide-line border-line m-0 list-none divide-y border-t p-0 text-[13px]">
             {sources.map((s) => (

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useProfileLinks } from "@/components/kit/PlaceNav";
 import type { ConstituencyResult } from "@/lib/data";
 import type { ChildGroup } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
@@ -267,6 +268,7 @@ export function LocalChart({
   children: React.ReactNode;
   compareHref: string;
 }) {
+  useProfileLinks(true);
   const header = useRef<HTMLElement>(null);
   const [pinned, setPinned] = useState(false);
   useEffect(() => {
@@ -323,6 +325,9 @@ export function LocalChart({
   }, [detail]);
 
   function change(next: View, topic: Filter = "All", open: string | null = null) {
+    if (document.querySelector(".lp-panels :target")) {
+      window.location.hash = "profile-metrics";
+    }
     setQuery("");
     setDetail(open);
     setView(next);
@@ -362,6 +367,7 @@ export function LocalChart({
         >
           Full table
         </button>
+        <a href={`#${sections[forMeasure(key).topic]}`}>Topic charts</a>
         <button
           onClick={() => {
             setMeasure(key);
@@ -507,6 +513,7 @@ export function LocalChart({
               >
                 View breakdown
               </button>
+              <a href={stat === "Population" ? "#population" : "#households"}>Charts</a>
               <a href="#sources">NSO · 2021 census</a>
             </div>
           </div>
@@ -652,6 +659,13 @@ export function LocalChart({
                     <div className="lp-heading">
                       {filter === "All" && <h3>{t}</h3>}
                       <span>{t === "Budget" ? "MoF · FCGO" : census}</span>
+                      <a
+                        className="lp-charts-link"
+                        href={`#${sections[items[0].topic]}`}
+                        aria-label={`${t} charts`}
+                      >
+                        Charts
+                      </a>
                     </div>
                     {items.map((i) => {
                       const { value, caption } = headline(i, tables, place);
