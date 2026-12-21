@@ -16,8 +16,7 @@ help:
 	@echo "clean      Remove the warehouse, dbt target, and published output"
 
 setup:
-	uv venv .venv --python 3.12
-	uv pip install -e ".[dev]"
+	uv sync --locked --extra dev --python 3.12
 	$(DBT) deps
 
 # Provenance has one source of truth: catalog/. This projects it into seeds so

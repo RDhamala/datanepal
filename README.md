@@ -75,8 +75,7 @@ tests/           catalog validation
 Requires Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv venv .venv --python 3.12
-uv pip install -e ".[dev]"
+uv sync --locked --extra dev --python 3.12
 cd transform && ../.venv/bin/dbt deps && cd ..
 
 # Ingest geography (one licensed 243KB download from HDX)
