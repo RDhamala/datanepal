@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-21T20:31:48.623794+00:00",
-  "code_fingerprint": "0c88e72905e720adf6ae8babd09bd0a0eec7e8bb864f7397975294ef3efd5b0d",
+  "generated_at": "2026-12-21T22:09:56.422622+00:00",
+  "code_fingerprint": "54bdbc44558e82befff9851d13bbca1ed80435db1f2aa8754246c0a1ba042a1f",
   "table_count": 18,
   "tables": [
     {
@@ -179,7 +179,7 @@
       "row_count": 570537,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 6004314
+      "bytes": 6003736
     },
     {
       "table": "observations",
@@ -228,7 +228,7 @@
       "row_count": 308207,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 6430499
+      "bytes": 6430580
     },
     {
       "table": "organisations",
