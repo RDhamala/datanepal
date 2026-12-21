@@ -2,14 +2,16 @@
 
 import { TrendValue } from "./TrendValue";
 
-import { annualLine, lineDomain, yearLabels } from "@/lib/chart-scale";
-import { useId, useRef, useState } from "react";
 import {
-  formatChange,
-  formatCompact,
-  formatNumber,
-  formatWithUnit,
-} from "@/lib/format";
+  annualLine,
+  formatTicks,
+  lineDomain,
+  niceAxis,
+  yearLabels,
+} from "@/lib/chart-scale";
+import { GRID } from "@/lib/viz";
+import { useId, useRef, useState } from "react";
+import { formatChange, formatNumber, formatWithUnit } from "@/lib/format";
 import type { Unit } from "@/lib/types";
 import { Readout, useSeen, useViewWidth } from "./motion";
 
@@ -58,20 +60,28 @@ export function LineCard({
 
   if (points.length < 2) return null;
 
+  // Grow with the width up to 1.6 times the requested height, so a chart
+  // spanning a 1,280 px column does not flatten every slope into a strip.
+  const H = Math.round(Math.min(Math.max(height, W * 0.25), height * 1.6));
   const PAD = { top: 14, right: 14, bottom: 26, left: 44 };
   const plotW = W - PAD.left - PAD.right;
-  const plotH = height - PAD.top - PAD.bottom;
+  const plotH = H - PAD.top - PAD.bottom;
 
   const years = points.map((p) => p.year);
   const values = points.map((p) => p.value);
   const minYear = years[0];
   const maxYear = years[years.length - 1];
-  const [lo, hi] = lineDomain(
-    indicatorId,
-    Math.min(...values),
-    Math.max(...values),
-    unit?.unit_kind === "ratio",
+  const axis = niceAxis(
+    ...lineDomain(
+      indicatorId,
+      Math.min(...values),
+      Math.max(...values),
+      unit?.unit_kind === "ratio",
+    ),
+    GRID.maxTicks,
   );
+  const { lo, hi, ticks } = axis;
+  const tickLabels = formatTicks(ticks);
 
   const x = (yr: number) =>
     PAD.left + ((yr - minYear) / Math.max(maxYear - minYear, 1)) * plotW;
@@ -88,7 +98,6 @@ export function LineCard({
   const yearsShown = yearLabels(minYear, maxYear, plotW);
   const area = `${line}L${x(maxYear)},${baseY}L${x(minYear)},${baseY}Z`;
   const lastIdx = points.length - 1;
-  const ticks = [lo, (lo + hi) / 2, hi];
 
   const select = (idx: number) => setActive(idx);
 
@@ -151,7 +160,7 @@ export function LineCard({
       >
         <svg
           ref={svgRef}
-          viewBox={`0 0 ${W} ${height}`}
+          viewBox={`0 0 ${W} ${H}`}
           className="block h-auto w-full cursor-crosshair"
           style={{ touchAction: "pan-y" }}
           aria-hidden="true"
@@ -178,7 +187,7 @@ export function LineCard({
                 y1={y(t)}
                 y2={y(t)}
                 className="stroke-line"
-                strokeDasharray={i === 0 ? undefined : "2 4"}
+                strokeDasharray={i === 0 || t === 0 ? undefined : "2 4"}
               />
               <text
                 x={PAD.left - 8}
@@ -186,7 +195,7 @@ export function LineCard({
                 textAnchor="end"
                 className="fill-ink-faint tabular text-[11px]"
               >
-                {formatCompact(t)}
+                {tickLabels[i]}
                 {unit?.symbol?.startsWith("%") ? "%" : ""}
               </text>
             </g>
@@ -195,7 +204,7 @@ export function LineCard({
             <text
               key={t}
               x={x(t)}
-              y={height - 6}
+              y={H - 6}
               textAnchor={
                 i === 0 ? "start" : i === yearsShown.length - 1 ? "end" : "middle"
               }
