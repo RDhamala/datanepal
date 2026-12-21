@@ -466,6 +466,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         >
           <ProvinceExplorer
             features={map.features}
+            groups={map.groups}
             metrics={mapMetrics}
             rows={districts.map((d) => ({
               placeId: d.place_id,

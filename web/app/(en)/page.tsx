@@ -172,6 +172,7 @@ export default async function Home() {
           <ProvinceExplorer
             previewRows={5}
             features={map.features}
+            groups={map.groups}
             metrics={map.metrics}
             rows={districts.map((d) => ({
               placeId: d.place_id,

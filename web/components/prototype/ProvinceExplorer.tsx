@@ -9,6 +9,7 @@ import { visibleLabels } from "@/lib/visible-labels";
 import { Readout, useSeen, useViewWidth } from "./motion";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
+import { COLOR, STROKE } from "@/lib/viz";
 
 export type MeasureStyle = { accent: string; ramp: string[]; topic: string };
 
@@ -45,7 +46,11 @@ export function ProvinceExplorer({
   previewRows = DEFAULT_LIMIT,
   notes,
   mobilePanel,
+  groups = [],
 }: {
+  /** Parent outlines (provinces around districts), drawn as group
+   *  boundaries over the shapes so 77 districts read as seven provinces. */
+  groups?: string[];
   /** Only the compact place profiles switch between the two panels. */
   mobilePanel?: "Map" | "Rankings";
   features: MetricMapFeature[];
@@ -399,6 +404,23 @@ export function ProvinceExplorer({
                   );
                 })}
               </g>
+              {groups.length > 0 && (
+                <g
+                  aria-hidden="true"
+                  className="pointer-events-none"
+                  data-groups=""
+                  style={{
+                    fill: "none",
+                    stroke: COLOR.inkSoft,
+                    strokeWidth: STROKE.boundaryGroup,
+                    strokeLinejoin: "round",
+                  }}
+                >
+                  {groups.map((d, i) => (
+                    <path key={i} d={d} vectorEffect="non-scaling-stroke" />
+                  ))}
+                </g>
+              )}
               {/* A shape smaller than a fingertip gets a transparent disc about
                   32 px across on screen, above every shape so no neighbour
                   covers it (Bhaktapur is ~7 px wide on a phone). Pointer only:
