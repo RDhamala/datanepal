@@ -11,7 +11,7 @@ import { topicColor } from "@/components/kit/topic";
 import { SourceNote } from "@/components/ui";
 import { ShareChart } from "./ShareChart";
 
-const money = (n: number) => "NPR " + formatNumber(n);
+const money = (n: number) => "Rs " + formatNumber(n);
 const accent = topicColor("government");
 
 export async function SpendingIndicatorProfile({
@@ -77,7 +77,7 @@ export async function SpendingIndicatorProfile({
               caption="Local spending across Nepal, in rupees"
               columns={[
                 { label: "Fiscal year" },
-                { label: "Spent (NPR)", numeric: true },
+                { label: "Spent (Rs)", numeric: true },
               ]}
               rows={series.map((y) => ({
                 key: y.label,

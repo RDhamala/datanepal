@@ -1,3 +1,4 @@
+import { rupees } from "./budget";
 import { formatNumber, formatPeriod } from "./format";
 import { rate, type Measure, type ProfileRow } from "./profile-measures";
 
@@ -265,8 +266,7 @@ export function headline(i: Indicator, tables: Breakdown[], place: ProfileRow) {
   if (n == null) throw new Error("Missing category " + i.id + " in " + place.id);
   const money = table.unit === "npr_current";
   const value = money
-    ? "NPR " +
-      (n >= 1e9 ? (n / 1e9).toFixed(2) + " billion" : (n / 1e6).toFixed(2) + " million")
+    ? rupees(n)
     : i.measure
       ? rate(place, i.measure).toFixed(1) + "%"
       : formatNumber(n);

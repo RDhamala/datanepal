@@ -84,6 +84,29 @@ export function ProvinceExplorer({
   const pixels = useViewWidth(mapRef, width, 200, 1500);
   const [enlarged, setEnlarged] = useState(false);
   const [selected, setSelected] = useState("");
+  // How the last press arrived: a touch previews before it navigates.
+  const pointer = useRef<string>("mouse");
+  // Centres of shapes drawn smaller than a fingertip at the current width,
+  // measured after layout: they get a larger transparent tap area.
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [tiny, setTiny] = useState<Record<string, { x: number; y: number }>>({});
+  // SVG units per screen pixel, as drawn.
+  const [unit, setUnit] = useState(1);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const drawn = svg.getBoundingClientRect().width;
+    if (!drawn) return;
+    const u = width / drawn;
+    const next: Record<string, { x: number; y: number }> = {};
+    for (const path of svg.querySelectorAll<SVGPathElement>("path[data-place]")) {
+      const b = path.getBBox();
+      if (Math.max(b.width, b.height) / u < 14)
+        next[path.dataset.place!] = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    }
+    setUnit(u);
+    setTiny(next);
+  }, [features, pixels, width, enlarged]);
   const finder = rows.length > 1;
   const areaName =
     noun === "districts"
@@ -175,6 +198,15 @@ export function ProvinceExplorer({
   // Keep the pick visible next to the select, including on an enlarged map.
   // Touch-generated hover on a different shape must not change the result.
   const pinned = phone && !!selected;
+  // On a phone the first tap on a shape previews it, as choosing from the
+  // dropdown does; tapping it again, or the preview's link, opens the
+  // profile (audit F9). A mouse click still opens it straight away.
+  function previewFirst(e: React.MouseEvent, placeId: string) {
+    if (phone && pointer.current === "touch" && selected !== placeId) {
+      e.preventDefault();
+      setSelected(placeId);
+    }
+  }
   const current = pinned ? selected : (activeId ?? selected);
   const active = rows.find((r) => r.placeId === current);
   const result = useRef<HTMLDivElement>(null);
@@ -310,11 +342,15 @@ export function ProvinceExplorer({
             tabIndex={showLarge ? 0 : undefined}
           >
             <svg
+              ref={svgRef}
               viewBox={`0 0 ${width} ${height}`}
               className="block h-auto w-full"
               role="group"
               aria-label={phrase.mapAria(noun, metric.label)}
               onPointerLeave={() => setActiveId(null)}
+              onPointerDown={(e) => {
+                pointer.current = e.pointerType;
+              }}
             >
               {/* The resting stroke, inherited; a shape writes its own only
                   when it is the focus or under the pointer. */}
@@ -333,6 +369,7 @@ export function ProvinceExplorer({
                   const shape = (
                     <path
                       d={f.path}
+                      data-place={f.placeId}
                       className="proto-fill"
                       style={{
                         fill:
@@ -353,6 +390,7 @@ export function ProvinceExplorer({
                       onPointerEnter={() => setActiveId(f.placeId)}
                       onFocus={() => setActiveId(f.placeId)}
                       onBlur={() => setActiveId(null)}
+                      onClick={(e) => previewFirst(e, f.placeId)}
                     >
                       {shape}
                     </Link>
@@ -360,6 +398,35 @@ export function ProvinceExplorer({
                     <g key={f.placeId}>{shape}</g>
                   );
                 })}
+              </g>
+              {/* A shape smaller than a fingertip gets a transparent disc about
+                  32 px across on screen, above every shape so no neighbour
+                  covers it (Bhaktapur is ~7 px wide on a phone). Pointer only:
+                  the shape's own link is the keyboard and screen-reader stop. */}
+              <g aria-hidden="true">
+                {features
+                  .filter((f) => f.href && (f.dot ?? tiny[f.placeId]))
+                  .map((f) => {
+                    const at = (f.dot ?? tiny[f.placeId])!;
+                    return (
+                      <Link
+                        key={f.placeId}
+                        prefetch={false}
+                        href={f.href!}
+                        tabIndex={-1}
+                        onPointerEnter={() => setActiveId(f.placeId)}
+                        onClick={(e) => previewFirst(e, f.placeId)}
+                      >
+                        <circle
+                          cx={at.x}
+                          cy={at.y}
+                          r={16 * unit}
+                          fill="transparent"
+                          stroke="none"
+                        />
+                      </Link>
+                    );
+                  })}
               </g>
               <g className="pointer-events-none">
                 <MapLabelLayer
