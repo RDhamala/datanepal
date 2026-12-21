@@ -42,11 +42,12 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Set up Python
-        run: uv venv .venv --python 3.12
-
+      # From uv.lock, exactly. `uv pip install -e ".[dev]"` re-resolved
+      # pyproject's ranges on every run and never read the lock. --locked
+      # also fails the step if pyproject.toml has moved without a re-lock,
+      # rather than quietly resolving something new.
       - name: Install dependencies
-        run: uv pip install -e ".[dev]"
+        run: uv sync --locked --extra dev --python 3.12
 
       - name: Validate catalog and project it into seeds
         run: |
