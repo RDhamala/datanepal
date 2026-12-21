@@ -51,12 +51,12 @@ open-data site that is a defensible position. For anything described as
 
 | # | Branch | What it fixes | Severity |
 |---|---|---|---|
-| F1 | `fix/nso-local-names` | Wrong Devanagari names published for 4 local units (D1) | High |
-| F2 | `fix/observation-dimensions-provenance` | `observation_dimensions` credits the wrong publishers and licence (P1) | High |
-| F3 | `fix/export-licence-rank` | An unranked licence hides share-alike; share-alike only read from the worst licence (P2) | High (latent) |
-| F4 | `fix/nepal-domain-partitions` | Nepal's "Every domain" panel shows breakdown totals as headline figures (W1) | Medium |
-| F5 | `fix/atomic-export` | A refused `make publish` leaves `publish/dist` emptied or half-written (P3) | Medium |
-| F6 | `fix/targets-missing-page` | `check-targets.mjs` passes when a page it measures is missing (C1) | Low |
+| F1 | `fix/nso-local-names` ([#100](https://github.com/RDhamala/datanepal/pull/100)) | Wrong Devanagari names published for 4 local units (D1) | High |
+| F2 | `fix/observation-dimensions-provenance` ([#101](https://github.com/RDhamala/datanepal/pull/101)) | `observation_dimensions` credits the wrong publishers and licence (P1) | High |
+| F3 | `fix/export-licence-rank` ([#102](https://github.com/RDhamala/datanepal/pull/102)) | An unranked licence hides share-alike; share-alike only read from the worst licence (P2) | High (latent) |
+| F4 | `fix/nepal-domain-partitions` ([#103](https://github.com/RDhamala/datanepal/pull/103)) | Nepal's "Every domain" panel shows breakdown totals as headline figures (W1) | Medium |
+| F5 | `fix/atomic-export` ([#104](https://github.com/RDhamala/datanepal/pull/104)) | A refused `make publish` leaves `publish/dist` emptied or half-written (P3) | Medium |
+| F6 | `fix/targets-missing-page` ([#105](https://github.com/RDhamala/datanepal/pull/105)) | `check-targets.mjs` passes when a page it measures is missing (C1) | Low |
 
 Each was run through `make check`, a full `npm run build` (753 local pages,
 910 sitemap URLs, every page budget met) and, for F1 and F4, a look at the
