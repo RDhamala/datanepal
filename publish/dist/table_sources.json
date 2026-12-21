@@ -8,6 +8,8 @@
 	{"table_name":"licences","dataset_id":"datanepal-internal"},
 	{"table_name":"observation_dimensions","dataset_id":"cod-ps-npl"},
 	{"table_name":"observation_dimensions","dataset_id":"worldbank-npl"},
+	{"table_name":"observations","dataset_id":"adb-kidb-nrb"},
+	{"table_name":"observations","dataset_id":"adb-kidb-nso"},
 	{"table_name":"observations","dataset_id":"cod-ps-npl"},
 	{"table_name":"observations","dataset_id":"ecn-hor-2026"},
 	{"table_name":"observations","dataset_id":"fcgo-consolidated-financial-statements"},

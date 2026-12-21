@@ -13,6 +13,7 @@ dhm,Department of Hydrology and Meteorology,जल तथा मौसम वि
 ntb,Nepal Tourism Board,नेपाल पर्यटन बोर्ड,state_enterprise,nepal,https://ntb.gov.np,A,gov-open,active,Tourist arrival statistics.
 dofe,Department of Foreign Employment,वैदेशिक रोजगार विभाग,government_agency,nepal,https://dofe.gov.np,A,gov-open,active,Labour migration permits and destinations.
 worldbank,World Bank,,international_organisation,global,https://www.worldbank.org,B,cc-by-4.0,active,"Aggregator for Nepal macro data compiled largely from NRB and NSO. Authoritative as a publisher of the compiled series, not the primary collector."
+adb,Asian Development Bank,,international_organisation,asia_pacific,https://www.adb.org,B,adb-kidb-terms,active,"Compiles Nepal's national statistics into its Key Indicators Database (kidb.adb.org) from NSO, NRB, FCGO and international agencies. An acquisition source for those series, not their publisher."
 imf,International Monetary Fund,,international_organisation,global,https://www.imf.org,B,unknown,active,Macro and fiscal series. Reuse terms are more restrictive than the World Bank's; verify before publishing.
 unfpa,United Nations Population Fund,,international_organisation,global,https://www.unfpa.org,B,cc-by-igo-3.0,active,Produces the COD-PS subnational population estimates for Nepal.
 ocha,UN Office for the Coordination of Humanitarian Affairs,,international_organisation,global,https://www.unocha.org,B,cc-by-igo-3.0,active,Produces the COD administrative boundaries. P-codes are OCHA identifiers.

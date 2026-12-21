@@ -23,7 +23,10 @@
                  was retrieved.
 */
 
+{#- A raw schema maps to one dataset, or to a list when one connector feeds
+    several datasets (ADB's KIDB lands one table that splits by producer). -#}
 {% set raw_schemas = {
+    'raw_adb_kidb':       ['adb-kidb-nso', 'adb-kidb-nrb'],
     'raw_ecn_hor':        'ecn-hor-2026',
     'raw_hdx_admin':      'cod-ab-npl',
     'raw_hdx_boundaries': 'cod-ab-npl',
@@ -38,14 +41,16 @@
 } %}
 
 with loads as (
-    {% for schema, dataset_id in raw_schemas.items() %}
-    select
-        '{{ dataset_id }}' as dataset_id,
-        max(inserted_at)   as last_load
-    from {{ source(schema, '_dlt_loads') }}
-    where status = 0
-    {% if not loop.last %}union all{% endif %}
+    {% set selects = [] %}
+    {% for schema, datasets in raw_schemas.items() %}
+    {% for dataset_id in (datasets if datasets is not string else [datasets]) %}
+    {% do selects.append(
+        "select '" ~ dataset_id ~ "' as dataset_id, max(inserted_at) as last_load from "
+        ~ source(schema, '_dlt_loads') ~ " where status = 0"
+    ) %}
     {% endfor %}
+    {% endfor %}
+    {{ selects | join('\n    union all\n    ') }}
 ),
 
 retrieved as (

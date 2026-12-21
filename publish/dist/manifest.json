@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T16:02:14.710060+00:00",
+  "generated_at": "2026-12-21T18:36:49.034183+00:00",
   "table_count": 18,
   "tables": [
     {
@@ -19,10 +19,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 11,
+      "row_count": 13,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 8718
+      "bytes": 9149
     },
     {
       "table": "dimension_members",
@@ -115,10 +115,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 57,
+      "row_count": 78,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 15232
+      "bytes": 17510
     },
     {
       "table": "licences",
@@ -137,10 +137,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 8,
+      "row_count": 9,
       "parquet": "licences.parquet",
       "json": "licences.json",
-      "bytes": 3016
+      "bytes": 3880
     },
     {
       "table": "observation_dimensions",
@@ -169,7 +169,7 @@
       "row_count": 570537,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 6004214
+      "bytes": 6003967
     },
     {
       "table": "observations",
@@ -186,11 +186,14 @@
         "mof-intergovernmental-transfers",
         "fcgo-consolidated-financial-statements",
         "nrb-provincial-gdp",
-        "nrb-cpi"
+        "nrb-cpi",
+        "adb-kidb-nso",
+        "adb-kidb-nrb"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
       "contributing_licences": [
+        "adb-kidb-terms",
         "cc-by-4.0",
         "cc-by-igo-3.0",
         "gov-open",
@@ -203,7 +206,8 @@
         "Election Commission Nepal",
         "Ministry of Finance",
         "Financial Comptroller General Office",
-        "Nepal Rastra Bank"
+        "Nepal Rastra Bank",
+        "Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)"
       ],
       "caveats": [
         "Dimensions are not columns. They live in observation_dimensions, keyed by dimension_key, so a new dataset introduces dimension members rather than schema changes.\n",
@@ -211,10 +215,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 308060,
+      "row_count": 308207,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 6425009
+      "bytes": 6430467
     },
     {
       "table": "organisations",
@@ -236,10 +240,10 @@
         "source_tier records provenance authority, not data quality. A Tier A ministry publishing a badly-formatted PDF is more authoritative than a Tier C aggregator's clean CSV of the same numbers.\n",
         "The National Statistics Office was called the Central Bureau of Statistics until 2022. Aggregator records still use the old name; both resolve to nso.\n"
       ],
-      "row_count": 24,
+      "row_count": 25,
       "parquet": "organisations.parquet",
       "json": "organisations.json",
-      "bytes": 5522
+      "bytes": 5649
     },
     {
       "table": "place_boundaries",
@@ -457,10 +461,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 37,
+      "row_count": 39,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 912
+      "bytes": 940
     },
     {
       "table": "topics",
@@ -484,7 +488,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3114
+      "bytes": 3117
     },
     {
       "table": "units",
@@ -513,11 +517,79 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 308635,
+    "row_count": 308782,
     "parquet": "observation_history.parquet",
-    "bytes": 6463977
+    "bytes": 6457341
   },
   "sources": [
+    {
+      "dataset_id": "adb-kidb-nrb",
+      "title": "Nepal — Merchandise Trade and Current Account (NRB, via ADB Key Indicators Database)",
+      "publisher": "Nepal Rastra Bank",
+      "publisher_org_id": "nrb",
+      "publisher_name_ne": "नेपाल राष्ट्र बैंक",
+      "publisher_homepage": "https://www.nrb.org.np",
+      "source_tier": "A",
+      "acquired_from": "Asian Development Bank",
+      "acquired_from_org_id": "adb",
+      "acquisition_method": "aggregator_api",
+      "acquisition_url": "https://kidb.adb.org/api/v5/sdmx/data/ADB,DF_KIDB/A.TGB_XDC.NEP?version=2.1&format=sdmx-csv&startPeriod=2000&endPeriod=2026",
+      "acquired_indirectly": true,
+      "url": "https://kidb.adb.org/economies/nepal",
+      "licence": "adb-kidb-terms",
+      "licence_statement_url": "https://kidb.adb.org/terms",
+      "commercial_reuse": "permitted_with_attribution",
+      "rights_review_status": "reviewed_ok",
+      "retrieved": "2026-12-21",
+      "vintage": "2018-2025",
+      "time_coverage": "2018-2025",
+      "geographic_granularity": "country",
+      "methodology_url": "https://kidb.adb.org/faq",
+      "update_frequency": "annual",
+      "revises_published_values": true,
+      "caveats": [
+        "Produced by NRB, acquired from ADB. Attribution required by ADB's terms: \"Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)\", with the date of access, and the same requirement passed on to anyone the data is shared with.\n",
+        "Rights decision, recorded 2026-12-21: DataNepal treats NRB's series as covered by ADB's grant, as for adb-kidb-nso. This is the project's reading, not a statement from ADB. See docs/research/adb-kidb-source.md.\n",
+        "Fiscal years (mid-July to mid-July), from 2075/76 (2018/19) only, for the same reason as adb-kidb-nso. ADB's newest year is 2081/82 (2024/25), a year behind NRB's own releases.\n",
+        "Several of ADB's NRB balance-of-payments series were deliberately left out: its overall balance carries the opposite sign to NRB's own reporting, and direct investment switches sign convention in 2022/23. Secondary income credits are mostly workers' remittances but are broader than the World Bank's remittances series, and the two are never spliced.\n",
+        "Held off reader pages for now, as for every fiscal-year series (ADR-0011); available in the published files.\n"
+      ]
+    },
+    {
+      "dataset_id": "adb-kidb-nso",
+      "title": "Nepal — National Accounts (NSO, via ADB Key Indicators Database)",
+      "publisher": "National Statistics Office",
+      "publisher_org_id": "nso",
+      "publisher_name_ne": "राष्ट्रिय तथ्याङ्क कार्यालय",
+      "publisher_homepage": "https://nsonepal.gov.np",
+      "source_tier": "A",
+      "acquired_from": "Asian Development Bank",
+      "acquired_from_org_id": "adb",
+      "acquisition_method": "aggregator_api",
+      "acquisition_url": "https://kidb.adb.org/api/v5/sdmx/data/ADB,DF_KIDB/A.NGDP_R_PTX_PS.NEP?version=2.1&format=sdmx-csv&startPeriod=2000&endPeriod=2026",
+      "acquired_indirectly": true,
+      "url": "https://kidb.adb.org/economies/nepal",
+      "licence": "adb-kidb-terms",
+      "licence_statement_url": "https://kidb.adb.org/terms",
+      "commercial_reuse": "permitted_with_attribution",
+      "rights_review_status": "reviewed_ok",
+      "retrieved": "2026-12-21",
+      "vintage": "2018-2025",
+      "time_coverage": "2018-2025",
+      "geographic_granularity": "country",
+      "methodology_url": "https://kidb.adb.org/faq",
+      "update_frequency": "annual",
+      "revises_published_values": true,
+      "caveats": [
+        "Produced by NSO, acquired from ADB. Attribution required by ADB's terms: \"Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)\", with the date of access, and the same requirement passed on to anyone the data is shared with.\n",
+        "Rights decision, recorded 2026-12-21: ADB's terms exclude content it marks as from third parties. Its FAQ describes national agencies' data as what the KIDB holds and international agencies' data as the part still awaiting permission, so DataNepal treats NSO's series as covered by ADB's grant and takes no series whose source is an international agency. This is the project's reading, not a statement from ADB. See docs/research/adb-kidb-source.md.\n",
+        "Fiscal years (mid-July to mid-July). ADB labels a fiscal year by the calendar year it ends in; DataNepal checked this against NRB's published GDP, which ADB matches to the rupee. ADB updates twice a year and runs about a year behind NSO: its newest year is 2081/82 (2024/25).\n",
+        "Only fiscal years from 2075/76 (2018/19) are published, because the platform dates fiscal years from a cited seed that starts there. ADB's series reach back to 2056/57 (1999/2000); earlier years stay in staging until their start and end dates are cited.\n",
+        "Growth rates are at constant 2010/11 prices. Sector shares are of gross value added at basic prices, not of GDP. ADB's \"Household final consumption (%)\" includes non-profit institutions serving households, and is published here as private final consumption.\n",
+        "GDP at current prices is not published from this dataset; NRB's copy (nrb-provincial-gdp) is, and the build checks the two agree.\n",
+        "Held off reader pages for now, as for every fiscal-year series (ADR-0011); available in the published files.\n"
+      ]
+    },
     {
       "dataset_id": "cod-ab-npl",
       "title": "Nepal — Subnational Administrative Boundaries",

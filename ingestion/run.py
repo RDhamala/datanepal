@@ -19,6 +19,7 @@ from pathlib import Path
 import dlt
 
 from ingestion import snapshot
+from ingestion.sources.adb_kidb import adb_kidb_source
 from ingestion.sources.ecn_hor import ecn_hor_source
 from ingestion.sources.fcgo_statements import fcgo_statements_source
 from ingestion.sources.hdx_admin import hdx_admin_source
@@ -39,6 +40,7 @@ WAREHOUSE = Path(__file__).resolve().parent.parent / "warehouse" / "datanepal.du
 
 # Adding a source means adding one entry here and one module in sources/.
 SOURCES = {
+    "adb_kidb": adb_kidb_source,
     "ecn_hor": ecn_hor_source,
     "hdx_admin": hdx_admin_source,
     "hdx_boundaries": hdx_boundaries_source,

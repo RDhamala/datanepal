@@ -502,6 +502,7 @@ describe("manifest — provenance and licensing", () => {
     */
     expect(obs.effective_licence).toBe("nso-official-statistics");
     expect(obs.contributing_licences).toEqual([
+      "adb-kidb-terms",
       "cc-by-4.0",
       "cc-by-igo-3.0",
       "gov-open",
@@ -759,12 +760,14 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // schedule 4.1): 838 places x 3 years. NRB provincial GDP: 8 places (7
     // provinces and Nepal) x 8 years, of which the newest year's 8 are
     // provisional. NRB national CPI: Nepal x 3 groups x the 8 years the
-    // fiscal-year seed can date. In the export, each with its status.
+    // fiscal-year seed can date. ADB's KIDB (NSO national accounts, NRB
+    // trade and current account): Nepal x 21 series x the 7 dateable years
+    // ADB reaches (2075/76-2081/82). In the export, each with its status.
     const count = (status: string) => fiscal.filter((o) => o.status === status).length;
     expect(count("allocation")).toBe(838 * 7 * 4);
-    expect(count("actual")).toBe(838 * 2 + 838 * 3 + 56 + 24);
+    expect(count("actual")).toBe(838 * 2 + 838 * 3 + 56 + 24 + 21 * 7);
     expect(count("provisional")).toBe(8);
-    expect(fiscal.length).toBe(838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24);
+    expect(fiscal.length).toBe(838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24 + 21 * 7);
 
     const shown = await observations();
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
@@ -787,6 +790,9 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // renderer of its own yet, so the holding model keeps it off every list
     // and page until that view is built.
     expect(ids.has("cpi_inflation_fiscal_year")).toBe(false);
+    // Likewise the ADB national accounts and external series.
+    expect(ids.has("gdp_growth_real")).toBe(false);
+    expect(ids.has("current_account_balance_usd")).toBe(false);
     expect(ids.has(SPENDING_INDICATOR)).toBe(true);
     expect(await datasetsOf([SPENDING_INDICATOR])).toEqual([
       "fcgo-consolidated-financial-statements",
