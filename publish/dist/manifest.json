@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T19:51:36.860446+00:00",
+  "generated_at": "2026-12-21T20:16:38.532743+00:00",
   "table_count": 18,
   "tables": [
     {
@@ -151,17 +151,26 @@
       "geography_level": "none",
       "sources": [
         "cod-ps-npl",
-        "worldbank-npl"
+        "nso-nphc-2021",
+        "ecn-hor-2026",
+        "mof-intergovernmental-transfers",
+        "fcgo-consolidated-financial-statements",
+        "nrb-cpi"
       ],
-      "effective_licence": "cc-by-igo-3.0",
+      "effective_licence": "nso-official-statistics",
       "share_alike": false,
       "contributing_licences": [
-        "cc-by-4.0",
-        "cc-by-igo-3.0"
+        "cc-by-igo-3.0",
+        "gov-open",
+        "nso-official-statistics"
       ],
       "attribution": [
         "United Nations Population Fund",
-        "World Bank"
+        "National Statistics Office",
+        "Election Commission Nepal",
+        "Ministry of Finance",
+        "Financial Comptroller General Office",
+        "Nepal Rastra Bank"
       ],
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
@@ -169,7 +178,7 @@
       "row_count": 570537,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 6003932
+      "bytes": 6004413
     },
     {
       "table": "observations",
@@ -218,7 +227,7 @@
       "row_count": 308207,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 6430615
+      "bytes": 6430469
     },
     {
       "table": "organisations",
@@ -461,10 +470,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 39,
+      "row_count": 43,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 940
+      "bytes": 947
     },
     {
       "table": "topics",

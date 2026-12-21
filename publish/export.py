@@ -147,6 +147,43 @@ def effective_licence(
     }
 
 
+# Tables whose rows each come from one source dataset, and how to name it.
+# A table's catalog `sources` decide its licence and attribution, so a dataset
+# feeding it that the catalog does not list is published under the wrong terms
+# and without credit to its publisher. observation_dimensions listed COD-PS and
+# the World Bank while 89% of its rows were the census and the
+# World Bank contributed none.
+DATASET_LINEAGE = {
+    "observations": f"select distinct dataset_id from {MARTS_SCHEMA}.observations",
+    "observation_dimensions": (
+        f"select distinct o.dataset_id from {MARTS_SCHEMA}.observation_dimensions d "
+        f"join {MARTS_SCHEMA}.observations o using (observation_id)"
+    ),
+}
+
+
+def undeclared_sources(
+    con: duckdb.DuckDBPyConnection,
+    tables: dict[str, dict],
+    marts: list[str] | None = None,
+) -> list[str]:
+    """Datasets that feed a table without appearing in its catalog sources.
+
+    Only tables the warehouse holds are checked; a mart that does not exist
+    has no rows to misattribute, and the catalog check below speaks for it.
+    """
+    problems = []
+    for table, query in DATASET_LINEAGE.items():
+        if marts is not None and not {table, "observations"} <= set(marts):
+            continue
+        declared = set(tables.get(table, {}).get("sources", []))
+        actual = {row[0] for row in con.execute(query).fetchall()}
+        missing = sorted(actual - declared)
+        if missing:
+            problems.append(f"{table}: {', '.join(missing)}")
+    return problems
+
+
 def export(out_dir: Path, warehouse: Path = WAREHOUSE) -> dict:
     """Export into a staging directory and swap it in only when complete.
 
@@ -195,6 +232,14 @@ def _export_into(out_dir: Path, warehouse: Path) -> dict:
         # Exporting nothing is almost never intended and would write an empty
         # manifest that reads like a successful publish.
         raise SystemExit(f"No tables in schema '{MARTS_SCHEMA}'. Run `dbt build` first.")
+
+    undeclared = undeclared_sources(con, tables, marts)
+    if undeclared:
+        raise SystemExit(
+            "Published rows come from datasets the catalog does not list as "
+            f"sources, so their licence and attribution would be wrong -- "
+            f"{'; '.join(undeclared)}. Add them to catalog/tables/<table>.yml."
+        )
 
     entries = []
     for table in marts:
