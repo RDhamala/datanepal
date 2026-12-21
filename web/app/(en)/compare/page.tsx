@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "@/components/kit/Link";
 import { Suspense } from "react";
-import { CompareExplorer } from "@/components/CompareExplorer";
+import {
+  CompareExample,
+  CompareExplorer,
+  type Index,
+} from "@/components/CompareExplorer";
+import compareIndex from "@/generated/compare-index.json";
 import { PageHead } from "@/components/kit/PageHead";
 
 /*
@@ -27,6 +32,35 @@ export const metadata: Metadata = {
     "or local governments, on every measure published for all of them.",
 };
 
+/** Nepal and its largest district, so the page demonstrates itself rather
+ *  than opening on an empty frame. Any `?p=` in the address replaces this. */
+const EXAMPLE = ["bagmati/kathmandu", "bagmati/lalitpur"];
+
+/*
+  The example's rows, and Nepal's for the "Add Nepal" button, cut from the
+  index here at build time. This file is a server component, so the whole
+  index is read during the build and only these rows reach the page.
+*/
+const index = compareIndex as unknown as Index;
+const seed: Index = {
+  period: index.period,
+  measures: index.measures,
+  places: index.places.filter((r) => r[0] === "nepal" || EXAMPLE.includes(r[0])),
+};
+
+/*
+  A link someone sent -- ?p=karnali/humla,bagmati/kathmandu -- must not open
+  on the example and then change under the reader once scripts arrive. The
+  address is only readable in the browser, so this runs before the page is
+  drawn and swaps the prerendered example for the loading line. It adds a
+  style to <head> rather than a class to <html>: React does not mind a node
+  added to the head, and would object to an attribute it did not render.
+*/
+const HIDE_EXAMPLE_FOR_SHARED_LINKS =
+  'if(/[?&][pm]=/.test(location.search)){var s=document.createElement("style");' +
+  's.textContent=".compare-example-seed{display:none}.compare-example-wait{display:block}";' +
+  "document.head.appendChild(s)}";
+
 export default function ComparePage() {
   return (
     <>
@@ -42,10 +76,11 @@ export default function ComparePage() {
 
       {/*
         useSearchParams needs a Suspense boundary to prerender, and the
-        fallback is what a reader sees for the instant before hydration: the
-        heading above is already useful, so this stays quiet rather than
-        flashing a skeleton of a table that may never be drawn.
+        fallback is what a reader sees until the page hydrates -- several
+        seconds on 3G. It is the example comparison itself, drawn from the
+        seed, rather than a loading line.
       */}
+      <script dangerouslySetInnerHTML={{ __html: HIDE_EXAMPLE_FOR_SHARED_LINKS }} />
       {/*
         A reader with scripts off never gets past this, so it says so rather
         than showing "Loading places…" forever. Comparing needs the 141 KB
@@ -72,14 +107,18 @@ export default function ComparePage() {
       */}
       <div className="min-h-[34rem] sm:min-h-[30rem]">
         <Suspense
-          fallback={<p className="text-ink-faint text-[14px]">Loading places…</p>}
+          fallback={
+            <>
+              <div className="compare-example-seed">
+                <CompareExample initial={EXAMPLE} seed={seed} />
+              </div>
+              <p className="compare-example-wait text-ink-faint hidden text-[14px]">
+                Loading places…
+              </p>
+            </>
+          }
         >
-          {/*
-          Nepal and its largest district, so the page demonstrates itself
-          rather than opening on an empty frame. Any `?p=` in the address
-          replaces this.
-        */}
-          <CompareExplorer initial={["bagmati/kathmandu", "bagmati/lalitpur"]} />
+          <CompareExplorer initial={EXAMPLE} seed={seed} />
         </Suspense>
       </div>
     </>

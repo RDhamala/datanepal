@@ -206,11 +206,16 @@ const ROUTES = [
   {
     route: "compare",
     h1: "Compare places",
-    // Not the picker: that needs the 141 KB index and therefore JavaScript,
-    // so its absence from the HTML is correct rather than a regression. What
-    // must be here is the explanation and an honest account for a reader who
-    // will never see the tool.
-    mustContain: ["Two to five places", "needs JavaScript"],
+    // The example comparison is prerendered from a small seed, so a reader on
+    // 3G sees a result about as soon as the page's text, not after hydration
+    // and the whole index: LCP 5.9 s rather than 14.5 s. Searching still needs
+    // the full index and JavaScript, so the account for a reader without
+    // scripts stays too.
+    mustContain: [
+      "Two to five places",
+      "needs JavaScript",
+      "The gap between Kathmandu and Lalitpur",
+    ],
   },
   {
     route: "topics",
@@ -239,6 +244,16 @@ for (const { route, h1, mustContain } of ROUTES) {
   for (const needle of mustContain) {
     if (!html.includes(needle)) fail(route, `rendered HTML is missing "${needle}"`);
   }
+}
+
+// The seed is the example's rows, not the index. Bhaktapur is in the index and
+// not in the example; finding it anywhere in the page, payload included, means
+// all 838 places were inlined into a page every Compare visit downloads.
+if (render("compare")?.includes("Bhaktapur")) {
+  fail(
+    "compare",
+    "the whole comparison index is inlined in the page, not just the example",
+  );
 }
 
 // The topics index must not have become a second indicators index again.

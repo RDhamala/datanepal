@@ -63,16 +63,49 @@ type Row = [
   aliases?: string[],
 ];
 
-type Index = { period: string; measures: Measure[]; places: Row[] };
+export type Index = { period: string; measures: Measure[]; places: Row[] };
+
+/** What the page needs to read: the address's query, or none before hydration. */
+type Query = Pick<URLSearchParams, "get" | "has" | "toString">;
+const NO_QUERY: Query = new URLSearchParams();
 
 /** Up to five. Beyond that the bars are too short to compare and the table
  *  scrolls sideways, which is the opposite of seeing things side by side. */
 const MAX = 5;
 
-export function CompareExplorer({ initial }: { initial: string[] }) {
+type Props = {
+  initial: string[];
+  /**
+   * The example's places, Nepal and the measures, cut from the index at build
+   * time (about 1.5 KB). Enough to draw the example comparison before the
+   * whole index -- 175 KB, every place -- has arrived.
+   */
+  seed: Index;
+};
+
+export function CompareExplorer(props: Props) {
+  return <Comparison {...props} params={useSearchParams()} />;
+}
+
+/*
+  The same comparison, drawn at build time for the instant before scripts run.
+
+  useSearchParams cannot be read while prerendering, so everything under it
+  used to arrive as one line, "Loading places…", and the example appeared only
+  after the framework had hydrated and the whole index had downloaded behind
+  it: 4.2 s on slow 4G and 14.5 s on 3G, against about 1.9 s and 5.8 s for
+  every other page on the site. This renders the example from the seed with
+  no query, as the Suspense fallback, so it is in the HTML. When the explorer
+  takes over with no ?p= in the address it draws the same thing, so the swap
+  moves nothing.
+*/
+export function CompareExample(props: Props) {
+  return <Comparison {...props} params={NO_QUERY} />;
+}
+
+function Comparison({ initial, seed, params }: Props & { params: Query }) {
   const router = useRouter();
   const pathname = usePathname();
-  const params = useSearchParams();
 
   const [index, setIndex] = useState<Index | null>(null);
   const [loadState, setLoadState] = useState<"idle" | "loading" | "error">("idle");
@@ -106,10 +139,11 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
     };
   }, []);
 
-  const byPath = useMemo(
-    () => new Map((index?.places ?? []).map((r) => [r[0], r])),
-    [index],
-  );
+  // The whole index once it is here, the seed until then. Selection is still
+  // checked against the whole index only: a shared link's places are not in
+  // the seed, and must not be dropped as unknown while it loads.
+  const data = index ?? seed;
+  const byPath = useMemo(() => new Map(data.places.map((r) => [r[0], r])), [data]);
 
   /*
     Both halves of a comparison live in the address: `p` for the places and
@@ -287,7 +321,7 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
     name: isBenchmark(r) ? `${r[1]} (national benchmark)` : nameOf(r),
     href: r[0] === "nepal" ? "/np/" : `/np/${r[0]}/`,
     values: Object.fromEntries(
-      (index?.measures ?? [])
+      data.measures
         .map((m, i) => [m.id, r[5][i]] as const)
         .filter(([, v]) => v !== null && v !== undefined),
     ) as Record<string, number>,
@@ -328,7 +362,7 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
 
   // A reader's ?m= wins; otherwise a common rate across unlike levels, else
   // population. See lib/compare-measure.ts.
-  const measures = index?.measures ?? [];
+  const measures = data.measures;
   const { measure, mixedLevels } = pickMeasure(measures, rows, params.get("m"));
 
   const chooseMeasure = (id: string) =>
@@ -557,12 +591,12 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
         </p>
       )}
 
-      {loadState === "loading" && !index && (
+      {loadState === "loading" && !index && rows.length < selected.length && (
         <p className="text-ink-faint text-[14px]">Loading places…</p>
       )}
 
       {/* ---------------------------------------------------------- panel */}
-      {index && metric && rows.length >= 2 && (
+      {metric && rows.length >= 2 && (
         <section className="comparison-result" aria-label="Comparison results">
           <label>
             Compare by
@@ -575,7 +609,7 @@ export function CompareExplorer({ initial }: { initial: string[] }) {
             </select>
           </label>
           <p className="comparison-period">
-            {index.period} census · National Statistics Office
+            {data.period} census · National Statistics Office
           </p>
           <p aria-live="polite" className="comparison-finding">
             {gap === null
