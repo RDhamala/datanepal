@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import type { Metric } from "@/components/MetricMap";
 import { formatWithUnit } from "@/lib/format";
 import { kindOf } from "./system";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { Spark } from "@/components/prototype/Spark";
 
 export type MeasureItem = {

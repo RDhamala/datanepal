@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { useId, useState } from "react";
 import { phrase } from "@/lib/phrases";
 import { ScrollHint } from "@/components/kit/ScrollHint";

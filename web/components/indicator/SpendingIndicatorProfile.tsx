@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { budgetFor, places, topics, type Indicator } from "@/lib/data";
 import { hrefOf } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";

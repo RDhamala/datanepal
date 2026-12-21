@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { formatWithUnit } from "@/lib/format";
 import { TYPE } from "@/lib/viz";
 import type { Unit } from "@/lib/data";

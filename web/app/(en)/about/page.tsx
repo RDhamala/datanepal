@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { CORRECTIONS_URL } from "@/lib/site";
 import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";

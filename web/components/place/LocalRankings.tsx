@@ -1,5 +1,5 @@
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
 import type { ChildGroup } from "@/lib/editorial";
 import { labels } from "@/lib/profile-directory";
@@ -161,9 +161,7 @@ export function LocalRankings({
                 {p.id === place.id ? (
                   <span aria-current="page">{line}</span>
                 ) : (
-                  <Link prefetch={false} href={link(href)}>
-                    {line}
-                  </Link>
+                  <Link href={link(href)}>{line}</Link>
                 )}
               </li>
             );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { ScrollHint } from "@/components/kit/ScrollHint";
 import { formatWithUnit } from "@/lib/format";
 import type { Unit } from "@/lib/types";

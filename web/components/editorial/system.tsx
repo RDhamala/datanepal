@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import type { Figure as FigureData } from "@/lib/editorial";
 import { figureText, periodText } from "./format";
 import { Sparkline } from "@/components/charts";

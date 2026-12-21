@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import type { Metric, MetricMapFeature } from "@/components/MetricMap";
 import { MapLabelLayer } from "@/components/MapLabels";
 import { formatNumber, formatWithUnit } from "@/lib/format";

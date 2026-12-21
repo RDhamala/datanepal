@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { useProfileLinks } from "@/components/kit/PlaceNav";
 import type { ConstituencyResult } from "@/lib/data";
 import type { ChildGroup } from "@/lib/editorial";

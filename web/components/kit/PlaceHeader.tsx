@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { CopyLink } from "@/components/kit/CopyLink";
 import { ROLE } from "@/components/editorial/system";
 import { PlaceSwitcher, SectionTabs, type SwitchLevel } from "./PlaceNav";

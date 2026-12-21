@@ -2,7 +2,7 @@ import { INLINE_MAX, levelOf, stripSource, type StripMeasure } from "@/lib/strip
 import { licenceText } from "@/lib/licence";
 import { formatDensity } from "@/lib/format";
 import { ResidenceNote } from "@/components/place/ResidenceNote";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import {
   childrenOf,
   formatNumber,

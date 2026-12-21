@@ -1,5 +1,5 @@
 import { DataDisclosure } from "./viz/DataDisclosure";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { formatCompact, formatNumber, type Unit } from "@/lib/data";
 import { parseGeometry, projector, toPath } from "@/lib/geo";
 import { labelBox, layoutLabels } from "@/lib/maplabels";

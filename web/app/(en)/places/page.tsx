@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { metricMapFor, places, provinces, type Place } from "@/lib/data";
 import { hrefOf, TYPE_LABEL } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
@@ -144,7 +144,7 @@ export default async function PlacesIndex() {
                                 local governments
                               </span>
                             </summary>
-                            <Link prefetch={false} href={hrefOf(d, byId)}>
+                            <Link href={hrefOf(d, byId)}>
                               {d.name_en} District profile
                             </Link>
                             <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-[12.5px]">
@@ -153,7 +153,6 @@ export default async function PlacesIndex() {
                                 .map((l) => (
                                   <li key={l.place_id}>
                                     <Link
-                                      prefetch={false}
                                       href={hrefOf(l, byId)}
                                       className="text-ink-soft no-underline hover:underline"
                                       title={TYPE_LABEL[l.place_type]}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import type { Metric, MetricMapFeature } from "@/components/MetricMap";
 import { MapLabelLayer } from "@/components/MapLabels";
 import { langOf } from "@/lib/lang";
@@ -316,7 +316,7 @@ export function ProvinceExplorer({
               className={pinned ? "map-detail map-pick" : undefined}
             >
               {pinned && active && (
-                <Link href={active.href} prefetch={false}>
+                <Link href={active.href}>
                   <span lang={langOf(active.name)}>{active.name}</span>
                   <strong>{fmt(metric.values[active.placeId])}</strong>
                   <span>
@@ -389,7 +389,6 @@ export function ProvinceExplorer({
                   return f.href ? (
                     <Link
                       key={f.placeId}
-                      prefetch={false}
                       href={f.href}
                       aria-label={`${f.name}, ${metric.label} ${fmt(v)}`}
                       onPointerEnter={() => setActiveId(f.placeId)}
@@ -433,7 +432,6 @@ export function ProvinceExplorer({
                     return (
                       <Link
                         key={f.placeId}
-                        prefetch={false}
                         href={f.href!}
                         tabIndex={-1}
                         onPointerEnter={() => setActiveId(f.placeId)}
@@ -575,7 +573,6 @@ export function ProvinceExplorer({
                   }
                 >
                   <Link
-                    prefetch={false}
                     href={r.href}
                     onPointerEnter={() => setActiveId(r.placeId)}
                     onPointerLeave={() => setActiveId(null)}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 
 /* Formatting, provenance and the prototype banner. Anything that decides
    layout belongs to a direction, not here. */

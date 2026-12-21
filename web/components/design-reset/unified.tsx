@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { EscapeSiteChrome, SkipLink } from "./shared";
 import { ROLE } from "@/components/editorial/system";
 

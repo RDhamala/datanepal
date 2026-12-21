@@ -1,7 +1,7 @@
 import { DataDisclosure, DataGrid } from "./viz/DataDisclosure";
 import { TrendPlot } from "./viz/TrendPlot";
 import { scriptAttrs } from "@/lib/lang";
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 /*
   Formatting from lib/format, not lib/data.
 

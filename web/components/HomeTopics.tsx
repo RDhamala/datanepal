@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import { useId, useState } from "react";
 
 const icons: Record<string, string> = {

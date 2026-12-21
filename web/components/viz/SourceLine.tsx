@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/kit/Link";
 import type { SourceDataset } from "@/lib/data";
 import { licenceText, termsUrl } from "@/lib/licence";
 import { TYPE } from "@/lib/viz";
