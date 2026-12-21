@@ -24,7 +24,7 @@ that own it.
 
 ## Findings and proposals
 
-### P1. Mobile place overviews have no visuals at all
+### P1. Mobile place overviews have no visuals at all — DONE (step 3)
 
 **Measured.** At 390 px, Simkot's overview is a list of nine measures. Each
 shows a name, a value and a line of text naming the parent's figure. There is
@@ -42,6 +42,13 @@ the plain rank ("31st of 77 districts"). The rank is computed at build time
 and is the one comparison a phone reader can take in at a glance.
 
 **Needs your call.** This partly reverses a recent, deliberate decision.
+
+**Done.** Approved and built: the track is back on phones at 4 px, and every
+row ends in one line: the parent's figure, then the rank ("Humla 63.8%",
+"150th lowest of 753"). The rank is counted
+from the nearer end, so no reader has to work out "604th highest". On phones
+the peer noun is kept for screen readers only, so the line never wraps; on
+desktop it shows in full.
 
 *Skills:* `datanepal-place-page`, `datanepal-dataviz`, `datanepal-ui`,
 `datanepal-accessibility` (the track stays decorative and the rank is text).
@@ -72,7 +79,7 @@ figures meet: different source, year and definition (people vs households).
 *Files:* `components/topic/TopicHub.tsx`, `app/(en)/topics/[topic]/page.tsx`,
 reusing `ProvinceExplorer`/`MetricMap`.
 
-### P3. Indicator pages bury "where" below "what"
+### P3. Indicator pages bury "where" below "what" — DONE (step 4)
 
 **Measured.** On `/indicators/households-by-lighting/` the sections run:
 Latest figure, a five-bar national composition, then "Electric lighting by
@@ -85,6 +92,15 @@ fold it into the headline as a single parts bar.
 
 *Skills:* `datanepal-dataviz`, `datanepal-ui`.
 *Files:* `app/(en)/indicators/[indicator]/page.tsx`.
+
+**Done.** The national composition now follows the district map and the
+province comparison rather than preceding them. On census share pages the map
+section starts 413 to 520 px down at every width from 390 to 1440, so its
+heading and the top of the map are on the first screen. At 1440 the top-10
+ranking is on the first screen too. The composition lost the tinted lead-chart
+header it had shared with the national trend, since it no longer leads. Folding
+it into the headline as a parts bar was not done: the five-bar chart says more
+than one bar could, and it now costs nothing above the fold.
 
 ### P4. Line-chart axes label the data range, not round numbers — DONE (step 1)
 
@@ -121,7 +137,7 @@ sitemap and lang checks guard their invariants.
 *Files:* `components/kit/*`, `components/ui.tsx`, a new
 `scripts/check-targets.mjs` (or a vitest over `out/`).
 
-### P6. The homepage map is small for what it carries
+### P6. The homepage map is small for what it carries — DONE in part (step 6)
 
 **Measured.** At 1440 px the district map fills about 60% of its column, with
 77 labels at 9 px (`TYPE.micro`), many abbreviated. The legend is a thin strip
@@ -136,7 +152,15 @@ larger.
 *Skills:* `datanepal-dataviz`, `datanepal-ui`, `datanepal-visual-review`.
 *Files:* `components/prototype/ProvinceExplorer.tsx`, `app/(en)/page.tsx`.
 
-### P7. Long index and national pages need a way through
+**Done.** Every district map (homepage, topic hubs, indicator pages) now draws
+the seven province outlines over the 77 districts at `STROKE.boundaryGroup`
+in `COLOR.inkSoft`, so the map reads in seven groups. The size change was not
+made, because the measurement behind it no longer holds: at 1440 the map
+already labels all 77 districts at about 10 px with none abbreviated, and a
+full-width map would be about 745 px tall, taller than the screen it is meant
+to fill.
+
+### P7. Long index and national pages need a way through — DONE (step 6)
 
 **Measured.** At 390 px: `/indicators/` is 10,062 px (11.2 screens, 56
 indicators under 10 topic headings), `/np/` is 9,243 px (10.3 screens) and
@@ -149,6 +173,14 @@ do.
 
 *Skills:* `datanepal-ui`, `datanepal-accessibility` (the jump is a `nav` of
 anchor links, not a tab widget).
+
+**Done.** `/indicators/` has the place page's sticky strip, one anchor link
+per topic still shown after filtering. The strip now scrolls itself to keep
+the current section in view on a phone, on every page that uses it. Nothing
+was collapsed on `/np/` or the province pages: both already carry a sticky
+"Jump to" topic menu, and their only ranked lists are the seven provinces,
+inside a closed disclosure, and a province's districts, which the explorer
+already previews with "show all".
 
 ### P8. Housekeeping
 

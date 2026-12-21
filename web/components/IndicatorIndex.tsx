@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Spark } from "@/components/prototype/Spark";
 import { topicColor } from "@/components/kit/topic";
 import { ROLE } from "@/components/editorial/system";
+import { SectionTabs } from "@/components/kit/PlaceNav";
 
 /*
   One index, with topic as a filter rather than a destination.
@@ -364,6 +365,14 @@ export function IndicatorIndex({
       });
   }, [shown, topics]);
 
+  /* The way through a page eleven phone screens long (UI improvement plan
+     P7): the place page's sticky strip of anchor links, one per topic still
+     showing. It follows the filters, so a strip never names an empty topic. */
+  const jumps = useMemo(
+    () => grouped.map(({ topic: t }) => ({ id: `topic-${t.slug}`, label: t.name })),
+    [grouped],
+  );
+
   /*
     One shared year domain for every span bar, taken from the whole catalogue
     rather than from what is on screen. If it moved with the filter, the same
@@ -500,9 +509,13 @@ export function IndicatorIndex({
         The topic dropdown above still narrows to one domain, which is what
         the lids were really being used for.
       */}
+      {jumps.length >= 4 && (
+        <SectionTabs key={jumps.map((j) => j.id).join()} sections={jumps} />
+      )}
       {grouped.map(({ topic: t, rows: list, deepestLabel, series }) => (
         <section
           key={t.id}
+          id={`topic-${t.slug}`}
           /*
             Sized to the row, not to the viewport. With the name column as a
             bare `1fr` it took 600px at 1440 and opened a 560px gap between a

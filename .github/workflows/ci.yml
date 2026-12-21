@@ -172,6 +172,13 @@ jobs:
         working-directory: web
         run: npm run build
 
+      # Target size is a property of layout, so it is measured in the built
+      # pages with the Chrome the ubuntu runner already carries: no download,
+      # no npm dependency (WCAG 2.2 SC 2.5.8; see scripts/check-targets.mjs).
+      - name: Check touch targets
+        working-directory: web
+        run: npm run targets
+
       # Page weight per template, gzipped: HTML, scripts, styles, preloaded
       # fonts. Budgets and the reason for each live in the script; raising
       # one is a decision to record in the commit that does it.

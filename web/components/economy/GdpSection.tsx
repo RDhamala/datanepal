@@ -117,7 +117,7 @@ export function GdpProvinceBars({
             <a
               href={r.href}
               aria-current={on ? "page" : undefined}
-              className={`w-28 shrink-0 truncate text-[13px] ${on ? "text-ink font-semibold" : "text-ink"}`}
+              className={`hit w-28 shrink-0 truncate text-[13px] ${on ? "text-ink font-semibold" : "text-ink"}`}
             >
               {r.name}
             </a>

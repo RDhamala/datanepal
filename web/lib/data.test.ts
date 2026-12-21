@@ -37,6 +37,7 @@ import {
   manifest,
   observations,
   placeBySlug,
+  metricMapFor,
   places,
   populationOf,
   seriesFor,
@@ -1063,5 +1064,20 @@ describe("density (audit F6)", () => {
     expect(formatDensity(12.4)).toBe("12");
     expect(formatDensity(5_169)).toBe("5,169");
     expect(formatDensity(null)).toBe("—");
+  });
+});
+
+describe("metricMapFor, group outlines", () => {
+  it("draws the seven provinces around 77 districts, and nothing around one district's local governments", async () => {
+    const all = await places();
+    const frame = { maxWidth: 840, maxHeight: 560 };
+    const districts = all.filter((p) => p.place_type === "district");
+    const national = await metricMapFor(districts, ["population"], frame);
+    expect(national!.groups).toHaveLength(7);
+    expect(national!.groups.every((d) => d.startsWith("M"))).toBe(true);
+    const humla = districts.find((d) => d.name_en === "Humla")!;
+    const locals = all.filter((p) => p.parent_place_id === humla.place_id);
+    const local = await metricMapFor(locals, ["population"], frame);
+    expect(local!.groups).toHaveLength(0);
   });
 });

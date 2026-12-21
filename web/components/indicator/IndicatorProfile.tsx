@@ -385,9 +385,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           )}
         </section>
       )}
-      {share && country && (
-        <Categories {...censusProps} share={share} place={country} />
-      )}
       {byConstituency && (
         <Section
           id="constituencies"
@@ -466,6 +463,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         >
           <ProvinceExplorer
             features={map.features}
+            groups={map.groups}
             metrics={mapMetrics}
             rows={districts.map((d) => ({
               placeId: d.place_id,
@@ -503,6 +501,13 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             text: exactValue(r.value, provinceCmp.unit),
           }))}
         />
+      )}
+      {/* What the national figure is made of comes after where it differs:
+          the district map is the view only this site offers, and leading
+          with a national composition put it on the fifth screen of a phone
+          (UI improvement plan P3). */}
+      {share && country && (
+        <Categories {...censusProps} share={share} place={country} />
       )}
       {kind === "subnational" && (
         <SexComparison
@@ -587,7 +592,10 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
                       className="border-line grid items-center gap-x-6 border-b pb-2 last:border-0 md:grid-cols-[14rem_minmax(0,1fr)]"
                     >
                       <div className="flex items-baseline justify-between gap-3 md:block">
-                        <a href={g.href} className="text-ink text-[14px] font-medium">
+                        <a
+                          href={g.href}
+                          className="hit text-ink text-[14px] font-medium"
+                        >
                           {g.province.name_en}
                         </a>
                         <div className="text-ink-faint text-[12px]">

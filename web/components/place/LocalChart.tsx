@@ -255,6 +255,7 @@ export function LocalChart({
   map,
   seats,
   tables,
+  ranks,
   children,
   compareHref,
 }: {
@@ -265,6 +266,8 @@ export function LocalChart({
   map: ChildGroup["map"];
   seats: Seat[];
   tables: Breakdown[];
+  /** "31st highest of 77" and "districts", per measure, computed at build time. */
+  ranks: Partial<Record<Measure, { short: string; kind: string }>>;
   children: React.ReactNode;
   compareHref: string;
 }) {
@@ -465,9 +468,17 @@ export function LocalChart({
                     style={{ left: `clamp(0px, calc(${bench}% - 1px), 100% - 2px)` }}
                   />
                 </span>
-                <small className="lp-bench">
-                  {reference.name} {bench.toFixed(1)}%
-                </small>
+                <span className="lp-notes">
+                  <small className="lp-bench">
+                    {reference.name} {bench.toFixed(1)}%
+                  </small>
+                  {ranks[k] && (
+                    <small className="lp-rank">
+                      {ranks[k].short}
+                      <span className="lp-rank-kind"> {ranks[k].kind}</span>
+                    </small>
+                  )}
+                </span>
               </button>
             );
           })}

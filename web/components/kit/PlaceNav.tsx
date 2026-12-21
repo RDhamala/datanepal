@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { langOf } from "@/lib/lang";
 import { ScrollHint } from "@/components/kit/ScrollHint";
@@ -211,6 +211,21 @@ export function SectionTabs({
     };
   }, [sections, stickTop]);
 
+  // On a phone the strip scrolls and holds about four sections. Keep the
+  // current one in view, or a reader who jumps to the tenth topic sees the
+  // first three still underlined-or-not and no sign of where they are.
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    const link = list?.querySelector<HTMLElement>('[aria-current="location"]');
+    const strip = list?.parentElement;
+    if (!link || !strip || strip.scrollWidth <= strip.clientWidth) return;
+    const a = link.getBoundingClientRect();
+    const box = strip.getBoundingClientRect();
+    if (a.left < box.left + 16 || a.right > box.right - 16)
+      strip.scrollLeft += a.left - box.left - (box.width - a.width) / 2;
+  }, [current]);
+
   return (
     <nav
       aria-label={"Sections"}
@@ -252,7 +267,7 @@ export function SectionTabs({
       {/* The strip scrolls on a phone, where only the first four sections
           fit; the edge fade is what says the rest exist. */}
       <ScrollHint className="px-4 sm:px-6">
-        <ul className="m-0 flex list-none gap-6 p-0 text-[13px]">
+        <ul ref={listRef} className="m-0 flex list-none gap-6 p-0 text-[13px]">
           {sections.map((s) => {
             const on = s.id === current;
             return (
