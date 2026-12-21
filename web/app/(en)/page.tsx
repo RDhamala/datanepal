@@ -153,7 +153,7 @@ export default async function Home() {
 
       <Section
         title="Explore by topic"
-        link={{ href: "/indicators/", label: `${scale.indicators} indicators` }}
+        link={{ href: "/indicators/", label: `${scale.indicators} total indicators` }}
       >
         <TopicList
           topics={topics.map(({ slug, name_en, name_ne }) => ({
@@ -271,6 +271,7 @@ export default async function Home() {
                     />
                   ) : (
                     <LineCard
+                      indicatorId={f.indicatorId}
                       headline
                       points={f.points}
                       unit={f.unit}

@@ -656,11 +656,11 @@ export function LocalChart({
           ) : (
             <>
               <div className="lp-line lp-filters">
-                <h2>{filter === "All" ? "All indicators" : filter}</h2>
+                <h2>{filter === "All" ? "Indicators for this place" : filter}</h2>
                 <input
                   type="search"
-                  aria-label="Search indicators"
-                  placeholder={`Search all ${directory.length} indicators`}
+                  aria-label={`Find ${directory.length} local indicators`}
+                  placeholder={`Find ${directory.length} local indicators`}
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);

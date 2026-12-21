@@ -2,7 +2,7 @@
 
 import { TrendValue } from "./TrendValue";
 
-import { annualLine, yearLabels } from "@/lib/chart-scale";
+import { annualLine, lineDomain, yearLabels } from "@/lib/chart-scale";
 import { useId, useRef, useState } from "react";
 import {
   formatChange,
@@ -33,6 +33,7 @@ function exact(v: number, unit?: Unit) {
  * aria-valuetext, so the visual tooltip can stay aria-hidden.
  */
 export function LineCard({
+  indicatorId,
   points,
   unit,
   label,
@@ -40,6 +41,7 @@ export function LineCard({
   headline = false,
   height = 170,
 }: {
+  indicatorId: string;
   points: Point[];
   unit?: Unit;
   label: string;
@@ -64,16 +66,12 @@ export function LineCard({
   const values = points.map((p) => p.value);
   const minYear = years[0];
   const maxYear = years[years.length - 1];
-  const rawMin = Math.min(...values);
-  const rawMax = Math.max(...values);
-  const includeZero = unit?.unit_kind !== "ratio" && rawMin >= 0;
-  // A share that cannot go negative never gets a negative axis.
-  const lo = includeZero
-    ? 0
-    : rawMin >= 0
-      ? Math.max(0, rawMin - (rawMax - rawMin) * 0.12)
-      : rawMin - (rawMax - rawMin) * 0.12;
-  const hi = rawMax === rawMin ? rawMax + 1 : rawMax + (rawMax - rawMin) * 0.12;
+  const [lo, hi] = lineDomain(
+    indicatorId,
+    Math.min(...values),
+    Math.max(...values),
+    unit?.unit_kind === "ratio",
+  );
 
   const x = (yr: number) =>
     PAD.left + ((yr - minYear) / Math.max(maxYear - minYear, 1)) * plotW;

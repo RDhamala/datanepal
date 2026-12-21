@@ -16,6 +16,7 @@ import {
 import { hrefOf, nationalFigures } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
 import {
+  baseline,
   changeCell,
   changeHeading,
   exactValue,
@@ -121,6 +122,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       const f = figById.get(id);
       const base = f && f.points.length >= 3 ? tenYearBase(f.points) : undefined;
       const last = f?.points.at(-1);
+      const earlier = base && last && baseline(base, last, f?.unit);
       return {
         id,
         name: ind.name_en,
@@ -147,7 +149,9 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           : undefined,
         change:
           base && last && base.year !== last.year
-            ? `${movement(base.value, last.value, f!.unit)} on ${base.year}`
+            ? earlier
+              ? `from ${earlier}`
+              : `${movement(base.value, last.value, f!.unit)} on ${base.year}`
             : undefined,
         points: f?.points,
       };
@@ -370,6 +374,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
               />
             ) : (
               <LineCard
+                indicatorId={seriesLead.indicatorId}
                 points={seriesLead.points}
                 unit={seriesLead.unit}
                 label={seriesLead.label}

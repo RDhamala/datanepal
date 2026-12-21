@@ -261,6 +261,19 @@ def check_totals(fiscal_year: str, rows: list[Row]) -> None:
             )
 
 
+def check_allocations(fiscal_year: str, rows: list[Row]) -> None:
+    """Keep the archived 2081/82 transfer book checks separate from independent totals."""
+    if fiscal_year != "2081/82":
+        return
+    # The book reports lakh. Municipal row swaps can preserve the national sum.
+    totals = {r.code: r.amounts[COLUMNS.index("total")] for r in rows}
+    if sum(totals.values()) != 3_124_261:
+        raise ValueError(f"{fiscal_year}: review transfer book total")
+    for code, want in (("80101120", 3102), ("80101131", 6655)):
+        if totals.get(code) != want:
+            raise ValueError(f"{fiscal_year} {code}: review allocation, expected {want} lakh")
+
+
 def read_book(data: bytes, fiscal_year: str | None = None) -> list[Row]:
     from pypdf import PdfReader
 
@@ -278,6 +291,7 @@ def local_transfers() -> Iterator[dict[str, Any]]:
         data = http.get(url, what=f"MoF transfer book {fiscal_year}", timeout=120).content
         rows = read_book(data, fiscal_year)
         check_totals(fiscal_year, rows)
+        check_allocations(fiscal_year, rows)
         books[fiscal_year] = rows
         logger.info("MoF %s: %d local governments", fiscal_year, len(rows))
 
