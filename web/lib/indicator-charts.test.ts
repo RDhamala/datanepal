@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { breakdowns, censusShare, shareText } from "./breakdowns";
-import { annualLine, lineDomain, yearLabels, rangeStarts } from "./chart-scale";
+import {
+  annualLine,
+  lineDomain,
+  formatTicks,
+  niceAxis,
+  yearLabels,
+  rangeStarts,
+} from "./chart-scale";
 import { baseline } from "./findings";
 import { country, numericAt, observations } from "./data";
 
@@ -82,6 +89,47 @@ describe("annual charts", () => {
     expect(mobile[1]).toBeGreaterThan(139.5);
     expect(debt[1]).toBeGreaterThan(100);
     expect(lineDomain("cpi_inflation_annual", -3, 5, true)[0]).toBeLessThan(0);
+  });
+
+  it("labels value axes with round numbers, at most four lines", () => {
+    // The Infrastructure hub's axis read 8.3%, 54.1%, 100% before this.
+    const share = niceAxis(...lineDomain("electricity_access_pct", 18.6, 97.9, true));
+    expect(share.ticks).toEqual([0, 50, 100]);
+    expect([share.lo, share.hi]).toEqual([0, 100]);
+    const cases: [number, number][] = [
+      [0, 1712],
+      [0, 156.2],
+      [-3.4, 11.2],
+      [99, 100],
+      [8.3, 100],
+      [1234.5, 1536.2],
+      [0.02, 0.37],
+    ];
+    for (const [lo, hi] of cases) {
+      const a = niceAxis(lo, hi);
+      expect(a.ticks.length, `${lo}-${hi}`).toBeLessThanOrEqual(4);
+      expect(a.ticks.length, `${lo}-${hi}`).toBeGreaterThanOrEqual(2);
+      // Never clips the data, never crosses zero or 100 that the data did not.
+      expect(a.lo).toBeLessThanOrEqual(lo);
+      expect(a.hi).toBeGreaterThanOrEqual(hi);
+      if (lo >= 0) expect(a.lo).toBeGreaterThanOrEqual(0);
+      if (hi <= 100) expect(a.hi).toBeLessThanOrEqual(100);
+      // Evenly spaced on a step of 1, 2, 2.5 or 5 times a power of ten.
+      const step = a.ticks[1] - a.ticks[0];
+      const mantissa = Number((step / 10 ** Math.floor(Math.log10(step))).toFixed(6));
+      expect([1, 2, 2.5, 5], `${lo}-${hi} step ${step}`).toContain(mantissa);
+      a.ticks.forEach((t, i) => expect(t).toBeCloseTo(a.ticks[0] + i * step, 9));
+    }
+    expect(niceAxis(-3.4, 11.2).ticks).toContain(0);
+  });
+
+  it("labels ticks exactly, without rounding neighbours together", () => {
+    expect(formatTicks([0, 0.25, 0.5, 0.75])).toEqual(["0", "0.25", "0.50", "0.75"]);
+    expect(formatTicks([0, 2500, 5000, 7500])).toEqual(["0", "2.5k", "5.0k", "7.5k"]);
+    expect(formatTicks([0, 1000, 2000])).toEqual(["0", "1k", "2k"]);
+    expect(formatTicks([-10, 0, 10, 20])).toEqual(["-10", "0", "10", "20"]);
+    expect(formatTicks([0, 1e10, 2e10])).toEqual(["0", "10B", "20B"]);
+    expect(formatTicks([-0.5, 0, 0.5])).toEqual(["-0.5", "0", "0.5"]);
   });
 
   it("keeps the starting value and year for large relative changes", () => {

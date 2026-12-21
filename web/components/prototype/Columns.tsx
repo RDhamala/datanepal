@@ -2,7 +2,8 @@
 
 import { TrendValue } from "./TrendValue";
 
-import { yearLabels } from "@/lib/chart-scale";
+import { formatTicks, niceAxis, yearLabels } from "@/lib/chart-scale";
+import { GRID } from "@/lib/viz";
 
 import { useRef, useState } from "react";
 import type { Unit } from "@/lib/types";
@@ -39,12 +40,26 @@ export function Columns({
   const W = useViewWidth(svgRef);
   const [wrapRef, seen] = useSeen<HTMLDivElement>();
 
+  // Same growth rule as LineCard: taller on wide columns, at most 1.6 times.
+  const H = Math.round(Math.min(Math.max(height, W * 0.25), height * 1.6));
   const PAD = { top: 12, right: 8, bottom: 24, left: 36 };
   const plotW = W - PAD.left - PAD.right;
-  const plotH = height - PAD.top - PAD.bottom;
+  const plotH = H - PAD.top - PAD.bottom;
   const vals = points.map((p) => p.value);
-  const lo = Math.min(0, ...vals);
-  const hi = Math.max(0, ...vals);
+  // Round ticks that always include zero, the line every column stands on.
+  // Each side of zero is sized to its own data: a few shallow deflation years
+  // (Nepal's lowest is about -3%) get room for their columns, not a -10%
+  // gridline that would spend a third of the chart on empty space.
+  const min = Math.min(0, ...vals);
+  const max = Math.max(0, ...vals);
+  const above = niceAxis(0, max || 1, GRID.maxTicks);
+  const tickStep = above.ticks[1] - above.ticks[0];
+  const shallow = min * 1.1 > -tickStep;
+  const full = shallow ? above : niceAxis(min, max, GRID.maxTicks);
+  const lo = shallow ? min * 1.1 : full.lo;
+  const hi = full.hi;
+  const ticks = full.ticks;
+  const tickLabels = formatTicks(ticks);
   const y = (v: number) => PAD.top + plotH - ((v - lo) / (hi - lo || 1)) * plotH;
   const step = plotW / points.length;
   const bw = Math.max(step * 0.72, 1);
@@ -80,7 +95,6 @@ export function Columns({
   const clear = () => setActive(null);
 
   const p = points[active ?? last];
-  const ticks = [lo, 0, hi].filter((t, i, a) => a.indexOf(t) === i);
 
   return (
     <div ref={wrapRef} className="relative">
@@ -102,7 +116,7 @@ export function Columns({
       >
         <svg
           ref={svgRef}
-          viewBox={`0 0 ${W} ${height}`}
+          viewBox={`0 0 ${W} ${H}`}
           className="block h-auto w-full"
           style={{ touchAction: "pan-y" }}
           aria-hidden="true"
@@ -114,7 +128,7 @@ export function Columns({
             if (e.pointerType !== "touch") clear();
           }}
         >
-          {ticks.map((t) => (
+          {ticks.map((t, i) => (
             <g key={t}>
               <line
                 x1={PAD.left}
@@ -130,7 +144,7 @@ export function Columns({
                 textAnchor="end"
                 className="fill-ink-faint tabular text-[11px]"
               >
-                {Math.round(t)}%
+                {tickLabels[i]}%
               </text>
             </g>
           ))}
@@ -159,7 +173,7 @@ export function Columns({
             <text
               key={i}
               x={x(i) + bw / 2}
-              y={height - 6}
+              y={H - 6}
               textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"}
               className="fill-ink-faint tabular text-[11px]"
             >

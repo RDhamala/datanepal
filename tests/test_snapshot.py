@@ -100,3 +100,20 @@ def test_missing_snapshot_is_ingested_live(tmp_path, monkeypatch):
 def test_fingerprint_covers_the_shared_http_client(name):
     reached = snapshot._ingestion_imports(snapshot.PACKAGE / "sources" / f"{name}.py")
     assert snapshot.PACKAGE / "http.py" in reached
+
+
+@pytest.mark.parametrize("name", snapshot.SNAPSHOT_SOURCES)
+def test_committed_snapshot_matches_its_connector(name):
+    """A connector edit merged without `make snapshots` sends every later CI
+    run to the government's servers until the monthly refresh re-records it.
+    On 2026-12-21 that was every pull request: two FCGO/MoF validation commits
+    had outdated both snapshots the night before, and when giwmscdnone.gov.np
+    stopped answering GitHub's runners, CI failed for changes that touched no
+    Python at all. The pull request that edits a connector still ingests it
+    live, which is what tests the edit; this makes it re-record before merge."""
+    meta = json.loads((snapshot.ROOT / name / "_meta.json").read_text(encoding="utf-8"))
+    assert meta["fingerprint"] == snapshot.fingerprint(name), (
+        f"ingestion/snapshots/raw/{name} was recorded by different connector code. "
+        f"Run `make snapshots` (or `python -m ingestion.run --source {name} "
+        f"--write-snapshots`) and commit the result."
+    )

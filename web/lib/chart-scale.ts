@@ -15,7 +15,12 @@ const shares = new Set([
   "unemployment_rate",
 ]);
 
-export function lineDomain(id: string, min: number, max: number, ratio: boolean) {
+export function lineDomain(
+  id: string,
+  min: number,
+  max: number,
+  ratio: boolean,
+): [number, number] {
   const pad = (max - min) * 0.12;
   const lo = min < 0 ? min - pad : ratio ? Math.max(0, min - pad) : 0;
   const hi = max + (pad || 1);
@@ -24,6 +29,74 @@ export function lineDomain(id: string, min: number, max: number, ratio: boolean)
     return [Math.min(lo, 99), Math.min(hi, 100)];
   }
   return [lo, hi];
+}
+
+/**
+ * A value axis with round tick values, widened to the ticks at either end.
+ *
+ * The line charts used to label the data's own range -- low, middle, high --
+ * so the Infrastructure hub's axis read 8.3%, 54.1%, 100%. A reader cannot
+ * interpolate between numbers like that. Ticks here step by 1, 2, 2.5 or 5
+ * times a power of ten, and the domain grows outward to the nearest tick so
+ * the gridlines sit at the ends of the plot. At most `maxTicks` lines are
+ * drawn (`GRID.maxTicks` in lib/viz.ts).
+ *
+ * Widening never crosses zero or 100 when the domain did not already, so a
+ * share stays within 0 to 100 and a positive series never gains a negative
+ * gridline: 100 is a multiple of every candidate step up to 50, and the floor
+ * of a non-negative number is non-negative.
+ */
+export function niceAxis(
+  lo: number,
+  hi: number,
+  maxTicks = 4,
+): { lo: number; hi: number; ticks: number[] } {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) {
+    return { lo, hi, ticks: [lo, hi].filter(Number.isFinite) };
+  }
+  const intervals = Math.max(1, maxTicks - 1);
+  let k = Math.floor(Math.log10((hi - lo) / intervals)) - 1;
+  for (; ; k++) {
+    for (const m of [1, 2, 2.5, 5]) {
+      const step = m * 10 ** k;
+      const first = Math.floor(lo / step + 1e-9);
+      const last = Math.ceil(hi / step - 1e-9);
+      if (last - first <= intervals) {
+        const ticks: number[] = [];
+        for (let i = first; i <= last; i++)
+          ticks.push(Number((i * step).toPrecision(12)));
+        return { lo: ticks[0], hi: ticks[ticks.length - 1], ticks };
+      }
+    }
+  }
+}
+
+/**
+ * Labels for a set of evenly spaced ticks, compact but never rounded into
+ * each other: steps of 0.25 read 0.25, 0.5, 0.75 rather than formatCompact's
+ * 0.3, 0.5, 0.8, and steps of 2.5k read 2.5k, 5k, 7.5k.
+ */
+export function formatTicks(ticks: number[]): string[] {
+  const top = Math.max(...ticks.map(Math.abs));
+  const [scale, suffix] =
+    top >= 1e12
+      ? [1e12, "T"]
+      : top >= 1e9
+        ? [1e9, "B"]
+        : top >= 1e6
+          ? [1e6, "M"]
+          : top >= 1e3
+            ? [1e3, "k"]
+            : [1, ""];
+  for (let d = 0; d <= 4; d++) {
+    const exact = ticks.every(
+      (t) => Math.abs(Number((t / scale).toFixed(d)) - t / scale) < 1e-9,
+    );
+    if (exact || d === 4) {
+      return ticks.map((t) => (t === 0 ? "0" : `${(t / scale).toFixed(d)}${suffix}`));
+    }
+  }
+  return ticks.map(String);
 }
 
 // Limit interior year labels to ones with clear space on both sides.
