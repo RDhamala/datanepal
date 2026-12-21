@@ -96,7 +96,7 @@
   min-width: 44px;
   min-height: 44px;
 }
-@media (width < 40rem) {
+@media not all and (min-width: 40rem) {
   .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; }
   .site-footer nav { width: 100%; }
 }
@@ -478,7 +478,7 @@
   align-self: start;
 }
 
-@media (width < 58rem) {
+@media not all and (min-width: 58rem) {
   .masthead-inner {
     padding-inline: 1.25rem;
     gap: 0.45rem;
@@ -540,7 +540,7 @@
     }
   }
 }
-@media (width < 48rem) {
+@media not all and (min-width: 48rem) {
   #main .dn-home .sec-head {
     margin-bottom: 0.65rem;
   }
@@ -577,12 +577,12 @@
     font-size: 0.75rem;
   }
 }
-@media (width < 36rem) {
+@media not all and (min-width: 36rem) {
   .indicator-fields {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (width < 23rem) {
+@media not all and (min-width: 23rem) {
   .masthead-inner {
     padding-inline: 0.875rem;
     column-gap: 0.25rem;
@@ -756,7 +756,7 @@
   color: var(--color-brand);
   text-decoration: underline;
 }
-@media (width < 43rem) {
+@media not all and (min-width: 43rem) {
   .indicator-stats {
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
@@ -882,7 +882,7 @@
 .indicator-story #constituencies > p {
   margin-block: 1rem 2rem;
 }
-@media (width < 27rem) {
+@media not all and (min-width: 27rem) {
   .view-choice {
     gap: 0.15rem;
   }
@@ -1086,7 +1086,7 @@
 .profile-rest > * + * { margin-top: 3.5rem; }
 .profile-grid { display: grid; gap: 3.5rem 3rem; }
 .profile-grid > * + * { margin-top: 0; }
-@media (width >= 48rem) {
+@media (min-width: 48rem) {
   .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .profile-note { max-width: 65ch; margin: 0 0 1.6rem; color: var(--color-ink-soft); }
@@ -1094,7 +1094,7 @@
 #main .place-content > .sec { margin-bottom: 2rem; margin-top: 1rem; }
 .place-profile .cf-tab { min-height: 2.75rem; padding-inline: 0.75rem; }
 .place-profile .cf-tab-on { border-bottom: 2px solid var(--topic, var(--color-brand)); }
-@media (width < 68rem) {
+@media not all and (min-width: 68rem) {
   .place-profile nav[aria-label="Sections"] > div { display: none; }
   .profile-jump {
     display: flex;
@@ -1111,7 +1111,7 @@
     font-weight: 400;
   }
 }
-@media (width < 48rem) {
+@media not all and (min-width: 48rem) {
   .place-overview { grid-template-columns: minmax(0,1fr); gap: 1rem; padding-block: 1rem; margin-top: 0.8rem; }
   .place-head .place-facts { gap: 0.85rem 0.55rem; }
   .place-benchmark { padding: 0.7rem 0.8rem; }
@@ -1220,7 +1220,7 @@
 .comparison-bars li div span { display: block; height: 1rem; }
 .comparison-table { margin-block: 1rem; border-block: 1px solid var(--color-line); min-width: 0; }
 .comparison-table summary { cursor: pointer; padding: 0.9rem 0; color: var(--color-brand); font-weight: 550; }
-@media (width < 48rem) {
+@media not all and (min-width: 48rem) {
   .province-directory { grid-template-columns: minmax(0,1fr); }
   .province-table, .province-table tbody { display: block; }
   .province-table :is(colgroup, thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -1239,7 +1239,7 @@
 }
 
 /* Long place names use a full line, so every comparison keeps the same scale. */
-@media (width < 30rem) {
+@media not all and (min-width: 30rem) {
   .place-head[data-long-name="true"] > div:has(h1) { display: block; }
   .place-head[data-long-name="true"] > div:has(h1) > svg { display: none; }
   #main .place-head[data-long-name="true"] h1 { font-size: clamp(1.72rem, 8.5vw, 2.15rem); }
@@ -1259,7 +1259,7 @@
   max-width: 100%;
   text-overflow: ellipsis;
 }
-@media (width < 30rem) {
+@media not all and (min-width: 30rem) {
   .place-actions > .change-place[open] .change-fields { padding-inline: 0.3rem; }
   .place-actions .change-fields select { padding-left: 0.35rem; }
 }
@@ -1294,7 +1294,7 @@
   font-size: 0.9rem;
 }
 .catalogue > ul > li > div:last-child { font-variant-numeric: tabular-nums; }
-@media (width < 44rem) {
+@media not all and (min-width: 44rem) {
   .catalogue > ul > li { grid-template-columns: 1fr; gap: .1rem; padding-block: .85rem; }
 }
 .about-page { max-width: 42rem; }
@@ -1340,7 +1340,7 @@
 .pilot-row button:enabled { color: var(--color-brand); border-color: currentColor; cursor: pointer; }
 .pilot-row button:disabled { color: var(--color-ink-faint); }
 .pilot-opt input { width: 1.1rem; height: 1.1rem; flex: none; }
-@media (width < 40rem) {
+@media not all and (min-width: 40rem) {
   .pilot-row > * { width: 100%; }
   .pilot-row select { text-overflow: ellipsis; }
 }
