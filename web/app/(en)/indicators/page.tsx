@@ -172,7 +172,7 @@ export default async function IndicatorsIndex() {
         crumbs={[{ name: "Nepal", href: "/" }]}
         title="Statistics by topic"
         titleNe="सूचकहरू"
-        lede={`${inds.length} total indicators across ${topicOptions.length} topics. ${local} cover districts and local governments.`}
+        lede={`${inds.length} indicators across ${topicOptions.length} topics. ${local} cover districts and local governments.`}
       />
       <div className="mt-8" />
 

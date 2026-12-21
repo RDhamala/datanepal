@@ -203,21 +203,32 @@ def check_identities(rows: list[Row], expected: int = EXPECTED_UNITS) -> None:
 
 
 def check_totals(fiscal_year: str, rows: list[Row]) -> None:
-    # Annex 2.12 regression checks, in rupees. Myanglung and Urlabari
-    # received more than the MoF book allocation, within the revised budget.
-    # Check both columns by code, since a row swap preserves the totals.
-    if fiscal_year == "2081/82":
-        ledger = {r.code: (r["released"], r["net_budget"]) for r in rows}
-        for code, expected in (
-            ("80101120", (313_507_417, 325_813_000)),
-            ("80101131", (688_520_684.16, 826_926_500)),
-        ):
-            if ledger.get(code) != expected:
-                raise ValueError(f"{fiscal_year} {code}: review release and net, {expected=}")
     for column, (want, tolerance) in EXPECTED_TOTALS[fiscal_year].items():
         got = sum(r[column] for r in rows)
         if abs(got - want) > tolerance:
             raise ValueError(f"{fiscal_year} {column} totals Rs {got:,.2f}, stated Rs {want:,.2f}")
+
+
+# Archived annex 2.12 rows (release, net budget in NPR), keyed by MoF code.
+# Include both kinds of outlier: releases above the initial allocation and
+# releases above total local spending. National totals cannot detect row swaps.
+def check_releases(fiscal_year: str, rows: list[Row]) -> None:
+    expected = {
+        "2079/80": {
+            "80102317": (298_220_200, 305_143_000),
+            "80106312": (214_236_720, 223_716_000),
+        },
+        "2081/82": {
+            "80101120": (313_507_417, 325_813_000),
+            "80101131": (688_520_684.16, 826_926_500),
+            "80102121": (292_929_496.22, 383_159_500),
+            "80102352": (150_486_530, 213_371_000),
+        },
+    }
+    ledger = {r.code: (r["released"], r["net_budget"]) for r in rows}
+    for code, pair in expected.get(fiscal_year, {}).items():
+        if ledger.get(code) != pair:
+            raise ValueError(f"{fiscal_year} {code}: expected release and net budget {pair}")
 
 
 # --------------------------------------------------- schedule 4.1: accounts
@@ -371,8 +382,16 @@ def _parse_accounts_from(pages: list[str], expected: int) -> list[Account]:
 
 
 def check_account_totals(fiscal_year: str, rows: list[Account]) -> None:
-    # Check the schedule serials where releases exceeded total spending.
-    # These are expenditures from the local accounts, not ledger "spent".
+    for column, want in EXPECTED_ACCOUNT_TOTALS[fiscal_year].items():
+        got = sum(r.values[column] for r in rows)
+        if abs(got - want) > want * 1e-5:
+            raise ValueError(
+                f"{fiscal_year} schedule 4.1 {column} sums to Rs {got:,.0f}, printed Rs {want:,.0f}"
+            )
+
+
+def check_expenditures(fiscal_year: str, rows: list[Account]) -> None:
+    """Check the schedule 4.1 serials where releases exceeded total local spending."""
     by_serial = {r.serial: r.values["total_expenditure"] for r in rows}
     checks = {
         "2079/80": {172: 278_616_948.51, 625: 165_459_609.14},
@@ -381,12 +400,6 @@ def check_account_totals(fiscal_year: str, rows: list[Account]) -> None:
     for serial, amount in checks.get(fiscal_year, {}).items():
         if by_serial.get(serial) != amount:
             raise ValueError(f"{fiscal_year} schedule 4.1 row {serial}: expected Rs {amount}")
-    for column, want in EXPECTED_ACCOUNT_TOTALS[fiscal_year].items():
-        got = sum(r.values[column] for r in rows)
-        if abs(got - want) > want * 1e-5:
-            raise ValueError(
-                f"{fiscal_year} schedule 4.1 {column} sums to Rs {got:,.0f}, printed Rs {want:,.0f}"
-            )
 
 
 def read_statement(data: bytes) -> list[Row]:
@@ -423,6 +436,7 @@ def local_releases() -> Iterator[dict[str, Any]]:
             continue
         rows = parse(pages, printed=LEDGER_COLUMNS[fiscal_year])
         check_totals(fiscal_year, rows)
+        check_releases(fiscal_year, rows)
         statements[fiscal_year] = rows
         logger.info("FCGO %s: %d local governments", fiscal_year, len(rows))
 
@@ -445,6 +459,7 @@ def local_accounts() -> Iterator[dict[str, Any]]:
     for fiscal_year, pages in statement_pages().items():
         rows = parse_accounts(pages)
         check_account_totals(fiscal_year, rows)
+        check_expenditures(fiscal_year, rows)
         statements[fiscal_year] = rows
         logger.info("FCGO %s schedule 4.1: %d local governments", fiscal_year, len(rows))
 
