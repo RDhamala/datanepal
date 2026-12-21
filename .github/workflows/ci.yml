@@ -29,6 +29,10 @@ jobs:
   build:
     needs: scope
     runs-on: ubuntu-latest
+    # Three to five minutes normally, about twelve when an edited connector
+    # ingests live. A hung upstream would otherwise hold the runner, and the
+    # required check, for six hours.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -181,6 +185,7 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -264,6 +269,8 @@ jobs:
   # web as required checks even when the committed export is all the site needs.
   scope:
     runs-on: ubuntu-latest
+    # A sparse checkout of .github and one diff: seconds.
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
