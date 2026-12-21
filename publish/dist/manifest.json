@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T18:36:49.034183+00:00",
+  "generated_at": "2026-12-21T19:51:36.860446+00:00",
   "table_count": 18,
   "tables": [
     {
@@ -96,7 +96,7 @@
       "row_count": 753,
       "parquet": "geography.parquet",
       "json": "geography.json",
-      "bytes": 57412
+      "bytes": 57372
     },
     {
       "table": "indicators",
@@ -169,7 +169,7 @@
       "row_count": 570537,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 6003967
+      "bytes": 6003932
     },
     {
       "table": "observations",
@@ -218,7 +218,7 @@
       "row_count": 308207,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 6430467
+      "bytes": 6430615
     },
     {
       "table": "organisations",
@@ -273,7 +273,7 @@
       "row_count": 859,
       "parquet": "place_boundaries.parquet",
       "json": "place_boundaries.json",
-      "bytes": 644888
+      "bytes": 644859
     },
     {
       "table": "place_identifiers",
@@ -346,10 +346,10 @@
         "Names are published clean: Unicode NFC, without zero-width characters, and with single spaces. One local unit's Nepali name arrived from NSO with a zero-width joiner (जगन्‍नाथ); it is published as जगन्नाथ, the same letters.\n",
         "Electoral constituencies carry display names only. ECN identifies seats by number, not by name; their names here are composed from the district and the seat number.\n"
       ],
-      "row_count": 5678,
+      "row_count": 5674,
       "parquet": "place_names.parquet",
       "json": "place_names.json",
-      "bytes": 94437
+      "bytes": 94661
     },
     {
       "table": "place_successions",
@@ -415,7 +415,7 @@
       "row_count": 1027,
       "parquet": "places.parquet",
       "json": "places.json",
-      "bytes": 78161
+      "bytes": 78139
     },
     {
       "table": "protected_areas",
