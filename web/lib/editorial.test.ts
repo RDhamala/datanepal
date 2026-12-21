@@ -19,7 +19,7 @@ describe("design-reset data", () => {
   it("counts the geography the platform actually holds", async () => {
     const s = await geographyScale();
     expect([s.provinces, s.districts, s.localGovernments]).toEqual([7, 77, 753]);
-    expect(s.indicators).toBe(56);
+    expect(s.indicators).toBe(78);
     expect(s.subNationalIndicators).toBe(25);
   });
 

@@ -4,11 +4,13 @@ import {
   BUDGET_INDICATOR,
   GDP_INDICATOR,
   SPENDING_INDICATOR,
+  fiscalSeriesIndicators,
   indicatorBySlug,
   indicatorSlug,
   indicators,
 } from "@/lib/data";
 import { BudgetIndicatorProfile } from "@/components/indicator/BudgetIndicatorProfile";
+import { FiscalSeriesProfile } from "@/components/indicator/FiscalSeriesProfile";
 import { GdpIndicatorProfile } from "@/components/indicator/GdpIndicatorProfile";
 import { SpendingIndicatorProfile } from "@/components/indicator/SpendingIndicatorProfile";
 import { IndicatorProfile } from "@/components/indicator/IndicatorProfile";
@@ -19,7 +21,8 @@ import { IndicatorProfile } from "@/components/indicator/IndicatorProfile";
   annual series, a census measure published below the national level, or a
   result by party. Federal grants to local governments and provincial GDP
   have templates of their own, BudgetIndicatorProfile and
-  GdpIndicatorProfile, because their periods are fiscal years.
+  GdpIndicatorProfile, because their periods are fiscal years; so does every
+  national fiscal-year series, through FiscalSeriesProfile.
 */
 
 type Params = { indicator: string };
@@ -50,6 +53,8 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
   if (!ind) notFound();
   if (ind.indicator_id === SPENDING_INDICATOR)
     return <SpendingIndicatorProfile indicator={ind} />;
+  if ((await fiscalSeriesIndicators()).has(ind.indicator_id))
+    return <FiscalSeriesProfile indicator={ind} />;
   return ind.indicator_id === BUDGET_INDICATOR ? (
     <BudgetIndicatorProfile indicator={ind} />
   ) : ind.indicator_id === GDP_INDICATOR ? (

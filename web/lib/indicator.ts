@@ -12,6 +12,8 @@ import {
   country,
   datasetsOf,
   distributionsFor,
+  fiscalSeriesFor,
+  fiscalSeriesIndicators,
   gdpFor,
   nationalHeadline,
   placeProfile,
@@ -21,6 +23,7 @@ import {
   sourcesFor,
   tablesFor,
   units,
+  type FiscalSeries,
   type Place,
 } from "./data";
 import { hrefOf } from "./editorial";
@@ -39,7 +42,12 @@ async function build() {
     np ? budgetFor(np.place_id) : null,
     np ? gdpFor(np.place_id) : null,
   ]);
-  return { np, pop, series, profile, units: us, distributions, budget, gdp };
+  const fiscal = new Map<string, FiscalSeries>();
+  for (const id of await fiscalSeriesIndicators()) {
+    const s = await fiscalSeriesFor(id);
+    if (s) fiscal.set(id, s);
+  }
+  return { np, pop, series, profile, units: us, distributions, budget, gdp, fiscal };
 }
 
 /** Nepal's population, series, profile and distributions, built once. */

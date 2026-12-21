@@ -9,6 +9,7 @@ import {
   numericAt,
   gdpFor,
   gdpObservations,
+  fiscalObservations,
   indicatorSlug,
   indicators,
   nationalHeadline,
@@ -27,6 +28,7 @@ import {
   type TopicOption,
 } from "@/components/IndicatorIndex";
 import { coverageByIndicator } from "@/lib/coverage";
+import { nationalContext } from "@/lib/indicator";
 import { PageHead } from "@/components/kit/PageHead";
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 
@@ -70,6 +72,7 @@ export default async function IndicatorsIndex() {
   // GDP each bring their own.
   const budget = np ? await budgetFor(np.place_id) : null;
   const gdp = np ? await gdpFor(np.place_id) : null;
+  const { fiscal } = await nationalContext();
 
   /*
     Coverage comes from lib/coverage now, not from a scan written here.
@@ -86,7 +89,12 @@ export default async function IndicatorsIndex() {
   }
 
   const coverage = coverageByIndicator(
-    [...obs, ...(await budgetObservations()), ...(await gdpObservations())],
+    [
+      ...obs,
+      ...(await budgetObservations()),
+      ...(await gdpObservations()),
+      ...(await fiscalObservations()),
+    ],
     all,
   );
 
@@ -99,6 +107,7 @@ export default async function IndicatorsIndex() {
       distributions,
       budget,
       gdp,
+      fiscal,
     });
     const c = coverage.get(i.indicator_id);
     const part =
