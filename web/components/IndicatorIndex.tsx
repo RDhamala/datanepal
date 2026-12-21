@@ -380,6 +380,7 @@ export function IndicatorIndex({
       : { from: 0, to: 1 };
   }, [rows]);
 
+  const localCount = rows.filter((row) => row.coverageLevel === "local").length;
   const filtered = topic !== "all" || coverage !== "all" || query !== "";
 
   return (
@@ -450,7 +451,9 @@ export function IndicatorIndex({
           </div>
 
           <p className="text-ink-faint text-[12px]" aria-live="polite">
-            {shown.length} of {rows.length} indicators
+            {filtered
+              ? `${shown.length} of ${rows.length} indicators`
+              : `${rows.length} indicators · ${localCount} local`}
             {filtered && (
               <>
                 {" · "}
