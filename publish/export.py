@@ -130,16 +130,37 @@ def effective_licence(
 
 
 def export(out_dir: Path, warehouse: Path = WAREHOUSE) -> dict:
+    """Export into a staging directory and swap it in only when complete.
+
+    Every refusal below -- a table with no catalog entry, an undocumented
+    source, a source never loaded -- is raised after files have started to be
+    written. The export used to delete out_dir first, so a refused publish
+    left publish/dist emptied or half-written: the site build and vitest then
+    read a partial export, and a careless `git add -A` would commit the
+    deletion. Now a refusal leaves the previous export exactly as it was.
+    """
     if not warehouse.exists():
         raise SystemExit(f"No warehouse at {warehouse}. Run `dbt build` first.")
 
+    staging = out_dir.with_name(out_dir.name + ".partial")
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True)
+    try:
+        manifest = _export_into(staging, warehouse)
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    staging.rename(out_dir)
+    return manifest
+
+
+def _export_into(out_dir: Path, warehouse: Path) -> dict:
     tables = load_yaml_dir(TABLES_DIR)
     sources = load_yaml_dir(SOURCES_DIR)
     orgs = load_organisations()
-
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
-    out_dir.mkdir(parents=True)
 
     con = duckdb.connect(str(warehouse), read_only=True)
     marts = [
