@@ -37,6 +37,7 @@ import {
   manifest,
   observations,
   placeBySlug,
+  metricMapFor,
   places,
   populationOf,
   seriesFor,
@@ -1063,5 +1064,27 @@ describe("density (audit F6)", () => {
     expect(formatDensity(12.4)).toBe("12");
     expect(formatDensity(5_169)).toBe("5,169");
     expect(formatDensity(null)).toBe("—");
+  });
+});
+
+describe("metricMapFor, on a census breakdown", () => {
+  it("maps the share the breakdown names, not the table's base, for all 77 districts", async () => {
+    const districts = (await places()).filter((p) => p.place_type === "district");
+    const map = await metricMapFor(
+      districts,
+      ["households_by_lighting", "households"],
+      { maxWidth: 840, maxHeight: 560 },
+    );
+    const [lighting, households] = map!.metrics;
+    expect(lighting.label).toBe("Electric lighting");
+    expect(lighting.unit?.unit_id).toBe("percent");
+    const values = Object.values(lighting.values);
+    expect(values).toHaveLength(77);
+    expect(Math.max(...values)).toBeLessThanOrEqual(100);
+    expect(Math.min(...values)).toBeGreaterThan(0);
+    const kathmandu = districts.find((d) => d.name_en === "Kathmandu")!;
+    expect(lighting.values[kathmandu.place_id]).toBeCloseTo(99.7, 1);
+    // An indicator that is not a breakdown still maps its own value.
+    expect(households.values[kathmandu.place_id]).toBeGreaterThan(400_000);
   });
 });
