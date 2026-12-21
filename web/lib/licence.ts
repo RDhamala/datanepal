@@ -31,6 +31,21 @@ export function isOpenLicence(id: string): boolean {
 }
 
 /**
+ * A publisher's own written terms that do grant reuse, though they are not a
+ * standard licence and have no SPDX id. ADB's Key Indicators Database terms
+ * permit commercial reuse with attribution; printing them as "No open licence
+ * stated" would understate a grant the publisher did make.
+ */
+export const STATED_TERMS: ReadonlyMap<string, string> = new Map([
+  ["adb-kidb-terms", "ADB KIDB terms of use"],
+]);
+
+/** True when the id records an actual grant of reuse: a licence or stated terms. */
+export function grantsReuse(id: string): boolean {
+  return isOpenLicence(id) || STATED_TERMS.has(id);
+}
+
+/**
  * A licence id as a short reader-facing name. Creative Commons ids read as
  * their badge ("CC BY 4.0"), unchanged from before; anything that is not a
  * grant reads "No open licence stated".
@@ -38,6 +53,8 @@ export function isOpenLicence(id: string): boolean {
 export function licenceText(id: string): string {
   if (id === "odbl-1.0") return "ODbL 1.0";
   if (isOpenLicence(id)) return id.toUpperCase().replace(/-/g, " ");
+  const terms = STATED_TERMS.get(id);
+  if (terms) return terms;
   return NO_OPEN_LICENCE;
 }
 
@@ -63,7 +80,7 @@ export function termsUrl(s: {
  * whatever the catalogue's own assessment field holds.
  */
 export function commercialText(licenceId: string): string {
-  if (isOpenLicence(licenceId))
+  if (grantsReuse(licenceId))
     return `Permitted under ${licenceText(licenceId)}${licenceId === "cc0-1.0" ? "" : ", with attribution"}`;
   return "Not stated by the publisher";
 }

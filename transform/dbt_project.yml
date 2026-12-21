@@ -59,6 +59,16 @@ seeds:
         source_url: VARCHAR
         note: VARCHAR
 
+    # ADB codes are identifiers; the two blank indicator_ids (series fetched
+    # only to check identities) must still read as VARCHAR.
+    adb_kidb_series:
+      +column_types:
+        adb_code: VARCHAR
+        dataset_id: VARCHAR
+        indicator_id: VARCHAR
+        unit_id: VARCHAR
+        publish: BOOLEAN
+
     mof_budget_code_crosswalk:
       +column_types:
         budget_code: VARCHAR

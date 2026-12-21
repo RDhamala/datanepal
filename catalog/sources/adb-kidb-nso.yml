@@ -1,0 +1,62 @@
+dataset_id: adb-kidb-nso
+title: Nepal — National Accounts (NSO, via ADB Key Indicators Database)
+description: >
+  National accounts for Nepal by fiscal year, produced by the National
+  Statistics Office and obtained from the Asian Development Bank's Key
+  Indicators Database: real GDP growth, growth and shares of gross value
+  added for agriculture, industry and services, gross national income, and
+  the expenditure side as shares of GDP (private and government
+  consumption, gross capital formation, exports and imports of goods and
+  services, gross domestic and national saving). ADB collects these figures
+  from NSO; it does not produce them.
+publisher_org_id: nso
+acquired_from_org_id: adb
+acquisition_method: aggregator_api
+source_tier: A
+url: https://kidb.adb.org/economies/nepal
+acquisition_url: https://kidb.adb.org/api/v5/sdmx/data/ADB,DF_KIDB/A.NGDP_R_PTX_PS.NEP?version=2.1&format=sdmx-csv&startPeriod=2000&endPeriod=2026
+licence_id: adb-kidb-terms
+licence_statement_url: https://kidb.adb.org/terms
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+geographic_granularity: country
+methodology_url: https://kidb.adb.org/faq
+update_frequency: annual
+revises_published_values: true
+ingestion_difficulty: easy
+contains_personal_data: false
+caveats:
+  - >
+    Produced by NSO, acquired from ADB. Attribution required by ADB's terms:
+    "Asian Development Bank: Key Indicators Database Online
+    (https://kidb.adb.org)", with the date of access, and the same
+    requirement passed on to anyone the data is shared with.
+  - >
+    Rights decision, recorded 2026-12-21: ADB's terms exclude content it marks
+    as from third parties. Its FAQ describes national agencies' data as what
+    the KIDB holds and international agencies' data as the part still awaiting
+    permission, so DataNepal treats NSO's series as covered by ADB's grant and
+    takes no series whose source is an international agency. This is the
+    project's reading, not a statement from ADB. See
+    docs/research/adb-kidb-source.md.
+  - >
+    Fiscal years (mid-July to mid-July). ADB labels a fiscal year by the
+    calendar year it ends in; DataNepal checked this against NRB's published
+    GDP, which ADB matches to the rupee. ADB updates twice a year and
+    runs about a year behind NSO: its newest year is 2081/82 (2024/25).
+  - >
+    Only fiscal years from 2075/76 (2018/19) are published, because the
+    platform dates fiscal years from a cited seed that starts there. ADB's
+    series reach back to 2056/57 (1999/2000); earlier years stay in staging
+    until their start and end dates are cited.
+  - >
+    Growth rates are at constant 2010/11 prices. Sector shares are of gross
+    value added at basic prices, not of GDP. ADB's "Household final
+    consumption (%)" includes non-profit institutions serving households, and
+    is published here as private final consumption.
+  - >
+    GDP at current prices is not published from this dataset; NRB's copy
+    (nrb-provincial-gdp) is, and the build checks the two agree.
+  - >
+    Held off reader pages for now, as for every fiscal-year series
+    (ADR-0011); available in the published files.

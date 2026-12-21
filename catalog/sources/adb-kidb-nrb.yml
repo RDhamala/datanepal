@@ -1,0 +1,47 @@
+dataset_id: adb-kidb-nrb
+title: Nepal — Merchandise Trade and Current Account (NRB, via ADB Key Indicators Database)
+description: >
+  Merchandise exports, imports and trade balance in rupees, and the balance
+  of payments current account and secondary income credits in US dollars,
+  for Nepal by fiscal year. Produced by Nepal Rastra Bank and obtained from
+  the Asian Development Bank's Key Indicators Database, which collects them
+  from NRB.
+publisher_org_id: nrb
+acquired_from_org_id: adb
+acquisition_method: aggregator_api
+source_tier: A
+url: https://kidb.adb.org/economies/nepal
+acquisition_url: https://kidb.adb.org/api/v5/sdmx/data/ADB,DF_KIDB/A.TGB_XDC.NEP?version=2.1&format=sdmx-csv&startPeriod=2000&endPeriod=2026
+licence_id: adb-kidb-terms
+licence_statement_url: https://kidb.adb.org/terms
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+geographic_granularity: country
+methodology_url: https://kidb.adb.org/faq
+update_frequency: annual
+revises_published_values: true
+ingestion_difficulty: easy
+contains_personal_data: false
+caveats:
+  - >
+    Produced by NRB, acquired from ADB. Attribution required by ADB's terms:
+    "Asian Development Bank: Key Indicators Database Online
+    (https://kidb.adb.org)", with the date of access, and the same
+    requirement passed on to anyone the data is shared with.
+  - >
+    Rights decision, recorded 2026-12-21: DataNepal treats NRB's series as
+    covered by ADB's grant, as for adb-kidb-nso. This is the project's
+    reading, not a statement from ADB. See docs/research/adb-kidb-source.md.
+  - >
+    Fiscal years (mid-July to mid-July), from 2075/76 (2018/19) only, for the
+    same reason as adb-kidb-nso. ADB's newest year is 2081/82 (2024/25), a
+    year behind NRB's own releases.
+  - >
+    Several of ADB's NRB balance-of-payments series were deliberately left
+    out: its overall balance carries the opposite sign to NRB's own
+    reporting, and direct investment switches sign convention in 2022/23.
+    Secondary income credits are mostly workers' remittances but are broader
+    than the World Bank's remittances series, and the two are never spliced.
+  - >
+    Held off reader pages for now, as for every fiscal-year series
+    (ADR-0011); available in the published files.

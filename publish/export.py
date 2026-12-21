@@ -54,10 +54,21 @@ LICENCE_RANK = {
     "cc0-1.0": 0,
     "cc-by-4.0": 1,
     "cc-by-igo-3.0": 2,
-    "gov-open": 3,
-    "cc-by-sa-4.0": 4,
-    "odbl-1.0": 5,
-    "unknown": 6,
+    # ADB's KIDB terms: attribution like CC BY, plus passing the attribution
+    # requirement into any sub-licence -- one obligation more than CC BY, and
+    # explicit where gov-open is not.
+    "adb-kidb-terms": 3,
+    "gov-open": 4,
+    "cc-by-sa-4.0": 5,
+    "odbl-1.0": 6,
+    "unknown": 7,
+}
+
+
+# Credits a licence itself requires, in the licensor's wording, beyond the
+# publisher. https://kidb.adb.org/terms
+LICENCE_REQUIRED_CREDIT = {
+    "adb-kidb-terms": "Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)",
 }
 
 
@@ -102,6 +113,12 @@ def effective_licence(
         name = pub.get("name_en") or src["publisher_org_id"]
         if name not in attribution:
             attribution.append(name)
+        # The one exception, and it comes from the licence, not from where the
+        # copy came from: ADB's KIDB terms make crediting ADB a condition of
+        # reuse, in this wording. HDX imposes nothing similar and stays uncredited.
+        credit = LICENCE_REQUIRED_CREDIT.get(src["licence_id"])
+        if credit and credit not in attribution:
+            attribution.append(credit)
 
     worst = max(licences, key=lambda lid: LICENCE_RANK.get(lid, 99))
     return {

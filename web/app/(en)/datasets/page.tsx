@@ -9,6 +9,8 @@ export const metadata: Metadata = {
 };
 
 const names: Record<string, string> = {
+  "adb-kidb-nrb": "Merchandise trade and current account",
+  "adb-kidb-nso": "National accounts",
   "cod-ab-npl": "Administrative boundaries",
   "cod-ps-npl": "Population projections (not shown on pages)",
   "ecn-hor-2026": "House of Representatives election results",

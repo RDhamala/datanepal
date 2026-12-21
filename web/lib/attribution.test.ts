@@ -42,6 +42,7 @@ import {
   NO_OPEN_LICENCE,
   OPEN_LICENCES,
   commercialText,
+  grantsReuse,
   isOpenLicence,
   licenceText,
 } from "./licence";
@@ -183,11 +184,19 @@ describe("licences are not overstated", () => {
     expect(licenceText("odbl-1.0")).toBe("ODbL 1.0");
   });
 
-  it("states commercial permission only where a real licence grants it", () => {
+  it("names a publisher's stated terms instead of calling them no licence", () => {
+    expect(licenceText("adb-kidb-terms")).toBe("ADB KIDB terms of use");
+    expect(isOpenLicence("adb-kidb-terms")).toBe(false);
+    expect(commercialText("adb-kidb-terms")).toBe(
+      "Permitted under ADB KIDB terms of use, with attribution",
+    );
+  });
+
+  it("states commercial permission only where a licence or stated terms grant it", () => {
     const affirmative = manifest()
       .sources.filter((s) => /^Permitted/.test(commercialText(s.licence)))
       .map((s) => s.licence);
-    for (const id of affirmative) expect(isOpenLicence(id)).toBe(true);
+    for (const id of affirmative) expect(grantsReuse(id)).toBe(true);
   });
 });
 
