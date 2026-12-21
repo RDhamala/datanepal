@@ -300,6 +300,26 @@
   width: 100%;
   height: auto;
 }
+/* One prerendered label layer per band, until the map is measured: see
+   PRERENDER_TIERS in components/prototype/ProvinceExplorer.tsx. */
+.map-label-tier {
+  display: none;
+}
+@media (max-width: 479px) {
+  .map-label-tier[data-tier="phone"] {
+    display: inline;
+  }
+}
+@media (min-width: 480px) and (max-width: 760px) {
+  .map-label-tier[data-tier="large-phone"] {
+    display: inline;
+  }
+}
+@media (min-width: 761px) {
+  .map-label-tier[data-tier="full"] {
+    display: inline;
+  }
+}
 .map-frame text[data-selected] {
   font-weight: 700;
   text-decoration: underline;
