@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { describe, expect, it } from "vitest";
+import { headlineOf } from "./indicator";
 import { fiscalYearLabel, formatPeriod } from "./format";
 import {
   HELD_PERIOD_TYPES,
@@ -792,6 +793,16 @@ describe("fiscal years and allocations (ADR-0011)", () => {
       "fcgo-consolidated-financial-statements",
       "mof-intergovernmental-transfers",
     ]);
+  });
+
+  it("uses the latest actual spending year even when newer grant allocations exist", async () => {
+    const headline = await headlineOf(SPENDING_INDICATOR);
+    expect(headline).toMatchObject({
+      datasetId: "fcgo-consolidated-financial-statements",
+      status: "Actual expenditure",
+      period: "FY 2081/82",
+    });
+    expect(Math.round(headline!.value)).toBe(437_398_100_502);
   });
 
   it("budgetFor labels fiscal years and keeps allocation and release apart", async () => {

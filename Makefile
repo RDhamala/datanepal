@@ -28,12 +28,12 @@ catalog:
 ingest:
 	$(PY) -m ingestion.run --all
 
-# CI loads the census and the FCGO/MoF PDFs from ingestion/snapshots/raw/
+# CI replays census, FCGO/MoF and Wikidata names from ingestion/snapshots/raw/
 # rather than the network (see ingestion/snapshot.py). After editing one of
 # those connectors, run this and commit the result, or CI ingests that
 # source live -- correct, just slow -- until the next monthly refresh.
 snapshots:
-	for s in fcgo_statements mof_transfers nso_census; do \
+	for s in fcgo_statements mof_transfers nso_census wikidata_names; do \
 		$(PY) -m ingestion.run --source $$s --write-snapshots || exit 1; \
 	done
 

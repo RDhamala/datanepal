@@ -769,7 +769,7 @@ export async function residenceReconciliation(
   const institutional = await institutionalPopulation(placeId);
   const byId = new Map(all.map((p) => [p.place_id, p]));
   const under = (p: Place): boolean => {
-    for (let c: Place | undefined = p; c; ) {
+    for (let c: Place | undefined = p; c;) {
       if (c.place_id === placeId) return true;
       c = c.parent_place_id ? byId.get(c.parent_place_id) : undefined;
     }
