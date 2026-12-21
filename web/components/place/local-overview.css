@@ -152,6 +152,7 @@
   display: block;
   height: .4rem;
   width: 100%;
+  background: var(--color-line);
   background: color-mix(in srgb, var(--color-ink) 10%, var(--color-surface));
 }
 .lp-track i { display: block; height: 100%; background: var(--bar,var(--lp-people)); }
@@ -182,6 +183,11 @@
 }
 .lp-bar strong, .lp-ranked strong { text-align: right; }
 .lp-bar .lp-track { height: .78rem; --bar: color-mix(in srgb, var(--color-ink-soft) 75%, var(--color-surface)); }
+/* A custom property cannot carry a fallback declaration: Safari before 16.2
+   stores the color-mix() as written and then drops every bar that reads it. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .lp-bar .lp-track { --bar: var(--color-ink-faint); }
+}
 .lp-bar[data-current=true] .lp-track { --bar: var(--lp-people); }
 .lp-bar[data-current=true], .lp-ranked [aria-current] { font-weight: 600; }
 .lp .lp-ranked { list-style: none; padding: 0; }
@@ -278,7 +284,7 @@
   .lp-stats { border-top: 0; border-left: var(--profile-rule); padding: 0 0 0 1.3rem; }
 }
 /* Match the district explorer's two-column layout in site.css. */
-@media (width < 62rem) {
+@media not all and (min-width: 62rem) {
   .lp .district-explorer [data-hide-mobile] { display: none; }
   .lp-map-switch {
     display: flex;
@@ -289,7 +295,7 @@
   .lp-map-switch button { padding-inline: .55rem; border-bottom: 2px solid transparent; }
   .lp-map-switch [aria-pressed=true] { border-color: currentColor; color: var(--lp-teal); font-weight: 600; }
 }
-@media (width < 58rem) {
+@media not all and (min-width: 58rem) {
   .lp-views { top: 3.65rem; }
 }
 @media (max-width: 760px) {

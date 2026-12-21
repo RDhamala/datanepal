@@ -18,6 +18,7 @@ import {
   districtsOf,
   distributionsFor,
   gdpObservations,
+  fiscalObservations,
   indicators,
   liveTopics,
   localUnitMapFor,
@@ -256,6 +257,7 @@ export async function geographyScale(): Promise<GeographyScale> {
       ...(await observations()),
       ...(await budgetObservations()),
       ...(await gdpObservations()),
+      ...(await fiscalObservations()),
     ],
     all,
   );

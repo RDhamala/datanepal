@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { describe, expect, it } from "vitest";
+import { exactValue } from "./findings";
 import { headlineOf } from "./indicator";
 import { fiscalYearLabel, formatDensity, formatPeriod } from "./format";
 import {
@@ -23,6 +24,10 @@ import {
   SPENDING_INDICATOR,
   GDP_INDICATOR,
   gdpFor,
+  fiscalSeriesFor,
+  fiscalSeriesIndicators,
+  producerOf,
+  nationalFiscalSeries,
   AGE_BANDS,
   allPlaces,
   asPercentValue,
@@ -59,6 +64,7 @@ import {
   partyNationalResults,
   partyResultsFor,
 } from "./data";
+import { requiredCredit } from "./licence";
 
 const LOCAL_TYPES = new Set([
   "metropolitan",
@@ -630,6 +636,11 @@ describe("formatting", () => {
     const usd = us.find((u) => u.unit_id === "usd_current")!;
     expect(formatWithUnit(7.1158, percent)).toBe("7.1%");
     expect(formatWithUnit(1447.6, usd)).toBe("US$1.4k");
+    // A deficit is compacted like a surplus, its sign before the symbol.
+    expect(formatWithUnit(-1_527_092_533_000, usd)).toBe("\u2212US$1.5T");
+    expect(formatWithUnit(-12.5, usd)).toBe("\u2212US$12.50");
+    const rs = { ...us.find((u) => u.unit_id === "npr_current")!, symbol: "Rs " };
+    expect(exactValue(-1_527_092_533_000, rs)).toBe("\u2212Rs 1.5tn");
   });
 
   it("stays quiet for actual values and speaks up otherwise", () => {
@@ -786,13 +797,13 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // renderer of its own (gdpFor, on its indicator page and the Economy
     // hub), so it is listed and gets a page.
     expect(ids.has(GDP_INDICATOR)).toBe(true);
-    // Fiscal-year CPI inflation is published, but has no
-    // renderer of its own yet, so the holding model keeps it off every list
-    // and page until that view is built.
-    expect(ids.has("cpi_inflation_fiscal_year")).toBe(false);
-    // Likewise the ADB national accounts and external series.
-    expect(ids.has("gdp_growth_real")).toBe(false);
-    expect(ids.has("current_account_balance_usd")).toBe(false);
+    // Fiscal-year CPI inflation and the ADB national accounts and external
+    // series are national fiscal-year series, drawn by fiscalSeriesFor on
+    // their own pages, so they are listed too -- while their observations
+    // stay off every generic accessor (asserted above).
+    expect(ids.has("cpi_inflation_fiscal_year")).toBe(true);
+    expect(ids.has("gdp_growth_real")).toBe(true);
+    expect(ids.has("current_account_balance_usd")).toBe(true);
     expect(ids.has(SPENDING_INDICATOR)).toBe(true);
     expect(await datasetsOf([SPENDING_INDICATOR])).toEqual([
       "fcgo-consolidated-financial-statements",
@@ -963,6 +974,108 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect(b.spentYear!.spent! / 28_925_480).toBeCloseTo(15_122, -1);
   });
 
+  it("finds exactly the national fiscal-year series, and fails closed", async () => {
+    const ids = await fiscalSeriesIndicators();
+    // NRB's fiscal-year CPI and the 21 series ADB's KIDB compiles. GDP and the
+    // budget have renderers of their own and are not among them.
+    expect(ids.size).toBe(22);
+    expect(ids.has("cpi_inflation_fiscal_year")).toBe(true);
+    expect(ids.has("merchandise_trade_balance_npr")).toBe(true);
+    expect(ids.has(GDP_INDICATOR)).toBe(false);
+    expect(ids.has(BUDGET_INDICATOR)).toBe(false);
+    // One calendar-year or sub-national row disqualifies a series: it stays
+    // held rather than reaching a page drawn for national fiscal years.
+    const row = (indicator_id: string, period_type: string, place_id: string) => ({
+      indicator_id,
+      period_type,
+      place_id,
+      dataset_id: "x",
+    });
+    expect([
+      ...nationalFiscalSeries(
+        [
+          row("a", "fiscal_year", "NP"),
+          row("b", "fiscal_year", "NP"),
+          row("b", "year", "NP"),
+          row("c", "fiscal_year", "NP"),
+          row("c", "fiscal_year", "NP-P1"),
+        ],
+        "NP",
+      ),
+    ]).toEqual(["a"]);
+  });
+
+  it("gives ADB's citation for every fiscal series drawn from its KIDB", async () => {
+    let kidb = 0;
+    for (const id of await fiscalSeriesIndicators()) {
+      const s = producerOf((await fiscalSeriesFor(id))!.latest.datasetId)!;
+      if (s.licence !== "adb-kidb-terms") continue;
+      kidb++;
+      expect(requiredCredit(s), id).toMatch(
+        /^Asian Development Bank: Key Indicators Database Online \(https:\/\/kidb\.adb\.org\), accessed \d{4}-\d{2}-\d{2}$/,
+      );
+    }
+    // KIDB-backed series exist on this branch; none may go uncredited.
+    expect(kidb).toBeGreaterThan(0);
+  });
+
+  it("labels every fiscal-series year as a fiscal year, with its status", async () => {
+    for (const id of await fiscalSeriesIndicators()) {
+      const s = (await fiscalSeriesFor(id))!;
+      expect(s, id).not.toBeNull();
+      for (const y of s.years) {
+        expect(y.label, id).toBe(`FY ${fiscalYearLabel(y.periodStart)}`);
+        expect(["actual", "provisional"], id).toContain(y.status);
+      }
+      expect(s.latest, id).toBe(s.years.at(-1));
+    }
+    // ADB reaches FY 2081/82; ADB's 2019 is FY 2075/76 (ADR-0011's seed).
+    const growth = (await fiscalSeriesFor("gdp_growth_real"))!;
+    expect(growth.years.map((y) => y.label)).toEqual([
+      "FY 2075/76",
+      "FY 2076/77",
+      "FY 2077/78",
+      "FY 2078/79",
+      "FY 2079/80",
+      "FY 2080/81",
+      "FY 2081/82",
+    ]);
+    // The pandemic year contracted: the sign must survive to the page.
+    expect(growth.years[1].value).toBeLessThan(0);
+    // CPI's headline is the overall index, never one of its groups, and the
+    // two groups come beside it as parts.
+    const cpi = (await fiscalSeriesFor("cpi_inflation_fiscal_year"))!;
+    expect(cpi.years).toHaveLength(8);
+    expect(cpi.parts.map((p) => p.memberId).sort()).toEqual([
+      "food_beverages",
+      "non_food_services",
+    ]);
+    expect(cpi.parts.every((p) => p.years.length === 8)).toBe(true);
+    // Not a fiscal series, so no route to a held figure through here.
+    expect(await fiscalSeriesFor(GDP_INDICATOR)).toBeNull();
+    expect(await fiscalSeriesFor("cpi_inflation_annual")).toBeNull();
+  });
+
+  it("headlines a fiscal series with its fiscal year, never a calendar year", async () => {
+    const h = (await headlineOf("gdp_growth_real"))!;
+    expect(h.period).toBe("FY 2081/82");
+    expect(h.datasetId).toBe("adb-kidb-nso");
+    const trade = (await headlineOf("merchandise_trade_balance_npr"))!;
+    expect(trade.value).toBeLessThan(0);
+    expect(trade.unit?.symbol).toBe("Rs ");
+  });
+
+  it("lists every fiscal series in the search index", async () => {
+    const file = path.join(__dirname, "..", "public", "search-index.json");
+    const index = JSON.parse(fs.readFileSync(file, "utf8")) as {
+      entries: { h: string }[];
+    };
+    const hrefs = new Set(index.entries.map((e) => e.h));
+    for (const id of await fiscalSeriesIndicators()) {
+      expect(hrefs.has(`/indicators/${id.replace(/_/g, "-")}/`), id).toBe(true);
+    }
+  });
+
   it("holds the same period types in data.ts and both index scripts", () => {
     for (const file of ["build-compare-index.mjs", "build-search-index.mjs"]) {
       const script = fs.readFileSync(
@@ -982,6 +1095,12 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const own = search.match(/const OWN_VIEW_INDICATORS = new Set\(\[([^\]]*)\]\)/)![1];
     expect([...own.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual(
       [...OWN_VIEW_INDICATORS].sort(),
+    );
+    // The search index applies the fiscal-series rule with its own copy of
+    // the held datasets.
+    const held = search.match(/const HELD_DATASETS = new Set\(\[([^\]]*)\]\)/)![1];
+    expect([...held.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]).sort()).toEqual(
+      [...HELD_DATASETS].sort(),
     );
   });
 });

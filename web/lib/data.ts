@@ -369,7 +369,9 @@ export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set(["fiscal_year"]);
   GDP is drawn from gdpFor() on its indicator page and the Economy hub.
   Listing an indicator here without such a renderer would publish an empty
   page; the same set is in scripts/build-search-index.mjs, and data.test.ts
-  keeps the two in step.
+  keeps the two in step. National fiscal-year series have a renderer of
+  their own too, but are found by shape rather than listed: see
+  nationalFiscalSeries below.
 */
 export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   "federal_transfers_to_local_governments",
@@ -392,6 +394,44 @@ export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
 */
 export const HELD_DATASETS: ReadonlySet<string> = new Set(["cod-ps-npl"]);
 
+/*
+  National fiscal-year series: indicators every one of whose observations is
+  a fiscal year for Nepal itself (NRB's fiscal-year CPI; NSO's national
+  accounts and NRB's trade and current account, via ADB's KIDB). They are
+  held from the generic accessors like every fiscal year, and drawn instead
+  by fiscalSeriesFor() below on their indicator pages and the Economy hub,
+  which label each period with formatPeriod and each value with its status.
+
+  Found by shape rather than listed, so the rule fails closed: an indicator
+  with any calendar-year or sub-national observation is not one, stays held,
+  and a new fiscal-year series published below the national level gets no
+  page until something renders it. The same rule is in
+  scripts/build-search-index.mjs; data.test.ts checks the search index lists
+  what this returns.
+*/
+export function nationalFiscalSeries(
+  rows: Pick<Observation, "indicator_id" | "period_type" | "place_id" | "dataset_id">[],
+  countryId: string | undefined,
+): Set<string> {
+  const fiscal = new Set<string>();
+  const other = new Set<string>();
+  for (const o of rows) {
+    if (HELD_DATASETS.has(o.dataset_id)) continue;
+    const national = o.period_type === "fiscal_year" && o.place_id === countryId;
+    (national ? fiscal : other).add(o.indicator_id);
+  }
+  return new Set(
+    [...fiscal].filter((id) => !other.has(id) && !OWN_VIEW_INDICATORS.has(id)),
+  );
+}
+
+let fiscalSeriesIds: Promise<ReadonlySet<string>> | undefined;
+export const fiscalSeriesIndicators = (): Promise<ReadonlySet<string>> =>
+  (fiscalSeriesIds ??= Promise.all([
+    table<Observation>("observations.parquet"),
+    country(),
+  ]).then(([rows, np]) => nationalFiscalSeries(rows, np?.place_id)));
+
 // Filtered once and cached as one array: the observation indexes are keyed on
 // the array itself, and a fresh filter per call would rebuild them per call.
 let shownObservations: Promise<Observation[]> | undefined;
@@ -409,7 +449,8 @@ export const indicators = (): Promise<Indicator[]> =>
   (shownIndicators ??= Promise.all([
     table<Indicator>("indicators.parquet"),
     table<Observation>("observations.parquet"),
-  ]).then(([all, obs]) => {
+    fiscalSeriesIndicators(),
+  ]).then(([all, obs, fiscal]) => {
     const held = new Set<string>();
     const shown = new Set<string>();
     for (const o of obs)
@@ -418,7 +459,8 @@ export const indicators = (): Promise<Indicator[]> =>
       (i) =>
         shown.has(i.indicator_id) ||
         !held.has(i.indicator_id) ||
-        OWN_VIEW_INDICATORS.has(i.indicator_id),
+        OWN_VIEW_INDICATORS.has(i.indicator_id) ||
+        fiscal.has(i.indicator_id),
     );
   }));
 export const units = () => table<Unit>("units.parquet");
@@ -438,12 +480,14 @@ export const topics = (): Promise<Topic[]> =>
     table<Indicator>("indicators.parquet"),
     table<Observation>("observations.parquet"),
     indicators(),
-  ]).then(([all, allIndicators, obs, shown]) => {
+    fiscalSeriesIndicators(),
+  ]).then(([all, allIndicators, obs, shown, fiscal]) => {
     const topicOf = new Map(allIndicators.map((i) => [i.indicator_id, i.topic_id]));
     const heldObs = new Map<string, number>();
     for (const o of obs) {
       if (!HELD_PERIOD_TYPES.has(o.period_type)) continue;
       if (OWN_VIEW_INDICATORS.has(o.indicator_id)) continue;
+      if (fiscal.has(o.indicator_id)) continue;
       const t = topicOf.get(o.indicator_id);
       if (t) heldObs.set(t, (heldObs.get(t) ?? 0) + 1);
     }
@@ -670,6 +714,116 @@ export async function gdpFor(placeId: string): Promise<Gdp | null> {
       datasetId: o.dataset_id,
     }));
   return years.length ? { years, latest: years.at(-1)! } : null;
+}
+
+/* ----------------------------------------------- national fiscal series */
+
+export type FiscalPoint = {
+  /** "FY 2081/82", from formatPeriod: never the calendar year. */
+  label: string;
+  periodStart: string;
+  value: number;
+  /** "actual", or "provisional" where the publisher flags it. */
+  status: string;
+  /** The dataset that published this figure, for its attribution. */
+  datasetId: string;
+};
+
+export type FiscalSeries = {
+  indicatorId: string;
+  unitId: string;
+  /** The series itself, oldest first: the row with no dimension, or with
+   *  every dimension at its `all` member. */
+  years: FiscalPoint[];
+  latest: FiscalPoint;
+  /** The members published beside it (CPI's food and non-food groups), each
+   *  oldest first. Parts, shown beside the whole and never summed into it.
+   *  Empty for most series. */
+  parts: { memberId: string; name: string; years: FiscalPoint[] }[];
+};
+
+const isAggregateKey = (key: string) =>
+  key === "none" || key.split("|").every((kv) => kv.endsWith("=all"));
+
+let fiscalIndex: Promise<Map<string, Observation[]>> | undefined;
+const fiscalRows = () =>
+  (fiscalIndex ??= Promise.all([
+    table<Observation>("observations.parquet"),
+    fiscalSeriesIndicators(),
+  ]).then(([rows, ids]) => {
+    const byIndicator = new Map<string, Observation[]>();
+    for (const o of rows) {
+      if (!ids.has(o.indicator_id) || o.value_numeric == null) continue;
+      const list = byIndicator.get(o.indicator_id) ?? [];
+      list.push(o);
+      byIndicator.set(o.indicator_id, list);
+    }
+    return byIndicator;
+  }));
+
+/*
+  One national fiscal-year series (see nationalFiscalSeries), labelled and
+  ordered for a page. Null for any indicator that is not one, so a caller
+  cannot use it to bring a held figure onto a generic page.
+
+  There is no fallback when the series has no aggregate row: a CPI without its
+  overall group returns null rather than promoting food prices to the
+  headline, the trap pickAggregate fell into with parties.
+*/
+/** Every national fiscal-series observation, held period types included. */
+export const fiscalObservations = async (): Promise<Observation[]> =>
+  [...(await fiscalRows()).values()].flat();
+
+export async function fiscalSeriesFor(
+  indicatorId: string,
+): Promise<FiscalSeries | null> {
+  const rows = (await fiscalRows()).get(indicatorId);
+  if (!rows?.length) return null;
+  const point = (o: Observation): FiscalPoint => ({
+    label: formatPeriod(o),
+    periodStart: o.period_start,
+    value: o.value_numeric!,
+    status: o.status,
+    datasetId: o.dataset_id,
+  });
+  const byStart = (a: Observation, b: Observation) =>
+    a.period_start.localeCompare(b.period_start);
+  const years = rows
+    .filter((o) => isAggregateKey(o.dimension_key))
+    .sort(byStart)
+    .map(point);
+  if (!years.length) return null;
+
+  const names = new Map(
+    (await dimensionMembers()).map((m) => [
+      `${m.dimension_id}=${m.member_id}`,
+      m.name_en,
+    ]),
+  );
+  const parts = new Map<string, Observation[]>();
+  for (const o of rows) {
+    if (isAggregateKey(o.dimension_key) || o.dimension_key.includes("|")) continue;
+    const list = parts.get(o.dimension_key) ?? [];
+    list.push(o);
+    parts.set(o.dimension_key, list);
+  }
+  return {
+    indicatorId,
+    unitId: rows[0].unit_id,
+    years,
+    latest: years.at(-1)!,
+    parts: [...parts].map(([key, list]) => ({
+      memberId: key.split("=")[1],
+      name: names.get(key) ?? key.split("=")[1],
+      years: list.sort(byStart).map(point),
+    })),
+  };
+}
+
+/** Rupees as the English pages write them, "Rs", where the unit's own
+ *  symbol is in Nepali script. Every other unit is returned as it is. */
+export function englishUnit(unit: Unit | undefined): Unit | undefined {
+  return unit && unit.unit_id.startsWith("npr_") ? { ...unit, symbol: "Rs " } : unit;
 }
 
 /*
@@ -1878,6 +2032,8 @@ export function nationalHeadline(
     budget?: Budget | null;
     /** Nepal's gdpFor(), for the same reason. */
     gdp?: Gdp | null;
+    /** fiscalSeriesFor() of every national fiscal-year series, by indicator. */
+    fiscal?: Map<string, FiscalSeries>;
   },
 ): NationalHeadline | null {
   /*
@@ -1931,6 +2087,19 @@ export function nationalHeadline(
           points: [],
         }
       : null;
+  }
+  // National fiscal-year series: the latest year, as "FY 2081/82", with the
+  // status it was published with.
+  const fiscal = ctx.fiscal?.get(indicatorId);
+  if (fiscal) {
+    return {
+      value: fiscal.latest.value,
+      unit: englishUnit(ctx.units.find((u) => u.unit_id === fiscal.unitId)),
+      period: fiscal.latest.label,
+      status: statusLabel(fiscal.latest.status),
+      datasetId: fiscal.latest.datasetId,
+      points: [],
+    };
   }
   if (indicatorId === "population" && ctx.pop) {
     return {

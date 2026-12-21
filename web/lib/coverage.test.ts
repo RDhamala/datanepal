@@ -5,6 +5,7 @@ import { directory } from "./profile-directory";
 import { coverageAtPlace, coverageByIndicator } from "./coverage";
 import {
   budgetObservations,
+  fiscalObservations,
   gdpObservations,
   indicators,
   observations,
@@ -18,19 +19,24 @@ const load = async () => {
     places(),
     indicators(),
   ]);
-  // As the indicators index does: the budget's and provincial GDP's fiscal
-  // years are held from observations() but published below national level.
-  const all = [...obs, ...(await budgetObservations()), ...(await gdpObservations())];
+  // As the indicators index does: the budget's, provincial GDP's and the
+  // national fiscal series' fiscal years are held from observations().
+  const all = [
+    ...obs,
+    ...(await budgetObservations()),
+    ...(await gdpObservations()),
+    ...(await fiscalObservations()),
+  ];
   return { coverage: coverageByIndicator(all, allPlaces), inds };
 };
 
 describe("coverageByIndicator", () => {
-  it("matches the known split: 25 sub-national, 31 national-only", async () => {
+  it("matches the known split: 25 sub-national, 53 national-only", async () => {
     const { coverage, inds } = await load();
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
-    expect(inds.length).toBe(56);
+    expect(inds.length).toBe(78);
     expect(subNational.length).toBe(25);
     const local = inds
       .map((i) => i.indicator_id)
@@ -50,7 +56,10 @@ describe("coverageByIndicator", () => {
     }
     expect(coverage.get("federal_transfers_to_local_governments")?.level).toBe("local");
     expect(coverage.get("gdp_current_npr")?.level).toBe("province");
-    expect(inds.length - subNational.length).toBe(31);
+    // 31 calendar-year and census national series, and the 22 national
+    // fiscal-year series, which are national and nothing below it.
+    expect(inds.length - subNational.length).toBe(53);
+    expect(coverage.get("gdp_growth_real")?.level).toBe("national");
   });
 
   it("takes the deepest level an indicator reaches, not the first seen", async () => {

@@ -191,7 +191,30 @@ for (const p of paths) {
     if (wrongCanonical++ < 5) fail(`${p} has canonical ${c}`);
   }
 }
-if (wrongCanonical > 5) fail(`...and ${wrongCanonical - 5} more pages with a wrong canonical`);
+if (wrongCanonical > 5)
+  fail(`...and ${wrongCanonical - 5} more pages with a wrong canonical`);
+
+// og:url is the same claim made to Facebook, WhatsApp and LinkedIn, and they
+// act on it the same way: a share is counted against og:url and previewed
+// from it. It was the homepage on all 910 pages until December 2026, because
+// the root layout's Open Graph block, which no page overrides, hard-coded it.
+const ogUrlOf = (p) => {
+  const html = fs.readFileSync(path.join(OUT, p, "index.html"), "utf8");
+  const tags = [...html.matchAll(/<meta[^>]+property="og:url"[^>]*>/g)].map(
+    (m) => m[0],
+  );
+  if (tags.length !== 1) return `${tags.length} og:url tags`;
+  return tags[0].match(/content="([^"]+)"/)?.[1] ?? "no content";
+};
+let wrongOgUrl = 0;
+for (const p of paths) {
+  if (!emitted.has(p)) continue;
+  const u = ogUrlOf(p);
+  if (u !== `${ORIGIN}${p}`) {
+    if (wrongOgUrl++ < 5) fail(`${p} has og:url ${u}`);
+  }
+}
+if (wrongOgUrl > 5) fail(`...and ${wrongOgUrl - 5} more pages with a wrong og:url`);
 
 /* ------------------------------------------------------------- robots.txt */
 

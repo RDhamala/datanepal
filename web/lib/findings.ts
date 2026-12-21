@@ -12,7 +12,9 @@ import type { Unit } from "./types";
 type Point = { year: number; value: number };
 
 /** Full figures for a headline: US$1,536, not the axis's US$1.5k; US$14.7bn for billions. */
-export function exactValue(v: number, unit?: Unit) {
+export function exactValue(v: number, unit?: Unit): string {
+  // A deficit reads "−Rs 1.5tn": the sign before the symbol, as a real minus.
+  if (unit?.unit_kind === "currency" && v < 0) return `\u2212${exactValue(-v, unit)}`;
   if (unit?.unit_kind === "currency") {
     const sym = unit.symbol ?? "";
     // Trillions, billions and millions in words: US$14.7bn, not
