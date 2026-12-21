@@ -448,6 +448,8 @@
 .indicator-group {
   border-top: 1px solid var(--color-line-strong);
   padding: 1.25rem 0;
+  /* Clear of the site header and the sticky topic strip when jumped to. */
+  scroll-margin-top: 8.5rem;
 }
 .indicator-group li:hover {
   background-color: var(--color-surface-accent);

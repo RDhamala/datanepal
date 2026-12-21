@@ -2051,6 +2051,10 @@ export async function metricMapFor(
   metrics: Metric[];
   width: number;
   height: number;
+  /** Outlines of the shown places' parents -- the seven provinces around 77
+   *  districts -- in the same projection, for a map to draw as group
+   *  boundaries. Empty when the shapes share one parent or none. */
+  groups: string[];
 } | null> {
   const [geo, obs, inds, us, currentPlaces] = await Promise.all([
     boundaries(),
@@ -2156,7 +2160,22 @@ export async function metricMapFor(
     .filter((m): m is Metric => m !== null);
 
   if (!metrics.length) return null;
-  return { features, metrics, width, height };
+
+  /* Each level is simplified on its own at ingestion (hdx_boundaries.py:
+     provinces at 0.004 degrees, districts at 0.006), so a province edge can
+     sit up to about 0.006 degrees off the district edges beneath it: under a
+     pixel on a page-width map, and covered by the outline's own stroke. */
+  const parents = new Set(
+    shapes.map((s) => s.place.parent_place_id).filter((id): id is string => !!id),
+  );
+  const groups =
+    parents.size > 1
+      ? geo
+          .filter((g) => parents.has(g.place_id))
+          .map((g) => toPath(parseGeometry(g.geometry_geojson), project))
+          .filter((d) => d.length > 0)
+      : [];
+  return { features, metrics, width, height, groups };
 }
 
 /** Page for a place, given the set of places on this map. */
