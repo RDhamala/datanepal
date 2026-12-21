@@ -178,9 +178,21 @@ export function SourceNote({ sources }: { sources: SourceDataset[] }) {
         {sources.map((s, i) => (
           <span key={s.dataset_id}>
             {i > 0 && " · "}
-            <a href={s.url} rel="noopener noreferrer" target="_blank">
-              {s.publisher}
-            </a>
+            {/* The link goes where we got the data, so a publisher reached
+                through someone else's site is named with that site (audit F5:
+                provincial GDP credited NSO but linked to NRB). */}
+            {s.acquired_indirectly && s.acquired_from !== s.publisher ? (
+              <>
+                {s.publisher}, via{" "}
+                <a href={s.url} rel="noopener noreferrer" target="_blank">
+                  {s.acquired_from}
+                </a>
+              </>
+            ) : (
+              <a href={s.url} rel="noopener noreferrer" target="_blank">
+                {s.publisher}
+              </a>
+            )}
             <span className="text-ink-faint"> ({s.vintage})</span>
           </span>
         ))}

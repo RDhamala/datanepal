@@ -1,5 +1,6 @@
 import { INLINE_MAX, levelOf, stripSource, type StripMeasure } from "@/lib/strips";
 import { licenceText } from "@/lib/licence";
+import { formatDensity } from "@/lib/format";
 import { ResidenceNote } from "@/components/place/ResidenceNote";
 import Link from "next/link";
 import {
@@ -426,7 +427,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   <dd>{formatNumber(Math.round(areaSqKm))} km²</dd>
                   <dd>
                     {density !== null
-                      ? `${formatNumber(Math.round(density))} people per km²`
+                      ? `${formatDensity(density)} people per km²`
                       : "OCHA boundary"}
                   </dd>
                 </div>

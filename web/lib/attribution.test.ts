@@ -10,7 +10,12 @@
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { grantsToSpending, shareOf } from "./budget";
+import {
+  ALLOCATION_DISAGREEMENTS,
+  grantsToSpending,
+  releaseCaveat,
+  shareOf,
+} from "./budget";
 import {
   budgetFor,
   comparisonFor,
@@ -58,29 +63,28 @@ async function nationalCtx() {
 const publisherOf = (id: string | null | undefined) => producerOf(id)?.publisher;
 
 describe("attribution follows the observation that supplied the figure", () => {
-  it("credits NSO for the 2021 census count and UNFPA for the 2023 projection", async () => {
+  it("credits NSO for the 2021 census count, with the held 2023 projection nowhere on the page", async () => {
     const np = (await country())!;
     const pop = (await populationOf(np))!;
     expect(pop.status).toBe("actual");
     expect(pop.period).toBe(2021);
     expect(publisherOf(pop.datasetId)).toBe("National Statistics Office");
-    expect(pop.laterEstimate?.status).toBe("projection");
-    expect(publisherOf(pop.laterEstimate?.datasetId)).toBe(
-      "United Nations Population Fund",
-    );
+    // UNFPA's 2023 projection is held from pages (HELD_DATASETS, audit F1).
+    expect(pop.laterEstimate).toBeNull();
     // The indicator row names UNFPA's dataset. Attribution must not follow it.
     const ind = (await indicators()).find((i) => i.indicator_id === "population")!;
     expect(ind.dataset_id).toBe("cod-ps-npl");
     const h = nationalHeadline("population", await nationalCtx())!;
     expect(publisherOf(h.datasetId)).toBe("National Statistics Office");
+    expect(await datasetsOf(["population"])).not.toContain("cod-ps-npl");
   });
 
-  it("credits the projection for a district's later estimate, the census for its count", async () => {
+  it("credits the census for a district's count and shows no later estimate", async () => {
     const bagmati = await placeBySlug("province", "bagmati");
     const ktm = (await placeBySlug("district", "kathmandu", bagmati!.place_id))!;
     const pop = (await populationOf(ktm))!;
     expect(pop.datasetId).toBe("nso-nphc-2021");
-    expect(pop.laterEstimate?.datasetId).toBe("cod-ps-npl");
+    expect(pop.laterEstimate).toBeNull();
   });
 
   it("credits a rate to its own publisher: literacy to NSO, GDP per capita to the World Bank", async () => {
@@ -308,5 +312,39 @@ describe("district population reconciles with its local governments", () => {
       .reduce((s, r) => s + r.value_numeric, 0);
     const np = (await residenceReconciliation((await country())!.place_id))!;
     expect(np.institutional).toBe(total);
+  });
+});
+
+describe("release caveats (audit F2, F3)", () => {
+  const PHUNGLING = "pl_300c8d7544de";
+  const y = (label: string, allocated: number, released: number | null) => ({
+    label,
+    allocated,
+    released,
+  });
+
+  it("shows Phungling's FY 2081/82 share against both publishers' budgets", () => {
+    // MoF: 10,038 lakh. FCGO original budget: 4,802.55 lakh. Release 4,198 lakh.
+    const c = releaseCaveat(PHUNGLING, y("FY 2081/82", 1_003_800_000, 419_846_740.72))!;
+    expect(c.kind).toBe("publishers-disagree");
+    expect(c.shareOfFcgoBudget!.toFixed(1)).toBe("87.4");
+    expect(c.text).toContain("Rs 1.0 billion");
+    expect(c.text).toContain("Rs 480.3 million");
+  });
+
+  it("explains a release above the original allocation, and nothing else", () => {
+    expect(
+      releaseCaveat(PHUNGLING, y("FY 2079/80", 508_800_000, 515_490_481.24))!.kind,
+    ).toBe("over-allocation");
+    expect(releaseCaveat("pl_other", y("FY 2081/82", 100, 94))).toBeNull();
+    expect(releaseCaveat("pl_other", y("FY 2082/83", 100, null))).toBeNull();
+    expect(releaseCaveat("pl_other", y("FY 2081/82", 0, 5))).toBeNull();
+  });
+
+  it("names a real Phungling on the spine", async () => {
+    for (const d of ALLOCATION_DISAGREEMENTS) {
+      const p = (await places()).find((p) => p.place_id === d.placeId);
+      expect(p?.name_en).toBe("Phungling");
+    }
   });
 });

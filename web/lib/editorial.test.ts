@@ -53,7 +53,8 @@ describe("design-reset data", () => {
     const d = await dhadingProfile(FRAME);
     expect(d).not.toBeNull();
     expect(d!.population?.total).toBe(325_710);
-    expect(d!.population?.laterEstimate?.value).toBe(337_869);
+    // The 2023 projection is held from pages (HELD_DATASETS, audit F1).
+    expect(d!.population?.laterEstimate).toBeNull();
     expect(d!.households?.value).toBe(83_642);
     expect(d!.localUnits).toHaveLength(13);
 
@@ -68,10 +69,8 @@ describe("design-reset data", () => {
 
   it("cites only the datasets that back the page", async () => {
     const d = await dhadingProfile(FRAME);
-    // Two of the platform's six, not a site-wide inventory.
-    expect(d!.sources.map((s) => s.dataset_id).sort()).toEqual([
-      "cod-ps-npl",
-      "nso-nphc-2021",
-    ]);
+    // The census alone, not a site-wide inventory: the held 2023
+    // projection backs nothing on the page, so it is not cited.
+    expect(d!.sources.map((s) => s.dataset_id).sort()).toEqual(["nso-nphc-2021"]);
   });
 });
