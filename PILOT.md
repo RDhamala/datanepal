@@ -13,7 +13,10 @@ Privacy Control suppress optional counts. Explicit feedback works independently.
    roots (repository and web) have an entry point for the same Pages Function.
 3. Open a page with `#pilot`, send an answer and verify a 204 from POST
    `/api/pilot`. A missing binding or table returns 503. There is no offline
-   queue and no success message on failure.
+   queue and no success message on failure. A GET to `/api/pilot` reads the
+   table without counting and answers 204 or 503; the daily watchdog
+   (`.github/workflows/watchdog.yml`) uses it, and reports a 503 only while
+   `PILOT_DB` is meant to be bound (repository variable `PILOT_EXPECTED`).
 4. In D1, read the totals with the query below. At pilot end, export the totals
    if needed, clear the table and remove the binding and pilot UI.
 
