@@ -26,6 +26,7 @@ import {
   gdpFor,
   fiscalSeriesFor,
   fiscalSeriesIndicators,
+  producerOf,
   nationalFiscalSeries,
   AGE_BANDS,
   allPlaces,
@@ -63,6 +64,7 @@ import {
   partyNationalResults,
   partyResultsFor,
 } from "./data";
+import { requiredCredit } from "./licence";
 
 const LOCAL_TYPES = new Set([
   "metropolitan",
@@ -1001,6 +1003,20 @@ describe("fiscal years and allocations (ADR-0011)", () => {
         "NP",
       ),
     ]).toEqual(["a"]);
+  });
+
+  it("gives ADB's citation for every fiscal series drawn from its KIDB", async () => {
+    let kidb = 0;
+    for (const id of await fiscalSeriesIndicators()) {
+      const s = producerOf((await fiscalSeriesFor(id))!.latest.datasetId)!;
+      if (s.licence !== "adb-kidb-terms") continue;
+      kidb++;
+      expect(requiredCredit(s), id).toMatch(
+        /^Asian Development Bank: Key Indicators Database Online \(https:\/\/kidb\.adb\.org\), accessed \d{4}-\d{2}-\d{2}$/,
+      );
+    }
+    // KIDB-backed series exist on this branch; none may go uncredited.
+    expect(kidb).toBeGreaterThan(0);
   });
 
   it("labels every fiscal-series year as a fiscal year, with its status", async () => {

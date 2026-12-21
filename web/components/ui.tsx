@@ -1,6 +1,7 @@
 import Link from "@/components/kit/Link";
 import { ROLE } from "@/components/editorial/system";
 import type { SourceDataset } from "@/lib/data";
+import { requiredCredit } from "@/lib/licence";
 
 /* -------------------------------------------------------------- breadcrumb */
 
@@ -181,7 +182,16 @@ export function SourceNote({ sources }: { sources: SourceDataset[] }) {
             {/* The link goes where we got the data, so a publisher reached
                 through someone else's site is named with that site (audit F5:
                 provincial GDP credited NSO but linked to NRB). */}
-            {s.acquired_indirectly && s.acquired_from !== s.publisher ? (
+            {/* Terms that dictate their own citation (ADB's KIDB) get it in
+                full, with the access date, instead of "via". */}
+            {requiredCredit(s) ? (
+              <>
+                {s.publisher}.{" "}
+                <a href={s.url} rel="noopener noreferrer" target="_blank">
+                  {requiredCredit(s)}
+                </a>
+              </>
+            ) : s.acquired_indirectly && s.acquired_from !== s.publisher ? (
               <>
                 {s.publisher}, via{" "}
                 <a href={s.url} rel="noopener noreferrer" target="_blank">

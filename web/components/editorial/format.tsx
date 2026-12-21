@@ -1,5 +1,6 @@
 import type { Figure, Provenance } from "@/lib/editorial";
 import { formatNumber, formatWithUnit } from "@/lib/format";
+import { requiredCredit } from "@/lib/licence";
 
 /* Formatting and provenance presentation shared across editorial surfaces. */
 
@@ -59,8 +60,11 @@ export function SourceNote({
   className?: string;
 }) {
   if (!source) return null;
-  const via =
-    source.acquiredIndirectly && source.acquiredFrom !== source.publisher
+  // Terms that dictate their own citation (ADB's KIDB) replace "via" with it.
+  const credit = requiredCredit(source);
+  const via = credit
+    ? `. ${credit}`
+    : source.acquiredIndirectly && source.acquiredFrom !== source.publisher
       ? ` via ${source.acquiredFrom}`
       : "";
   return (

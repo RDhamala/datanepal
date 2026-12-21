@@ -10,6 +10,7 @@ import {
 } from "@/lib/data";
 import { exactValue } from "@/lib/findings";
 import { formatNumber } from "@/lib/format";
+import { requiredCredit } from "@/lib/licence";
 import type { Unit } from "@/lib/types";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
@@ -63,10 +64,19 @@ const statusWord = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const when = (p: FiscalPoint) =>
   p.status === "actual" ? p.label : `${p.label} · ${p.status}`;
 
-/** "National Statistics Office, via Asian Development Bank". */
+/**
+ * The producer, then any credit the source's terms require in their own words:
+ * "National Statistics Office. Asian Development Bank: Key Indicators Database
+ * Online (https://kidb.adb.org), accessed 2026-12-21". ADB's KIDB terms ask
+ * for that citation wherever its data is used, so "via Asian Development Bank"
+ * would not meet them. Other indirect copies keep "via", which no terms ask
+ * to be replaced.
+ */
 export function fiscalSource(series: FiscalSeries) {
   const s = producerOf(series.latest.datasetId);
   if (!s) return "Attribution unavailable";
+  const credit = requiredCredit(s);
+  if (credit) return `${s.publisher}. ${credit}`;
   return s.acquired_indirectly && s.acquired_from !== s.publisher
     ? `${s.publisher}, via ${s.acquired_from}`
     : s.publisher;
