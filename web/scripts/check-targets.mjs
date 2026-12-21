@@ -295,7 +295,14 @@ try {
   chrome.kill();
   await exited;
   server.close();
-  fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  // Chrome's helper processes can outlive the browser on Linux and keep
+  // writing into the profile, so a failed cleanup of a temp folder must not
+  // decide the result: it once failed CI after every page had been measured.
+  try {
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  } catch (e) {
+    console.warn(`check-targets: could not remove ${profile} (${e.code})`);
+  }
 }
 
 if (failures) {

@@ -198,7 +198,7 @@ export function SourceNote({ sources }: { sources: SourceDataset[] }) {
         ))}
       </p>
 
-      <Link className="text-[13px]" href="/datasets/">
+      <Link className="hit text-[13px]" href="/datasets/">
         Data catalogue and licences
       </Link>
     </section>
