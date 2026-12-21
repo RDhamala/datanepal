@@ -7,7 +7,11 @@ geography,wikidata-np-places
 indicators,datanepal-internal
 licences,datanepal-internal
 observation_dimensions,cod-ps-npl
-observation_dimensions,worldbank-npl
+observation_dimensions,nso-nphc-2021
+observation_dimensions,ecn-hor-2026
+observation_dimensions,mof-intergovernmental-transfers
+observation_dimensions,fcgo-consolidated-financial-statements
+observation_dimensions,nrb-cpi
 observations,cod-ps-npl
 observations,worldbank-npl
 observations,nso-nphc-2021

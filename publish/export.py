@@ -32,6 +32,8 @@ from pathlib import Path
 import duckdb
 import yaml
 
+from publish.fingerprint import fingerprint
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
@@ -59,10 +61,19 @@ LICENCE_RANK = {
     # explicit where gov-open is not.
     "adb-kidb-terms": 3,
     "gov-open": 4,
-    "cc-by-sa-4.0": 5,
-    "odbl-1.0": 6,
-    "unknown": 7,
+    # NSO's census notice reserves all rights and grants no licence; publishing
+    # its aggregates is a recorded project decision (seed_licences.csv), so it
+    # ranks above gov-open, which at least asserts nothing.
+    "nso-official-statistics": 5,
+    "cc-by-sa-4.0": 6,
+    "odbl-1.0": 7,
+    "unknown": 8,
 }
+
+# Licences whose terms propagate to a derived database. Checked against every
+# contributing licence, not only the most restrictive one: "unknown" outranks
+# ODbL, and a table drawing on both still inherits ODbL's share-alike.
+SHARE_ALIKE = frozenset({"cc-by-sa-4.0", "odbl-1.0"})
 
 
 # Credits a licence itself requires, in the licensor's wording, beyond the
@@ -120,26 +131,93 @@ def effective_licence(
         if credit and credit not in attribution:
             attribution.append(credit)
 
-    worst = max(licences, key=lambda lid: LICENCE_RANK.get(lid, 99))
+    unranked = sorted(set(licences) - LICENCE_RANK.keys())
+    if unranked:
+        # An unranked licence used to sort as rank 99, above "unknown" and
+        # ODbL, so it became every table's effective licence and hid any
+        # share-alike source behind it. Rank it deliberately instead.
+        raise SystemExit(
+            f"Licence {', '.join(unranked)} has no rank in publish/export.py "
+            "LICENCE_RANK; add it before publishing."
+        )
+    worst = max(licences, key=LICENCE_RANK.__getitem__)
     return {
         "effective_licence": worst,
-        "share_alike": worst in ("cc-by-sa-4.0", "odbl-1.0"),
+        "share_alike": bool(SHARE_ALIKE & set(licences)),
         "contributing_licences": sorted(set(licences)),
         "attribution": attribution,
     }
 
 
+# Tables whose rows each come from one source dataset, and how to name it.
+# A table's catalog `sources` decide its licence and attribution, so a dataset
+# feeding it that the catalog does not list is published under the wrong terms
+# and without credit to its publisher. observation_dimensions listed COD-PS and
+# the World Bank while 89% of its rows were the census and the
+# World Bank contributed none.
+DATASET_LINEAGE = {
+    "observations": f"select distinct dataset_id from {MARTS_SCHEMA}.observations",
+    "observation_dimensions": (
+        f"select distinct o.dataset_id from {MARTS_SCHEMA}.observation_dimensions d "
+        f"join {MARTS_SCHEMA}.observations o using (observation_id)"
+    ),
+}
+
+
+def undeclared_sources(
+    con: duckdb.DuckDBPyConnection,
+    tables: dict[str, dict],
+    marts: list[str] | None = None,
+) -> list[str]:
+    """Datasets that feed a table without appearing in its catalog sources.
+
+    Only tables the warehouse holds are checked; a mart that does not exist
+    has no rows to misattribute, and the catalog check below speaks for it.
+    """
+    problems = []
+    for table, query in DATASET_LINEAGE.items():
+        if marts is not None and not {table, "observations"} <= set(marts):
+            continue
+        declared = set(tables.get(table, {}).get("sources", []))
+        actual = {row[0] for row in con.execute(query).fetchall()}
+        missing = sorted(actual - declared)
+        if missing:
+            problems.append(f"{table}: {', '.join(missing)}")
+    return problems
+
+
 def export(out_dir: Path, warehouse: Path = WAREHOUSE) -> dict:
+    """Export into a staging directory and swap it in only when complete.
+
+    Every refusal below -- a table with no catalog entry, an undocumented
+    source, a source never loaded -- is raised after files have started to be
+    written. The export used to delete out_dir first, so a refused publish
+    left publish/dist emptied or half-written: the site build and vitest then
+    read a partial export, and a careless `git add -A` would commit the
+    deletion. Now a refusal leaves the previous export exactly as it was.
+    """
     if not warehouse.exists():
         raise SystemExit(f"No warehouse at {warehouse}. Run `dbt build` first.")
 
+    staging = out_dir.with_name(out_dir.name + ".partial")
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True)
+    try:
+        manifest = _export_into(staging, warehouse)
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    staging.rename(out_dir)
+    return manifest
+
+
+def _export_into(out_dir: Path, warehouse: Path) -> dict:
     tables = load_yaml_dir(TABLES_DIR)
     sources = load_yaml_dir(SOURCES_DIR)
     orgs = load_organisations()
-
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
-    out_dir.mkdir(parents=True)
 
     con = duckdb.connect(str(warehouse), read_only=True)
     marts = [
@@ -156,6 +234,14 @@ def export(out_dir: Path, warehouse: Path = WAREHOUSE) -> dict:
         # Exporting nothing is almost never intended and would write an empty
         # manifest that reads like a successful publish.
         raise SystemExit(f"No tables in schema '{MARTS_SCHEMA}'. Run `dbt build` first.")
+
+    undeclared = undeclared_sources(con, tables, marts)
+    if undeclared:
+        raise SystemExit(
+            "Published rows come from datasets the catalog does not list as "
+            f"sources, so their licence and attribution would be wrong -- "
+            f"{'; '.join(undeclared)}. Add them to catalog/tables/<table>.yml."
+        )
 
     entries = []
     for table in marts:
@@ -295,6 +381,9 @@ def export(out_dir: Path, warehouse: Path = WAREHOUSE) -> dict:
 
     manifest = {
         "generated_at": datetime.now(UTC).isoformat(),
+        # The code this export came from; tests/test_published_manifest.py
+        # fails when the tree no longer matches it. See publish/fingerprint.py.
+        "code_fingerprint": fingerprint(),
         "table_count": len(entries),
         "tables": entries,
         "history": history_entry,

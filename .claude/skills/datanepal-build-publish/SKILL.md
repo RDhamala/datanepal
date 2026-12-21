@@ -70,6 +70,12 @@ Two cheap confirmations that the export actually happened:
 
 Then run the side that consumes it: `cd web && npm test`.
 
+CI now enforces the re-export rather than trusting it: `manifest.json`
+records a fingerprint of the code it came from (`publish/fingerprint.py`),
+and `tests/test_published_manifest.py` fails when a model, seed, catalog
+entry or connector changed without `make publish`. When it fires, the fix is
+the command it names, not editing the manifest.
+
 Re-exporting rewrites every Parquet file even when its rows are unchanged, and
 `manifest.json` records each file's byte size. Compare rows, not bytes, to see
 what changed (`EXCEPT ALL` in both directions), and commit the regenerated

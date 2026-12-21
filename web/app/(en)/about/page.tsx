@@ -61,12 +61,17 @@ export default function About() {
       </details>
       <details id="privacy">
         <summary>Privacy</summary>
-        <p>Cloudflare Web Analytics counts page views without cookies.</p>
         <p>
-          Feedback records your choice and page type. If you opt in, we also count
-          search outcomes, profile views and indicator selections in this tab. You can
-          turn this off under Feedback. We store only totals, without search text,
-          addresses or visitor IDs.
+          Cloudflare hosts the site and handles every request, including your IP
+          address. Cloudflare Web Analytics counts page views without cookies.
+        </p>
+        <p>
+          Feedback records your choice and page type. If you opt in, we also count the
+          kind of search result you choose or that a search found nothing, the chart
+          view you switch to and the indicators you open on a place page. The choice
+          lasts for this tab only, and Do Not Track or Global Privacy Control turns it
+          off. You can turn it off under Feedback. We store only totals, without search
+          text, IP addresses or visitor IDs.
         </p>
       </details>
     </div>

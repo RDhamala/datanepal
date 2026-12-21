@@ -126,6 +126,7 @@ economy as (
       and not exists (
           select 1 from {{ ref('expected_withdrawals') }} e
           where e.dataset_id = h.dataset_id and e.indicator_id = h.indicator_id
+            and (e.period_start is null or e.period_start = h.period_start)
       )
 ),
 
