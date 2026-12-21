@@ -295,10 +295,15 @@ export function LocalChart({
     const match = measures.find((k) => k === value);
     if (match) {
       setMeasure(match);
-      setDetail(match);
-      if (window.location.hash === "#profile-metrics") focusPanel("lp-breakdown");
+      if (window.location.hash === "#profile-metrics") setDetail(match);
     }
   }, []);
+
+  // A ranking link can request a detail before its panel exists. Wait for
+  // React to mount it before moving focus below the sticky navigation.
+  useEffect(() => {
+    if (detail) focusPanel("lp-breakdown");
+  }, [detail]);
 
   function change(next: View, topic: Filter = "All", open: string | null = null) {
     setQuery("");
@@ -306,7 +311,7 @@ export function LocalChart({
     setView(next);
     setFilter(topic);
     setStat("");
-    focusPanel(open ? "lp-breakdown" : "profile-metrics");
+    if (!open) focusPanel("profile-metrics");
   }
   function closeDetail() {
     const origin = document.querySelector<HTMLButtonElement>(
@@ -326,7 +331,6 @@ export function LocalChart({
   function toggle(id: string) {
     const next = id === detail ? null : id;
     setDetail(next);
-    if (next) focusPanel("lp-breakdown");
   }
   function full(item: Indicator) {
     return <ProfileTables item={item} tables={tables} place={tablePlace} />;
