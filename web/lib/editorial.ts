@@ -1,5 +1,6 @@
 import {
   OWN_VIEW_INDICATORS,
+  PARTITION_INDICATORS,
   type CompositionData,
   type Distribution,
   type FacilityData,
@@ -1147,6 +1148,11 @@ export async function editorialPlace(
           figures: profile
             .filter((g) => g.topic.topic_id === t.topic_id)
             .flatMap((g) => g.metrics)
+            // A partition's one national value is only its table's total:
+            // "Absent population abroad by destination 2,190,592" beside
+            // "...by reason 2,190,592". Its charts on this page carry the
+            // breakdown; a headline figure has to be a measure.
+            .filter((mt) => !PARTITION_INDICATORS.has(mt.indicatorId))
             .slice(0, 3)
             .map((mt) => {
               const u = unitById.get(mt.unit?.unit_id ?? "");
