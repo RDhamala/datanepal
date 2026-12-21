@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { grantsReuse, licenceText, termsUrl } from "@/lib/licence";
+import { grantsReuse, licenceText, requiredCredit, termsUrl } from "@/lib/licence";
 import { manifest } from "@/lib/data";
 import { SourceDetail } from "@/components/viz/SourceLine";
 import { PageHead } from "@/components/kit/PageHead";
@@ -53,6 +53,7 @@ export default function DatasetsIndex() {
           .map((s) => (
             <p key={s.dataset_id}>
               {s.label} · <a href={termsUrl(s)}>{licenceText(s.licence)}</a>
+              {requiredCredit(s) && <> · Source: {requiredCredit(s)}</>}
             </p>
           ))}
       </details>
