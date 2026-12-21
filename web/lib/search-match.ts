@@ -299,6 +299,13 @@ function otherTier(p: Prepared, text: string): number | null {
   const tk = text.replace(/ /g, "");
   if (!tk) return null;
   if (tk === p.fk || (p.fnk && tk === p.fnk)) return 0;
+  // The short label used on place profiles is a search term, not a place alias.
+  if (
+    p.e.h === "/indicators/local-government-expenditure/" &&
+    ("local spending".startsWith(text) || "spending".startsWith(text))
+  ) {
+    return text === "local spending" || text === "spending" ? 1 : 3;
+  }
   if (p.ft.startsWith(text) || p.fn.startsWith(text)) return 3;
   if (p.ft.includes(` ${text}`) || p.fn.includes(` ${text}`)) return 5;
   if (p.ft.includes(text) || p.fn.includes(text)) return 6;

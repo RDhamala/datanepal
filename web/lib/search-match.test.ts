@@ -563,6 +563,14 @@ describe("the brief's test table, against the shipped index", () => {
 });
 
 describe("the shipped index", () => {
+  it("finds the expenditure page by the label on place profiles", () => {
+    for (const q of ["Local spending", "spending", "Local government expenditure"]) {
+      expect(search(real, q).results[0].href).toBe(
+        "/indicators/local-government-expenditure/",
+      );
+    }
+  });
+
   const placesJson = () =>
     JSON.parse(fs.readFileSync(path.join(DIST, "places.json"), "utf8")) as {
       place_id: string;

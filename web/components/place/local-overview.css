@@ -65,7 +65,7 @@
 .lp-about { padding-bottom: .75rem; display: grid; gap: .45rem; }
 .lp-stats { border-top: var(--profile-rule); padding-top: .25rem; }
 .lp-stats .lp-line { font-size: .8rem; color: var(--color-ink-soft); font-weight: 600; }
-.lp-stats .lp-line span { text-transform: uppercase; letter-spacing: .1em; }
+.lp-stats .lp-line > span { text-transform: uppercase; letter-spacing: .1em; }
 .lp-stats .lp-line button { color: var(--lp-teal); text-decoration: underline; text-underline-offset: .2rem; }
 .lp .place-facts { display: grid; grid-template-columns: 1.1fr 1fr 1fr; }
 .lp .place-facts button { text-align: left; display: flex; flex-direction: column; gap: .25rem; }

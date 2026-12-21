@@ -293,7 +293,6 @@ for (const i of indicators) {
     c: topicName.get(i.topic_id) ?? "",
     h: `/indicators/${i.indicator_id.replace(/_/g, "-")}/`,
   };
-  if (i.indicator_id === "local_government_expenditure") entry.a = ["Local spending"];
   if (INDICATOR_SECTION[i.indicator_id]) entry.x = INDICATOR_SECTION[i.indicator_id];
   const levels = levelsOf.get(i.indicator_id);
   entry.v = "npdl"
