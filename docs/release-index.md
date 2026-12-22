@@ -86,3 +86,38 @@ different source. Numeric access is limited to the explicitly allowed
 statuses. Changes to the series rules require rebuilding the index.
 The release ID identifies the underlying data, so keep the repository
 revision alongside it when reproducing a particular presentation.
+
+## Breakdown and transfer queries
+
+Use indicator_coverage to discover all indicator IDs. The national party
+measures and constituency votes deliberately have no scalar headline.
+Use place_type for seats, whose admin_level is null. For a specific place,
+select the available date first, then keep the entire breakdown for that
+date. An absent party result is not a zero.
+
+```sql
+select member_id, amount, table_total, share_of_total_pct, member_role,
+       observation_id, denominator_id, denominator_revision
+from indicator_breakdown
+where indicator_id = 'households_by_facility' and admin_level = 0
+order by amount desc;
+
+select place_id, member_id, value_text, period_label, source_url
+from indicator_breakdown where member_role = 'winner';
+```
+
+Look up the axis and member ID together in the published dimension members
+table. Keep the elected member's attested spelling. Independent votes are
+pooled and cannot establish a candidate ranking. The 2026 election has no
+inferred historical results.
+
+For census breakdowns use the published all-sex slice. Shares use each
+table's own total for the same place, period, source and status. Facilities
+overlap, so use individual bars and never sum them. The household size
+total includes institutions above local level. Local counts omit people in
+institutions. Avoid comparing these scopes as interchangeable populations.
+
+For federal transfers, transfer_allocation selects the Ministry budget and
+transfer_release selects FCGO actual releases. Both use the all-grant,
+all-expenditure total. The headline prefers a release even if a newer
+budget is available. Use series_history to display the two stages separately.
