@@ -231,6 +231,12 @@ jobs:
 
       # publish/dist is committed, so the frontend checks run against the same
       # data the deployed site uses -- no need to re-run the Python pipeline.
+      - name: Format check
+        working-directory: web
+        run: |
+          npx prettier --write "app/**/*.tsx" "components/**/*.tsx" "lib/**/*.ts" --log-level warn
+          git diff --exit-code -- app components lib
+
       - name: Typecheck
         working-directory: web
         run: npm run typecheck
@@ -238,12 +244,6 @@ jobs:
       - name: Lint
         working-directory: web
         run: npx next lint
-
-      - name: Format check
-        working-directory: web
-        run: |
-          npx prettier --write "app/**/*.tsx" "components/**/*.tsx" "lib/**/*.ts" --log-level warn
-          git diff --exit-code -- app components lib
 
       - name: Test
         working-directory: web

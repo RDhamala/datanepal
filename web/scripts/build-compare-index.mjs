@@ -355,4 +355,5 @@ writeProfileTables(
   await read("datasets.parquet"),
 );
 
-writeExplorer(path.dirname(OUT), profiles, byId, pathOf, out, measureIndex);
+writeExplorer(path.dirname(OUT), profiles, byId, pathOf, out, measureIndex, allObservations,
+  await read("datasets.parquet"));

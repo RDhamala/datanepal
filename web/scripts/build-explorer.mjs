@@ -30,8 +30,34 @@ function previousCensus() {
   return old;
 }
 
-export function writeExplorer(dir, profiles, byId, pathOf, compare, measures) {
+export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, observations, datasets) {
   const old = previousCensus();
+  const fiscal = new Map();
+  const sources = {};
+  for (const d of datasets) {
+    if (["mof-intergovernmental-transfers", "fcgo-consolidated-financial-statements",
+      "nrb-cpi", "nrb-provincial-gdp"].includes(d.dataset_id)) {
+      sources[d.dataset_id] = [d.publisher_name_en, d.url || d.publisher_homepage];
+    }
+  }
+  fs.writeFileSync(path.join(dir, "home-sources.json"), JSON.stringify(sources));
+  for (const row of observations) {
+    if (row.period_type !== "fiscal_year" || !Number.isFinite(row.value_numeric)) continue;
+    const id = row.indicator_id;
+    const grant = id === "federal_transfers_to_local_governments" &&
+      row.status === "allocation" && row.dimension_key === "expenditure_class=all|grant_type=all";
+    const spent = id === "local_government_expenditure" && row.status === "actual";
+    const gdp = id === "gdp_current_npr";
+    const cpi = id === "cpi_inflation_fiscal_year" &&
+      (row.dimension_key === "none" || row.dimension_key.split("|").every(x => x.endsWith("=all")));
+    if (!grant && !spent && !gdp && !cpi) continue;
+    const key = row.place_id;
+    const years = fiscal.get(key) ?? [];
+    const year = Number(row.period_start.slice(0,4));
+    if (years.some(y => y.id === id && y.year === year)) throw new Error("Duplicate " + id);
+    years.push({ id, year, value: row.value_numeric, status: row.status, dataset: row.dataset_id });
+    fiscal.set(key, years);
+  }
   const current = new Map(compare.map((r) => [r[0], r[5]]));
   const rows = profiles.map((profile) => {
     const p = byId.get(profile.id);
@@ -50,6 +76,7 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures) {
     if (!values.every(Number.isFinite)) throw new Error("Missing census measure for " + route);
     return {
       id: p.place_id, name: p.name_en, path: route, level: p.admin_level,
+      finance: (fiscal.get(p.place_id) ?? []).sort((a,b) => a.year - b.year),
       parent: p.parent_place_id, values, prior: prior.values,
     };
   });

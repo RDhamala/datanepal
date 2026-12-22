@@ -89,19 +89,21 @@ export default async function IndicatorsIndex() {
   }
 
   const records = [
-      ...obs,
-      ...(await budgetObservations()),
-      ...(await gdpObservations()),
-      ...(await fiscalObservations()),
-    ];
+    ...obs,
+    ...(await budgetObservations()),
+    ...(await gdpObservations()),
+    ...(await fiscalObservations()),
+  ];
   const coverage = coverageByIndicator(records, all);
   const levels = new Map<string, Set<string>>();
   const geo = new Map(all.map((p) => [p.place_id, p]));
   for (const row of records) {
     if (row.value_numeric === null && row.value_text === null) continue;
     const p = row.place_id ? geo.get(row.place_id) : undefined;
-    const level = p?.place_type === "electoral_constituency" ? "constituency"
-      : ["national","province","district","local"][p?.admin_level ?? 0];
+    const level =
+      p?.place_type === "electoral_constituency"
+        ? "constituency"
+        : ["national", "province", "district", "local"][p?.admin_level ?? 0];
     const found = levels.get(row.indicator_id) ?? new Set<string>();
     found.add(level);
     levels.set(row.indicator_id, found);

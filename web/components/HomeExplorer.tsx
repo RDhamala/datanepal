@@ -7,10 +7,11 @@ import Link from "@/components/kit/Link";
 import { Search } from "@/components/Search";
 import { MapLabelLayer } from "@/components/MapLabels";
 import type { MetricMapFeature } from "@/components/MetricMap";
+import sources from "@/generated/home-sources.json";
 import places from "@/generated/home.json";
 
 type Place = (typeof places)[number];
-type Point = {year:number; value:number; text:string};
+type Point = {label?:string;status?:string;year:number; value:number; text:string};
 type Story = {
   id:string; title:string; topic:string; note:string; period:string; status:string;
   source:string; url:string; text:string; points:Point[];
@@ -36,7 +37,7 @@ const census = [
   ["households_by_toilet","Toilet access","Housing","Households with a toilet."],
   ["households_by_cooking_fuel","Firewood for cooking","Housing","Households using firewood as their main cooking fuel."],
   ["population_by_disability","Reported disability","Health","Share of the population reporting a disability."],
-  ["population_by_economic_activity","Employment","Labour","Employed people as a share of the census economic activity population."],
+  ["population_by_economic_activity","Employment","Labour","People usually active and employed as a share of everyone aged ten and over."],
   ["absent_population_by_reason","Abroad for paid work","Migration","People away for a wage or salary as a share of all people reported abroad."],
 ];
 const nepal = places.find(p=>p.level===0)!;
@@ -51,6 +52,27 @@ const href = (p:Place)=>p.level?"/np/"+p.path+"/":"/np/";
 const indicator = (id:string)=>"/indicators/"+id.replaceAll("_","-")+"/";
 const names = ["Darchula","Humla","Kailali","Dang","Gorkha","Kathmandu","Rautahat","Taplejung","Jhapa"];
 const colors:Record<string,string>={party_2528:"#195898",party_2583:"#14814e",party_2598:"#edbf23",party_2557:"#c32e42",party_2501:"#78458e",party_2604:"#ab580d"};
+
+const fiscalItems = [
+  ["federal_transfers_to_local_governments","Federal grants","Budget","Funds allocated to local governments. Allocations can differ from actual spending."],
+  ["local_government_expenditure","Local government spending","Budget","Total expenditure across all funding sources."],
+  ["gdp_current_npr","Gross domestic product","Economy","Output at current prices, in Nepalese rupees."],
+  ["cpi_inflation_fiscal_year","Inflation","Economy","Annual change in consumer prices, measured over Nepal’s fiscal year."],
+];
+function fiscalStories(p:Place):Story[]{
+  return fiscalItems.flatMap(([id,title,topic,description])=>{
+    const points=p.finance.filter(row=>row.id===id).map(row=>{
+      const {year,value,status,dataset}=row;
+      const label="FY "+(year+57)+"/"+String(year+58).slice(-2)+" ("+year+"/"+String(year+1).slice(-2)+")";
+      const text=id==="cpi_inflation_fiscal_year"?value.toFixed(2)+"%":"NPR "+new Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:2}).format(value);
+      return {year,value,text,label,status,dataset};
+    });
+    const latest=points.at(-1);
+    if(!latest)return [];
+    const [source,url]=(sources as Record<string,string[]>)[latest.dataset]??["Source details","/datasets/"];
+    return [{id,title,topic,note:description+" Fiscal years run from mid-July to mid-July.",period:latest.label,status:latest.status,source,url,points,text:latest.text}];
+  });
+}
 
 function censusStory(p:Place,i:number):Story{
   const [id,title,topic,note]=census[i];
@@ -95,9 +117,10 @@ function Trend({story,table,index,place}:{story:Story;table:boolean;index:number
   const {points}=story;
   const [at,setAt]=useState(points.length-1);
   const [peers,setPeers]=useState(index>=0&&points.length===1);
-  const rows=peers&&index>=0?[place,...places.filter(p=>place.level===0?p.level===1:p.id===place.parent)].map(p=>({label:p.name,value:p.values[index],text:display(p.values[index],index)})):points.map(p=>({...p,label:String(p.year)}));
+  const rows=peers&&index>=0?[place,...places.filter(p=>place.level===0?p.level===1:p.id===place.parent)].map(p=>({label:p.name,value:p.values[index],text:display(p.values[index],index)})):points.map(p=>({...p,label:p.label?p.label+" · "+p.status:String(p.year)}));
   const values=rows.map(r=>r.value);
   const lo=Math.min(...values),hi=Math.max(...values);
+  if(!points.length)return <p>No comparable historical observations.</p>;
   const first=points[0],last=points.at(-1)!;
   const change=last.value-first.value;
   const signed=(x:number)=>(x>0?"+":"")+number.format(x);
@@ -111,10 +134,10 @@ function Trend({story,table,index,place}:{story:Story;table:boolean;index:number
     </div>}
     {table?<table><thead><tr><th>{peers?"Place":"Year"}</th><th>{story.title}</th></tr></thead>
       <tbody>{rows.map((r,i)=><tr key={i}><th>{r.label}</th><td>{r.text}</td></tr>)}</tbody></table>
-    :rows.length<=2||peers?<div>{rows.map((r,i)=><div className="dn-bar" key={i}>
+    :(rows.length<=2&&index>=0)||peers||rows.length===1?<div>{rows.map((r,i)=><div className="dn-bar" key={i}>
       <span>{r.label}</span><div><i style={{width:100*r.value/(rate?100:hi||1)+"%"}}/></div><strong>{r.text}</strong>
     </div>)}</div>:<>
-      <div className="dn-between"><label htmlFor="dn-year">Year · {points[at].year}</label><strong>{points[at].text}</strong></div>
+      <div className="dn-between"><label htmlFor="dn-year">Year · {points[at].label??points[at].year} {points[at].status}</label><strong>{points[at].text}</strong></div>
       <svg viewBox="0 0 500 194" role="img" aria-label={story.title+" over time"}
         onPointerMove={event=>{
           const box=event.currentTarget.getBoundingClientRect();
@@ -125,10 +148,10 @@ function Trend({story,table,index,place}:{story:Story;table:boolean;index:number
         <polyline fill="none" stroke="#18548d" strokeWidth="3" points={points.map(p=>x(p.year)+","+y(p.value)).join(" ")}/>
         <circle cx={x(points[at].year)} cy={y(points[at].value)} r="6" fill="#b41f40"/>
       </svg>
-      <input id="dn-year" type="range" min="0" max={points.length-1} value={at} aria-valuetext={points[at].year+" "+points[at].text} onChange={e=>setAt(Number(e.target.value))}/>
-      <div className="dn-between"><span>{first.year}</span><span>{last.year}</span></div>
+      <input id="dn-year" type="range" min="0" max={points.length-1} value={at} aria-valuetext={(points[at].label??points[at].year)+" "+points[at].text} onChange={e=>setAt(Number(e.target.value))}/>
+      <div className="dn-between"><span>{first.label??first.year}</span><span>{last.label??last.year}</span></div>
     </>}
-    {!peers&&points.length>1&&<p className="dn-change">{rate?signed(change)+" percentage points":first.value?signed(100*change/Math.abs(first.value))+"%":signed(change)} since {first.year}</p>}
+    {!peers&&points.length>1&&<p className="dn-change">{rate?signed(change)+" percentage points":first.value?signed(100*change/Math.abs(first.value))+"%":signed(change)} since {first.label??first.year}</p>}
   </>;
 }
 
@@ -161,10 +184,11 @@ function Reader({story,place,index,election}:{story:Story;place:Place;index:numb
 }
 
 const groups=["Overview","Population","Education","Migration","Economy","Health"];
-const keyOf=(s:Story)=>s.id+"-"+s.title;
+const keyOf=(s:Story)=>s.id==="literate_population"?s.id+"-"+s.title:s.id;
 function available(place:Place,series:Story[],election:Distribution){
   const base=census.map((_,i)=>censusStory(place,i));
-  return place.level?base:[electionStory(election),...base,...series];
+  const fiscal=fiscalStories(place);
+  return place.level?[...base,...fiscal]:[electionStory(election),...base,...fiscal,...series];
 }
 
 export function HomeExplorer({features,width,height,election,series}:Props){
@@ -180,7 +204,7 @@ export function HomeExplorer({features,width,height,election,series}:Props){
   const request=useRef(0);
   const stories=available(place,series,election);
   const tabs=Array.from(new Set([...groups,...stories.map(s=>s.topic)])).filter(t=>t==="Overview"||stories.some(s=>s.topic===t));
-  const highlights=stories.filter(s=>["hor_fptp_seats_won","population","households","absent_population_abroad","literacy_rate","cpi_inflation_annual","life_expectancy_at_birth","gdp_per_capita_usd"].includes(s.id));
+  const highlights=stories.filter(s=>["hor_fptp_seats_won","population","households","absent_population_abroad","literacy_rate","cpi_inflation_fiscal_year","life_expectancy_at_birth","gdp_per_capita_usd"].includes(s.id));
   const shown=topic==="Overview"?highlights:stories.filter(s=>s.topic===topic);
   const story=shown.find(s=>keyOf(s)===key)??shown[0];
   const index=census.findIndex(c=>c[1]===story.title&&c[0]===story.id);
@@ -202,7 +226,7 @@ export function HomeExplorer({features,width,height,election,series}:Props){
   }
   function pick(p:Place){
     request.current++;
-    select(p,index>=0?keyOf(story):"",topic);
+    select(p,index>=0||story.topic==="Budget"?keyOf(story):"",topic);
   }
   useEffect(()=>{
     if(place.level<2||locals.length)return;
@@ -235,7 +259,7 @@ export function HomeExplorer({features,width,height,election,series}:Props){
     if(path.startsWith("/indicators/")){
       const item=available(nepal,series,election).find(s=>indicator(s.id)===path);
       if(!item)return false;
-      select(census.some(c=>c[0]===item.id)?place:nepal,item.id);
+      select(stories.some(s=>s.id===item.id)?place:nepal,item.id);
       document.getElementById("indicators")?.scrollIntoView();
       return true;
     }
@@ -261,7 +285,7 @@ export function HomeExplorer({features,width,height,election,series}:Props){
     <div className="dn-search"><Search size="home" placeholder="Find a place or a figure" examples={["Kathmandu","Simkot","Literacy","Migration"]} onExplore={navigate}/></div>
     <section id="atlas" aria-label="Explore places">
       <div className="dn-map">
-        <div className="dn-summary">
+        <div className="dn-summary" hidden={zoom>1}>
           <div className="dn-kicker">{byId.get(preview.parent??"")?.name} {preview.level>0?"/":""} {levels[preview.level]}</div>
           <h2>{preview.name}</h2>
           <p><strong>{display(preview.values[detailIndex],detailIndex)}</strong> {census[detailIndex][1]}</p>
@@ -275,7 +299,7 @@ export function HomeExplorer({features,width,height,election,series}:Props){
               return <a href={href(p)} key={p.id} aria-label={p.name+" district"}
                 onPointerEnter={()=>setHover(p)} onPointerLeave={()=>setHover(undefined)}
                 onFocus={()=>setHover(p)} onBlur={()=>setHover(undefined)}
-                onClick={e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();pick(p)}}>
+                onClick={e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();pick(p);setZoom(1)}}>
                 <path d={f.path} fillRule="evenodd" fill={district===p?"#b41f40":province&&p.parent===province.id?"#588ab8":"#94badd"} stroke="white" strokeWidth="0.85"/>
               </a>;
             })}
@@ -328,9 +352,9 @@ export function HomeExplorer({features,width,height,election,series}:Props){
       </div>
       <div className="dn-split">
         <div className="dn-list">
-          <small>{place.level?"2021 Census":"Mixed reference periods"}</small>
+          <small>{shown.every(s=>s.period==="2021 Census")?"2021 Census":"Mixed reference periods"}</small>
           {shown.map(s=><button key={keyOf(s)} aria-pressed={s===story} onClick={()=>setKey(keyOf(s))}>
-            <span>{s.title}{!place.level&&<small>{s.period} · {s.status}</small>}</span><strong>{s.text}</strong>
+            <span>{s.title}{(!place.level||s.period!=="2021 Census")&&<small>{s.period} · {s.status}</small>}</span><strong>{s.text}</strong>
           </button>)}
           <a href={"/indicators/?coverage="+["national","province","district","local"][place.level]}>All {levels[place.level].toLowerCase()} indicators →</a>
         </div>
