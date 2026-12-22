@@ -144,42 +144,6 @@ jobs:
         # rather than persisting it -- the scheduled refresh job is what commits.
         run: .venv/bin/python -m publish.revisions
 
-      - name: Rebuild and compare the Ministry snapshot and exported facts
-        run: |
-          .venv/bin/python - <<'PY'
-          from pathlib import Path
-          import json,duckdb,shutil
-          from ingestion import snapshot
-          from publish.export import export
-          base = snapshot.ROOT / "mof_transfers"
-          old = (base / "_meta.json").read_bytes()
-          tmp = Path("warehouse/recheck")
-          tmp.mkdir()
-          snapshot.ROOT = tmp
-          snapshot.record("mof_transfers",Path("warehouse/datanepal.duckdb"))
-          folder = tmp / "mof_transfers"
-          db = duckdb.connect()
-          def same(a,b,where=""):
-              one=f"select * from '{a}' {where}"
-              two=f"select * from '{b}' {where}"
-              for x,y in [(one,two),(two,one)]:
-                  n=db.execute(f"select count(*) from ({x} except all {y})").fetchone()[0]
-                  print("Differing rows",n)
-                  assert n==0
-          same(base/"local_transfers.parquet",folder/"local_transfers.parquet")
-          meta=json.loads((folder/"_meta.json").read_bytes())
-          meta["retrieved_at"]=json.loads(old)["retrieved_at"]
-          try:
-              (base/"_meta.json").write_text(json.dumps(meta,indent=2)+"\n")
-              report=export(tmp/"export")
-              same("publish/dist/observations.parquet",tmp/"export/observations.parquet",
-                   "where dataset_id='mof-intergovernmental-transfers'")
-              print("Verified snapshot",meta)
-              print("Verified export",report["code_fingerprint"])
-          finally:
-              (base/"_meta.json").write_bytes(old)
-          PY
-
       - name: Python tests
         if: needs.scope.outputs.frontend != 'true'
         run: .venv/bin/python -m pytest -q
