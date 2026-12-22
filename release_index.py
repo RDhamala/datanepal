@@ -1,0 +1,75 @@
+"""Validate a completed export and atomically build its local DuckDB index."""
+
+import csv
+import hashlib
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import duckdb
+
+ROOT = Path(__file__).resolve().parent
+SQL = ROOT / "quality"
+DIST = ROOT / "publish" / "dist"
+INDEX = ROOT / "warehouse" / "release.duckdb"
+WITHDRAWALS = ROOT / "transform" / "seeds" / "expected_withdrawals.csv"
+
+
+def build(dist: Path = DIST, target: Path = INDEX, withdrawals: Path = WITHDRAWALS) -> str:
+    """Leave any prior index intact on validation or database failure."""
+    manifest = (dist / "manifest.json").read_bytes()
+    meta = json.loads(manifest)
+    digest = hashlib.sha256(manifest)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=target.parent) as work:
+        candidate = Path(work) / "release.duckdb"
+        with duckdb.connect(str(candidate)) as db:
+            entries = {t["table"]: t for t in meta["tables"]}
+            entries["observation_history"] = meta["history"]
+            for name in ("datasets", "places", "observations", "observation_history"):
+                entry = entries[name]
+                path = dist / f"{name}.parquet"
+                if entry["parquet"] != path.name or entry["bytes"] != path.stat().st_size:
+                    raise ValueError(f"{name} file differs from manifest")
+                with path.open("rb") as stream:
+                    digest.update(hashlib.file_digest(stream, "sha256").digest())
+                view = "ledger" if name == "observation_history" else name
+                db.read_parquet(str(path)).create_view(view)
+                count = db.execute(f"select count(*) from {view}").fetchone()[0]
+                if not count or count != entry["row_count"]:
+                    raise ValueError(f"{name} rows differ from manifest or table is empty")
+
+            db.execute(
+                "create temp table withdrawals "
+                "(dataset_id varchar, indicator_id varchar, period_start date)"
+            )
+            with withdrawals.open(newline="") as stream:
+                for row in csv.DictReader(stream):
+                    if not row["reason"].strip():
+                        raise ValueError("Withdrawal requires a reason")
+                    db.execute(
+                        "insert into withdrawals values (?, ?, ?)",
+                        [row["dataset_id"], row["indicator_id"], row["period_start"] or None],
+                    )
+
+            errors = db.execute((SQL / "exceptions.sql").read_text()).fetchmany(5)
+            if errors:
+                raise ValueError(f"Release rejected (up to five exceptions) {errors}")
+
+            release_id = digest.hexdigest()
+            db.execute((SQL / "release.sql").read_text())
+            db.execute(
+                "insert into data_release values (?, ?, ?)",
+                [release_id, meta["generated_at"], meta["code_fingerprint"]],
+            )
+            db.execute((SQL / "populate.sql").read_text())
+            # Relation.create_view can persist a file-backed view. Keep only
+            # the materialized index so the database is portable.
+            for view in ("datasets", "places", "observations", "ledger"):
+                db.execute(f"drop view {view}")
+        candidate.replace(target)
+    return release_id
+
+
+if __name__ == "__main__":
+    print(f"Validated release {build()} at {INDEX}")

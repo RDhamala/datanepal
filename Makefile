@@ -1,4 +1,4 @@
-.PHONY: help setup catalog ingest snapshots build revisions publish check lint clean all
+.PHONY: help setup catalog ingest snapshots build revisions publish release-index check lint clean all
 
 DBT := cd transform && ../.venv/bin/dbt
 PY  := .venv/bin/python
@@ -10,7 +10,8 @@ help:
 	@echo "snapshots  Re-ingest the slow sources live and rewrite their CI snapshots"
 	@echo "build      dbt seed + run + test"
 	@echo "revisions  Fold the current build into revision history"
-	@echo "publish    Export published tables to publish/dist"
+	@echo "publish    Export and validate published tables"
+	@echo "release-index  Validate publish/dist and rebuild warehouse/release.duckdb"
 	@echo "all        catalog -> ingest -> build -> revisions -> publish"
 	@echo "check      Lint and test both sides"
 	@echo "clean      Remove the warehouse, dbt target, and published output"
@@ -53,6 +54,10 @@ revisions:
 
 publish:
 	$(PY) -m publish.export
+	$(PY) -m release_index
+
+release-index:
+	$(PY) -m release_index
 
 all: catalog ingest build revisions publish
 

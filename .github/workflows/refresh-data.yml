@@ -83,6 +83,9 @@ jobs:
       - name: Export published tables
         run: .venv/bin/python -m publish.export
 
+      - name: Validate exported facts against their revisions
+        run: .venv/bin/python -m release_index
+
       - name: Check whether the data changed
         id: diff
         run: |
