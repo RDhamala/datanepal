@@ -27,66 +27,6 @@ permissions:
 
 jobs:
   # Check the files used by the static site independently of the live rebuild.
-  historical-source:
-    needs: scope
-    if: needs.scope.outputs.frontend != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-
-      - name: Install the locked environment
-        run: uv sync --locked --extra dev --python 3.12
-
-      - name: Check published SAGE Nepal election tables
-        run: |
-          .venv/bin/python - <<'PY'
-          import io,hashlib,zipfile,httpx,time,csv,sqlite3,collections
-          from urllib.robotparser import RobotFileParser
-          from ingestion import http
-          site='https://storage.googleapis.com'
-          res=httpx.get(site+'/robots.txt',headers={'User-Agent':http.USER_AGENT},follow_redirects=True)
-          print('robots',res.status_code)
-          assert res.status_code in (200,404)
-          robots=RobotFileParser()
-          robots.parse(res.text.splitlines() if res.status_code == 200 else [])
-          def archive(fmt,year="all_years"):
-              url=f'{site}/sage-archive/{fmt}/Nepal/SAGE_Nepal_{year}_{fmt}.zip'
-              assert robots.can_fetch(http.USER_AGENT,url)
-              time.sleep(2)
-              data=http.get(url,what='SAGE Nepal results',timeout=120).content
-              print('Digest',fmt,len(data),hashlib.sha256(data).hexdigest())
-              return zipfile.ZipFile(io.BytesIO(data))
-          
-          import json
-          z=archive('csv')
-          for y in [2017,2022,2026]:
-              seats=collections.defaultdict(list)
-              headers=set()
-              for r in csv.DictReader(io.TextIOWrapper(z.open(f'SAGE_Nepal_{y}.csv'),encoding='utf-8-sig')):
-                  headers.add((r['election_type'],r['special_type']))
-                  if 'legislative' not in r['election_type'].lower() or r['special_type']!=('' if y==2017 else 'First-past-the-post'): continue
-                  seats[r['polygon_id'],r['NAME1'],r['NAME2']].append([int(r['votes']),r['party'],r['total_votes']])
-              print("Headers",y,headers,len(seats))
-              for k,rows in seats.items():
-                  print('Result',json.dumps([y,*k,sum(v[0] for v in rows),sorted(rows,reverse=True)[:3],len(set(v[2] for v in rows)),len(rows)],ensure_ascii=False))
-          z=archive('gpkg')
-          db=sqlite3.connect(':memory:')
-          db.deserialize(z.read('SAGE_Nepal_polygons.gpkg'))
-          print('Geom',db.execute("select year,geometry_type,geometry_level,count(*),min(polygon_id),max(polygon_id) from polygons group by all".replace("by all","by 1,2,3")).fetchall())
-          
-          print('Sample',db.execute('select year,polygon_id,NAME1,NAME2,NAME3,length(geom),hex(substr(geom,1,14)) from polygons where polygon_id in (1,166,331,371,223)').fetchall())
-          for y in (2017,2022,2026):
-              print('Shapes',y,db.execute("select count(distinct NAME2),sum(length(geom)) from polygons where year=? and polygon_id between 1 and 495",[y]).fetchall())
-          PY
-
   release-index:
     needs: scope
     if: needs.scope.outputs.frontend != 'true'
@@ -107,6 +47,12 @@ jobs:
 
       - name: Reconcile committed Parquet without running connectors
         run: .venv/bin/python -m pytest -q --noconftest tests/test_release_index.py tests/test_series.py
+
+      - name: Exercise the census preview on mobile and desktop
+        run: |
+          make release-index
+          .venv/bin/python scripts/build_home_preview.py
+          .venv/bin/python scripts/check_home_preview.py
 
   build:
     needs: scope
