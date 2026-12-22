@@ -233,3 +233,62 @@ def test_bad_retrospective_table_stops_the_build(index, tmp_path, old, new, reas
         """).to_arrow_table())
         with pytest.raises(ValueError, match=reason):
             add_history(db, path)
+
+
+def test_all_places_have_two_census_dates(index):
+    counts = index.execute("""
+        select census_year, admin_level, count(distinct place_id), count(*),
+               count(distinct indicator_id), count(source_url), count(observation_id)
+        from census_social_history group by 1, 2 order by 1, 2
+    """).fetchall()
+    assert counts == [
+        (year, level, n, 5*n, 5, 5*n, 5*n if year == 2021 else 0)
+        for year in (2011, 2021) for level, n in enumerate((1, 7, 77, 753))
+    ]
+
+
+def test_census_rates_and_migration_use_people(index):
+    assert index.execute("""
+        select census_year, round(amount, 1), change_unit
+        from census_social_history where pcode = 'NP' and indicator_id = 'literacy_rate'
+        order by 1
+    """).fetchall() == [(2011, 65.9, "percentage_points"), (2021, 76.2, "percentage_points")]
+    assert index.execute("""
+        select amount, absolute_change from census_social_history
+        where pcode = 'NP' and indicator_id = 'absent_population_abroad' order by census_year
+    """).fetchall() == [(1921494, None), (2190592, 269098)]
+    assert index.execute("""
+        select display_name, round(amount, 2), source_sheet, source_row
+        from census_social_history where pcode = 'NP0666402'
+          and indicator_id = 'literacy_rate' and census_year = 2011
+    """).fetchone() == ("Simkot", round(100 * 5419 / 10147, 2), "GP_Indv_Table06", 3295)
+
+
+def test_household_scope_and_place_identity(index):
+    assert index.execute("""
+        select pcode, amount from census_social_history
+        where pcode in ('NP', 'NP0327', 'NP0327101')
+          and indicator_id = 'households' and census_year = 2011 order by pcode
+    """).fetchall() == [("NP", 5427302), ("NP0327", 436344), ("NP0327101", 254292)]
+    assert index.execute("""
+        select sum(households) from social_counts where admin_level = 3
+    """).fetchone() == (5423297,)
+    assert index.execute("""
+        select sum(institution_households) from social_counts where admin_level = 2
+    """).fetchone() == (4005,)
+
+
+def test_historical_errors_block_a_release(index):
+    with duckdb.connect() as db:
+        for name in ("social_counts", "social_anchors", "census_places"):
+            db.register("original", index.execute(f"select * from {name}").to_arrow_table())
+            db.execute(f"create table {name} as select * from original")
+            db.unregister("original")
+        db.execute((SQL / "census_social_checks.sql").read_text())
+        assert not db.execute("select * from social_errors").fetchall()
+        db.execute("update social_counts set abroad = abroad + 1 where pcode = 'NP0666402'")
+        assert ("child totals", "NP0666") in db.execute("select * from social_errors").fetchall()
+        db.execute("delete from social_anchors where indicator_id = 'literacy_rate'")
+        assert db.execute("""
+            select count(*) from social_errors where problem = '2021 anchor'
+        """).fetchone() == (838,)
