@@ -133,3 +133,18 @@
   .dn-reader .dn-party { font-size:14px; gap:6px; }
   .dn-bar { gap:6px; }
 }
+
+.dn-home .dn-viewport a { display:inline; }
+.dn-home .dn-viewport a:focus-visible { outline:0; }
+.dn-reader .dn-figure,.dn-reader td,.dn-list strong { overflow-wrap:anywhere; }
+.dn-reader .dn-party strong { white-space:nowrap; }
+.dn-list button span,.dn-list button strong { min-width:0; }
+.dn-tabs .dn-more { min-width:54px; }
+.dn-tools button,.dn-tools a { min-width:44px; }
+.dn-reader .dn-tools button { color:var(--blue); }
+.dn-reader .dn-between:first-of-type { flex-wrap:wrap; }
+@media(max-width:760px) {
+  .dn-viewport { max-height:320px; }
+  .dn-tools.dn-tabs { gap:0 12px; }
+  .dn-reader .dn-rule button { margin-left:auto; }
+}

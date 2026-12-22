@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "@/components/kit/Link";
 import { Spark } from "@/components/prototype/Spark";
 import { topicColor } from "@/components/kit/topic";
-import { ROLE } from "@/components/editorial/system";
 import { SectionTabs } from "@/components/kit/PlaceNav";
 
 /*
@@ -484,6 +483,10 @@ export function IndicatorIndex({
         <CoverageStrip rows={shown} />
       </div>
 
+      <p className="text-ink-soft mb-4 text-sm">
+        Figures are for Nepal. Filter by where an indicator is available.
+      </p>
+
       {/* ---------------------------------------------------------- list */}
       {grouped.length === 0 && (
         <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
@@ -529,7 +532,6 @@ export function IndicatorIndex({
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2
               className="text-ink flex items-baseline gap-2.5 text-[clamp(1.25rem,1.1rem+0.5vw,1.5rem)] leading-tight font-semibold tracking-[-0.01em]"
-              style={ROLE.section}
             >
               <span
                 aria-hidden
@@ -537,14 +539,6 @@ export function IndicatorIndex({
                 style={{ background: topicColor(t.slug) }}
               />
               {t.name}
-              {t.nameNe && (
-                <span
-                  className="text-ink-faint ne ml-1 text-[14px] font-normal"
-                  lang="ne"
-                >
-                  {t.nameNe}
-                </span>
-              )}
             </h2>
             <p className="text-ink-faint text-[12px]">
               {list.length} indicator{list.length === 1 ? "" : "s"} · {deepestLabel}
@@ -570,11 +564,6 @@ export function IndicatorIndex({
                     </Link>
                     <DepthPips level={r.coverageLevel} label={r.coverageLabel} />
                   </span>
-                  {r.nameNe && (
-                    <span className="text-ink-faint ne mr-2 text-[12px]" lang="ne">
-                      {r.nameNe}
-                    </span>
-                  )}
                   <span className="text-ink-faint text-[11px]">
                     {[r.unitName, r.publisher].filter(Boolean).join(" · ")}
                   </span>
