@@ -48,7 +48,7 @@
 .dn-viewport { width:83%; max-width:1030px; margin:auto; }
 .dn-viewport[data-zoomed=true] { max-height:550px; overflow:auto; }
 .dn-viewport svg { max-width:none; display:block; user-select:none; }
-.dn-shape { fill:#92b7dc; stroke:#f7fbff; stroke-width:1.3; stroke-linejoin:round; transition:fill .18s; }
+.dn-shape { fill:#94b5d5; stroke:#f7fbff; stroke-width:1.3; stroke-linejoin:round; transition:fill .18s; }
 .dn-viewport a[data-active=true] path { fill:#bb2440; }
 .dn-viewport a:hover path { fill:#275b9d; }
 .dn-viewport a:focus-visible path { stroke:var(--ink); stroke-width:3; }

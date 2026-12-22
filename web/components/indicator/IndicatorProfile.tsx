@@ -40,7 +40,7 @@ import { PageHead } from "@/components/kit/PageHead";
 import { RankList } from "@/components/kit/RankList";
 import { Section } from "@/components/kit/Section";
 import { QuickStat } from "@/components/kit/Stats";
-import { topicColor, topicRamp } from "@/components/kit/topic";
+import { readerBlue, readerRamp } from "@/components/kit/topic";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
 import { SeatGrid } from "@/components/prototype/SeatGrid";
 import { SourceNote } from "@/components/ui";
@@ -88,7 +88,9 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   const country = all.find((p) => p.place_type === "country");
   const unit = us.find((u) => u.unit_id === ind.default_unit_id);
   const topic = allTopics.find((t) => t.topic_id === ind.topic_id);
-  const accent = topicColor(topic?.slug ?? "population");
+  const accent = readerBlue;
+  // ProvinceExplorer uses five quantile bins. Retain both ends of the scale.
+  const ramp = [0, 2, 3, 4, 6].map((i) => readerRamp[i]);
   const id = ind.indicator_id;
 
   const [[fig], headline, provinces, districtsData, { sources }] = await Promise.all([
@@ -482,7 +484,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             styles={Object.fromEntries(
               mapMetrics.map((m) => [
                 m.id,
-                { accent, ramp: topicRamp(topic?.slug), topic: topic?.slug ?? "" },
+                { accent, ramp, topic: topic?.slug ?? "" },
               ]),
             )}
           />

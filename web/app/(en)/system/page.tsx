@@ -1,4 +1,5 @@
 import Link from "@/components/kit/Link";
+import { readerRamp as ramp } from "@/components/kit/topic";
 export const metadata = { title: "Design system" };
 const colors = [
   ["Ink", "#142336"],
@@ -6,16 +7,7 @@ const colors = [
   ["Links", "#185596"],
   ["Selection", "#bb2440"],
   ["Rules", "#dfe3e8"],
-  ["Map", "#92b7dc"],
-];
-const ramp = [
-  "#e3eefe",
-  "#b9d5ff",
-  "#89b5f5",
-  "#558ee0",
-  "#3069c6",
-  "#174ca5",
-  "#0c2c68",
+  ["Map", "#94b5d5"],
 ];
 const regions = [
   "#205c9f",

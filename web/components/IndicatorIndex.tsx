@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "@/components/kit/Link";
 import { Spark } from "@/components/prototype/Spark";
-import { topicColor } from "@/components/kit/topic";
+import { readerBlue } from "@/components/kit/topic";
 
 /*
   One index, with topic as a filter rather than a destination.
@@ -404,7 +404,7 @@ export function IndicatorIndex({
                   <span
                     aria-hidden
                     className="inline-block h-4 w-[3px] self-center"
-                    style={{ background: topicColor(t.slug) }}
+                    style={{ background: readerBlue }}
                   />
                   {t.name}
                 </h2>
@@ -474,7 +474,7 @@ export function IndicatorIndex({
                     <div className="col-span-2 sm:col-span-1">
                       <History
                         row={r}
-                        color={topicColor(t.slug)}
+                        color={readerBlue}
                         from={domain.from}
                         to={domain.to}
                       />

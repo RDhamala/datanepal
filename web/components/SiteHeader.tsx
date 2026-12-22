@@ -187,7 +187,7 @@ export function SiteFooter() {
                 /^https?:$/.test(target.protocol) &&
                 !target.username &&
                 !target.password &&
-                link
+                /^(\/|https?:\/\/)/i.test(link)
               ) {
                 dialog.current?.close();
                 window.location.assign(target.href);
