@@ -72,21 +72,19 @@ jobs:
               headers=set()
               for r in csv.DictReader(io.TextIOWrapper(z.open(f'SAGE_Nepal_{y}.csv'),encoding='utf-8-sig')):
                   headers.add((r['election_type'],r['special_type']))
-                  if 'legislative' not in r['election_type'].lower() or r['special_type']!='First-past-the-post': continue
-                  seats[r['polygon_id'],r['NAME1'],r['NAME2']].append([int(r['votes']),r['party']])
+                  if 'legislative' not in r['election_type'].lower() or r['special_type']!=('' if y==2017 else 'First-past-the-post'): continue
+                  seats[r['polygon_id'],r['NAME1'],r['NAME2']].append([int(r['votes']),r['party'],r['total_votes']])
               print("Headers",y,headers,len(seats))
               for k,rows in seats.items():
-                  print('Result',json.dumps([y,*k,sum(v for v,p in rows),sorted(rows,reverse=True)[:3]],ensure_ascii=False))
+                  print('Result',json.dumps([y,*k,sum(v[0] for v in rows),sorted(rows,reverse=True)[:3],len(set(v[2] for v in rows)),len(rows)],ensure_ascii=False))
           z=archive('gpkg')
           db=sqlite3.connect(':memory:')
           db.deserialize(z.read('SAGE_Nepal_polygons.gpkg'))
           print('Geom',db.execute("select year,geometry_type,geometry_level,count(*),min(polygon_id),max(polygon_id) from polygons group by all".replace("by all","by 1,2,3")).fetchall())
-          from release_index import build,INDEX
-          import duckdb
-          build()
-          with duckdb.connect(str(INDEX),read_only=True) as con:
-              for r in con.execute("select pcode,indicator_id,amount from census_social_history where census_year=2021 order by 1,2").fetchall():
-                  print("Figure",*r)
+          
+          print('Sample',db.execute('select year,polygon_id,NAME1,NAME2,NAME3,length(geom),hex(substr(geom,1,14)) from polygons where polygon_id in (1,166,331,371,223)').fetchall())
+          for y in (2017,2022,2026):
+              print('Shapes',y,db.execute("select count(distinct NAME2),sum(length(geom)) from polygons where year=? and polygon_id between 1 and 495",[y]).fetchall())
           PY
 
   release-index:
