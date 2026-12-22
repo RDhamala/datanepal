@@ -1,5 +1,6 @@
 """Smoke-test the generated homepage with the runner's installed Chrome."""
 
+import html
 import shutil
 import subprocess
 from pathlib import Path
@@ -29,7 +30,7 @@ function checkPage() {
   document.querySelector('#switch').click();
   if (document.querySelectorAll('tbody tr').length !== 2) throw Error('history');
   if (document.body.scrollWidth > innerWidth) throw Error('local overflow');
-  document.title = 'Verified ' + innerWidth;
+  window.top.document.title = 'Verified ' + innerWidth;
 }
 checkPage();
 </script>
@@ -39,11 +40,15 @@ if __name__ == "__main__":
     chrome = shutil.which("google-chrome") or shutil.which("chromium")
     if not chrome:
         raise RuntimeError("Chrome required")
-    html = Path("warehouse/home-preview.html").read_text()
+    content = Path("warehouse/home-preview.html").read_text()
     with TemporaryDirectory() as tmp:
         page = Path(tmp) / "check.html"
-        page.write_text(html.replace("</html>", CHECK + "</html>"))
+        body = html.escape(content.replace("</html>", CHECK + "</html>"))
         for width in (375, 1440):
+            page.write_text(
+                f'<title>Testing</title><iframe width="{width}" height="900" '
+                f'srcdoc="{body}"></iframe>'
+            )
             result = subprocess.run(
                 [
                     chrome, "--headless", "--no-sandbox", "--disable-gpu",
@@ -52,6 +57,6 @@ if __name__ == "__main__":
                 ],
                 check=True, capture_output=True, text=True, timeout=45,
             )
-            if "<title>Verified " not in result.stdout:
+            if f"<title>Verified {width}</title>" not in result.stdout:
                 raise RuntimeError(f"Preview failed at {width}px: {result.stderr[-500:]}")
             print(result.stdout.split("<title>")[1].split("</title>")[0])
