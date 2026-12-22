@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import type { Distribution } from "@/lib/data";
 import { visibleLabels } from "@/lib/visible-labels";
+import Link from "@/components/kit/Link";
 import { Search } from "@/components/Search";
 import { MapLabelLayer } from "@/components/MapLabels";
 import type { MetricMapFeature } from "@/components/MetricMap";
@@ -93,7 +94,7 @@ function Seats({e,table}:{e:Distribution;table:boolean}){
 function Trend({story,table,index,place}:{story:Story;table:boolean;index:number;place:Place}){
   const {points}=story;
   const [at,setAt]=useState(points.length-1);
-  const [peers,setPeers]=useState(points.length===1);
+  const [peers,setPeers]=useState(index>=0&&points.length===1);
   const rows=peers&&index>=0?[place,...places.filter(p=>place.level===0?p.level===1:p.id===place.parent)].map(p=>({label:p.name,value:p.values[index],text:display(p.values[index],index)})):points.map(p=>({...p,label:String(p.year)}));
   const values=rows.map(r=>r.value);
   const lo=Math.min(...values),hi=Math.max(...values);
@@ -143,7 +144,7 @@ function Reader({story,place,index,election}:{story:Story;place:Place;index:numb
       setMessage(cite?"Citation copied":"Link copied");
     }catch{setMessage("Copy the address from your browser to share this view.")}
   }
-  return <article className="dn-reader">
+  return <article className="dn-reader" aria-live="polite">
     <div className="dn-kicker">{story.topic} / {place.name}</div>
     <h3>{seats?"Who won the constituency seats?":story.title}</h3>
     {!seats&&<strong className="dn-figure">{story.text}</strong>}
@@ -213,11 +214,11 @@ export function HomeExplorer({features,width,height,election,series}:Props){
     const id=params.get("measure")??"";
     const p=places.find(x=>x.path===route);
     const token=++request.current;
-    if(p)select(p,id);
+    if(p)select(p,id,params.get("view")??"");
     else import("@/generated/home-local.json").then(m=>{
       if(token!==request.current)return;
       setLocals(m.default);
-      select(m.default.find(x=>x.path===route)??nepal,id);
+      select(m.default.find(x=>x.path===route)??nepal,id,params.get("view")??"");
     }).catch(()=>setFailed(true));
     // Restore only on mount. Later selections update the URL in place.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -226,8 +227,9 @@ export function HomeExplorer({features,width,height,election,series}:Props){
     const url=new URL(window.location.href);
     if(place.level)url.searchParams.set("place",place.path);else url.searchParams.delete("place");
     if(key)url.searchParams.set("measure",key);else url.searchParams.delete("measure");
+    if(key&&topic==="Overview")url.searchParams.set("view",topic);else url.searchParams.delete("view");
     window.history.replaceState(null,"",url);
-  },[place,key]);
+  },[place,key,topic]);
   async function navigate(path:string){
     const token=++request.current;
     if(path.startsWith("/indicators/")){
@@ -312,7 +314,7 @@ export function HomeExplorer({features,width,height,election,series}:Props){
         <div className="dn-tools"><a href="/about/#maps">Map credits</a>
           <button aria-label="Zoom in" disabled={zoom===3} onClick={()=>setZoom(zoom+1)}>+</button>
           <button aria-label="Zoom out" disabled={zoom===1} onClick={()=>setZoom(zoom-1)}>−</button>
-          <button onClick={()=>{setZoom(1);pick(nepal)}}>Reset</button>
+          <button onClick={()=>{setZoom(1);select(nepal); request.current++}}>Reset</button>
         </div>
       </div>
     </section>
@@ -322,7 +324,7 @@ export function HomeExplorer({features,width,height,election,series}:Props){
       <div className="dn-tools dn-tabs" ref={menu} onKeyDown={e=>{if(e.key==="Escape"){setMore(false);menu.current?.querySelector<HTMLButtonElement>("[aria-expanded]")?.focus()}}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setMore(false)}}>
         {tabs.slice(0,5).map(t=><button aria-pressed={topic===t} onClick={()=>choose(t)} key={t}>{t}</button>)}
         <button className="dn-more" aria-expanded={more} onClick={()=>setMore(!more)}>More ▾</button>
-        {more&&<div className="dn-popup">{tabs.slice(2).map((t,i)=><button key={t} data-extra={i>=3} aria-pressed={topic===t} onClick={()=>choose(t)}>{t}</button>)}<a href="/indicators/">All indicators →</a></div>}
+        {more&&<div className="dn-popup">{tabs.slice(2).map((t,i)=><button key={t} data-extra={i>=3} aria-pressed={topic===t} onClick={()=>{choose(t);menu.current?.querySelector<HTMLButtonElement>("[aria-expanded]")?.focus()}}>{t}</button>)}<Link href="/indicators/">All indicators →</Link></div>}
       </div>
       <div className="dn-split">
         <div className="dn-list">
@@ -337,7 +339,7 @@ export function HomeExplorer({features,width,height,election,series}:Props){
         </select>
         <Reader key={place.id+keyOf(story)} story={story} place={place} index={index} election={election}/>
       </div>
-      <div className="dn-between dn-rule"><a href={href(place)}>{place.name} · All data →</a><a href="/indicators/">Browse indicators →</a></div>
+      <div className="dn-between dn-rule"><a href={href(place)}>{place.name} · All data →</a><Link href="/indicators/">Browse indicators →</Link></div>
     </section>
   </>;
 }

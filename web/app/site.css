@@ -1472,3 +1472,50 @@
   #subplaces ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
   #subplaces a { overflow-wrap: anywhere; }
 }
+
+/* The navigation and the two primary entry points share the atlas typography. */
+.masthead .wordmark > span:first-of-type,
+.site-footer .wordmark > span:first-of-type {
+  font: bold 34px/1 Georgia, serif !important;
+  letter-spacing: -.055em;
+}
+.wordmark .ne { display:none; }
+body:has(.dn-home, .indicator-tools) {
+  color-scheme:light;
+  --color-surface:#fff;
+  --color-surface-sunken:#f3f7fb;
+  --color-surface-raised:#fff;
+  --color-surface-inset:#e6eff7;
+  --color-line:#d4dce1;
+  --color-line-strong:#bcc9d4;
+  --color-ink:#15202d;
+  --color-ink-soft:#485969;
+  --color-ink-faint:#546473;
+  --color-brand:#164f87;
+  --color-link:#164f87;
+  background:#fff;
+  color:var(--color-ink);
+}
+body:has(.dn-home,.indicator-tools) .masthead-inner,
+body:has(.dn-home,.indicator-tools) .footer-inner,
+#main:has(.indicator-tools) { max-width:1224px; }
+#main:has(.indicator-tools) .page-head h1 {
+  font:400 clamp(40px,5vw,64px)/1.08 Georgia,serif;
+  letter-spacing:-.045em;
+}
+#main:has(.indicator-tools) .indicator-tools {
+  border-radius:0;
+  border-block:1px solid var(--color-line);
+  border-inline:0;
+  background:white;
+  padding-inline:0;
+}
+.indicator-tools :is(select, input, button) { min-height:44px; border-radius:2px; }
+.indicator-group h2 { font:400 30px/1.18 Georgia,serif; letter-spacing:-.035em; }
+@media(max-width:760px){
+  .masthead .wordmark > span:first-of-type,
+  .site-footer .wordmark > span:first-of-type { font-size:27px !important; }
+  .wordmark { gap:6px; }
+  .wordmark svg { width:20px; }
+  .indicator-fields :is(input, select) { font-size:16px; }
+}

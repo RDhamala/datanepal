@@ -53,7 +53,7 @@ const PAGES = [
   "/about/",
   "/this-page-does-not-exist/",
 ];
-const WIDTHS = [390, 1280];
+const WIDTHS = [375, 1440];
 
 // The server below answers a missing file with the 404 page, so a page here
 // that was renamed or stopped being built would be measured as the 404 page
@@ -233,6 +233,58 @@ function connect(wsUrl) {
 /* ------------------------------------------------------------- the measure */
 
 // Runs inside the page. Returns the targets that fail, with enough to find them.
+
+// Run against the hydrated export, not a duplicate fixture or standalone preview.
+async function exerciseExplorer() {
+  const find = (selector) => document.querySelector(selector);
+  const wait = async (predicate, description) => {
+    for (let i = 0; i < 100; i++) {
+      if (predicate()) return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error(description);
+  };
+  const choose = (el, match) => {
+    const option = [...el.options].find((o) => match(o.textContent));
+    if (!option) throw new Error("Missing option: " + el.getAttribute("aria-label"));
+    el.value = option.value;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  const assertWidth = () => {
+    if (document.documentElement.scrollWidth > innerWidth + 1) {
+      throw new Error("Horizontal overflow at " + innerWidth);
+    }
+  };
+  assertWidth();
+  if (location.pathname === "/indicators/") {
+    const filter = find("#coverage-filter");
+    choose(filter, (s) => s === "District");
+    await wait(() => location.search.includes("coverage=district"), "district filter");
+    await wait(() => !find('a[href="/indicators/gdp-per-capita-usd/"]') &&
+      find('a[href="/indicators/literacy-rate/"]'), "coverage mismatch");
+    return;
+  }
+  await wait(() => find(".dn-reader .dn-party"), "Missing national seats");
+  find('a[aria-label="Kathmandu district"]').dispatchEvent(
+    new MouseEvent("click", { bubbles: true, cancelable: true })
+  );
+  await wait(() => find(".dn-figure")?.textContent === "89.2%", "Kathmandu literacy");
+  const local = () => find('select[aria-label="Choose local government"]');
+  await wait(() => local()?.options.length > 1, "Local bundle failed");
+  choose(local(), (s) => s === "Kathmandu");
+  await wait(() => find(".dn-figure")?.textContent === "90.5%", "City literacy");
+  assertWidth();
+  find(".dn-reader .dn-rule button").click();
+  await wait(() => find(".dn-reader tbody")?.rows.length === 2, "Paired history");
+  choose(find('select[aria-label="Find a district on the map"]'), (s) => s === "Humla");
+  await wait(() => [...local().options].some((o) => o.textContent === "Simkot"), "Humla");
+  choose(local(), (s) => s === "Simkot");
+  await wait(() => find(".dn-summary h2").textContent === "Simkot", "Rural selection");
+  assertWidth();
+  find(".dn-controls button:last-child").click();
+  await wait(() => find(".dn-summary h2").textContent === "Nepal", "National reset");
+}
+
 function measure() {
   const sel =
     'a[href], button, select, input:not([type=hidden]), summary, [role=button], [role=tab], [role=slider], [role=combobox], [tabindex]:not([tabindex="-1"])';
@@ -324,6 +376,16 @@ try {
         returnByValue: true,
       });
       if (exceptionDetails) throw new Error(`${p}: ${exceptionDetails.text}`);
+      if (p === "/" || p === "/indicators/") {
+        const run = await page.send("Runtime.evaluate", {
+          expression: `(${exerciseExplorer.toString()})()`,
+          awaitPromise: true,
+          returnByValue: true,
+        });
+        if (run.exceptionDetails) {
+          throw new Error(p + " " + width + "px " + run.exceptionDetails.exception?.description);
+        }
+      }
       checked++;
       for (const f of result.value) {
         failures++;
