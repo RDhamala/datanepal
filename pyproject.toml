@@ -11,10 +11,7 @@ dependencies = [
     "beautifulsoup4>=4.12",
     "tenacity>=9.0",           # retry policy for flaky government endpoints
     "openpyxl>=3.1",           # government sources publish XLSX far more than CSV
-    "pypdf>=6.16,<7",          # and PDF more than either: MoF's fiscal-transfer books.
-                               # <7: the books draw every glyph twice; 6.x puts the
-                               # copies on separate lines, 7.x runs them together and
-                               # the parser finds no codes. Re-test before lifting.
+    "pypdf>=7.2,<8",
 
     # Transformation. DuckDB is the engine; dbt provides lineage, tests, docs.
     # Upper-bounded for the same reason as dbt below. Unbounded, the monthly
@@ -56,3 +53,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["ingestion", "publish"]
+
+[tool.uv]
+# dbt-core 1.9 caps sqlparse below its security fixes. Keep the override
+# explicit until the dbt upgrade. CI runs the full warehouse on this pair.
+override-dependencies = ["sqlparse==0.6.1"]
