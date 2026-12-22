@@ -483,7 +483,7 @@ export function IndicatorIndex({
         <CoverageStrip rows={shown} />
       </div>
 
-      <p className="text-ink-soft mb-4 text-sm">
+      <p className="indicator-scope">
         Figures are for Nepal. Filter by where an indicator is available.
       </p>
 
@@ -530,9 +530,7 @@ export function IndicatorIndex({
           className="indicator-group"
         >
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2
-              className="text-ink flex items-baseline gap-2.5 text-[clamp(1.25rem,1.1rem+0.5vw,1.5rem)] leading-tight font-semibold tracking-[-0.01em]"
-            >
+            <h2 className="flex items-baseline gap-2.5">
               <span
                 aria-hidden
                 className="inline-block h-4 w-[3px] self-center"

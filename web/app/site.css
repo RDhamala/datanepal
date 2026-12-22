@@ -1519,3 +1519,4 @@ body:has(.dn-home,.indicator-tools) .footer-inner,
   .wordmark svg { width:20px; }
   .indicator-fields :is(input, select) { font-size:16px; }
 }
+.indicator-scope { color:var(--color-ink-soft); margin-bottom:1rem; font-size:14px; }
