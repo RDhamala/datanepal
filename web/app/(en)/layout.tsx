@@ -41,9 +41,11 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const revision = process.env.CF_PAGES_COMMIT_SHA ?? process.env.GITHUB_SHA;
   return (
-    <html lang="en">
+    <html lang="en" data-theme="light">
       <head>
+        {revision && <meta name="datanepal-revision" content={revision} />}
         {/*
           The Devanagari subset, preloaded.
 

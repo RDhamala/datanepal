@@ -406,6 +406,7 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
   const [hover, setHover] = useState<Place>();
   const [topic, setTopic] = useState("Overview");
   const [key, setKey] = useState("");
+  const [restored, setRestored] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [more, setMore] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
@@ -457,6 +458,8 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
     setTopic(next ? (group === "Overview" ? "Overview" : next.topic) : "Overview");
     setKey(next ? keyOf(next) : "");
     setPlace(p);
+    setRestored(true);
+    setZoom(1);
     setHover(undefined);
     setMore(false);
   }
@@ -493,6 +496,8 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
+    // Keep the shared URL intact while the local bundle is in flight.
+    if (!restored) return;
     const url = new URL(window.location.href);
     if (place.level) url.searchParams.set("place", place.path);
     else url.searchParams.delete("place");
@@ -501,7 +506,7 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
     if (key && topic === "Overview") url.searchParams.set("view", topic);
     else url.searchParams.delete("view");
     window.history.replaceState(null, "", url);
-  }, [place, key, topic]);
+  }, [place, key, topic, restored]);
   async function navigate(path: string) {
     const token = ++request.current;
     if (path.startsWith("/indicators/")) {
@@ -569,6 +574,9 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
               <a href={"/compare/?p=" + preview.path}>Compare</a>
             </div>
           </div>
+          <a href="#province-picker" className="dn-skip">
+            Skip map and choose a place
+          </a>
           <div className="dn-viewport">
             <svg
               role="group"
@@ -591,7 +599,6 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
                       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                       e.preventDefault();
                       pick(p);
-                      setZoom(1);
                     }}
                   >
                     <path
@@ -668,6 +675,7 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
         <div className="dn-between dn-controls">
           <div className="dn-tools">
             <select
+              id="province-picker"
               aria-label="Choose province"
               value={province?.id ?? ""}
               onChange={(e) => pick(byId.get(e.target.value) ?? nepal)}
@@ -733,7 +741,6 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
             </button>
             <button
               onClick={() => {
-                setZoom(1);
                 select(nepal);
                 request.current++;
               }}

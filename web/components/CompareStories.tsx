@@ -11,7 +11,8 @@ type Props = {
   selected: Selection[];
   requested: string;
   view: string;
-  onChange: (measure: string, view: string) => void;
+  year: string | null;
+  onChange: (measure: string, view: string, year?: number) => void;
   onReference: (path: string) => void;
 };
 
@@ -22,12 +23,17 @@ function Chart({
   item,
   selected,
   view,
+  year,
   onChange,
   onReference,
 }: Props & { item: Comparison }) {
   const { story, periods, id } = item;
   const last = periods[periods.length - 1];
-  const [at, setAt] = useState(periods.length - 1);
+  const match = periods.findIndex((p) => String(p.year) === year);
+  const at = match < 0 ? periods.length - 1 : match;
+  const setAt = (i: number) => {
+    if (at !== i) onChange(id, "History", periods[i].year);
+  };
   const history = periods.length > 1;
   const mode =
     modes.includes(view) && !(view === "History" && !history) ? view : "Latest";

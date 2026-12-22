@@ -256,7 +256,18 @@ jobs:
       # no npm dependency (WCAG 2.2 SC 2.5.8; see scripts/check-targets.mjs).
       - name: Check touch targets
         working-directory: web
+        env:
+          QA_SCREENSHOTS: ${{ github.event_name == 'pull_request' && format('{0}/responsive-qa', runner.temp) || '' }}
         run: npm run targets
+
+      - name: Save responsive QA screenshots
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: responsive-qa
+          path: ${{ runner.temp }}/responsive-qa
+          retention-days: 7
+          if-no-files-found: warn
 
       # Page weight per template, gzipped: HTML, scripts, styles, preloaded
       # fonts. Budgets and the reason for each live in the script; raising

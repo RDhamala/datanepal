@@ -44,13 +44,13 @@
 .home-examples button { text-decoration:underline; text-underline-offset:4px; text-decoration-color:#b5c5d4; }
 .dn-between { justify-content:space-between; color:var(--soft); }
 #atlas,#indicators { scroll-margin-top:86px; }
-#atlas { border-block:1px solid var(--rule); background:#f3f8fc; padding:18px 16px 10px; }
+#atlas { border-block:1px solid var(--rule); background:#fff; padding:18px 16px 10px; }
 .dn-map { position:relative; }
 .dn-viewport { width:90%; margin:auto; max-height:535px; overflow:auto; }
 .dn-viewport svg { max-width:none; display:block; }
 .dn-viewport a:hover path,.dn-viewport a:focus-visible path { fill:#174978; stroke:#fff; stroke-width:1.6px; }
 .dn-labels { pointer-events:none; font:12px Arial,sans-serif; }
-.dn-labels text { paint-order:stroke; stroke:#f3f8fc; stroke-width:3px; }
+.dn-labels text { paint-order:stroke; stroke:#fff; stroke-width:3px; }
 .dn-summary { position:absolute; top:12px; right:5px; text-align:right; max-width:48%; pointer-events:none; }
 .dn-summary .dn-tools { justify-content:flex-end; }
 .dn-summary a { pointer-events:auto; }
@@ -135,7 +135,8 @@
 }
 
 .dn-home .dn-viewport a { display:inline; }
-.dn-home .dn-viewport a:focus-visible { outline:0; }
+.dn-home .dn-skip { position:absolute; top:0; left:0; z-index:2; background:white; padding:0 10px; }
+.dn-home .dn-skip:not(:focus) { clip-path:inset(50%); width:1px; height:1px; min-height:0; padding:0; overflow:hidden; }
 .dn-reader .dn-figure,.dn-reader td,.dn-list strong { overflow-wrap:anywhere; }
 .dn-reader .dn-party strong { white-space:nowrap; }
 .dn-list button span,.dn-list button strong { min-width:0; }

@@ -163,6 +163,7 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
     setParams((next) => {
       // An empty selection is intentional. Only a missing parameter opens the demo.
       next.set("p", paths.join(","));
+      next.delete("year");
       if (!paths.length) {
         next.delete("m");
         next.delete("view");
@@ -558,9 +559,12 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
             selected={rows.map((r) => ({ path: r[0], name: nameOf(r) }))}
             requested={requested}
             view={params.get("view") ?? "Latest"}
-            onChange={(id, view) =>
+            year={params.get("year")}
+            onChange={(id, view, year) =>
               setParams((next) => {
                 next.set("m", id);
+                if (year === undefined) next.delete("year");
+                else next.set("year", String(year));
                 if (view === "Latest") next.delete("view");
                 else next.set("view", view);
               })
