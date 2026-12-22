@@ -34,10 +34,12 @@ export function Search({
   size = "default",
   placeholder = "Search places, indicators, datasets…",
   examples,
+  onExplore,
 }: {
   size?: "default" | "large" | "home";
   placeholder?: string;
   examples?: string[];
+  onExplore?: (path: string) => Promise<boolean>;
 }) {
   const [index, setIndex] = useState<SearchIndex | null>(null);
   const [state, setState] = useState<LoadState>("idle");
@@ -103,6 +105,14 @@ export function Search({
       // directly fires `hashchange`, which a client-side push does not --
       // and the catalogue listens for it to open the entry.
       window.location.hash = url.hash;
+      return;
+    }
+    if (onExplore && !url.hash) {
+      onExplore(url.pathname)
+        .then((handled) => {
+          if (!handled) router.push(result.href);
+        })
+        .catch(() => router.push(result.href));
       return;
     }
     router.push(result.href);

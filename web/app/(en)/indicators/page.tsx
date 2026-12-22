@@ -33,7 +33,7 @@ import { PageHead } from "@/components/kit/PageHead";
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 
 export const metadata: Metadata = {
-  title: "Statistics by topic",
+  title: "Indicators",
   description:
     "Every statistic published by DataNepal, with its latest value and source.",
 };
@@ -88,15 +88,24 @@ export default async function IndicatorsIndex() {
     byTopic.set(i.topic_id, [...(byTopic.get(i.topic_id) ?? []), i]);
   }
 
-  const coverage = coverageByIndicator(
-    [
+  const records = [
       ...obs,
       ...(await budgetObservations()),
       ...(await gdpObservations()),
       ...(await fiscalObservations()),
-    ],
-    all,
-  );
+    ];
+  const coverage = coverageByIndicator(records, all);
+  const levels = new Map<string, Set<string>>();
+  const geo = new Map(all.map((p) => [p.place_id, p]));
+  for (const row of records) {
+    if (row.value_numeric === null && row.value_text === null) continue;
+    const p = row.place_id ? geo.get(row.place_id) : undefined;
+    const level = p?.place_type === "electoral_constituency" ? "constituency"
+      : ["national","province","district","local"][p?.admin_level ?? 0];
+    const found = levels.get(row.indicator_id) ?? new Set<string>();
+    found.add(level);
+    levels.set(row.indicator_id, found);
+  }
 
   const rows: IndicatorRow[] = inds.map((i) => {
     const h = nationalHeadline(i.indicator_id, {
@@ -137,6 +146,7 @@ export default async function IndicatorsIndex() {
         ? (producerOf(h.datasetId)?.publisher ?? ATTRIBUTION_UNAVAILABLE)
         : null,
       topicId: i.topic_id,
+      levels: Array.from(levels.get(i.indicator_id) ?? []),
       coverageLabel: c?.label ?? "National",
       coverageLevel: c?.level ?? "national",
       hasTimeSeries: c?.hasTimeSeries ?? false,
@@ -173,15 +183,14 @@ export default async function IndicatorsIndex() {
       nameNe: t.name_ne,
     }));
 
-  const local = rows.filter((r) => r.coverageLevel === "local").length;
+  const local = rows.filter((r) => r.levels?.includes("local")).length;
 
   return (
     <>
       <PageHead
         crumbs={[{ name: "Nepal", href: "/" }]}
-        title="Statistics by topic"
-        titleNe="सूचकहरू"
-        lede={`${inds.length} indicators across ${topicOptions.length} topics. ${local} cover districts and local governments.`}
+        title="Indicators"
+        lede={`${inds.length} indicators across ${topicOptions.length} topics. ${local} cover local governments.`}
       />
       <div className="mt-8" />
 

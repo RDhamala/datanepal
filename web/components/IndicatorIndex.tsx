@@ -43,6 +43,7 @@ export type IndicatorRow = {
   coverageLabel: string;
   /** Machine value for filtering: national | province | district | local. */
   coverageLevel: string;
+  levels?: string[];
   hasTimeSeries: boolean;
   value: { text: string; period: string; status: string | null } | null;
   /** Set when the figure is a leading member rather than a total. */
@@ -61,18 +62,19 @@ export type TopicOption = {
 
 const COVERAGE_FILTERS = [
   { value: "all", label: "Any level" },
+  { value: "national", label: "Nepal" },
+  { value: "province", label: "Province" },
+  { value: "district", label: "District" },
+  { value: "local", label: "Local government" },
+  { value: "constituency", label: "Constituency" },
   { value: "sub", label: "Below national" },
-  { value: "district", label: "To district or deeper" },
-  { value: "local", label: "To local government" },
 ];
 
-/** Does this indicator satisfy the chosen coverage filter? */
-function matchesCoverage(level: string, filter: string): boolean {
+function matchesCoverage(row: IndicatorRow, filter: string): boolean {
   if (filter === "all") return true;
-  if (filter === "sub") return level !== "national";
-  if (filter === "district") return level === "district" || level === "local";
-  if (filter === "local") return level === "local";
-  return true;
+  const levels = row.levels ?? [row.coverageLevel];
+  if (filter === "sub") return levels.some((level) => level !== "national");
+  return levels.includes(filter);
 }
 
 /*
@@ -320,7 +322,7 @@ export function IndicatorIndex({
       rows.filter(
         (r) =>
           (topic === "all" || r.topicId === topic) &&
-          matchesCoverage(r.coverageLevel, coverage) &&
+          matchesCoverage(r, coverage) &&
           [
             r.name,
             r.nameNe,
