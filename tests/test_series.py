@@ -100,3 +100,31 @@ def test_differences_are_scoped_to_period_and_status():
             assert not db.execute(
                 "select * from compare_latest('cpi_inflation_annual', ?)", [places]
             ).fetchall()
+
+
+
+def test_each_reviewed_slice_resolves_to_published_values(index):
+    missing = index.execute("""
+        select series_id from series_rule
+        except select series_id from indicator_coverage
+    """).fetchall()
+    assert not missing, f"Review lost coverage or a changed slice: {missing}"
+
+
+def test_four_local_histories_share_a_period_and_retain_order(index):
+    places = [row[0] for row in index.execute("""
+        select place_id from series_point
+        where series_id = 'local_expenditure' and admin_level = 3
+        group by place_id having count(*) >= 2
+        order by place_id desc limit 4
+    """).fetchall()]
+    assert len(places) == 4
+    for size in (2, 3, 4):
+        rows = index.execute("""
+            select place_id, period_start, difference, amount
+            from compare_latest('local_expenditure', ?)
+            order by position_in_request
+        """, [places[:size]]).fetchall()
+        assert [row[0] for row in rows] == places[:size]
+        assert len({row[1] for row in rows}) == 1
+        assert all(row[2] == row[3] - rows[0][3] for row in rows)
