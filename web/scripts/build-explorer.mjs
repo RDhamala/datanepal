@@ -1,0 +1,92 @@
+// Keep the homepage on the same selected aggregates as Compare. The web-only
+// release job has Node and the committed exports, but no warehouse or Python.
+import fs from "node:fs";
+import path from "node:path";
+
+function previousCensus() {
+  const text = fs.readFileSync("../quality/census_social.csv", "utf8").trimEnd();
+  // The checked-in crosswalk is unquoted. Fail closed on a dialect change.
+  if (text.includes('"')) throw new Error("Review census crosswalk quoting");
+  const [header, ...rows] = text.split(/\r?\n/).map((line) => line.split(","));
+  const old = new Map();
+  for (const row of rows) {
+    const key = row[header.indexOf("pcode")];
+    if (!key || old.has(key) || row.length !== header.length) {
+      throw new Error("Invalid census crosswalk at " + key);
+    }
+    const read = (field) => {
+      const value = row[header.indexOf(field)];
+      if (!/^\d+$/.test(value)) throw new Error("Invalid " + field + " in " + key);
+      return Number(value);
+    };
+    const literate = read("literate");
+    const aged = read("aged_5plus");
+    if (!aged || literate > aged) throw new Error("Invalid literacy in " + key);
+    old.set(key, {
+      name: row[header.indexOf("display_name")],
+      values: [100 * literate / aged, read("households"), read("abroad"), aged, literate],
+    });
+  }
+  return old;
+}
+
+export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, observations, datasets) {
+  const old = previousCensus();
+  const fiscal = new Map();
+  const sources = {};
+  for (const d of datasets) {
+    if (["mof-intergovernmental-transfers", "fcgo-consolidated-financial-statements",
+      "nrb-cpi", "nrb-provincial-gdp"].includes(d.dataset_id)) {
+      sources[d.dataset_id] = [d.publisher_name_en, d.url || d.publisher_homepage];
+    }
+  }
+  fs.writeFileSync(path.join(dir, "home-sources.json"), JSON.stringify(sources));
+  for (const row of observations) {
+    if (row.period_type !== "fiscal_year" || !Number.isFinite(row.value_numeric)) continue;
+    const id = row.indicator_id;
+    const grant = id === "federal_transfers_to_local_governments" &&
+      row.status === "allocation" && row.dimension_key === "expenditure_class=all|grant_type=all";
+    const spent = id === "local_government_expenditure" && row.status === "actual";
+    const gdp = id === "gdp_current_npr";
+    const cpi = id === "cpi_inflation_fiscal_year" &&
+      (row.dimension_key === "none" || row.dimension_key.split("|").every(x => x.endsWith("=all")));
+    if (!grant && !spent && !gdp && !cpi) continue;
+    const key = row.place_id;
+    const years = fiscal.get(key) ?? [];
+    const year = Number(row.period_start.slice(0,4));
+    if (years.some(y => y.id === id && y.year === year)) throw new Error("Duplicate " + id);
+    years.push({ id, year, value: row.value_numeric, status: row.status, dataset: row.dataset_id });
+    fiscal.set(key, years);
+  }
+  const current = new Map(compare.map((r) => [r[0], r[5]]));
+  const rows = profiles.map((profile) => {
+    const p = byId.get(profile.id);
+    const prior = old.get(p.ocha_pcode);
+    if (!prior || prior.name !== p.name_en) throw new Error("Unmapped " + p.place_id);
+    const route = pathOf(p);
+    const count = (id) => current.get(route)[measures.get(id)];
+    const v = profile.values;
+    const rate = (key) => 100 * v[key][0] / v[key][1];
+    const values = [
+      rate("literacy"), count("households"), count("absent_population_abroad"),
+      v.literacy[1], v.literacy[0], count("population"), rate("female"), rate("male"),
+      rate("water"), rate("internet"), rate("lighting"), rate("toilet"), rate("wood"),
+      rate("disability"), rate("work"), rate("abroad"),
+    ];
+    if (!values.every(Number.isFinite)) throw new Error("Missing census measure for " + route);
+    return {
+      id: p.place_id, name: p.name_en, path: route, level: p.admin_level,
+      finance: (fiscal.get(p.place_id) ?? []).sort((a,b) => a.year - b.year),
+      parent: p.parent_place_id, values, prior: prior.values,
+    };
+  });
+  if (old.size !== rows.length || new Set(rows.map((r) => r.path)).size !== 838) {
+    throw new Error("Incomplete homepage geography");
+  }
+  for (const local of [false, true]) {
+    fs.writeFileSync(
+      path.join(dir, local ? "home-local.json" : "home.json"),
+      JSON.stringify(rows.filter((r) => (r.level === 3) === local)),
+    );
+  }
+}

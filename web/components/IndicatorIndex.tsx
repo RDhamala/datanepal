@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "@/components/kit/Link";
 import { Spark } from "@/components/prototype/Spark";
 import { topicColor } from "@/components/kit/topic";
-import { ROLE } from "@/components/editorial/system";
 import { SectionTabs } from "@/components/kit/PlaceNav";
 
 /*
@@ -43,6 +42,7 @@ export type IndicatorRow = {
   coverageLabel: string;
   /** Machine value for filtering: national | province | district | local. */
   coverageLevel: string;
+  levels?: string[];
   hasTimeSeries: boolean;
   value: { text: string; period: string; status: string | null } | null;
   /** Set when the figure is a leading member rather than a total. */
@@ -61,18 +61,19 @@ export type TopicOption = {
 
 const COVERAGE_FILTERS = [
   { value: "all", label: "Any level" },
+  { value: "national", label: "Nepal" },
+  { value: "province", label: "Province" },
+  { value: "district", label: "District" },
+  { value: "local", label: "Local government" },
+  { value: "constituency", label: "Constituency" },
   { value: "sub", label: "Below national" },
-  { value: "district", label: "To district or deeper" },
-  { value: "local", label: "To local government" },
 ];
 
-/** Does this indicator satisfy the chosen coverage filter? */
-function matchesCoverage(level: string, filter: string): boolean {
+function matchesCoverage(row: IndicatorRow, filter: string): boolean {
   if (filter === "all") return true;
-  if (filter === "sub") return level !== "national";
-  if (filter === "district") return level === "district" || level === "local";
-  if (filter === "local") return level === "local";
-  return true;
+  const levels = row.levels ?? [row.coverageLevel];
+  if (filter === "sub") return levels.some((level) => level !== "national");
+  return levels.includes(filter);
 }
 
 /*
@@ -320,7 +321,7 @@ export function IndicatorIndex({
       rows.filter(
         (r) =>
           (topic === "all" || r.topicId === topic) &&
-          matchesCoverage(r.coverageLevel, coverage) &&
+          matchesCoverage(r, coverage) &&
           [
             r.name,
             r.nameNe,
@@ -482,6 +483,10 @@ export function IndicatorIndex({
         <CoverageStrip rows={shown} />
       </div>
 
+      <p className="indicator-scope">
+        Figures are for Nepal. Filter by where an indicator is available.
+      </p>
+
       {/* ---------------------------------------------------------- list */}
       {grouped.length === 0 && (
         <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
@@ -525,24 +530,13 @@ export function IndicatorIndex({
           className="indicator-group"
         >
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2
-              className="text-ink flex items-baseline gap-2.5 text-[clamp(1.25rem,1.1rem+0.5vw,1.5rem)] leading-tight font-semibold tracking-[-0.01em]"
-              style={ROLE.section}
-            >
+            <h2 className="flex items-baseline gap-2.5">
               <span
                 aria-hidden
                 className="inline-block h-4 w-[3px] self-center"
                 style={{ background: topicColor(t.slug) }}
               />
               {t.name}
-              {t.nameNe && (
-                <span
-                  className="text-ink-faint ne ml-1 text-[14px] font-normal"
-                  lang="ne"
-                >
-                  {t.nameNe}
-                </span>
-              )}
             </h2>
             <p className="text-ink-faint text-[12px]">
               {list.length} indicator{list.length === 1 ? "" : "s"} · {deepestLabel}
@@ -568,11 +562,6 @@ export function IndicatorIndex({
                     </Link>
                     <DepthPips level={r.coverageLevel} label={r.coverageLabel} />
                   </span>
-                  {r.nameNe && (
-                    <span className="text-ink-faint ne mr-2 text-[12px]" lang="ne">
-                      {r.nameNe}
-                    </span>
-                  )}
                   <span className="text-ink-faint text-[11px]">
                     {[r.unitName, r.publisher].filter(Boolean).join(" · ")}
                   </span>

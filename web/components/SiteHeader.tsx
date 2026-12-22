@@ -8,15 +8,19 @@ import { Search } from "@/components/Search";
 import { ROLE } from "@/components/editorial/system";
 
 const NAV = [
-  { href: "/places/", label: "Places" },
-  { href: "/indicators/", label: "Topics" },
+  { href: "/indicators/", label: "Indicators" },
   { href: "/compare/", label: "Compare" },
-  { href: "/datasets/", label: "Data" },
+  { href: "/datasets/", label: "Sources" },
 ];
 
 function Wordmark({ onClick }: { onClick?: () => void }) {
   return (
     <Link href="/" className="wordmark" onClick={onClick}>
+      <svg width="25" height="30" viewBox="0 0 25 30" aria-hidden="true">
+        <path fill="#b42040" d="M1 1l21 14H11l13 14H1Z" />
+        <circle cx="6" cy="10" r="2" fill="white" />
+        <circle cx="6" cy="22" r="2" fill="white" />
+      </svg>
       <span style={ROLE.masthead}>DataNepal</span>
       <span lang="ne" className="ne">
         तथ्याङ्क नेपाल
@@ -144,9 +148,9 @@ export function SiteFooter() {
         <Pilot key={path} />
         <nav aria-label="Explore">
           <Link href="/places/">Places</Link>
-          <Link href="/indicators/">Topics</Link>
+          <Link href="/indicators/">Indicators</Link>
           <Link href="/compare/">Compare</Link>
-          <Link href="/datasets/">Datasets</Link>
+          <Link href="/datasets/">Sources</Link>
         </nav>
         <nav aria-label="About DataNepal">
           <Link href="/about/">About</Link>

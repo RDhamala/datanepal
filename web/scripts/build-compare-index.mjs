@@ -24,6 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { publishedAliases } from "../lib/search-normalize.mjs";
+import { writeExplorer } from "./build-explorer.mjs";
 import { profileMeasures } from "./profile-measures.mjs";
 import { writeProfileTables } from "./profile-tables.mjs";
 
@@ -353,3 +354,6 @@ writeProfileTables(
   await read("dimension_members.parquet"),
   await read("datasets.parquet"),
 );
+
+writeExplorer(path.dirname(OUT), profiles, byId, pathOf, out, measureIndex, allObservations,
+  await read("datasets.parquet"));
