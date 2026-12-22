@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CopyLink } from "@/components/kit/CopyLink";
 import { CompareStories } from "@/components/CompareStories";
-import { pickMeasure } from "@/lib/compare-measure";
 import { parentLine, prepare, rankPlaces, type Entry } from "@/lib/search-match";
 import { TYPE_CODE } from "@/lib/search-normalize.mjs";
 import { TYPE } from "@/lib/viz";
@@ -67,9 +66,9 @@ export type Index = { period: string; measures: Measure[]; places: Row[] };
 type Query = Pick<URLSearchParams, "get" | "has" | "toString">;
 const NO_QUERY: Query = new URLSearchParams();
 
-/** Up to five. Beyond that the bars are too short to compare and the table
+/** Up to four. Beyond that the bars are too short to compare and the table
  *  scrolls sideways, which is the opposite of seeing things side by side. */
-const MAX = 5;
+const MAX = 4;
 
 type Props = {
   initial: string[];
@@ -107,6 +106,7 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
 
   const [index, setIndex] = useState<Index | null>(null);
   const [loadState, setLoadState] = useState<"idle" | "loading" | "error">("idle");
+  const [replacing, setReplacing] = useState("");
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -171,8 +171,14 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
     });
 
   const add = (path: string) => {
-    if (selected.includes(path) || selected.length >= MAX) return;
-    setSelection([...selected, path]);
+    if (selected.includes(path)) return;
+    if (replacing) {
+      setSelection(selected.map((p) => (p === replacing ? path : p)));
+      setReplacing("");
+    } else {
+      if (selected.length >= MAX) return;
+      setSelection([...selected, path]);
+    }
     setQuery("");
     inputRef.current?.focus();
   };
@@ -188,13 +194,14 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
   const refocus = useRef<number | null>(null);
   const remove = (path: string) => {
     refocus.current = selected.indexOf(path);
+    setReplacing("");
     setSelection(selected.filter((p) => p !== path));
   };
   useEffect(() => {
     const i = refocus.current;
     if (i === null) return;
     refocus.current = null;
-    const chips = chipsRef.current?.querySelectorAll<HTMLButtonElement>("button");
+    const chips = chipsRef.current?.querySelectorAll<HTMLButtonElement>("li > button");
     if (chips?.length) chips[Math.min(i, chips.length - 1)].focus();
     else inputRef.current?.focus();
   }, [selected]);
@@ -335,10 +342,7 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
 
   /* ------------------------------------------------------------- measure */
 
-  // A reader's ?m= wins; otherwise a common rate across unlike levels, else
-  // population. See lib/compare-measure.ts.
-  const { measure } = pickMeasure(data.measures, rows, params.get("m"));
-  const requested = params.get("m") || measure;
+  const requested = params.get("m") || "literacy_rate";
   const candidates =
     rows.length === 1 && index
       ? index.places
@@ -359,7 +363,7 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
           htmlFor="compare-add"
           className="text-label text-ink-faint mb-1 block uppercase"
         >
-          Add a place
+          {replacing ? "Change place" : "Add a place"}
         </label>
         <p id="compare-instruction" className="text-ink-soft mb-3 text-[14px]">
           {params.has("p") ? (
@@ -383,13 +387,13 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
               onKeyDown={onInputKey}
               aria-describedby="compare-instruction"
               // Read-only rather than disabled when full: disabling the
-              // focused field as the fifth place is added dropped keyboard
+              // focused field as the fourth place is added dropped keyboard
               // focus to the top of the document.
               disabled={!index}
-              readOnly={selected.length >= MAX}
+              readOnly={!replacing && selected.length >= MAX}
               placeholder={
-                selected.length >= MAX
-                  ? `Five places is the maximum`
+                !replacing && selected.length >= MAX
+                  ? `Four places is the maximum`
                   : "Search for a place"
               }
               autoComplete="off"
@@ -488,6 +492,25 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
                     {typeLabelOf(r)}
                   </span>
                 </button>
+                <div className="compare-actions">
+                  <button
+                    onClick={() => {
+                      setReplacing(r[0]);
+                      setQuery("");
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    Change
+                  </button>
+                  <button
+                    aria-pressed={selected[0] === r[0]}
+                    onClick={() =>
+                      setSelection([r[0], ...selected.filter((p) => p !== r[0])])
+                    }
+                  >
+                    Reference
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -522,6 +545,7 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
               setQuery("");
               // This button leaves with the selection; the search box is next.
               refocus.current = 0;
+              setReplacing("");
               setSelection([]);
             }}
           >
@@ -558,15 +582,14 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
           <CompareStories
             selected={rows.map((r) => ({ path: r[0], name: nameOf(r) }))}
             requested={requested}
-            view={params.get("view") ?? "Latest"}
+            view={params.get("view") ?? "History"}
             year={params.get("year")}
             onChange={(id, view, year) =>
               setParams((next) => {
                 next.set("m", id);
                 if (year === undefined) next.delete("year");
                 else next.set("year", String(year));
-                if (view === "Latest") next.delete("view");
-                else next.set("view", view);
+                next.set("view", view);
               })
             }
             onReference={(path) =>

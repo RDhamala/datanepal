@@ -84,32 +84,35 @@ export function SourceDirectory({ sources }: { sources: Dataset[] }) {
   });
   return (
     <>
-      <div className="source-tools">
-        <label>
-          Find a source
-          <input
-            type="search"
-            placeholder="Dataset, publisher or indicator"
-            value={term}
-            onChange={(e) => setTerm(e.target.value)}
-          />
-        </label>
-        <label>
-          Publisher
-          <select value={publisher} onChange={(e) => setPublisher(e.target.value)}>
-            <option value="">All publishers</option>
-            {publishers.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="source-count">
-        <span role="status">
-          {shown.length} of {sources.length} datasets
-        </span>
-        {(publisher || term) && <button onClick={clear}>Clear filters</button>}
-      </div>
+      <details className="dn-source-filter">
+        <summary>Filter sources</summary>
+        <div className="source-tools">
+          <label>
+            Find a source
+            <input
+              type="search"
+              placeholder="Dataset, publisher or indicator"
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+            />
+          </label>
+          <label>
+            Publisher
+            <select value={publisher} onChange={(e) => setPublisher(e.target.value)}>
+              <option value="">All publishers</option>
+              {publishers.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="source-count">
+          <span role="status">
+            {shown.length} of {sources.length} datasets
+          </span>
+          {(publisher || term) && <button onClick={clear}>Clear filters</button>}
+        </div>
+      </details>
       {!shown.length && <p>No matching sources. Try another indicator or publisher.</p>}
       <ul id="sources" aria-label="Data sources">
         {shown.map((s) => (
@@ -118,9 +121,10 @@ export function SourceDirectory({ sources }: { sources: Dataset[] }) {
               <summary>
                 <span>
                   <strong>{s.name}</strong>
-                  <small>{s.publisher}</small>
+                  <small>
+                    {s.publisher} · {s.vintage}
+                  </small>
                 </span>
-                <span>{s.vintage}</span>
               </summary>
               <div className="source-details">
                 <dl>

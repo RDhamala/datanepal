@@ -16,10 +16,12 @@ const NAV = [
 function Wordmark({ onClick }: { onClick?: () => void }) {
   return (
     <Link href="/" className="wordmark" onClick={onClick}>
-      <svg width="25" height="30" viewBox="0 0 25 30" aria-hidden="true">
-        <path fill="#b42040" d="M1 1l21 14H11l13 14H1Z" />
-        <circle cx="6" cy="10" r="2" fill="white" />
-        <circle cx="6" cy="22" r="2" fill="white" />
+      <svg width="33" height="38" viewBox="0 0 38 38" aria-hidden="true">
+        <g transform="translate(2 1) scale(1.12)">
+          <path fill="#bb2440" d="M2 1v29h26L11 16h13Z" />
+          <circle fill="#fff" cx="8" cy="11" r="2" />
+          <path fill="#fff" d="m9 19 1 2 2 1-2 1-1 2-1-2-2-1 2-1z" />
+        </g>
       </svg>
       <span style={ROLE.masthead}>DataNepal</span>
       <span lang="ne" className="ne">
@@ -53,7 +55,7 @@ export function SiteHeader() {
 
   return (
     <header
-      className="masthead sticky"
+      className="masthead"
       ref={header}
       data-panel={panel}
       onKeyDown={(event) => {
@@ -85,6 +87,7 @@ export function SiteHeader() {
               <circle cx="8" cy="8" r="6" />
               <path d="M13 13l5 5" />
             </svg>
+            <span>Search</span>
           </button>
         )}
         <button
@@ -94,7 +97,7 @@ export function SiteHeader() {
           aria-expanded={panel === "menu"}
           onClick={() => setPanel(panel === "menu" ? null : "menu")}
         >
-          Menu <span aria-hidden="true">{panel === "menu" ? "×" : "☰"}</span>
+          {panel === "menu" ? "Close" : "Menu"}
         </button>
 
         <nav id="main-nav" aria-label="Main">

@@ -246,8 +246,7 @@ export function Search({
         />
         {home && (
           <button type="button" aria-label="Search" onClick={() => submit(false)}>
-            <span>Search</span>
-            <span aria-hidden="true">→</span>
+            <kbd aria-hidden="true">/</kbd>
           </button>
         )}
       </div>

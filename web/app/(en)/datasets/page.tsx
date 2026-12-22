@@ -10,7 +10,6 @@ import {
   observations,
 } from "@/lib/data";
 import { SourceDirectory, type Dataset } from "@/components/SourceDirectory";
-import { PageHead } from "@/components/kit/PageHead";
 
 export const metadata: Metadata = {
   title: "Sources",
@@ -103,19 +102,13 @@ export default async function DatasetsIndex() {
     ),
   });
   sources.sort((a, b) => a.name.localeCompare(b.name, "en"));
-  const publishers = new Set(sources.map((s) => s.publisher)).size;
   return (
     <div className="catalogue">
-      <PageHead
-        crumbs={[{ name: "Nepal", href: "/" }]}
-        title="Sources"
-        lede={
-          sources.length +
-          " datasets from " +
-          publishers +
-          " publishers. Check coverage, update schedules and terms of use."
-        }
-      />
+      <div className="dn-page-title">
+        <div>Directory</div>
+        <h1>Sources</h1>
+        <p>Check who published a figure, what it covers and how recent it is.</p>
+      </div>
       <SourceDirectory sources={sources} />
       <details className="reuse" id="reuse">
         <summary>Reuse and licences</summary>

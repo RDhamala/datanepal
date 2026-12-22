@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "@/components/kit/Link";
 import { Spark } from "@/components/prototype/Spark";
 import { topicColor } from "@/components/kit/topic";
-import { SectionTabs } from "@/components/kit/PlaceNav";
 
 /*
   One index, with topic as a filter rather than a destination.
@@ -60,8 +59,8 @@ export type TopicOption = {
 };
 
 const COVERAGE_FILTERS = [
-  { value: "all", label: "Any level" },
-  { value: "national", label: "Nepal" },
+  { value: "all", label: "All levels" },
+  { value: "national", label: "National" },
   { value: "province", label: "Province" },
   { value: "district", label: "District" },
   { value: "local", label: "Local government" },
@@ -76,83 +75,6 @@ function matchesCoverage(row: IndicatorRow, filter: string): boolean {
   return levels.includes(filter);
 }
 
-/*
-  How deep the catalogue goes, drawn rather than asserted.
-
-  "Five of 36 measures go below the national level" was a sentence in a
-  paragraph, and it is the single fact a reader arrives with: can I get this
-  for my district? A bar per depth answers it before any reading, and it
-  responds to the filters, so narrowing to one topic shows that topic's shape.
-*/
-const DEPTHS = [
-  { level: "local", label: "To local government" },
-  { level: "district", label: "To district" },
-  { level: "province", label: "To province" },
-  { level: "constituency", label: "By constituency" },
-  { level: "national", label: "National only" },
-] as const;
-
-function CoverageStrip({
-  rows,
-  className = "",
-}: {
-  rows: IndicatorRow[];
-  className?: string;
-}) {
-  const counts = DEPTHS.map((d) => ({
-    ...d,
-    n: rows.filter((r) => r.coverageLevel === d.level).length,
-  })).filter((d) => d.n > 0);
-  if (!rows.length) return null;
-  const max = Math.max(...counts.map((c) => c.n));
-
-  return (
-    <figure className={`m-0 ${className}`}>
-      <figcaption className="text-label text-ink-faint mb-3 uppercase">
-        Geographic coverage
-      </figcaption>
-      <ul className="space-y-1.5">
-        {counts.map((c) => (
-          <li
-            key={c.level}
-            className="grid grid-cols-[minmax(7rem,11rem)_minmax(0,1fr)_2rem] items-center gap-3"
-          >
-            <span className="text-ink-soft truncate text-[12px]">{c.label}</span>
-            <span
-              className="bg-surface-sunken block h-2.5 overflow-hidden rounded-full"
-              aria-hidden="true"
-            >
-              <span
-                className="bg-series-1 block h-full rounded-full"
-                style={{ width: `${(c.n / max) * 100}%` }}
-              />
-            </span>
-            <span className="text-ink tabular text-right text-[12px]">{c.n}</span>
-          </li>
-        ))}
-      </ul>
-    </figure>
-  );
-}
-
-/*
-  A measure's history, drawn as whichever shape it actually has.
-
-  This used to be two columns: a span bar on a shared 1960--2025 timeline, and
-  a sparkline beside it. The shared timeline was the right instinct drawn too
-  faintly -- a 4px-high grey wire with a dot on it reads as a broken slider,
-  and for the census topics (one period each) it left the top of the page a
-  field of dots on wires, which is most of what made the index feel empty.
-
-  One cell now carries the history, shaped by what exists:
-
-    - three or more periods: the sparkline, with its year range under it, so
-      the shape and the extent arrive together;
-    - exactly two: the span bar, still on the shared domain;
-    - one: a plain year chip -- a snapshot is a fact, not a degenerate trend,
-      and drawing it as a point on an empty timeline made it look like less
-      than it is.
-*/
 function History({
   row,
   color,
@@ -279,7 +201,6 @@ export function IndicatorIndex({
   */
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState("all");
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [coverage, setCoverage] = useState("all");
 
   useEffect(() => {
@@ -314,7 +235,6 @@ export function IndicatorIndex({
     window.history.replaceState(null, "", window.location.pathname);
   };
 
-  const activeFilters = Number(topic !== "all") + Number(coverage !== "all");
   const term = query.trim().toLowerCase();
   const shown = useMemo(
     () =>
@@ -369,10 +289,6 @@ export function IndicatorIndex({
   /* The way through a page eleven phone screens long (UI improvement plan
      P7): the place page's sticky strip of anchor links, one per topic still
      showing. It follows the filters, so a strip never names an empty topic. */
-  const jumps = useMemo(
-    () => grouped.map(({ topic: t }) => ({ id: `topic-${t.slug}`, label: t.name })),
-    [grouped],
-  );
 
   /*
     One shared year domain for every span bar, taken from the whole catalogue
@@ -390,46 +306,70 @@ export function IndicatorIndex({
       : { from: 0, to: 1 };
   }, [rows]);
 
-  const localCount = rows.filter((row) => row.coverageLevel === "local").length;
   const filtered = topic !== "all" || coverage !== "all" || query !== "";
 
   return (
     <>
       {/* ------------------------------------------------------- controls */}
-      <div className="indicator-tools" data-open={filtersOpen}>
-        <div className="indicator-fields">
+      <div className="indicator-tools frozen-index">
+        <div className="dn-cat-head">
+          <h1>Indicators</h1>
           <label>
-            Find an indicator
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              <circle cx="10" cy="10" r="7.3" />
+              <path d="m15.5 15.5 6 6" />
+            </svg>
             <input
               type="search"
+              aria-label="Search indicators or publishers"
+              placeholder="Search indicators or publishers"
               value={query}
-              placeholder="Name or publisher"
-              onChange={(event) => setParam("q", event.target.value)}
+              onChange={(e) => setParam("q", e.target.value)}
             />
           </label>
-          <button
-            type="button"
-            className="indicator-toggle"
-            aria-expanded={filtersOpen}
-            aria-controls="topic-options coverage-options"
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            Filters{activeFilters ? ` (${activeFilters})` : ""}{" "}
-            <span aria-hidden="true">{filtersOpen ? "−" : "+"}</span>
-          </button>
-          <div id="topic-options" className="flex items-center gap-2">
-            <label
-              htmlFor="topic-filter"
-              className="text-label text-ink-faint uppercase"
+        </div>
+        <nav aria-label="Filter by geographic level" className="dn-levels">
+          {COVERAGE_FILTERS.filter((c) => c.value !== "sub").map((c) => (
+            <button
+              key={c.value}
+              aria-pressed={coverage === c.value}
+              onClick={() => setParam("coverage", c.value)}
             >
-              Topic
-            </label>
-            <select
-              id="topic-filter"
-              value={topic}
-              onChange={(e) => setParam("topic", e.target.value)}
-              className="border-line text-ink focus-visible:outline-accent rounded-md border px-2 py-1 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-1"
+              {c.label}
+            </button>
+          ))}
+        </nav>
+      </div>
+      <div className="dn-catalogue-body">
+        <aside>
+          <nav aria-label="Filter by topic">
+            <button
+              aria-pressed={topic === "all"}
+              onClick={() => setParam("topic", "all")}
             >
+              All topics
+            </button>
+            {topics.map((t) => (
+              <button
+                key={t.id}
+                aria-pressed={topic === t.id}
+                onClick={() => setParam("topic", t.id)}
+              >
+                {t.name}
+              </button>
+            ))}
+          </nav>
+          <label>
+            Topic
+            <select value={topic} onChange={(e) => setParam("topic", e.target.value)}>
               <option value="all">All topics</option>
               {topics.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -437,183 +377,115 @@ export function IndicatorIndex({
                 </option>
               ))}
             </select>
+          </label>
+        </aside>
+        <div>
+          <div className="dn-catalogue-count" role="status">
+            {shown.length} indicators · Figures for Nepal
+            {filtered && <button onClick={clear}>Clear filters</button>}
           </div>
-
-          <div id="coverage-options" className="flex items-center gap-2">
-            <label
-              htmlFor="coverage-filter"
-              className="text-label text-ink-faint uppercase"
-            >
-              Available for
-            </label>
-            <select
-              id="coverage-filter"
-              value={coverage}
-              onChange={(e) => setParam("coverage", e.target.value)}
-              className="border-line text-ink focus-visible:outline-accent rounded-md border px-2 py-1 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-1"
-            >
-              {COVERAGE_FILTERS.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <p className="text-ink-faint text-[12px]" aria-live="polite">
-            {filtered
-              ? `${shown.length} of ${rows.length} indicators`
-              : `${rows.length} indicators · ${localCount} local`}
-            {filtered && (
-              <>
-                {" · "}
-                <button
-                  type="button"
-                  onClick={clear}
-                  className="underline underline-offset-2"
-                >
-                  clear filters
-                </button>
-              </>
-            )}
-          </p>
-        </div>
-
-        {/* ---------------------------------------------------- coverage */}
-        <CoverageStrip rows={shown} />
-      </div>
-
-      <p className="indicator-scope">
-        Figures are for Nepal. Filter by where an indicator is available.
-      </p>
-
-      {/* ---------------------------------------------------------- list */}
-      {grouped.length === 0 && (
-        <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
-          No indicators match. Try another name or clear the filters.
-        </p>
-      )}
-
-      {/*
-        An open list, with topic as a heading rather than a lid.
-
-        This was a run of `<details>`, collapsed by default, which made the
-        page O(topics) tall instead of O(indicators). That was the right
-        instinct about length and the wrong trade: the page's first impression
-        was ten grey rows and no data, and the one chart it had was behind a
-        click. A catalogue that shows nothing until you open it is a table of
-        contents, not an index.
-
-        Length is solved where it was actually coming from. Each row carried
-        its definition as a paragraph -- 185px a row, 6,686px of page -- and
-        the definition is on the indicator's own page, one click away, next to
-        the chart that gives it context. Without it the unfiltered list
-        measures 4,848px with all 36 rows, 36 span bars and 28 sparklines
-        showing, against 6,686px that showed none of them.
-
-        The topic dropdown above still narrows to one domain, which is what
-        the lids were really being used for.
-      */}
-      {jumps.length >= 4 && (
-        <SectionTabs key={jumps.map((j) => j.id).join()} sections={jumps} />
-      )}
-      {grouped.map(({ topic: t, rows: list, deepestLabel, series }) => (
-        <section
-          key={t.id}
-          id={`topic-${t.slug}`}
-          /*
+          {grouped.length === 0 && (
+            <p>No indicators match. Try another name or clear the filters.</p>
+          )}
+          {grouped.map(({ topic: t, rows: list, deepestLabel, series }) => (
+            <section
+              key={t.id}
+              id={`topic-${t.slug}`}
+              /*
             Sized to the row, not to the viewport. With the name column as a
             bare `1fr` it took 600px at 1440 and opened a 560px gap between a
             measure's name and its value -- the same stretch that left the
             About page's sidebar floating away from its prose.
           */
-          className="indicator-group"
-        >
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 className="flex items-baseline gap-2.5">
-              <span
-                aria-hidden
-                className="inline-block h-4 w-[3px] self-center"
-                style={{ background: topicColor(t.slug) }}
-              />
-              {t.name}
-            </h2>
-            <p className="text-ink-faint text-[12px]">
-              {list.length} indicator{list.length === 1 ? "" : "s"} · {deepestLabel}
-              {series > 0 && ` · ${series} with a time series`}
-              {" · "}
-              <Link href={`/topics/${t.slug}/`}>charts and rankings →</Link>
-            </p>
-          </div>
+              className="indicator-group"
+            >
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h2 className="flex items-baseline gap-2.5">
+                  <span
+                    aria-hidden
+                    className="inline-block h-4 w-[3px] self-center"
+                    style={{ background: topicColor(t.slug) }}
+                  />
+                  {t.name}
+                </h2>
+                <p className="text-ink-faint text-[12px]">
+                  {list.length} indicator{list.length === 1 ? "" : "s"} · {deepestLabel}
+                  {series > 0 && ` · ${series} with a time series`}
+                  {" · "}
+                  <Link href={`/topics/${t.slug}/`}>charts and rankings →</Link>
+                </p>
+              </div>
 
-          <ul className="divide-line mb-6 divide-y">
-            {list.map((r) => (
-              <li
-                key={r.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2.5 py-4 sm:grid-cols-[minmax(0,1fr)_11rem_11.5rem]"
-              >
-                <div className="min-w-0">
-                  <span className="flex items-baseline gap-2.5">
-                    <Link
-                      href={`/indicators/${r.slug}/`}
-                      className="text-[14px] font-medium"
-                    >
-                      {r.name}
-                    </Link>
-                    <DepthPips level={r.coverageLevel} label={r.coverageLabel} />
-                  </span>
-                  <span className="text-ink-faint text-[11px]">
-                    {[r.unitName, r.publisher].filter(Boolean).join(" · ")}
-                  </span>
-                </div>
+              <ul className="divide-line mb-6 divide-y">
+                {list.map((r) => (
+                  <li
+                    key={r.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2.5 py-4 sm:grid-cols-[minmax(0,1fr)_11rem_11.5rem]"
+                  >
+                    <div className="min-w-0">
+                      <span className="flex items-baseline gap-2.5">
+                        <Link
+                          href={`/indicators/${r.slug}/`}
+                          className="text-[14px] font-medium"
+                        >
+                          {r.name}
+                        </Link>
+                        <DepthPips level={r.coverageLevel} label={r.coverageLabel} />
+                      </span>
+                      <span className="text-ink-faint text-[11px]">
+                        {[r.unitName, r.publisher].filter(Boolean).join(" · ")}
+                      </span>
+                    </div>
 
-                <div className="text-right sm:text-left">
-                  {r.value ? (
-                    <>
-                      <div className="text-ink tabular text-[17px] leading-snug font-semibold">
-                        {r.value.text}
-                      </div>
-                      {/* A distribution has no national total. Name the member
+                    <div className="text-right sm:text-left">
+                      {r.value ? (
+                        <>
+                          <div className="text-ink tabular text-[17px] leading-snug font-semibold">
+                            {r.value.text}
+                          </div>
+                          {/* A distribution has no national total. Name the member
                           the figure belongs to, so the column cannot be read
                           as one of national totals. */}
-                      {r.leading && (
-                        <div className="text-ink-faint mt-0.5 text-[10.5px]">
-                          largest of {r.leading.memberCount}: {r.leading.memberName}
-                        </div>
-                      )}
-                      {/* The period and its status travel with the figure.
+                          {r.leading && (
+                            <div className="text-ink-faint mt-0.5 text-[10.5px]">
+                              largest of {r.leading.memberCount}: {r.leading.memberName}
+                            </div>
+                          )}
+                          {/* The period and its status travel with the figure.
                           A projection shown as a bare number is the one
                           mistake this platform cannot make. */}
-                      <div className="text-ink-faint tabular mt-0.5 text-[10.5px]">
-                        {r.value.period}
-                        {r.value.status && ` ${r.value.status}`}
-                      </div>
-                    </>
-                  ) : (
-                    /* No national figure is a fact about the measure's shape,
+                          <div className="text-ink-faint tabular mt-0.5 text-[10.5px]">
+                            {r.value.period}
+                            {r.value.status && ` ${r.value.status}`}
+                          </div>
+                        </>
+                      ) : (
+                        /* No national figure is a fact about the measure's shape,
                        not a hole in the data: seats by constituency have no
                        meaningful national row. A bare dash read as breakage. */
-                    <span className="text-ink-faint text-[12px]">
-                      {r.coverageLevel === "constituency"
-                        ? "per constituency, no national figure"
-                        : "no national figure"}
-                    </span>
-                  )}
-                </div>
+                        <span className="text-ink-faint text-[12px]">
+                          {r.coverageLevel === "constituency"
+                            ? "per constituency, no national figure"
+                            : "no national figure"}
+                        </span>
+                      )}
+                    </div>
 
-                <div className="col-span-2 sm:col-span-1">
-                  <History
-                    row={r}
-                    color={topicColor(t.slug)}
-                    from={domain.from}
-                    to={domain.to}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+                    <div className="col-span-2 sm:col-span-1">
+                      <History
+                        row={r}
+                        color={topicColor(t.slug)}
+                        from={domain.from}
+                        to={domain.to}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </div>
     </>
   );
 }

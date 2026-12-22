@@ -71,9 +71,12 @@ function Chart({
   ];
   async function cite() {
     try {
-      await navigator.clipboard.writeText(
-        [...citation, window.location.href].join(" · "),
-      );
+      const url = new URL(window.location.href);
+      url.searchParams.set("m", id);
+      url.searchParams.set("view", mode);
+      url.searchParams.delete("year");
+      if (mode === "History") url.searchParams.set("year", String(point.year));
+      await navigator.clipboard.writeText([...citation, url.href].join(" · "));
       setNotice("Citation copied");
     } catch {
       setNotice(citation.join(" · "));
@@ -211,10 +214,10 @@ function Chart({
           </table>
         </div>
       ) : (
-        <div aria-live="polite">
+        <div className="cmp-values" aria-live="polite">
           <p className="cmp-caption">
             {mode === "History"
-              ? "Change since " + periods[0].label
+              ? "Change since " + periods[0].label + " · Difference from " + compare
               : "Difference from " + compare}
           </p>
           {selected.map((p, i) => {
@@ -238,7 +241,9 @@ function Chart({
                     />
                   </div>
                 )}
-                <small>{mode === "History" ? change : comparison}</small>
+                <small>
+                  {mode === "History" ? change + " · " + comparison : comparison}
+                </small>
                 {cell.status && <small>{cell.status}</small>}
               </div>
             );
@@ -287,6 +292,7 @@ function Chart({
 
 export function CompareStories(props: Props) {
   const { selected, requested, view, onChange } = props;
+  const [group, setGroup] = useState("");
   const [local, setLocal] = useState<Place[]>([]);
   const [failed, setFailed] = useState(false);
   const needsLocal = selected.some((p) => p.path.split("/").length === 3);
@@ -313,7 +319,15 @@ export function CompareStories(props: Props) {
   if (!item) return <p>No common figures for these places.</p>;
   const mixed = rows.some((r) => r.level === 3) && rows.some((r) => r.level !== 3);
   const topics = Array.from(new Set(options.map((s) => s.story.topic)));
-  const key = [item.id, ...rows.map((r) => r.id)].join("/");
+  const overview = [
+    "literacy_rate",
+    "population",
+    "households",
+    "absent_population_abroad",
+  ];
+  const homeGroup = overview.includes(item.id) ? "Overview" : item.story.topic;
+  const active = group === item.story.topic ? group : homeGroup;
+  const key = rows.map((r) => r.id).join("/");
   return (
     <>
       {needsLocal && (
@@ -325,13 +339,36 @@ export function CompareStories(props: Props) {
           is omitted here.
         </p>
       )}
+      <nav className="dn-levels" aria-label="Comparison topics">
+        {["Overview", ...topics].map((t) => {
+          const candidate = options.find((o) =>
+            t === "Overview" ? overview.includes(o.id) : o.story.topic === t,
+          );
+          if (!candidate) return null;
+          return (
+            <button
+              key={t}
+              aria-pressed={t === active}
+              onClick={() => {
+                setGroup(t);
+                onChange(candidate.id, "History");
+              }}
+            >
+              {t}
+            </button>
+          );
+        })}
+      </nav>
       <div className="cmp-grid">
         <div className="cmp-choices">
           <label htmlFor="cmp-measure">Compare by</label>
           <select
             id="cmp-measure"
             value={item.id}
-            onChange={(e) => onChange(e.target.value, view)}
+            onChange={(e) => {
+              setGroup("");
+              onChange(e.target.value, view);
+            }}
           >
             {topics.map((topic) => (
               <optgroup key={topic} label={topic}>
@@ -345,26 +382,20 @@ export function CompareStories(props: Props) {
               </optgroup>
             ))}
           </select>
-          <div className="cmp-index">
-            {topics.map((topic) => (
-              <div key={topic}>
-                <h3>{topic}</h3>
-                {options
-                  .filter((o) => o.story.topic === topic)
-                  .map((o) => (
-                    <button
-                      key={o.id}
-                      aria-pressed={item.id === o.id}
-                      onClick={() => onChange(o.id, view)}
-                    >
-                      {o.story.title}
-                    </button>
-                  ))}
-              </div>
-            ))}
-          </div>
         </div>
-        <Chart key={key} item={item} {...props} />
+        {options
+          .filter((o) =>
+            active === "Overview" ? overview.includes(o.id) : o.story.topic === active,
+          )
+          .map((o) => (
+            <Chart
+              key={key + o.id}
+              item={o}
+              {...props}
+              view={o === item ? view : "History"}
+              year={o === item ? props.year : null}
+            />
+          ))}
       </div>
       <details className="cmp-all">
         <summary>All shared indicators · Latest common periods</summary>

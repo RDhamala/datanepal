@@ -1,30 +1,17 @@
-import {
-  country,
-  distributionsFor,
-  indicators,
-  metricMapFor,
-  places,
-  topics,
-} from "@/lib/data";
+import { country, distributionsFor, indicators, topics } from "@/lib/data";
 import { nationalFigures } from "@/lib/editorial";
 import { exactValue } from "@/lib/findings";
 import { HomeExplorer } from "@/components/HomeExplorer";
 import "./home.css";
 
 export default async function Home() {
-  const [all, np, catalogue, groups] = await Promise.all([
-    places(),
+  const [np, catalogue, groups] = await Promise.all([
     country(),
     indicators(),
     topics(),
   ]);
   if (!np) throw new Error("Missing country");
-  const [map, distributions, figures] = await Promise.all([
-    metricMapFor(
-      all.filter((place) => place.place_type === "district"),
-      ["literacy_rate"],
-      { maxWidth: 840, maxHeight: 560 },
-    ),
+  const [distributions, figures] = await Promise.all([
     distributionsFor(np.place_id),
     nationalFigures(
       catalogue
@@ -33,8 +20,7 @@ export default async function Home() {
     ),
   ]);
   const seats = distributions.find((d) => d.indicatorId === "hor_fptp_seats_won");
-  if (!map || map.features.length !== 77 || !seats)
-    throw new Error("Incomplete home release");
+  if (!seats) throw new Error("Incomplete home release");
   const series = figures.map((f) => {
     const indicator = catalogue.find((i) => i.indicator_id === f.indicatorId);
     const topic =
@@ -55,13 +41,7 @@ export default async function Home() {
   return (
     <div className="dn-home">
       <h1 className="sr-only">DataNepal. Official statistics by place and topic</h1>
-      <HomeExplorer
-        features={map.features}
-        width={map.width}
-        height={map.height}
-        election={seats}
-        series={series}
-      />
+      <HomeExplorer election={seats} series={series} />
     </div>
   );
 }

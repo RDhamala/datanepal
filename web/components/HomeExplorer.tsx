@@ -2,11 +2,9 @@
 
 import { useEffect, useState, useRef } from "react";
 import type { Distribution } from "@/lib/data";
-import { visibleLabels } from "@/lib/visible-labels";
 import Link from "@/components/kit/Link";
 import { Search } from "@/components/Search";
-import { MapLabelLayer } from "@/components/MapLabels";
-import type { MetricMapFeature } from "@/components/MetricMap";
+import { CountryMap, LocalMap } from "@/components/Atlas";
 import {
   census,
   censusStory,
@@ -20,9 +18,6 @@ import {
 import places from "@/generated/home.json";
 
 type Props = {
-  features: MetricMapFeature[];
-  width: number;
-  height: number;
   election: Distribution;
   series: Story[];
 };
@@ -35,17 +30,6 @@ const provinces = places.filter((p) => p.level === 1).sort(alphabetical);
 const byId = new Map(places.map((p) => [p.id, p]));
 const href = (p: Place) => (p.level ? "/np/" + p.path + "/" : "/np/");
 const indicator = (id: string) => "/indicators/" + id.replaceAll("_", "-") + "/";
-const names = [
-  "Darchula",
-  "Humla",
-  "Kailali",
-  "Dang",
-  "Gorkha",
-  "Kathmandu",
-  "Rautahat",
-  "Taplejung",
-  "Jhapa",
-];
 const colors: Record<string, string> = {
   party_2528: "#195898",
   party_2583: "#14814e",
@@ -63,7 +47,7 @@ function electionStory(e: Distribution): Story {
     topic: "Elections",
     text: String(total),
     period: String(e.period),
-    status: "Direct seats",
+    status: "Result",
     source: "Election Commission Nepal",
     url: "https://result.election.gov.np/",
     points: [],
@@ -71,9 +55,11 @@ function electionStory(e: Distribution): Story {
       e.members[0].name +
       " won " +
       e.members[0].value +
-      " of the " +
+      " of " +
       total +
-      " first-past-the-post seats in the House of Representatives.",
+      " directly elected seats (" +
+      ((100 * e.members[0].value) / total).toFixed(1) +
+      "%). The chamber below shows only the first-past-the-post results.",
   };
 }
 
@@ -345,10 +331,11 @@ function Reader({
       </div>
       <h3>{seats ? "Who won the constituency seats?" : story.title}</h3>
       {!seats && <strong className="dn-figure">{story.text}</strong>}
+      {seats && <p>{story.note}</p>}
       <small>
         {story.period} · {story.status}
       </small>
-      <p>{story.note}</p>
+      {!seats && <p>{story.note}</p>}
       <div className="dn-between dn-rule">
         <span>{seats ? "Direct seats by party" : story.title}</span>
         <button onClick={() => setTable(!table)}>
@@ -385,9 +372,9 @@ const groups = [
   "Overview",
   "Population",
   "Education",
+  "Health",
   "Migration",
   "Economy",
-  "Health",
 ];
 const keyOf = (s: Story) =>
   s.id === "literate_population" ? s.id + "-" + s.title : s.id;
@@ -399,7 +386,7 @@ function available(place: Place, series: Story[], election: Distribution) {
     : [electionStory(election), ...base, ...fiscal, ...series];
 }
 
-export function HomeExplorer({ features, width, height, election, series }: Props) {
+export function HomeExplorer({ election, series }: Props) {
   const [place, setPlace] = useState(nepal);
   const [locals, setLocals] = useState<Place[]>([]);
   const [failed, setFailed] = useState(false);
@@ -415,18 +402,29 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
   const tabs = Array.from(new Set([...groups, ...stories.map((s) => s.topic)])).filter(
     (t) => t === "Overview" || stories.some((s) => s.topic === t),
   );
-  const highlights = stories.filter((s) =>
-    [
-      "hor_fptp_seats_won",
-      "population",
-      "households",
-      "absent_population_abroad",
-      "literacy_rate",
-      "cpi_inflation_fiscal_year",
-      "life_expectancy_at_birth",
-      "gdp_per_capita_usd",
-    ].includes(s.id),
-  );
+  const overview = [
+    "hor_fptp_seats_won",
+    "population",
+    "literacy_rate",
+    "cpi_inflation_fiscal_year",
+    "life_expectancy_at_birth",
+    "gdp_per_capita_usd",
+    "remittances_percent_gdp",
+  ];
+  const highlights = place.level
+    ? stories.filter((s) =>
+        [
+          "hor_fptp_seats_won",
+          "population",
+          "households",
+          "absent_population_abroad",
+          "literacy_rate",
+          "cpi_inflation_fiscal_year",
+          "life_expectancy_at_birth",
+          "gdp_per_capita_usd",
+        ].includes(s.id),
+      )
+    : overview.flatMap((id) => stories.filter((s) => s.id === id));
   const shown =
     topic === "Overview" ? highlights : stories.filter((s) => s.topic === topic);
   const story = shown.find((s) => keyOf(s) === key) ?? shown[0];
@@ -442,20 +440,19 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
     : place.level === 1
       ? place
       : undefined;
-  const preview = hover ?? place;
   const crumbs = [
     nepal,
     province,
     district,
     place.level === 3 ? place : undefined,
   ].filter((p): p is Place => !!p);
-  const detailIndex = index >= 0 ? index : 0;
   const choices = locals.filter((p) => p.parent === district?.id).sort(alphabetical);
 
   function select(p: Place, id = "", group = "") {
     const list = available(p, series, election);
     const next = list.find((s) => keyOf(s) === id || s.id === id);
-    setTopic(next ? (group === "Overview" ? "Overview" : next.topic) : "Overview");
+    const useOverview = group === "Overview" && (p.level || overview.includes(id));
+    setTopic(next && !useOverview ? next.topic : "Overview");
     setKey(next ? keyOf(next) : "");
     setPlace(p);
     setRestored(true);
@@ -538,234 +535,234 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
     setKey(keyOf(first));
     setMore(false);
   }
-  const labels = visibleLabels(features, width, height, Infinity, undefined, false);
+  const directory = useRef<HTMLDialogElement>(null);
+  const [query, setQuery] = useState("");
+  const example = districts.find((p) => p.name === "Kathmandu")!;
+  const preview = hover ?? (place.level ? place : example);
+  const matches = [nepal, ...provinces, ...districts, ...locals].filter((p) =>
+    p.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  function openDirectory() {
+    setQuery("");
+    directory.current?.showModal();
+    if (!locals.length)
+      import("@/generated/home-local.json")
+        .then((m) => setLocals(m.default))
+        .catch(() => setFailed(true));
+  }
+  function goTo(p: Place) {
+    directory.current?.close();
+    pick(p);
+    document.getElementById("atlas")?.scrollIntoView();
+  }
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.key !== "/" ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        directory.current?.open ||
+        document.activeElement?.matches("input,select,textarea,[contenteditable]")
+      )
+        return;
+      e.preventDefault();
+      document.querySelector<HTMLInputElement>(".home-search input")?.focus();
+    }
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, []);
   return (
     <>
       <div className="dn-search">
+        <p>Explore Nepal’s people, economy and places through official statistics.</p>
         <Search
           size="home"
           placeholder="Find a place or a figure"
-          examples={["Kathmandu", "Simkot", "Literacy", "Migration"]}
           onExplore={navigate}
         />
+        <div className="dn-suggest">
+          <span>Try</span>
+          <button onClick={() => goTo(example)}>Kathmandu</button>
+          <button onClick={() => navigate("/np/gandaki/gorkha/chumanubri/")}>
+            Chumanubri
+          </button>
+          <button onClick={() => navigate(indicator("cpi_inflation_fiscal_year"))}>
+            Inflation
+          </button>
+          <button onClick={() => navigate(indicator("absent_population_abroad"))}>
+            Migration
+          </button>
+        </div>
       </div>
-      <section id="atlas" aria-label="Explore places">
+      <section id="atlas" aria-label="Explore places" data-drilled={!!district}>
         <div className="dn-map">
-          <div className="dn-summary" hidden={zoom > 1}>
+          <button className="dn-skip" onClick={openDirectory}>
+            Skip map and choose a place
+          </button>
+          {district ? (
+            <div>
+              <div className="dn-between">
+                <button onClick={() => pick(nepal)}>← Nepal map</button>
+                <button onClick={openDirectory}>All districts →</button>
+              </div>
+              {failed ? (
+                <a href={href(place)}>Open place page →</a>
+              ) : (
+                <LocalMap choices={choices} place={place} pick={pick} />
+              )}
+            </div>
+          ) : (
+            <CountryMap
+              districts={districts}
+              preview={preview}
+              pick={pick}
+              hover={setHover}
+              zoom={zoom}
+            />
+          )}
+          <div
+            className="dn-summary"
+            data-long={preview.name.length > 13}
+            hidden={zoom > 1}
+          >
             <div className="dn-kicker">
-              {byId.get(preview.parent ?? "")?.name} {preview.level > 0 ? "/" : ""}{" "}
-              {levels[preview.level]}
+              {byId.get(preview.parent ?? "")?.name} / {levels[preview.level]}
             </div>
             <h2>{preview.name}</h2>
             <p>
-              <strong>{display(preview.values[detailIndex], detailIndex)}</strong>{" "}
-              {census[detailIndex][1]}
+              <strong>{display(preview.values[0], 0)}</strong> literacy · ages 5+
             </p>
-            <small>2021 Census · {percent(detailIndex) ? "Rate" : "Count"}</small>
+            <a className="dn-source" href={censusStory(preview, 0).url}>
+              2021 Census · Rate
+            </a>
+            {district && (
+              <label>
+                Local government
+                <select
+                  aria-label="Choose local government"
+                  value={place.level === 3 ? place.id : ""}
+                  onChange={(e) =>
+                    pick(choices.find((p) => p.id === e.target.value) ?? district)
+                  }
+                >
+                  <option value="">All of {district.name} district</option>
+                  {choices.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="dn-tools">
               <a
                 href="#indicators"
                 onClick={() => {
-                  if (hover) pick(hover);
+                  if (preview !== place) pick(preview);
                 }}
               >
-                See indicators ↓
+                See all data ↓
               </a>
               <a href={"/compare/?p=" + preview.path}>Compare</a>
             </div>
           </div>
-          <a href="#province-picker" className="dn-skip">
-            Skip map and choose a place
-          </a>
-          <div className="dn-viewport" data-zoomed={zoom > 1}>
-            <svg
-              role="group"
-              aria-label="Districts of Nepal"
-              viewBox={[-55, -50, width + 110, height + 122].join(" ")}
-              style={{ width: zoom * 100 + "%" }}
-            >
-              {features.map((f) => {
-                const p = byId.get(f.placeId)!;
-                return (
-                  <a
-                    href={href(p)}
-                    key={p.id}
-                    aria-label={p.name + " district"}
-                    onPointerEnter={() => setHover(p)}
-                    onPointerLeave={() => setHover(undefined)}
-                    onFocus={() => setHover(p)}
-                    onBlur={() => setHover(undefined)}
-                    onClick={(e) => {
-                      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-                      e.preventDefault();
-                      pick(p);
-                    }}
-                  >
-                    <path
-                      d={f.path}
-                      fillRule="evenodd"
-                      fill={
-                        district === p
-                          ? "#b41f40"
-                          : province && p.parent === province.id
-                            ? "#588ab8"
-                            : "#94badd"
-                      }
-                      stroke="white"
-                      strokeWidth="0.85"
-                    />
-                  </a>
-                );
-              })}
-              <g
-                data-tier="full"
-                style={{ display: zoom > 1 ? "block" : "none", pointerEvents: "none" }}
-              >
-                <MapLabelLayer
-                  labels={labels.map((l) => ({
-                    at: { x: l.x, y: l.y },
-                    lines: l.lines,
-                    fontSize: l.fontSize,
-                  }))}
-                />
-              </g>
-              {zoom === 1 && (
-                <g className="dn-labels">
-                  {features.map((f) => {
-                    if (!names.includes(f.name) && f.placeId !== district?.id)
-                      return null;
-                    const pos = f.label ?? f.dot;
-                    if (!pos) return null;
-                    const { x, y } = pos;
-                    const up = [
-                      "Humla",
-                      "Darchula",
-                      "Kathmandu",
-                      "Gorkha",
-                      "Taplejung",
-                    ].includes(f.name);
-                    const offset = f.name === "Darchula" ? -48 : up ? 25 : -21;
-                    // Keep long names and their leaders inside the atlas margins.
-                    const dx = Math.max(20, Math.min(width - 20, x + offset)) - x;
-                    const dy = up ? -48 : 49;
-                    return (
-                      <g
-                        key={f.placeId}
-                        fill={f.placeId === district?.id ? "#a41b35" : "#162639"}
-                      >
-                        <path
-                          d={"M" + x + " " + y + "l" + dx + " " + dy}
-                          stroke="currentColor"
-                          strokeWidth=".7"
-                        />
-                        <circle cx={x} cy={y} r="2.9" stroke="white" />
-                        <text
-                          x={x + dx}
-                          y={y + dy + (up ? -5 : 13)}
-                          textAnchor="middle"
-                        >
-                          {f.name}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </g>
-              )}
-            </svg>
-          </div>
-        </div>
-        <div className="dn-between dn-controls">
-          <div className="dn-tools">
-            <select
-              id="province-picker"
-              aria-label="Choose province"
-              value={province?.id ?? ""}
-              onChange={(e) => pick(byId.get(e.target.value) ?? nepal)}
-            >
-              <option value="">All provinces</option>
-              {provinces.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Find a district on the map"
-              value={district?.id ?? ""}
-              onChange={(e) => pick(byId.get(e.target.value) ?? province ?? nepal)}
-            >
-              <option value="">All districts</option>
-              {districts.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            {district && (
-              <select
-                aria-label="Choose local government"
-                value={place.level === 3 ? place.id : ""}
-                onChange={(e) =>
-                  pick(choices.find((p) => p.id === e.target.value) ?? district)
-                }
-              >
-                <option value="">
-                  {locals.length
-                    ? "Local governments"
-                    : failed
-                      ? "Unavailable"
-                      : "Loading…"}
-                </option>
-                {choices.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            {failed && <a href={href(place)}>Open place page →</a>}
-          </div>
-          <div className="dn-tools">
-            <a href="/about/#maps">Map credits</a>
-            <button
-              aria-label="Zoom in"
-              disabled={zoom === 3}
-              onClick={() => setZoom(zoom + 1)}
-            >
-              +
-            </button>
-            <button
-              aria-label="Zoom out"
-              disabled={zoom === 1}
-              onClick={() => setZoom(zoom - 1)}
-            >
-              −
-            </button>
-            <button
-              onClick={() => {
-                select(nepal);
-                request.current++;
-              }}
-            >
-              Reset
-            </button>
-          </div>
+          {!district && (
+            <>
+              <button className="dn-all" onClick={openDirectory}>
+                All districts →
+              </button>
+              <div className="dn-controls">
+                <button
+                  aria-label="Zoom in"
+                  disabled={zoom === 8}
+                  onClick={() => setZoom(zoom * 2)}
+                >
+                  +
+                </button>
+                <button
+                  aria-label="Zoom out"
+                  disabled={zoom === 1}
+                  onClick={() => setZoom(zoom / 2)}
+                >
+                  −
+                </button>
+                <button onClick={() => pick(nepal)}>Reset</button>
+              </div>
+            </>
+          )}
         </div>
       </section>
+      <dialog className="dn-directory" ref={directory} aria-label="Change place">
+        <div className="dn-between">
+          <h2>Change place</h2>
+          <button onClick={() => directory.current?.close()}>Close</button>
+        </div>
+        <input
+          type="search"
+          placeholder="Search any place"
+          aria-label="Search any place"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <select
+          aria-label="Choose province"
+          value={province?.id ?? ""}
+          onChange={(e) => goTo(byId.get(e.target.value) ?? nepal)}
+        >
+          <option value="">All provinces</option>
+          {provinces.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Find a district on the map"
+          value={district?.id ?? ""}
+          onChange={(e) => goTo(byId.get(e.target.value) ?? nepal)}
+        >
+          <option value="">All districts</option>
+          {districts.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        {matches.slice(0, 90).map((p) => (
+          <button key={p.id} onClick={() => goTo(p)}>
+            {p.name}
+            <small>
+              {levels[p.level]} {byId.get(p.parent ?? "")?.name}
+            </small>
+          </button>
+        ))}
+        {!matches.length && <p>No matching place. Try a shorter name.</p>}
+      </dialog>
       <section id="indicators">
-        {place.level > 0 && (
-          <nav aria-label="Selected place" className="dn-tools">
-            {crumbs.map((p) => (
+        <nav aria-label="Selected place" className="dn-trail">
+          <div>
+            {place.level > 0 && (
               <button
-                key={p.id}
-                aria-current={place === p ? "location" : undefined}
-                onClick={() => pick(p)}
+                onClick={() => pick(crumbs[crumbs.length - 2])}
+                aria-label="Go up one level"
               >
-                {p.name}
+                ↑
               </button>
-            ))}
-          </nav>
-        )}
+            )}
+            {crumbs.map((p) =>
+              p === place ? (
+                <strong key={p.id}>{p.name}</strong>
+              ) : (
+                <button key={p.id} onClick={() => pick(p)}>
+                  {p.name} ›
+                </button>
+              ),
+            )}
+          </div>
+          <button onClick={openDirectory}>Change place</button>
+          <a href={"/compare/?p=" + place.path}>Compare</a>
+        </nav>
         <div className="dn-between dn-heading">
           <h2>{levels[place.level]} indicators</h2>
           <a href="#atlas">↑ Map</a>
@@ -785,7 +782,7 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
             if (!e.currentTarget.contains(e.relatedTarget)) setMore(false);
           }}
         >
-          {tabs.slice(0, 5).map((t) => (
+          {tabs.slice(0, 6).map((t) => (
             <button aria-pressed={topic === t} onClick={() => choose(t)} key={t}>
               {t}
             </button>
@@ -795,14 +792,14 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
             aria-expanded={more}
             onClick={() => setMore(!more)}
           >
-            More ▾
+            More <span aria-hidden="true">⌄</span>
           </button>
           {more && (
             <div className="dn-popup">
               {tabs.slice(2).map((t, i) => (
                 <button
                   key={t}
-                  data-extra={i >= 3}
+                  data-extra={i >= 4}
                   aria-pressed={topic === t}
                   onClick={() => {
                     choose(t);
@@ -820,36 +817,15 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
         </div>
         <div className="dn-split">
           <div className="dn-list">
-            <small>
-              {shown.every((s) => s.period === "2021 Census")
-                ? "2021 Census"
-                : "Mixed reference periods"}
-            </small>
             {shown.map((s) => (
               <button
                 key={keyOf(s)}
                 aria-pressed={s === story}
                 onClick={() => setKey(keyOf(s))}
               >
-                <span>
-                  {s.title}
-                  {(!place.level || s.period !== "2021 Census") && (
-                    <small>
-                      {s.period} · {s.status}
-                    </small>
-                  )}
-                </span>
-                <strong>{s.text}</strong>
+                {s.title}
               </button>
             ))}
-            <a
-              href={
-                "/indicators/?coverage=" +
-                ["national", "province", "district", "local"][place.level]
-              }
-            >
-              All {levels[place.level].toLowerCase()} indicators →
-            </a>
           </div>
           <select
             className="dn-switch"
@@ -872,6 +848,7 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
           />
         </div>
         <div className="dn-between dn-rule">
+          <a href="/about/#maps">Map credits</a>
           <a href={href(place)}>{place.name} · All data →</a>
           <Link href="/indicators/">Browse indicators →</Link>
         </div>

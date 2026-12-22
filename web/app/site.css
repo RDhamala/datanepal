@@ -1486,13 +1486,13 @@ html[data-theme="light"] body {
   --color-surface-sunken:#f3f7fb;
   --color-surface-raised:#fff;
   --color-surface-inset:#e6eff7;
-  --color-line:#d4dce1;
+  --color-line:#dfe3e8;
   --color-line-strong:#bcc9d4;
-  --color-ink:#15202d;
-  --color-ink-soft:#485969;
+  --color-ink:#142336;
+  --color-ink-soft:#4e6175;
   --color-ink-faint:#546473;
-  --color-brand:#164f87;
-  --color-link:#164f87;
+  --color-brand:#185596;
+  --color-link:#185596;
   background:#fff;
   color:var(--color-ink);
 }
@@ -1528,7 +1528,7 @@ body:has(.dn-home,.indicator-tools,.comparison,.catalogue) .footer-inner,
   letter-spacing:-.045em;
 }
 :is(.catalogue,.comparison) {
-  --atlas-blue:#164f87;
+  --atlas-blue:#185596;
   --atlas-rule:#d4dce1;
   font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere;
@@ -1735,4 +1735,100 @@ body:has(.dn-home,.indicator-tools,.comparison,.catalogue) .footer-inner,
   .cmp-ends { font-size:12px; }
   .cmp-scroll :is(th,td) { min-width:110px; }
   .cmp-scroll th:first-child { min-width:94px; }
+}
+
+/* Frozen classic masthead. Keep search out of the navigation row until opened. */
+.masthead { position:relative; border:none; }
+.masthead .masthead-inner,.site-footer .footer-inner {
+  width:min(89%,1160px); margin:auto; padding-inline:0; font:15px/1.45 "Helvetica Neue",Arial,sans-serif;
+}
+.masthead .masthead-inner { min-height:72px; border-bottom:1px solid var(--color-line); gap:28px; }
+.masthead .wordmark { gap:8px; }
+.masthead .wordmark > span:first-of-type { font:700 35px/1 Georgia,serif !important; letter-spacing:-1.8px; }
+.masthead .wordmark svg { width:33px; height:38px; }
+.site-footer .wordmark > span:first-of-type { font-size:24px !important; letter-spacing:-1.2px; }
+.site-footer .wordmark svg { width:23px; height:28px; }
+#main-nav { gap:28px; }
+#main-nav a { min-height:44px; border:0; font-size:15px; font-weight:400; color:var(--color-ink); }
+#main-nav a:is(:hover,[aria-current]) { color:var(--color-link); text-decoration:underline; text-underline-offset:6px; }
+#open-search { display:inline-flex; align-items:center; min-height:44px; gap:10px; order:3; }
+.masthead:not([data-panel=search]) #global-search { display:none; }
+.masthead #global-search { position:absolute; inset:100% 0 auto; padding:16px; margin:auto; width:min(100%,800px); background:white; border-bottom:1px solid var(--color-line); }
+#main:has(.comparison,.catalogue,.indicator-tools) { width:min(89%,1160px); padding-inline:0; font-family:"Helvetica Neue",Arial,sans-serif; }
+@media(max-width:760px) {
+ .masthead .masthead-inner,.site-footer .footer-inner,#main:has(.comparison,.catalogue,.indicator-tools) { width:calc(100% - 36px); }
+ .masthead .masthead-inner { min-height:62px; gap:10px; }
+ .masthead .wordmark { gap:6px; }
+ .masthead .wordmark > span:first-of-type { font-size:25px !important; letter-spacing:-1.3px; }
+ .masthead .wordmark svg { width:24px; height:30px; }
+ #open-search { order:0; }
+ #open-search span { display:none; }
+ #main-nav { gap:8px; }
+}
+
+/* Shared classic directory and comparison typography. */
+.dn-page-title { padding:16px 0 32px; }
+.dn-page-title>div { font-size:12px; font-weight:600; line-height:1.45; letter-spacing:.12em; color:var(--color-ink-soft); text-transform:uppercase; }
+.dn-page-title h1,.dn-cat-head h1 { font:400 clamp(42px,5vw,66px)/1.1 Georgia,serif; letter-spacing:-.045em; margin:10px 0 16px; }
+.dn-page-title p { max-width:720px; color:var(--color-ink-soft); font-size:18px; }
+.dn-source-filter { margin-bottom:12px; }
+.dn-source-filter summary { cursor:pointer; color:var(--color-link); font-size:14px; }
+#sources summary { grid-template-columns:minmax(0,1fr) 22px; padding:15px 0; }
+#sources summary strong { font-size:17px; font-weight:400; }
+#sources summary::after { content:"→"; font-size:17px; }
+#main:has(.indicator-tools) .frozen-index { display:block; border:none; margin:0; padding:0; }
+.dn-cat-head { display:flex; align-items:center; justify-content:space-between; padding-bottom:20px; }
+.dn-cat-head label { display:flex; width:min(420px,45%); gap:12px; align-items:center; border-bottom:1px solid var(--color-ink); }
+#main .dn-cat-head input { border:none; width:100%; min-width:0; background:transparent; font-size:16px; padding:4px 0; }
+.dn-levels { display:flex; gap:26px; border-block:1px solid var(--color-line); overflow:auto; scrollbar-width:thin; }
+#main .dn-levels button { flex-shrink:0; white-space:nowrap; color:var(--color-ink-soft); font-size:15px; min-height:52px; border-radius:0; }
+#main .dn-levels button[aria-pressed=true] { box-shadow:inset 0 -2px #bb2440; color:var(--color-link); font-weight:600; }
+.dn-catalogue-body { display:grid; grid-template-columns:24% minmax(0,1fr); gap:4%; }
+.dn-catalogue-body aside { border-right:1px solid var(--color-line); padding:26px 24px 0 0; }
+.dn-catalogue-body aside nav { position:sticky; top:20px; }
+.dn-catalogue-body aside button { display:block; text-align:left; padding:10px 14px; border-bottom:1px solid var(--color-line); font-size:15px; width:100%; min-height:48px; }
+.dn-catalogue-body aside button[aria-pressed=true] { background:#f3f7fc; color:#185596; box-shadow:inset 2px 0 #185596; font-weight:600; }
+.dn-catalogue-body aside label { display:none; }
+.dn-catalogue-count { display:flex; align-items:center; justify-content:space-between; min-height:56px; color:var(--color-ink-soft); font-size:14px; }
+.dn-catalogue-count button { min-height:44px; color:#185596; }
+.dn-catalogue-body .indicator-group { margin-top:0; max-width:none; }
+.dn-catalogue-body .indicator-group h2 { border:none !important; padding-left:0 !important; }
+.comparison .compare-controls { display:flex; flex-wrap:wrap; align-items:center; gap:0 14px; padding:0; }
+.comparison .compare-controls > ul { order:-1; width:100%; margin:0 0 22px; border-block:1px solid var(--color-line); padding:20px 0; }
+.comparison .compare-controls > ul li>button { display:flex; flex-direction:column-reverse; align-items:start; position:relative; }
+.comparison .compare-controls > ul li>button::after { position:absolute; top:8px; right:0; }
+.comparison .compare-controls > ul li>button span:first-child { padding-right:20px; }
+.compare-actions { display:flex; justify-content:space-between; gap:0 14px; flex-wrap:wrap; }
+.comparison .compare-controls > ul li .compare-actions button { display:block; width:auto; min-width:44px; color:#185596; font-size:14px; }
+.comparison .compare-controls > ul li .compare-actions button::after { content:none; }
+.comparison .compare-controls > ul li .compare-actions button[aria-pressed=true] { color:var(--color-ink); font-weight:600; }
+.comparison .compare-controls > label { font-size:14px; text-transform:none; letter-spacing:0; margin:0; }
+.comparison #compare-instruction { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+.compare-controls > div:has(#compare-add) { flex:1 1 240px; }
+.comparison .cmp-grid { display:block; }
+.comparison .cmp-choices { border:0; padding:10px 0; display:flex; align-items:center; gap:14px; font-size:14px; }
+.comparison .cmp-choices :is(label,select) { display:block; width:auto; max-width:70%; }
+.comparison .cmp-chart { padding:24px 0; border-top:1px solid var(--color-line); }
+.comparison .cmp-chart h2 { font:400 32px/1.15 Georgia,serif; letter-spacing:-.035em; }
+.comparison .cmp-chart header { display:flex; flex-direction:column; }
+.comparison .cmp-chart header h2 { order:-1; }
+.comparison .cmp-chart header .cmp-eyebrow { font-weight:400; text-transform:none; letter-spacing:0; }
+@media(min-width:850px) {
+ .comparison .cmp-chart:has(.cmp-history) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:5%; }
+ .cmp-chart:has(.cmp-history)>* { grid-column:1/-1; }
+ .cmp-chart:has(.cmp-history) .cmp-history { grid-column:1; }
+ .cmp-chart:has(.cmp-history) .cmp-values { grid-column:2; }
+}
+@media(max-width:760px) {
+ .dn-page-title { padding:0 0 20px; }
+ .dn-page-title p { font-size:16px; }
+ .dn-cat-head,.dn-catalogue-body { display:block; }
+ .dn-cat-head label { width:100%; }
+ .dn-levels { gap:18px; }
+ .dn-catalogue-body aside { padding:12px 0 0; border:none; }
+ .dn-catalogue-body aside nav { display:none; }
+ .dn-catalogue-body aside label { display:flex; gap:16px; align-items:center; font-size:14px; }
+ .dn-catalogue-body select { width:100%; min-height:44px; border:1px solid var(--color-line); padding:0 8px; }
+ .comparison .compare-controls > ul { display:grid; }
+ .comparison .compare-controls > ul li .compare-actions button { font-size:13px; }
 }

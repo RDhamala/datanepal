@@ -207,16 +207,18 @@ const ROUTES = [
   },
   {
     route: "compare",
-    h1: "Compare places",
+    h1: "Places side by side",
     // The example comparison is prerendered from a small seed, so a reader on
     // 3G sees a result about as soon as the page's text, not after hydration
     // and the whole index: LCP 5.9 s rather than 14.5 s. Searching still needs
     // the full index and JavaScript, so the account for a reader without
     // scripts stays too.
     mustContain: [
-      "Two to five places",
+      "Compare up to four places",
       "needs JavaScript",
-      "The gap between Kathmandu and Lalitpur",
+      "Kathmandu",
+      "Rautahat",
+      "Change since 2011",
       'id="cmp-measure"',
       "Latest common periods",
     ],

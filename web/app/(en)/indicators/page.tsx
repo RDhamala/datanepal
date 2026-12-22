@@ -29,7 +29,6 @@ import {
 } from "@/components/IndicatorIndex";
 import { coverageByIndicator } from "@/lib/coverage";
 import { nationalContext } from "@/lib/indicator";
-import { PageHead } from "@/components/kit/PageHead";
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 
 export const metadata: Metadata = {
@@ -189,12 +188,10 @@ export default async function IndicatorsIndex() {
 
   return (
     <>
-      <PageHead
-        crumbs={[{ name: "Nepal", href: "/" }]}
-        title="Indicators"
-        lede={`${inds.length} indicators across ${topicOptions.length} topics. ${local} cover local governments.`}
-      />
-      <div className="mt-8" />
+      <p className="sr-only">
+        {inds.length} indicators across {topicOptions.length} topics. {local} cover
+        local governments.
+      </p>
 
       {/*
         No Suspense boundary. It was here for useSearchParams, and in a static

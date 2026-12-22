@@ -357,3 +357,14 @@ writeProfileTables(
 
 writeExplorer(path.dirname(OUT), profiles, byId, pathOf, out, measureIndex, allObservations,
   await read("datasets.parquet"));
+
+// The approved map paths contain no measures. Validate their geographic join
+// before rendering so a slug change cannot silently drop or mislabel a region.
+for (const [level, name] of [[2, "districts"], [3, "locals"]]) {
+  const file = path.join(process.cwd(), "lib", "atlas", name + ".json");
+  const shapes = JSON.parse(fs.readFileSync(file, "utf8"));
+  const paths = places.filter(p => p.is_current && COMPARABLE.has(p.place_type) && Number(p.admin_level) === level).map(pathOf);
+  if (paths.length !== Object.keys(shapes).length || paths.some(p => !shapes[p]?.d)) {
+    throw new Error("Atlas boundaries no longer match " + name);
+  }
+}
