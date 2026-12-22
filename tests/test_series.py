@@ -184,3 +184,52 @@ def test_transfer_stages_never_merge(index):
         select count(distinct place_id) from indicator_headline
         where series_id = 'transfer_release' and admin_level = 3
     """).fetchone() == (753,)
+
+
+def test_population_history_uses_report_geography(index):
+    assert index.execute("""
+        select census_year, count(*), count(observation_id), count(change_pct)
+        from census_population_history group by census_year order by census_year
+    """).fetchall() == [(2011, 85, 0, 0), (2021, 85, 85, 85)]
+    assert index.execute("""
+        select census_year, amount, change_count, source_table
+        from census_population_history where ocha_pcode = 'NP0327' order by census_year
+    """).fetchall() == [
+        (2011, 1744240, None, "Annex 2"), (2021, 2041587, 297347, "Annex 2")
+    ]
+    assert index.execute("""
+        select display_name, amount from census_population_history
+        where census_year = 2011 and display_name in
+            ('Rukum East','Rukum West','Nawalparasi East','Nawalparasi West')
+        order by display_name
+    """).fetchall() == [
+        ("Nawalparasi East", 311604), ("Nawalparasi West", 331904),
+        ("Rukum East", 53184), ("Rukum West", 155383),
+    ]
+    assert not index.execute("""
+        select * from census_population_history where admin_level = 3 or change_pct is null
+            and census_year = 2021
+    """).fetchall()
+
+
+@pytest.mark.parametrize("old,new,reason", [
+    ("NP0327", "NP9999", "crosswalk"),
+    ("1744240", "1744241", "mismatch"),
+    ("2041587", "2041588", "mismatch"),
+])
+def test_bad_retrospective_table_stops_the_build(index, tmp_path, old, new, reason):
+    from census_history import COUNTS, add_history
+
+    path = tmp_path / "broken.csv"
+    path.write_text(COUNTS.read_text().replace(old, new))
+    with duckdb.connect() as db:
+        db.register("places", index.execute("""
+            select place_id, parent_place_id, admin_level, ocha_pcode,
+                   display_name as name_en, true as is_current from census_places
+        """).to_arrow_table())
+        db.register("series_history", index.execute("""
+            select place_id, observation_id, revision, amount, series_id, period_start, status
+            from series_history where series_id = 'population'
+        """).to_arrow_table())
+        with pytest.raises(ValueError, match=reason):
+            add_history(db, path)
