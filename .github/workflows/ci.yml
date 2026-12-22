@@ -27,6 +27,51 @@ permissions:
 
 jobs:
   # Check the files used by the static site independently of the live rebuild.
+  parser-compatibility:
+    needs: scope
+    if: needs.scope.outputs.frontend != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Check updated parsers against the Ministry books
+        run: |
+          sed -i 's/pypdf>=6.16,<7/pypdf>=7.2,<8/' pyproject.toml
+          printf '\n[tool.uv]\noverride-dependencies = ["sqlparse==0.6.1"]\n' >> pyproject.toml
+          uv lock --python 3.12
+          git diff -- uv.lock
+          uv sync --locked --extra dev --python 3.12
+          .venv/bin/python - <<'PY'
+          from ingestion.sources import mof_transfers as m
+          import time
+          for fy,url in m.BOOKS.items():
+              time.sleep(m.REQUEST_PAUSE_SECONDS)
+              data=m.http.get(url,what=fy,timeout=120).content
+              try:
+                  rows=m.read_book(data,fy)
+                  m.check_totals(fy,rows)
+                  m.check_allocations(fy,rows)
+                  print(fy,len(rows))
+              except ValueError as exc:
+                  print(fy,str(exc)[:130])
+                  from pypdf import PdfReader
+                  import io
+                  reader=PdfReader(io.BytesIO(data))
+                  for page in reader.pages[:6]:
+                      text=page.extract_text()
+                      if '801' in text:
+                          print(repr(text[text.index('801'):][:170]))
+                          break
+          PY
+
   release-index:
     needs: scope
     if: needs.scope.outputs.frontend != 'true'
