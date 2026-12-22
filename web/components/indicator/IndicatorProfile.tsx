@@ -90,7 +90,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   const topic = allTopics.find((t) => t.topic_id === ind.topic_id);
   const accent = readerBlue;
   // ProvinceExplorer uses five quantile bins. Retain both ends of the scale.
-  const ramp = [0, 2, 3, 4, 6].map((i) => readerRamp[i]);
+  const quantileRamp = [0, 2, 3, 4, 6].map((i) => readerRamp[i]);
   const id = ind.indicator_id;
 
   const [[fig], headline, provinces, districtsData, { sources }] = await Promise.all([
@@ -484,7 +484,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             styles={Object.fromEntries(
               mapMetrics.map((m) => [
                 m.id,
-                { accent, ramp, topic: topic?.slug ?? "" },
+                { accent, ramp: quantileRamp, topic: topic?.slug ?? "" },
               ]),
             )}
           />
