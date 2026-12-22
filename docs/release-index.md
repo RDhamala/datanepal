@@ -153,3 +153,60 @@ metadata. Cite the report, table, source label, census year and source digest.
 Only the 2021 rows have a matching observation revision in the original ledger.
 The 2011 rows are a separate, versioned input to the local release index.
 No public export, website or history ledger is rewritten by this step.
+
+## Local literacy, households and absence abroad
+
+Run `make release-index` and query `warehouse/release.duckdb`. The
+`census_social_history` view has one row per place, measure and census.
+Use its stable place ID or full OCHA P-code. Repeated local names and
+workbook numbers are unsafe on their own.
+
+```sql
+select display_name, census_year, indicator_id, amount, absolute_change,
+       change_unit, relative_change_pct, publisher, source_url, source_sheet, source_row
+from census_social_history
+where pcode = 'NP0666402' and indicator_id in
+    ('literacy_rate', 'households', 'absent_population_abroad')
+order by indicator_id, census_year;
+```
+
+The example selects Simkot. Changes cover 2011 to 2021, with 2011 as
+the baseline. Relative change requires a positive baseline. Display
+absolute changes in literacy as percentage points. Round only at display.
+
+| Measure | 2011 source and interpretation |
+|---|---|
+| Literacy | Individual Table 2.6, both sexes. Divide those who can read and write by the population aged five and over. The two counts are available as literate_population and population_5plus. |
+| Households | Individual Table 2.1. District, province and national counts include institutional households. Local governments cover private households only. |
+| Absence abroad | Household Table 1.10, absent population column. People reported abroad by households in Nepal, attributed to the reporting household. This is a census count, not the number of departures during the decade. |
+
+The [NSO archive](https://www.nsonepal.gov.np/content/7695/7695-population-2011/)
+hosts the CBS tables in the later local structure. The P-code crosswalk in
+`quality/census_social.csv` retains each workbook label, local number within
+district and one-based Excel rows. The 2011 names can differ from the
+current spine. For example, the report uses Sulikot for Barpak Sulikot.
+Display the spine name. The split Rukum and Nawalparasi rows are identified
+by province. No allocation weights or estimated local figures are used.
+Treat these as retabulated counts, not proof that contemporary boundary
+polygons existed at the time of enumeration.
+
+The national row sums the seven province totals. It has no single cell.
+For district reconciliation, add the separate institutional rows only
+to the household, population and literacy inputs. The absence count
+already reconciles across reporting households. The [national report](https://censusnepal.cbs.gov.np/results/files/result-folder/National%20Report_English.pdf#page=18)
+independently confirms absentee totals. Metadata in `quality/census_social.json`
+uses the project's NSO attribution decision. It records the publisher files
+and SHA-256 hashes. Retain the comparison digest alongside the release ID.
+Only 2021 has observation revision IDs in the original warehouse.
+
+For a source audit, obtain the two unmodified workbooks linked in that JSON
+and run the following from the repository root, with the individual file first.
+
+```sh
+.venv/bin/python -m verify_census_workbooks 1695381122_13.xlsx 1695381122_54.xlsx
+```
+
+The ordinary build uses only the committed aggregates. Investigate changed
+workbook hashes, place identities or totals before updating an edition.
+Keep the previous input and citation in version control. No source workbook
+is served from the website.

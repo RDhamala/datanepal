@@ -27,51 +27,6 @@ permissions:
 
 jobs:
   # Check the files used by the static site independently of the live rebuild.
-  historical-source:
-    needs: scope
-    if: needs.scope.outputs.frontend != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-
-      - name: Install the locked environment
-        run: uv sync --locked --extra dev --python 3.12
-
-      - name: Inspect NSO aggregate tables
-        run: |
-          .venv/bin/python - <<'PY'
-          from urllib.robotparser import RobotFileParser
-          import io,time,hashlib,httpx,openpyxl
-          from ingestion import http
-          site='https://giwmscdnone.gov.np'
-          robots=RobotFileParser()
-          res=httpx.get(site+'/robots.txt',headers={'User-Agent':http.USER_AGENT},follow_redirects=True)
-          print('robots',res.status_code)
-          assert res.status_code in (200,404)
-          robots.parse(res.text.splitlines() if res.status_code == 200 else [])
-          def book(n):
-              url=f'{site}/media/app/public/36/posts/1695381122_{n}.xlsx'
-              assert robots.can_fetch(http.USER_AGENT,url)
-              time.sleep(3)
-              raw=http.get(url,what='NSO 2011 aggregate tables',timeout=100).content
-              print('Workbook',n,len(raw),hashlib.sha256(raw).hexdigest())
-              from pathlib import Path
-              path=Path(f"warehouse-{n}.xlsx")
-              path.write_bytes(raw)
-              return path
-          
-          from verify_census_workbooks import verify
-          verify(book(13),book(54))
-          PY
-
   release-index:
     needs: scope
     if: needs.scope.outputs.frontend != 'true'
