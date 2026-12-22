@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
+import { readFileSync } from "node:fs";
 import { grantsReuse, licenceText, requiredCredit, termsUrl } from "@/lib/licence";
-import { manifest } from "@/lib/data";
-import { SourceDetail } from "@/components/viz/SourceLine";
+import {
+  budgetObservations,
+  fiscalObservations,
+  gdpObservations,
+  indicators,
+  manifest,
+  observations,
+} from "@/lib/data";
+import { SourceDirectory, type Dataset } from "@/components/SourceDirectory";
 import { PageHead } from "@/components/kit/PageHead";
 
 export const metadata: Metadata = {
-  title: "Data catalogue",
+  title: "Sources",
   description: "Sources, publishers and reference years for DataNepal’s statistics.",
 };
 
@@ -24,35 +32,100 @@ const names: Record<string, string> = {
   "worldbank-npl": "World Development Indicators",
 };
 
-export default function DatasetsIndex() {
-  const sources = manifest()
-    .sources.map((s) => ({
-      ...s,
-      label: names[s.dataset_id] ?? s.title,
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label, "en"));
+export default async function DatasetsIndex() {
+  const catalogue = await indicators();
+  const linked = new Map<string, Set<string>>();
+  for (const rows of await Promise.all([
+    observations(),
+    budgetObservations(),
+    gdpObservations(),
+    fiscalObservations(),
+  ])) {
+    for (const row of rows) {
+      const ids = linked.get(row.dataset_id) ?? new Set<string>();
+      ids.add(row.indicator_id);
+      linked.set(row.dataset_id, ids);
+    }
+  }
+  const related = (ids?: Set<string>) =>
+    catalogue
+      .filter((i) => ids?.has(i.indicator_id))
+      .map((i) => ({ id: i.indicator_id, name: i.name_en }));
+  const sources: Dataset[] = manifest().sources.map((s) => ({
+    id: s.dataset_id,
+    name: names[s.dataset_id] ?? s.title,
+    title: s.title,
+    publisher: s.publisher,
+    homepage: s.publisher_homepage,
+    provider: s.acquired_indirectly ? s.acquired_from : null,
+    url: s.url,
+    vintage: s.vintage,
+    coverage: s.time_coverage,
+    geography: s.geographic_granularity,
+    frequency: s.update_frequency,
+    retrieved: s.retrieved,
+    licence: licenceText(s.licence),
+    terms: termsUrl(s),
+    credit: requiredCredit(s),
+    method: s.methodology_url,
+    notes: s.caveats,
+    indicators: related(linked.get(s.dataset_id)),
+  }));
+
+  // The historical crosswalk is versioned outside the current-release manifest.
+  const archive = JSON.parse(readFileSync("../quality/census_social.json", "utf8"));
+  sources.push({
+    id: archive.dataset_id,
+    name: "Census 2011 · Local tables",
+    title: archive.title,
+    publisher: archive.publisher,
+    homepage: null,
+    provider: archive.archive,
+    url: archive.url,
+    vintage: archive.vintage,
+    coverage: archive.vintage,
+    geography: null,
+    frequency: "Decennial census",
+    retrieved: null,
+    licence: licenceText(archive.licence_id),
+    terms: archive.url,
+    credit: null,
+    method: null,
+    notes: [archive.geography],
+    indicators: related(
+      new Set([
+        "households",
+        "literacy_rate",
+        "population_5plus",
+        "literate_population",
+        "absent_population_abroad",
+      ]),
+    ),
+  });
+  sources.sort((a, b) => a.name.localeCompare(b.name, "en"));
+  const publishers = new Set(sources.map((s) => s.publisher)).size;
   return (
     <div className="catalogue">
       <PageHead
         crumbs={[{ name: "Nepal", href: "/" }]}
-        title="Data catalogue"
-        titleNe="डेटासेट सूची"
+        title="Sources"
+        lede={
+          sources.length +
+          " datasets from " +
+          publishers +
+          " publishers. Check coverage, update schedules and terms of use."
+        }
       />
-      <ul id="sources" aria-label="Data sources">
-        {sources.map((s) => (
-          <li key={s.dataset_id} id={s.dataset_id}>
-            <SourceDetail s={s} label={s.label} />
-          </li>
-        ))}
-      </ul>
+      <SourceDirectory sources={sources} />
       <details className="reuse" id="reuse">
         <summary>Reuse and licences</summary>
         <p>For sources without listed terms, check with the publisher before reuse.</p>
-        {sources
-          .filter((s) => grantsReuse(s.licence))
+        {manifest()
+          .sources.filter((s) => grantsReuse(s.licence))
           .map((s) => (
             <p key={s.dataset_id}>
-              {s.label} · <a href={termsUrl(s)}>{licenceText(s.licence)}</a>
+              {names[s.dataset_id] ?? s.title} ·{" "}
+              <a href={termsUrl(s)}>{licenceText(s.licence)}</a>
               {requiredCredit(s) && <> · Source: {requiredCredit(s)}</>}
             </p>
           ))}

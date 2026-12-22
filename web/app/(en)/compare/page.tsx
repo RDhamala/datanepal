@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     "or local governments, on every measure published for all of them.",
 };
 
-/** Nepal and its largest district, so the page demonstrates itself rather
+/** Two districts of Bagmati, so the page demonstrates itself rather
  *  than opening on an empty frame. Any `?p=` in the address replaces this. */
 const EXAMPLE = ["bagmati/kathmandu", "bagmati/lalitpur"];
 
@@ -70,8 +70,7 @@ export default function ComparePage() {
           { name: "Places", href: "/places/" },
         ]}
         title="Compare places"
-        titleNe="स्थान तुलना"
-        lede="Two to five places, side by side. Search in English or Nepali."
+        lede="Two to five places. Choose a reference to compare figures and changes over time."
       />
 
       {/*

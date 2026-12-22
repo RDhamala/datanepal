@@ -3,12 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CopyLink } from "@/components/kit/CopyLink";
-import { ComparePanel } from "@/components/viz/ComparePanel";
+import { CompareStories } from "@/components/CompareStories";
 import { pickMeasure } from "@/lib/compare-measure";
 import { parentLine, prepare, rankPlaces, type Entry } from "@/lib/search-match";
 import { TYPE_CODE } from "@/lib/search-normalize.mjs";
-import type { Unit } from "@/lib/types";
-import { formatWithUnit, formatNumber } from "@/lib/format";
 import { TYPE } from "@/lib/viz";
 
 /*
@@ -165,7 +163,10 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
     setParams((next) => {
       // An empty selection is intentional. Only a missing parameter opens the demo.
       next.set("p", paths.join(","));
-      if (!paths.length) next.delete("m");
+      if (!paths.length) {
+        next.delete("m");
+        next.delete("view");
+      }
     });
 
   const add = (path: string) => {
@@ -277,22 +278,6 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
     .map((p) => byPath.get(p))
     .filter((r): r is Row => r !== undefined);
 
-  const unitFor = (m: Measure): Unit | undefined =>
-    ({
-      unit_id: m.unitId,
-      name_en: m.unitName ?? m.unitId,
-      name_ne: null,
-      unit_kind: m.unitKind ?? "count",
-      symbol: m.unitSymbol,
-      currency_code: null,
-      price_basis: null,
-    }) as unknown as Unit;
-
-  /*
-    Nepal, when it is chosen, is the national benchmark rather than a peer:
-    every other place is inside it. It is labelled so in the chips and in the
-    table, rather than sitting in the ranking as if it were a fifth district.
-  */
   const isBenchmark = (r: Row) => r[3] === "country";
   /*
     Two chosen places can share a name -- Kathmandu the district and the
@@ -315,17 +300,6 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
       ? type + ", " + parent[1]
       : type;
   };
-
-  const panelPlaces = rows.map((r) => ({
-    placeId: r[0],
-    name: isBenchmark(r) ? `${r[1]} (national benchmark)` : nameOf(r),
-    href: r[0] === "nepal" ? "/np/" : `/np/${r[0]}/`,
-    values: Object.fromEntries(
-      data.measures
-        .map((m, i) => [m.id, r[5][i]] as const)
-        .filter(([, v]) => v !== null && v !== undefined),
-    ) as Record<string, number>,
-  }));
 
   /*
     Containment, named.
@@ -362,31 +336,8 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
 
   // A reader's ?m= wins; otherwise a common rate across unlike levels, else
   // population. See lib/compare-measure.ts.
-  const measures = data.measures;
-  const { measure, mixedLevels } = pickMeasure(measures, rows, params.get("m"));
-
-  const chooseMeasure = (id: string) =>
-    setParams((next) => {
-      next.set("m", id);
-    });
-
-  const panelMetrics = measures.map((m) => ({
-    id: m.id,
-    label: m.label,
-    unit: unitFor(m),
-    isAdditive: m.additive,
-  }));
-  const metricIndex = measures.findIndex((m) => m.id === measure);
-  const metric = measures[metricIndex];
-  const sorted = [...rows].sort(
-    (a, b) => (b[5][metricIndex] ?? -Infinity) - (a[5][metricIndex] ?? -Infinity),
-  );
-  const reported = sorted
-    .map((r) => r[5][metricIndex])
-    .filter((v): v is number => v != null);
-  const percentage = metric?.unitSymbol === "%";
-  const ceiling = percentage ? 100 : Math.max(1, ...reported);
-  const gap = reported.length > 1 ? reported[0] - reported[reported.length - 1] : null;
+  const { measure } = pickMeasure(data.measures, rows, params.get("m"));
+  const requested = params.get("m") || measure;
   const candidates =
     rows.length === 1 && index
       ? index.places
@@ -596,80 +547,28 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
       )}
 
       {/* ---------------------------------------------------------- panel */}
-      {metric && rows.length >= 2 && (
+      {rows.length >= 2 && rows.length === selected.length && (
         <section className="comparison-result" aria-label="Comparison results">
-          <label>
-            Compare by
-            <select value={measure} onChange={(e) => chooseMeasure(e.target.value)}>
-              {measures.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="comparison-period">
-            {data.period} census · National Statistics Office
-          </p>
-          <p aria-live="polite" className="comparison-finding">
-            {gap === null
-              ? "Too few published values to calculate the difference."
-              : gap === 0
-                ? "The reported values are equal."
-                : `The gap between ${nameOf(sorted[0])} and ${nameOf(sorted[reported.length - 1])} is ${percentage ? (gap < 0.05 ? "less than 0.1" : gap.toFixed(1)) + " percentage points" : formatNumber(gap) + " " + (metric.unitName === "Persons" ? "people" : (metric.unitName ?? "")).toLowerCase()}.`}
-          </p>
-          <ol className="comparison-bars">
-            {sorted.map((r) => {
-              const value = r[5][metricIndex];
-              return (
-                <li key={r[0]}>
-                  <a href={r[0] === "nepal" ? "/np/" : "/np/" + r[0] + "/"}>
-                    {nameOf(r)}
-                  </a>
-                  <strong>
-                    {value == null
-                      ? "Unavailable"
-                      : formatWithUnit(value, unitFor(metric))}
-                  </strong>
-                  <div aria-hidden="true">
-                    {value != null && (
-                      <span
-                        style={{
-                          width: (value / ceiling) * 100 + "%",
-                          background: isBenchmark(r)
-                            ? "var(--color-ink-faint)"
-                            : percentage
-                              ? "var(--color-topic-education)"
-                              : "var(--color-topic-population)",
-                        }}
-                      />
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
           {contained.length > 0 && (
             <p className="comparison-note">
               {contained.join(". ")}. These totals overlap. Avoid adding them together.
             </p>
           )}
-          {mixedLevels && metric.additive && (
-            <p className="comparison-note">
-              These places cover different geographic levels. Choose literacy rate to
-              compare percentages.
-            </p>
-          )}
-          <details className="comparison-table">
-            <summary>All measures in a table</summary>
-            <ComparePanel
-              places={panelPlaces}
-              metrics={panelMetrics}
-              peerLabel="Places"
-              sortBy={measure}
-              setSortBy={chooseMeasure}
-            />
-          </details>
+          <CompareStories
+            selected={rows.map((r) => ({ path: r[0], name: nameOf(r) }))}
+            requested={requested}
+            view={params.get("view") ?? "Latest"}
+            onChange={(id, view) =>
+              setParams((next) => {
+                next.set("m", id);
+                if (view === "Latest") next.delete("view");
+                else next.set("view", view);
+              })
+            }
+            onReference={(path) =>
+              setSelection([path, ...selected.filter((p) => p !== path)])
+            }
+          />
         </section>
       )}
     </div>

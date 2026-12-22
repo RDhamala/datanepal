@@ -196,10 +196,12 @@ const ROUTES = [
   { route: "places", h1: "Places", mustContain: ["All 77 districts", "By province"] },
   {
     route: "datasets",
-    h1: "Data catalogue",
+    h1: "Sources",
     mustContain: [
       'id="sources"',
       'id="nso-nphc-2021"',
+      'id="cbs-nphc-2011-local"',
+      'id="reuse"',
       'href="https://censusresults.nsonepal.gov.np/"',
     ],
   },
@@ -215,6 +217,8 @@ const ROUTES = [
       "Two to five places",
       "needs JavaScript",
       "The gap between Kathmandu and Lalitpur",
+      'id="cmp-measure"',
+      "Latest common periods",
     ],
   },
   {
