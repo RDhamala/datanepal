@@ -65,14 +65,18 @@ jobs:
               print('Workbook',n,len(raw),hashlib.sha256(raw).hexdigest())
               return openpyxl.load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
           
-          for n in (13,54,78,56):
+          for n,idx in [(13,[0,5]),(54,[9])]:
               wb=book(n)
-              for i,s in enumerate(wb):
-                  print('Sheet',n,i,s.title,s.max_row,s.max_column)
-                  for j,row in enumerate(s.iter_rows(values_only=True,max_row=9)):
-                      vals=' '.join(str(v)[:80] for v in row[:19] if v is not None)
-                      if vals and (j<2 or i==0 or any(k in vals.lower() for k in ('absent','literac','literate','household size'))):
-                          print('Layout',n,i,j,repr(vals[:220]))
+              for i in idx:
+                  sheet=wb.worksheets[i]
+                  for j,row in enumerate(sheet.values):
+                      if j<27 or j>sheet.max_row-9:
+                          print("Header",i,j,repr(row))
+                      if j<5: continue
+                      import json
+                      vals=[str(x).strip() if isinstance(x,str) else x for x in row]
+                      if any(v is not None for v in vals):
+                          print("Aggregate",i,j,json.dumps(vals,ensure_ascii=False,default=str,separators=(',',':')))
           PY
 
   release-index:
