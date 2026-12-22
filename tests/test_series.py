@@ -1,5 +1,7 @@
 """Series contracts on the committed data and a small historical fixture."""
 
+import json
+
 import duckdb
 import pytest
 
@@ -65,10 +67,10 @@ def test_differences_are_scoped_to_period_and_status():
             insert into data_release values ('r','fixture','fixture');
             insert into dataset_edition values
                 ('worldbank-npl','r','wb','https://example.org','fixture',null,null);
-            create table places as select 'a' place_id, 0 admin_level
-                union all select 'b', 0;
+            create table places as select 'a' place_id, 0 admin_level, 'country' place_type
+                union all select 'b', 0, 'country';
             create table observations as
-                select * from (values
+                select *, null::varchar value_text from (values
                   ('a0','a',2018,0,'actual'), ('a1','a',2019,10,'actual'),
                   ('a2','a',2020,15,'actual'), ('a3','a',2022,18,'actual'),
                   ('a4','a',2023,20,'estimate'), ('a5','a',2024,24,'suppressed'),
@@ -102,7 +104,6 @@ def test_differences_are_scoped_to_period_and_status():
             ).fetchall()
 
 
-
 def test_each_reviewed_slice_resolves_to_published_values(index):
     missing = index.execute("""
         select series_id from series_rule
@@ -128,3 +129,58 @@ def test_four_local_histories_share_a_period_and_retain_order(index):
         assert [row[0] for row in rows] == places[:size]
         assert len({row[1] for row in rows}) == 1
         assert all(row[2] == row[3] - rows[0][3] for row in rows)
+
+
+def test_all_catalog_indicators_have_real_coverage(index):
+    catalog = json.loads((DIST / "indicators.json").read_text())
+    actual = index.execute("select distinct indicator_id from indicator_coverage").fetchall()
+    assert {row[0] for row in actual} == {i["indicator_id"] for i in catalog}
+
+
+def test_only_source_table_totals_are_denominators(index):
+    rows = index.execute("""
+        select indicator_id, member_role, min(table_total), max(table_total)
+        from indicator_breakdown where admin_level = 0 and indicator_id in
+            ('households_by_facility','households_by_size','population_by_education_level')
+        group by indicator_id, member_role order by indicator_id
+    """).fetchall()
+    assert rows == [
+        ("households_by_facility", "overlapping", 6660841, 6660841),
+        ("households_by_size", "category", 6666937, 6666937),
+        ("population_by_education_level", "category", 20408124, 20408124),
+    ]
+    assert index.execute("""
+        select count(*) from indicator_breakdown
+        where member_role in ('category','overlapping')
+          and (denominator_id is null or amount > table_total or share_of_total_pct > 100)
+    """).fetchone() == (0,)
+
+
+def test_election_grains_and_winner_text(index):
+    assert index.execute("""
+        select count(*), count(distinct place_id), count(value_text), count(amount)
+        from indicator_breakdown where member_role = 'winner'
+          and place_type = 'electoral_constituency' and admin_level is null
+    """).fetchone() == (165, 165, 165, 0)
+    assert index.execute("""
+        select sum(amount) from indicator_breakdown
+        where indicator_id = 'hor_fptp_seats_won' and admin_level = 0
+    """).fetchone() == (165,)
+    assert index.execute("""
+        select count(*) from indicator_headline where member_role = 'party'
+    """).fetchone() == (0,)
+
+
+def test_transfer_stages_never_merge(index):
+    assert index.execute("""
+        select distinct series_id, status, dataset_id from series_history
+        where indicator_id = 'federal_transfers_to_local_governments' and amount is not null
+        order by series_id
+    """).fetchall() == [
+        ("transfer_allocation", "allocation", "mof-intergovernmental-transfers"),
+        ("transfer_release", "actual", "fcgo-consolidated-financial-statements"),
+    ]
+    assert index.execute("""
+        select count(distinct place_id) from indicator_headline
+        where series_id = 'transfer_release' and admin_level = 3
+    """).fetchone() == (753,)

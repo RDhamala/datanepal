@@ -60,3 +60,5 @@ population_cod,population,cod-ps-npl,persons,year,age_band=all|sex=all,0,2,annua
 inflation_fy,cpi_inflation_fiscal_year,nrb-cpi,percent,fiscal_year,cpi_group=all,0,0,national,1
 local_expenditure,local_government_expenditure,fcgo-consolidated-financial-statements,npr_current,fiscal_year,none,0,3,actual_expenditure,1
 provincial_gdp,gdp_current_npr,nrb-provincial-gdp,npr_current,fiscal_year,none,1,1,province,1
+transfer_release,federal_transfers_to_local_governments,fcgo-consolidated-financial-statements,npr_current,fiscal_year,expenditure_class=all|grant_type=all,0,3,released,1
+transfer_allocation,federal_transfers_to_local_governments,mof-intergovernmental-transfers,npr_current,fiscal_year,expenditure_class=all|grant_type=all,0,3,allocated,2
