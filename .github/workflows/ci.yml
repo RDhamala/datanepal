@@ -46,7 +46,7 @@ jobs:
         run: uv sync --locked --extra dev --python 3.12
 
       - name: Reconcile committed Parquet without running connectors
-        run: .venv/bin/python -m pytest -q --noconftest tests/test_release_index.py
+        run: .venv/bin/python -m pytest -q --noconftest tests/test_release_index.py tests/test_series.py
 
   build:
     needs: scope

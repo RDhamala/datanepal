@@ -63,6 +63,12 @@ def build(dist: Path = DIST, target: Path = INDEX, withdrawals: Path = WITHDRAWA
                 [release_id, meta["generated_at"], meta["code_fingerprint"]],
             )
             db.execute((SQL / "populate.sql").read_text())
+            db.read_csv(str(SQL / "series.csv"), header=True).create_view("rule_file")
+            fiscal = ROOT / "transform" / "seeds" / "np_fiscal_years.csv"
+            db.read_csv(str(fiscal), header=True).create_view("fiscal_file")
+            db.execute((SQL / "series.sql").read_text())
+            db.execute("drop view rule_file")
+            db.execute("drop view fiscal_file")
             # Relation.create_view can persist a file-backed view. Keep only
             # the materialized index so the database is portable.
             for view in ("datasets", "places", "observations", "ledger"):
