@@ -17,7 +17,7 @@ type Props = {
 };
 
 const colors = ["#174f88", "#b42040", "#007365", "#714792", "#97540c"];
-const modes = ["Latest", "History", "Table"];
+const modes = ["Latest", "History", "Change", "Table"];
 
 function Chart({
   item,
@@ -32,24 +32,36 @@ function Chart({
   const match = periods.findIndex((p) => String(p.year) === year);
   const at = match < 0 ? periods.length - 1 : match;
   const setAt = (i: number) => {
-    if (at !== i) onChange(id, "History", periods[i].year);
+    if (at !== i) onChange(id, mode, periods[i].year);
   };
   const history = periods.length > 1;
-  const mode =
-    modes.includes(view) && !(view === "History" && !history) ? view : "Latest";
-  const point = mode === "History" ? periods[at] : last;
+  const canChange = history && periods[0].cells.every((c) => c.value > 0);
+  const supported = modes.filter(
+    (m) => !(m === "Change" && !canChange) && !(m === "History" && !history),
+  );
+  const mode = supported.includes(view) ? view : "Latest";
+  const trend = mode === "History" || mode === "Change";
+  const point = trend ? periods[at] : last;
+  const plot = (v: number, i: number) =>
+    mode === "Change" ? 100 * (v / periods[0].cells[i].value - 1) : v;
   const rate = story.status === "Rate";
   const money = Boolean(last.cells[0].label);
 
   const base = point.cells[0].value;
-  const values = periods.flatMap((p) => p.cells.map((c) => c.value));
-  const allCells = periods.flatMap((p) => p.cells);
-  const limits = [...allCells].sort((a, b) => a.value - b.value);
-  const floor = Math.min(...values);
-  const ceiling = Math.max(...values);
+  const values = periods.flatMap((p) => p.cells.map((c, i) => plot(c.value, i)));
+  const paddedRate = rate && mode !== "Change";
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const step = Math.max(0.1, Math.ceil((high - low) / 4));
+  const floor = paddedRate
+    ? Math.max(0, Math.floor(low / 15) * 15 - 15)
+    : low - step * 0.2;
+  const ceiling = paddedRate
+    ? Math.min(100, Math.max(15, Math.ceil(high / 15) * 15))
+    : high + step * 0.2;
   const scale = rate ? 100 : Math.max(1, ceiling);
   const x = (year: number) =>
-    12 + (476 * (year - periods[0].year)) / (last.year - periods[0].year || 1);
+    78 + (396 * (year - periods[0].year)) / (last.year - periods[0].year || 1);
   const y = (value: number) => 170 - (152 * (value - floor)) / (ceiling - floor || 1);
   const delta = (a: number, b: number) => difference(a, b, rate, money);
   const compare = selected[0].name;
@@ -75,7 +87,7 @@ function Chart({
       url.searchParams.set("m", id);
       url.searchParams.set("view", mode);
       url.searchParams.delete("year");
-      if (mode === "History") url.searchParams.set("year", String(point.year));
+      if (trend) url.searchParams.set("year", String(point.year));
       await navigator.clipboard.writeText([...citation, url.href].join(" · "));
       setNotice("Citation copied");
     } catch {
@@ -85,11 +97,16 @@ function Chart({
   return (
     <article className="cmp-chart">
       <header>
-        <p className="cmp-eyebrow">
-          {periodLabel} · {point.cells[0].status ?? story.status}
-        </p>
-        <h2>{story.title}</h2>
-        <p>{story.note}</p>
+        <h2>
+          {story.title}
+          {id === "literacy_rate" ? " · ages 5+" : ""}
+        </h2>
+        <div className="cmp-chart-head">
+          <span>{span}</span>
+          <button onClick={() => onChange(id, mode === "Table" ? "History" : "Table")}>
+            {mode === "Table" ? "Show as chart" : "Show as table"}
+          </button>
+        </div>
         {selected.length === 2 && mode === "Latest" && (
           <p className="cmp-gap">
             {"The gap between " +
@@ -103,22 +120,39 @@ function Chart({
           </p>
         )}
       </header>
-      <div className="cmp-tabs">
-        {modes
-          .filter((v) => history || v !== "History")
-          .map((v) => (
-            <button key={v} aria-pressed={mode === v} onClick={() => onChange(id, v)}>
-              {v}
-            </button>
-          ))}
-      </div>
-      {mode === "History" && (
+      {trend && (
         <div className="cmp-history">
-          <div className="cmp-ends">
-            <span>
-              Range · {limits[0].text} to {limits[limits.length - 1].text}
-            </span>
-            <strong>{point.label}</strong>
+          <div className="cmp-tabs">
+            <button
+              aria-pressed={mode === "History"}
+              onClick={() => onChange(id, "History", point.year)}
+            >
+              Figures
+            </button>
+            {canChange && (
+              <button
+                aria-pressed={mode === "Change"}
+                onClick={() => onChange(id, "Change", point.year)}
+              >
+                % change
+              </button>
+            )}
+            <button
+              className="cmp-prev"
+              aria-label="Earlier period"
+              disabled={at === 0}
+              onClick={() => setAt(at - 1)}
+            >
+              ←
+            </button>
+            <span>{point.label}</span>
+            <button
+              aria-label="Later period"
+              disabled={at === periods.length - 1}
+              onClick={() => setAt(at + 1)}
+            >
+              →
+            </button>
           </div>
           <svg
             viewBox="0 0 500 190"
@@ -139,14 +173,41 @@ function Chart({
               );
             }}
           >
-            {[18, 56, 94, 132, 170].map((row) => (
-              <path d={"M12 " + row + "h476"} stroke="#d3dee7" key={row} />
-            ))}
+            {[0, 1, 2, 3, 4].map((k) => {
+              const tick = floor + ((ceiling - floor) * k) / 4;
+              return (
+                <g key={k}>
+                  <path
+                    d={"M78 " + y(tick) + "h396"}
+                    stroke="#d3dee7"
+                    strokeDasharray="2 4"
+                  />
+                  <text
+                    x="68"
+                    y={y(tick) + 5}
+                    textAnchor="end"
+                    fill="#4e6175"
+                    fontSize="14"
+                  >
+                    {new Intl.NumberFormat("en", {
+                      notation: "compact",
+                      maximumFractionDigits: 1,
+                    }).format(tick)}
+                    {rate || mode === "Change" ? "%" : ""}
+                  </text>
+                </g>
+              );
+            })}
+            <path
+              d={"M" + x(point.year) + " 12v164"}
+              stroke="#98aabc"
+              strokeDasharray="3 3"
+            />
             {selected.map((p, i) => (
               <g key={p.path}>
                 <polyline
                   points={periods
-                    .map((row) => x(row.year) + "," + y(row.cells[i].value))
+                    .map((row) => x(row.year) + "," + y(plot(row.cells[i].value, i)))
                     .join(" ")}
                   fill="none"
                   stroke={colors[i]}
@@ -157,7 +218,7 @@ function Chart({
                   <circle
                     key={row.year}
                     cx={x(row.year)}
-                    cy={y(row.cells[i].value)}
+                    cy={y(plot(row.cells[i].value, i))}
                     r={row === point ? 6 : 3.5}
                     fill={colors[i]}
                     stroke="white"
@@ -167,6 +228,7 @@ function Chart({
             ))}
           </svg>
           <input
+            className="sr-only focus:not-sr-only"
             type="range"
             aria-label="Reference period"
             min={0}
@@ -215,11 +277,11 @@ function Chart({
         </div>
       ) : (
         <div className="cmp-values" aria-live="polite">
-          <p className="cmp-caption">
-            {mode === "History"
-              ? "Change since " + periods[0].label + " · Difference from " + compare
-              : "Difference from " + compare}
+          <p className="cmp-eyebrow">
+            {point === last && "Latest · "}
+            {periodLabel} · {point.cells[0].status ?? story.status}
           </p>
+          <p className="cmp-caption sr-only">Difference from {compare}</p>
           {selected.map((p, i) => {
             const cell = point.cells[i];
             const change = delta(cell.value, periods[0].cells[i].value);
@@ -241,16 +303,19 @@ function Chart({
                     />
                   </div>
                 )}
-                <small>
-                  {mode === "History" ? change + " · " + comparison : comparison}
-                </small>
+                {trend && (
+                  <small className="cmp-change">
+                    Since {periods[0].label} · {change}
+                  </small>
+                )}
+                <small>{comparison}</small>
                 {cell.status && <small>{cell.status}</small>}
               </div>
             );
           })}
         </div>
       )}
-      {mode !== "History" && (
+      {mode === "Latest" && (
         <label className="cmp-ref">
           Reference
           <select
@@ -359,8 +424,12 @@ export function CompareStories(props: Props) {
           );
         })}
       </nav>
+      <p className="cmp-notice">
+        Differences are relative to <strong>{selected[0].name}</strong>.
+      </p>
       <div className="cmp-grid">
-        <div className="cmp-choices">
+        <details className="cmp-choices">
+          <summary>All measures</summary>
           <label htmlFor="cmp-measure">Compare by</label>
           <select
             id="cmp-measure"
@@ -382,7 +451,7 @@ export function CompareStories(props: Props) {
               </optgroup>
             ))}
           </select>
-        </div>
+        </details>
         {options
           .filter((o) =>
             active === "Overview" ? overview.includes(o.id) : o.story.topic === active,

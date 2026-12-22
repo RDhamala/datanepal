@@ -274,11 +274,15 @@ async function exerciseExplorer() {
     await wait(() => find("#compare-add:not(:disabled)"), "comparison index");
     const tab = (label) => [...document.querySelectorAll(".cmp-tabs button")]
       .find((el) => el.textContent === label);
+    find(".cmp-choices summary").click();
     choose(find("#cmp-measure"), (s) => s === "Literacy rate");
-    await wait(() => tab("History") && find(".cmp-chart h2").textContent === "Literacy rate", "literacy");
+    await wait(() => tab("Figures") && find(".cmp-chart h2").textContent.startsWith("Literacy rate"), "literacy");
     document.querySelectorAll(".compare-actions button[aria-pressed]")[1].click();
     await wait(() => find(".cmp-caption").textContent.includes("from Rautahat"), "reference");
-    tab("History").click();
+    tab("% change").click();
+    await wait(() => tab("% change").getAttribute("aria-pressed") === "true", "percentage change");
+    tab("Figures").click();
+    await wait(() => tab("Figures").getAttribute("aria-pressed") === "true", "figures");
     await wait(() => find(".cmp-history input"), "history");
     const slider = find(".cmp-history input");
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(slider, "0");
@@ -286,7 +290,7 @@ async function exerciseExplorer() {
     await wait(() => find(".cmp-eyebrow").textContent.includes("2011"), "earlier year");
     await wait(() => new URLSearchParams(location.search).get("year") === "2011", "history URL");
     const shared = location.href;
-    tab("Table").click();
+    find(".cmp-chart-head button").click();
     await wait(() => find(".cmp-chart tbody")?.rows.length === 2, "history table");
     assertWidth();
     return shared;
@@ -366,7 +370,7 @@ async function checkRestored() {
   for (let i = 0; i < 100; i++) {
     const matches = compare
       ? document.querySelector(".cmp-eyebrow")?.textContent.includes("2011") &&
-        document.querySelector(".cmp-chart h2")?.textContent === "Literacy rate"
+        document.querySelector(".cmp-chart h2")?.textContent.startsWith("Literacy rate")
       : document.querySelector(".dn-summary h2")?.textContent === "Simkot" &&
         Boolean(document.querySelector(".dn-figure")?.textContent) &&
         new URLSearchParams(location.search).get("place")?.endsWith("/simkot");

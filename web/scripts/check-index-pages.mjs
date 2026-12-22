@@ -218,7 +218,7 @@ const ROUTES = [
       "needs JavaScript",
       "Kathmandu",
       "Rautahat",
-      "Change since 2011",
+      "Since 2011",
       'id="cmp-measure"',
       "Latest common periods",
     ],

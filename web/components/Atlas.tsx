@@ -168,12 +168,7 @@ export function CountryMap({
                     y2={Y + (end || start ? 0 : Math.sign(y - Y) * font * 0.8)}
                   />
                   <circle cx={x} cy={y} r={unit * (active ? 5 : 3)} />
-                  <text
-                    x={X}
-                    y={Y + font * 0.34}
-                    textAnchor={anchor}
-                    fontSize={font}
-                  >
+                  <text x={X} y={Y + font * 0.34} textAnchor={anchor} fontSize={font}>
                     {name}
                   </text>
                 </g>
