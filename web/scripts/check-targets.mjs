@@ -311,6 +311,26 @@ async function exerciseExplorer() {
     return;
   }
   await wait(() => find(".dn-reader .dn-party"), "Missing national seats");
+  const viewport = find(".dn-viewport");
+  const frame = viewport.getBoundingClientRect();
+  if (viewport.scrollHeight > viewport.clientHeight + 1) {
+    throw new Error("Unzoomed country map needs vertical scrolling");
+  }
+  const labels = [...viewport.querySelectorAll(".dn-labels text")];
+  if (innerWidth > 760) {
+    for (const name of ["Darchula", "Jhapa"]) {
+      if (!labels.some((el) => el.textContent === name && el.getBoundingClientRect().width)) {
+        throw new Error("Missing district label: " + name);
+      }
+    }
+  }
+  for (const el of labels) {
+    const r = el.getBoundingClientRect();
+    if (!r.width) continue; // Small screens use the district picker.
+    if (r.left < frame.left || r.right > frame.right || r.top < frame.top || r.bottom > frame.bottom) {
+      throw new Error("Clipped district label: " + el.textContent);
+    }
+  }
   find('a[aria-label="Kathmandu district"]').dispatchEvent(
     new MouseEvent("click", { bubbles: true, cancelable: true })
   );
