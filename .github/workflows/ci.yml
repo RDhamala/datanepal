@@ -64,23 +64,29 @@ jobs:
               data=http.get(url,what='SAGE Nepal results',timeout=120).content
               print('Digest',fmt,len(data),hashlib.sha256(data).hexdigest())
               return zipfile.ZipFile(io.BytesIO(data))
-          for fmt in ['csv','gpkg']:
-              z=archive(fmt)
-              print('Files',z.namelist()[:10])
-              for name in z.namelist()[:5]:
-                  if name.endswith('.csv'):
-                      reader=csv.DictReader(io.TextIOWrapper(z.open(name),encoding='utf-8-sig'))
-                      print('Fields',reader.fieldnames)
-                      print('Counts',collections.Counter((r.get('year'),r.get('type'),r.get('special_type')) for r in reader).most_common(20))
-                  if name.endswith('.gpkg'):
-                      db=sqlite3.connect(':memory:')
-                      db.deserialize(z.read(name))
-                      print('Layers',db.execute('select table_name,column_name,srs_id from gpkg_geometry_columns').fetchall()[:12])
-                      for table, in db.execute("select table_name from gpkg_geometry_columns limit 4"):
-                          assert table.replace('_','').isalnum()
-                          print('Fields',db.execute('select name from pragma_table_info(?)',[table]).fetchall()[:40])
-                  if 'readme' in name.lower():
-                      print('Notes',z.read(name).decode(errors='replace')[:2300])
+          
+          import json
+          z=archive('csv')
+          for y in [2017,2022,2026]:
+              seats=collections.defaultdict(list)
+              headers=set()
+              for r in csv.DictReader(io.TextIOWrapper(z.open(f'SAGE_Nepal_{y}.csv'),encoding='utf-8-sig')):
+                  headers.add((r['election_type'],r['special_type']))
+                  if 'legislative' not in r['election_type'].lower() or r['special_type']!='First-past-the-post': continue
+                  seats[r['polygon_id'],r['NAME1'],r['NAME2']].append([int(r['votes']),r['party']])
+              print("Headers",y,headers,len(seats))
+              for k,rows in seats.items():
+                  print('Result',json.dumps([y,*k,sum(v for v,p in rows),sorted(rows,reverse=True)[:3]],ensure_ascii=False))
+          z=archive('gpkg')
+          db=sqlite3.connect(':memory:')
+          db.deserialize(z.read('SAGE_Nepal_polygons.gpkg'))
+          print('Geom',db.execute("select year,geometry_type,geometry_level,count(*),min(polygon_id),max(polygon_id) from polygons group by all".replace("by all","by 1,2,3")).fetchall())
+          from release_index import build,INDEX
+          import duckdb
+          build()
+          with duckdb.connect(str(INDEX),read_only=True) as con:
+              for r in con.execute("select pcode,indicator_id,amount from census_social_history where census_year=2021 order by 1,2").fetchall():
+                  print("Figure",*r)
           PY
 
   release-index:
