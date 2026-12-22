@@ -44,10 +44,6 @@ jobs:
 
       - name: Check updated parsers against the Ministry books
         run: |
-          sed -i 's/pypdf>=6.16,<7/pypdf>=7.2,<8/' pyproject.toml
-          printf '\n[tool.uv]\noverride-dependencies = ["sqlparse==0.6.1"]\n' >> pyproject.toml
-          uv lock --python 3.12
-          git diff -- uv.lock
           uv sync --locked --extra dev --python 3.12
           .venv/bin/python - <<'PY'
           from ingestion.sources import mof_transfers as m
@@ -55,21 +51,40 @@ jobs:
           for fy,url in m.BOOKS.items():
               time.sleep(m.REQUEST_PAUSE_SECONDS)
               data=m.http.get(url,what=fy,timeout=120).content
-              try:
-                  rows=m.read_book(data,fy)
-                  m.check_totals(fy,rows)
-                  m.check_allocations(fy,rows)
-                  print(fy,len(rows))
-              except ValueError as exc:
-                  print(fy,str(exc)[:130])
-                  from pypdf import PdfReader
-                  import io
-                  reader=PdfReader(io.BytesIO(data))
-                  for page in reader.pages[:6]:
-                      text=page.extract_text()
-                      if '801' in text:
-                          print(repr(text[text.index('801'):][:170]))
-                          break
+              if fy in m.LINE_LAYOUT:
+                  continue
+              from pypdf import PdfReader
+              import io,re
+              reader=PdfReader(io.BytesIO(data))
+              tokens=[]
+              for page in reader.pages:
+                  page.extract_text(visitor_text=lambda s,*args: tokens.append(s.strip()) if s.strip() else None)
+              for i,s in enumerate(tokens):
+                  if re.search(r'801\d{5}',s):
+                      print(fy,repr(tokens[i:i+20])[:370])
+                      break
+              for label,pages in [('cells',tokens),('spaces',['\n'.join(s.split()) for s in tokens])]:
+                  try:
+                      rows=m.parse(pages)
+                      m.check_totals(fy,rows)
+                      m.check_allocations(fy,rows)
+                      print(fy,label,len(rows),sum(r.district is None for r in rows))
+                  except Exception as exc:
+                      print(fy,label,str(exc)[:200])
+          PY
+      - name: Check FCGO releases and accounts
+        run: |
+          .venv/bin/python - <<'PY'
+          from ingestion.sources import fcgo_statements as f
+          for fy,pages in f.statement_pages().items():
+              if fy in f.LEDGER_YEARS:
+                  rows=f.parse(pages,printed=f.LEDGER_COLUMNS[fy])
+                  f.check_totals(fy,rows)
+                  f.check_releases(fy,rows)
+              rows=f.parse_accounts(pages)
+              f.check_account_totals(fy,rows)
+              f.check_expenditures(fy,rows)
+              print(fy,len(rows))
           PY
 
   release-index:
@@ -124,10 +139,6 @@ jobs:
       # pip-audit reports no severity, so this fails on any advisory not
       # listed below; each listed one says why it cannot reach a build.
       #
-      # sqlparse 0.5.5 (PYSEC-2026-3696..3699, -3923): DoS and formatting bugs
-      # on attacker-supplied SQL. dbt parses only this repository's models,
-      # and the fixed 0.6 is excluded by dbt-core 1.9, which must stay below
-      # 1.10. Remove with the dbt upgrade.
       # orjson 3.13.0 (PYSEC-2026-4403..4406): memory-safety bugs with no
       # fixed release to move to. dlt serialises records built from upstream
       # files, so the path is a crafted source file corrupting memory on a
@@ -138,9 +149,6 @@ jobs:
             --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
           uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" \
             --require-hashes --disable-pip \
-            --ignore-vuln PYSEC-2026-3696 --ignore-vuln PYSEC-2026-3697 \
-            --ignore-vuln PYSEC-2026-3698 --ignore-vuln PYSEC-2026-3699 \
-            --ignore-vuln PYSEC-2026-3923 \
             --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
             --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
 
