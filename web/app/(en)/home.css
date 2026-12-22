@@ -46,7 +46,9 @@
 #atlas,#indicators { scroll-margin-top:86px; }
 #atlas { border-block:1px solid var(--rule); background:#fff; padding:18px 16px 10px; }
 .dn-map { position:relative; }
-.dn-viewport { width:90%; margin:auto; max-height:535px; overflow:auto; }
+.dn-viewport { width:90%; margin:auto; }
+/* At rest the whole country and all leader labels must fit without scrolling. */
+.dn-viewport[data-zoomed=true] { max-height:535px; overflow:auto; }
 .dn-viewport svg { max-width:none; display:block; }
 .dn-viewport a:hover path,.dn-viewport a:focus-visible path { fill:#174978; stroke:#fff; stroke-width:1.6px; }
 .dn-labels { pointer-events:none; font:12px Arial,sans-serif; }
@@ -145,7 +147,7 @@
 .dn-reader .dn-tools button { color:var(--blue); }
 .dn-reader .dn-between:first-of-type { flex-wrap:wrap; }
 @media(max-width:760px) {
-  .dn-viewport { max-height:320px; }
+  .dn-viewport[data-zoomed=true] { max-height:320px; }
   .dn-tools.dn-tabs { gap:0 12px; }
   .dn-reader .dn-rule button { margin-left:auto; }
 }

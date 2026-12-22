@@ -577,11 +577,11 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
           <a href="#province-picker" className="dn-skip">
             Skip map and choose a place
           </a>
-          <div className="dn-viewport">
+          <div className="dn-viewport" data-zoomed={zoom > 1}>
             <svg
               role="group"
               aria-label="Districts of Nepal"
-              viewBox={[-36, -24, width + 72, height + 48].join(" ")}
+              viewBox={[-55, -50, width + 110, height + 122].join(" ")}
               style={{ width: zoom * 100 + "%" }}
             >
               {features.map((f) => {
@@ -644,8 +644,10 @@ export function HomeExplorer({ features, width, height, election, series }: Prop
                       "Gorkha",
                       "Taplejung",
                     ].includes(f.name);
-                    const dx = f.name === "Darchula" ? -48 : up ? 25 : -21,
-                      dy = up ? -48 : 49;
+                    const offset = f.name === "Darchula" ? -48 : up ? 25 : -21;
+                    // Keep long names and their leaders inside the atlas margins.
+                    const dx = Math.max(20, Math.min(width - 20, x + offset)) - x;
+                    const dy = up ? -48 : 49;
                     return (
                       <g
                         key={f.placeId}
