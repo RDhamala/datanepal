@@ -851,7 +851,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
         {place.level > 0 && (
           <div className="dn-place-scope">
             <span>{place.name}</span>
-            <a href="/#indicators">Nepal only</a>
+            <button onClick={() => pick(nepal)}>Nepal only</button>
             <small>
               {stories.some((s) => s.period !== "2021 Census")
                 ? "Mixed reference periods"
