@@ -27,66 +27,6 @@ permissions:
 
 jobs:
   # Check the files used by the static site independently of the live rebuild.
-  parser-compatibility:
-    needs: scope
-    if: needs.scope.outputs.frontend != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-
-      - name: Check updated parsers against the Ministry books
-        run: |
-          uv sync --locked --extra dev --python 3.12
-          .venv/bin/python - <<'PY'
-          from ingestion.sources import mof_transfers as m
-          import time
-          for fy,url in m.BOOKS.items():
-              time.sleep(m.REQUEST_PAUSE_SECONDS)
-              data=m.http.get(url,what=fy,timeout=120).content
-              if fy in m.LINE_LAYOUT:
-                  continue
-              from pypdf import PdfReader
-              import io,re
-              reader=PdfReader(io.BytesIO(data))
-              tokens=[]
-              for page in reader.pages:
-                  page.extract_text(visitor_text=lambda s,*args: tokens.append(s.strip()) if s.strip() else None)
-              for i,s in enumerate(tokens):
-                  if re.search(r'801\d{5}',s):
-                      print(fy,repr(tokens[i:i+20])[:370])
-                      break
-              for label,pages in [('cells',tokens),('spaces',['\n'.join(s.split()) for s in tokens])]:
-                  try:
-                      rows=m.parse(pages)
-                      m.check_totals(fy,rows)
-                      m.check_allocations(fy,rows)
-                      print(fy,label,len(rows),sum(r.district is None for r in rows))
-                  except Exception as exc:
-                      print(fy,label,str(exc)[:200])
-          PY
-      - name: Check FCGO releases and accounts
-        run: |
-          .venv/bin/python - <<'PY'
-          from ingestion.sources import fcgo_statements as f
-          for fy,pages in f.statement_pages().items():
-              if fy in f.LEDGER_YEARS:
-                  rows=f.parse(pages,printed=f.LEDGER_COLUMNS[fy])
-                  f.check_totals(fy,rows)
-                  f.check_releases(fy,rows)
-              rows=f.parse_accounts(pages)
-              f.check_account_totals(fy,rows)
-              f.check_expenditures(fy,rows)
-              print(fy,len(rows))
-          PY
-
   release-index:
     needs: scope
     if: needs.scope.outputs.frontend != 'true'
@@ -203,6 +143,42 @@ jobs:
         # build. In CI the file is not committed back, so this exercises the fold
         # rather than persisting it -- the scheduled refresh job is what commits.
         run: .venv/bin/python -m publish.revisions
+
+      - name: Rebuild and compare the Ministry snapshot and exported facts
+        run: |
+          .venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json,duckdb,shutil
+          from ingestion import snapshot
+          from publish.export import export
+          base = snapshot.ROOT / "mof_transfers"
+          old = (base / "_meta.json").read_bytes()
+          tmp = Path("warehouse/recheck")
+          tmp.mkdir()
+          snapshot.ROOT = tmp
+          snapshot.record("mof_transfers",Path("warehouse/datanepal.duckdb"))
+          folder = tmp / "mof_transfers"
+          db = duckdb.connect()
+          def same(a,b,where=""):
+              one=f"select * from '{a}' {where}"
+              two=f"select * from '{b}' {where}"
+              for x,y in [(one,two),(two,one)]:
+                  n=db.execute(f"select count(*) from ({x} except all {y})").fetchone()[0]
+                  print("Differing rows",n)
+                  assert n==0
+          same(base/"local_transfers.parquet",folder/"local_transfers.parquet")
+          meta=json.loads((folder/"_meta.json").read_bytes())
+          meta["retrieved_at"]=json.loads(old)["retrieved_at"]
+          try:
+              (base/"_meta.json").write_text(json.dumps(meta,indent=2)+"\n")
+              report=export(tmp/"export")
+              same("publish/dist/observations.parquet",tmp/"export/observations.parquet",
+                   "where dataset_id='mof-intergovernmental-transfers'")
+              print("Verified snapshot",meta)
+              print("Verified export",report["code_fingerprint"])
+          finally:
+              (base/"_meta.json").write_bytes(old)
+          PY
 
       - name: Python tests
         if: needs.scope.outputs.frontend != 'true'

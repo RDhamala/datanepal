@@ -277,8 +277,22 @@ def check_allocations(fiscal_year: str, rows: list[Row]) -> None:
 def read_book(data: bytes, fiscal_year: str | None = None) -> list[Row]:
     from pypdf import PdfReader
 
-    pages = [p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages]
-    return parse_lines(pages) if fiscal_year in LINE_LAYOUT else parse(pages)
+    pages = PdfReader(io.BytesIO(data)).pages
+    if fiscal_year in LINE_LAYOUT:
+        return parse_lines([p.extract_text() or "" for p in pages])
+
+    # In the later books each amount is a separate text object. pypdf 7's
+    # plain output joins neighbouring cells. Collect the objects before
+    # layout inserts spaces, without splitting or guessing any amount.
+    cells: list[str] = []
+
+    def collect(text: str, *_: Any) -> None:
+        if text.strip():
+            cells.append(text.strip())
+
+    for page in pages:
+        page.extract_text(visitor_text=collect)
+    return parse(cells)
 
 
 @dlt.resource(name="local_transfers", write_disposition="replace")
