@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CopyLink } from "@/components/kit/CopyLink";
 import { CompareStories } from "@/components/CompareStories";
-import { pickMeasure } from "@/lib/compare-measure";
 import { parentLine, prepare, rankPlaces, type Entry } from "@/lib/search-match";
 import { TYPE_CODE } from "@/lib/search-normalize.mjs";
 import { TYPE } from "@/lib/viz";
@@ -67,9 +66,9 @@ export type Index = { period: string; measures: Measure[]; places: Row[] };
 type Query = Pick<URLSearchParams, "get" | "has" | "toString">;
 const NO_QUERY: Query = new URLSearchParams();
 
-/** Up to five. Beyond that the bars are too short to compare and the table
+/** Up to four. Beyond that the bars are too short to compare and the table
  *  scrolls sideways, which is the opposite of seeing things side by side. */
-const MAX = 5;
+const MAX = 4;
 
 type Props = {
   initial: string[];
@@ -107,7 +106,9 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
 
   const [index, setIndex] = useState<Index | null>(null);
   const [loadState, setLoadState] = useState<"idle" | "loading" | "error">("idle");
+  const [replacing, setReplacing] = useState("");
   const [query, setQuery] = useState("");
+  const picker = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const selected = useMemo(() => {
@@ -171,10 +172,16 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
     });
 
   const add = (path: string) => {
-    if (selected.includes(path) || selected.length >= MAX) return;
-    setSelection([...selected, path]);
+    if (selected.includes(path)) return;
+    if (replacing) {
+      setSelection(selected.map((p) => (p === replacing ? path : p)));
+      setReplacing("");
+    } else {
+      if (selected.length >= MAX) return;
+      setSelection([...selected, path]);
+    }
     setQuery("");
-    inputRef.current?.focus();
+    picker.current?.close();
   };
   /*
     Removing a place deletes the button that was pressed, and a focused
@@ -188,13 +195,14 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
   const refocus = useRef<number | null>(null);
   const remove = (path: string) => {
     refocus.current = selected.indexOf(path);
+    setReplacing("");
     setSelection(selected.filter((p) => p !== path));
   };
   useEffect(() => {
     const i = refocus.current;
     if (i === null) return;
     refocus.current = null;
-    const chips = chipsRef.current?.querySelectorAll<HTMLButtonElement>("button");
+    const chips = chipsRef.current?.querySelectorAll<HTMLButtonElement>("li > button");
     if (chips?.length) chips[Math.min(i, chips.length - 1)].focus();
     else inputRef.current?.focus();
   }, [selected]);
@@ -335,10 +343,7 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
 
   /* ------------------------------------------------------------- measure */
 
-  // A reader's ?m= wins; otherwise a common rate across unlike levels, else
-  // population. See lib/compare-measure.ts.
-  const { measure } = pickMeasure(data.measures, rows, params.get("m"));
-  const requested = params.get("m") || measure;
+  const requested = params.get("m") || "literacy_rate";
   const candidates =
     rows.length === 1 && index
       ? index.places
@@ -355,61 +360,80 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
     <div className="comparison">
       {/* ------------------------------------------------------ selection */}
       <div className="compare-controls">
-        <label
-          htmlFor="compare-add"
-          className="text-label text-ink-faint mb-1 block uppercase"
-        >
-          Add a place
-        </label>
-        <p id="compare-instruction" className="text-ink-soft mb-3 text-[14px]">
-          {params.has("p") ? (
-            `${selected.length} of ${MAX} selected.${rows.length < 2 ? " Choose at least two." : ""}`
-          ) : (
-            <>
-              <span className="compare-example">Example comparison. </span>
-              <span className="compare-help">Add a place or clear the example.</span>
-            </>
-          )}
-        </p>
+        {rows.length < MAX && (
+          <button
+            className="dn-add"
+            onClick={() => {
+              setReplacing("");
+              setQuery("");
+              picker.current?.showModal();
+              inputRef.current?.focus();
+            }}
+          >
+            + Add a place
+          </button>
+        )}
+        <dialog ref={picker} className="compare-picker">
+          <button onClick={() => picker.current?.close()}>Close</button>
+          <label
+            htmlFor="compare-add"
+            className="text-label text-ink-faint mb-1 block uppercase"
+          >
+            {replacing ? "Change place" : "Add a place"}
+          </label>
+          <p id="compare-instruction" className="text-ink-soft mb-3 text-[14px]">
+            {params.has("p") ? (
+              selected.length +
+              " of " +
+              MAX +
+              " selected." +
+              (rows.length < 2 ? " Choose at least two." : "")
+            ) : (
+              <>
+                <span className="compare-example">Example comparison. </span>
+                <span className="compare-help">Add a place or clear the example.</span>
+              </>
+            )}
+          </p>
 
-        <div className="flex flex-wrap items-start gap-3">
-          <div className="relative w-full max-w-md">
-            <input
-              id="compare-add"
-              ref={inputRef}
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={onInputKey}
-              aria-describedby="compare-instruction"
-              // Read-only rather than disabled when full: disabling the
-              // focused field as the fifth place is added dropped keyboard
-              // focus to the top of the document.
-              disabled={!index}
-              readOnly={selected.length >= MAX}
-              placeholder={
-                selected.length >= MAX
-                  ? `Five places is the maximum`
-                  : "Search for a place"
-              }
-              autoComplete="off"
-              role="combobox"
-              aria-expanded={suggestions.length > 0}
-              aria-controls="compare-suggestions"
-              className="border-line focus-visible:outline-accent w-full rounded-md border px-3 py-2 text-[14px] read-only:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 disabled:opacity-50"
-            />
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="relative w-full max-w-md">
+              <input
+                id="compare-add"
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={onInputKey}
+                aria-describedby="compare-instruction"
+                // Read-only rather than disabled when full: disabling the
+                // focused field as the fourth place is added dropped keyboard
+                // focus to the top of the document.
+                disabled={!index}
+                readOnly={!replacing && selected.length >= MAX}
+                placeholder={
+                  !replacing && selected.length >= MAX
+                    ? `Four places is the maximum`
+                    : "Search for a place"
+                }
+                autoComplete="off"
+                role="combobox"
+                aria-expanded={suggestions.length > 0}
+                aria-controls="compare-suggestions"
+                className="border-line focus-visible:outline-accent w-full rounded-md border px-3 py-2 text-[14px] read-only:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 disabled:opacity-50"
+              />
 
-            {suggestions.length > 0 && (
-              <ul
-                ref={listRef}
-                id="compare-suggestions"
-                // Above the comparison table, whose sticky place column is
-                // z-10 and painted over the list when the two tied.
-                className="border-line bg-surface divide-line absolute z-40 mt-1 w-full divide-y rounded-md border shadow-sm"
-              >
-                {suggestions.map(({ place, alias }, i) => (
-                  <li key={place.e.h}>
-                    {/*
+              {suggestions.length > 0 && (
+                <ul
+                  ref={listRef}
+                  id="compare-suggestions"
+                  // Above the comparison table, whose sticky place column is
+                  // z-10 and painted over the list when the two tied.
+                  className="border-line bg-surface divide-line absolute z-40 mt-1 w-full divide-y rounded-md border shadow-sm"
+                >
+                  {suggestions.map(({ place, alias }, i) => (
+                    <li key={place.e.h}>
+                      {/*
                       Type and parent, always. Four places are called Madi
                       and 22 local-government names are shared, so a list of
                       bare names is a list a reader cannot choose from. Laid
@@ -417,47 +441,81 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
                       first line, parents underneath, so a long parent line
                       wraps instead of squeezing the name on a phone.
                     */}
-                    <button
-                      type="button"
-                      onClick={() => add(place.e.h)}
-                      onKeyDown={(e) => onSuggestionKey(e, i)}
-                      className="hover:bg-surface-sunken focus-visible:bg-surface-sunken block w-full px-3 py-2 text-left"
-                    >
-                      <span className="flex items-baseline justify-between gap-3">
-                        <span className="text-ink min-w-0 text-[14px]">
-                          {place.e.t}
-                          {place.e.n && (
-                            <span
-                              className="text-ink-faint ne ml-2 text-[12px]"
-                              lang="ne"
-                            >
-                              {place.e.n}
-                            </span>
-                          )}
+                      <button
+                        type="button"
+                        onClick={() => add(place.e.h)}
+                        onKeyDown={(e) => onSuggestionKey(e, i)}
+                        className="hover:bg-surface-sunken focus-visible:bg-surface-sunken block w-full px-3 py-2 text-left"
+                      >
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className="text-ink min-w-0 text-[14px]">
+                            {place.e.t}
+                            {place.e.n && (
+                              <span
+                                className="text-ink-faint ne ml-2 text-[12px]"
+                                lang="ne"
+                              >
+                                {place.e.n}
+                              </span>
+                            )}
+                          </span>
+                          <span
+                            className="text-ink-soft shrink-0 font-medium"
+                            style={{ fontSize: TYPE.small }}
+                          >
+                            {TYPE_LABEL[place.type ?? ""] ?? place.type}
+                          </span>
                         </span>
                         <span
-                          className="text-ink-soft shrink-0 font-medium"
-                          style={{ fontSize: TYPE.small }}
+                          className="text-ink-faint mt-0.5 block"
+                          style={{ fontSize: 12 }}
                         >
-                          {TYPE_LABEL[place.type ?? ""] ?? place.type}
+                          {[alias ? `Also written ${alias}` : "", parentLine(place)]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </span>
-                      </span>
-                      <span
-                        className="text-ink-faint mt-0.5 block"
-                        style={{ fontSize: 12 }}
-                      >
-                        {[alias ? `Also written ${alias}` : "", parentLine(place)]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
-        </div>
 
+          {rows.length > 0 &&
+            rows.length < MAX &&
+            !selected.includes("nepal") &&
+            byPath.has("nepal") && (
+              <button
+                className="compare-reset"
+                type="button"
+                onClick={() => add("nepal")}
+              >
+                Add Nepal
+              </button>
+            )}
+          {selected.length > 0 && (
+            <button
+              className="compare-reset"
+              type="button"
+              onClick={() => {
+                setQuery("");
+                // This button leaves with the selection; the search box is next.
+                refocus.current = 0;
+                setReplacing("");
+                picker.current?.close();
+                setSelection([]);
+              }}
+            >
+              {params.has("p") ? "Clear places" : "Clear example"}
+            </button>
+          )}
+          {/* The address is the comparison (?p= places, &m= measure), so the
+            link copied is the page's own, as it stands. */}
+          {rows.length >= 2 && (
+            <CopyLink label="Copy link" className="mt-3 text-[13px]" />
+          )}
+        </dialog>
         {/* Chosen places, removable. */}
         {rows.length > 0 && (
           <ul ref={chipsRef} className="mt-4 flex flex-wrap gap-2">
@@ -488,6 +546,35 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
                     {typeLabelOf(r)}
                   </span>
                 </button>
+                <small>
+                  {[...r[4]]
+                    .reverse()
+                    .map(
+                      (p) =>
+                        byPath.get(p)?.[1] || p.split("/").pop()?.replaceAll("-", " "),
+                    )
+                    .join(" / ")}
+                </small>
+                <div className="compare-actions">
+                  <button
+                    onClick={() => {
+                      picker.current?.showModal();
+                      setReplacing(r[0]);
+                      setQuery("");
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    Change
+                  </button>
+                  <button
+                    aria-pressed={selected[0] === r[0]}
+                    onClick={() =>
+                      setSelection([r[0], ...selected.filter((p) => p !== r[0])])
+                    }
+                  >
+                    {selected[0] === r[0] ? "Reference" : "Set as reference"}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -501,37 +588,6 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
               </button>
             ))}
           </div>
-        )}
-        {rows.length > 0 &&
-          rows.length < MAX &&
-          !selected.includes("nepal") &&
-          byPath.has("nepal") && (
-            <button
-              className="compare-reset"
-              type="button"
-              onClick={() => add("nepal")}
-            >
-              Add Nepal
-            </button>
-          )}
-        {selected.length > 0 && (
-          <button
-            className="compare-reset"
-            type="button"
-            onClick={() => {
-              setQuery("");
-              // This button leaves with the selection; the search box is next.
-              refocus.current = 0;
-              setSelection([]);
-            }}
-          >
-            {params.has("p") ? "Clear places" : "Clear example"}
-          </button>
-        )}
-        {/* The address is the comparison (?p= places, &m= measure), so the
-            link copied is the page's own, as it stands. */}
-        {rows.length >= 2 && (
-          <CopyLink label="Copy link" className="mt-3 text-[13px]" />
         )}
       </div>
 
@@ -558,15 +614,14 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
           <CompareStories
             selected={rows.map((r) => ({ path: r[0], name: nameOf(r) }))}
             requested={requested}
-            view={params.get("view") ?? "Latest"}
+            view={params.get("view") ?? "History"}
             year={params.get("year")}
             onChange={(id, view, year) =>
               setParams((next) => {
                 next.set("m", id);
                 if (year === undefined) next.delete("year");
                 else next.set("year", String(year));
-                if (view === "Latest") next.delete("view");
-                else next.set("view", view);
+                next.set("view", view);
               })
             }
             onReference={(path) =>

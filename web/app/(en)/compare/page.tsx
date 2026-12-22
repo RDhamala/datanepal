@@ -7,7 +7,6 @@ import {
   type Index,
 } from "@/components/CompareExplorer";
 import compareIndex from "@/generated/compare-index.json";
-import { PageHead } from "@/components/kit/PageHead";
 
 /*
   The comparison a reader actually arrives with.
@@ -28,13 +27,13 @@ import { PageHead } from "@/components/kit/PageHead";
 export const metadata: Metadata = {
   title: "Compare places",
   description:
-    "Put any two to five places in Nepal side by side, whether provinces, districts " +
+    "Put any two to four places in Nepal side by side, whether provinces, districts " +
     "or local governments, on every measure published for all of them.",
 };
 
-/** Two districts of Bagmati, so the page demonstrates itself rather
+/** Two districts in different provinces, so the page demonstrates itself rather
  *  than opening on an empty frame. Any `?p=` in the address replaces this. */
-const EXAMPLE = ["bagmati/kathmandu", "bagmati/lalitpur"];
+const EXAMPLE = ["bagmati/kathmandu", "madhesh/rautahat"];
 
 /*
   The example's rows, and Nepal's for the "Add Nepal" button, cut from the
@@ -64,14 +63,13 @@ const HIDE_EXAMPLE_FOR_SHARED_LINKS =
 export default function ComparePage() {
   return (
     <>
-      <PageHead
-        crumbs={[
-          { name: "Nepal", href: "/" },
-          { name: "Places", href: "/places/" },
-        ]}
-        title="Compare places"
-        lede="Two to five places. Choose a reference to compare figures and changes over time."
-      />
+      <div className="dn-page-title">
+        <div>Compare</div>
+        <h1>Places side by side</h1>
+        <p>
+          Compare up to four places. Choose a reference to see how far apart they are.
+        </p>
+      </div>
 
       {/*
         useSearchParams needs a Suspense boundary to prerender, and the

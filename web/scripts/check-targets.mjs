@@ -45,6 +45,8 @@ const PAGES = [
   "/topics/elections/",
   "/topics/population/",
   "/indicators/",
+  "/indicators/literacy-rate/",
+  "/system/",
   "/indicators/households-by-lighting/",
   "/indicators/gdp-per-capita-usd/",
   "/places/",
@@ -55,7 +57,8 @@ const PAGES = [
 ];
 const WIDTHS = [375, 1440, 360, 768];
 const readers = ["/", "/indicators/", "/compare/", "/datasets/"];
-const core = [...readers, "/np/bagmati/dhading/", "/np/karnali/humla/simkot/"];
+const profiles = ["/np/bagmati/dhading/", "/np/karnali/humla/simkot/"];
+const core = [...readers, ...profiles, "/indicators/literacy-rate/", "/system/", "/about/"];
 const screenshots = process.env.QA_SCREENSHOTS;
 if (screenshots) fs.mkdirSync(screenshots, { recursive: true });
 
@@ -274,11 +277,15 @@ async function exerciseExplorer() {
     await wait(() => find("#compare-add:not(:disabled)"), "comparison index");
     const tab = (label) => [...document.querySelectorAll(".cmp-tabs button")]
       .find((el) => el.textContent === label);
+    find(".cmp-choices summary").click();
     choose(find("#cmp-measure"), (s) => s === "Literacy rate");
-    await wait(() => tab("History") && find(".cmp-chart h2").textContent === "Literacy rate", "literacy");
-    choose(find(".cmp-ref select"), (s) => s === "Lalitpur");
-    await wait(() => find(".cmp-caption").textContent.includes("from Lalitpur"), "reference");
-    tab("History").click();
+    await wait(() => tab("Figures") && find(".cmp-chart h2").textContent.startsWith("Literacy rate"), "literacy");
+    document.querySelectorAll(".compare-actions button[aria-pressed]")[1].click();
+    await wait(() => find(".cmp-caption").textContent.includes("from Rautahat"), "reference");
+    tab("% change").click();
+    await wait(() => tab("% change").getAttribute("aria-pressed") === "true", "percentage change");
+    tab("Figures").click();
+    await wait(() => tab("Figures").getAttribute("aria-pressed") === "true", "figures");
     await wait(() => find(".cmp-history input"), "history");
     const slider = find(".cmp-history input");
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(slider, "0");
@@ -286,12 +293,13 @@ async function exerciseExplorer() {
     await wait(() => find(".cmp-eyebrow").textContent.includes("2011"), "earlier year");
     await wait(() => new URLSearchParams(location.search).get("year") === "2011", "history URL");
     const shared = location.href;
-    tab("Table").click();
+    find(".cmp-chart-head button").click();
     await wait(() => find(".cmp-chart tbody")?.rows.length === 2, "history table");
     assertWidth();
     return shared;
   }
   if (location.pathname === "/datasets/") {
+    find(".dn-source-filter summary").click();
     choose(find(".source-tools select"), (s) => s === "World Bank");
     await wait(() => find("#worldbank-npl") && !find("#nso-nphc-2021"), "source filter");
     location.hash = "nso-nphc-2021";
@@ -303,8 +311,7 @@ async function exerciseExplorer() {
     return;
   }
   if (location.pathname === "/indicators/") {
-    const filter = find("#coverage-filter");
-    choose(filter, (s) => s === "District");
+    [...document.querySelectorAll(".dn-levels button")].find(b => b.textContent === "District").click();
     await wait(() => location.search.includes("coverage=district"), "district filter");
     await wait(() => !find('a[href="/indicators/gdp-per-capita-usd/"]') &&
       find('a[href="/indicators/literacy-rate/"]'), "coverage mismatch");
@@ -317,34 +324,38 @@ async function exerciseExplorer() {
     throw new Error("Unzoomed country map needs vertical scrolling");
   }
   const labels = [...viewport.querySelectorAll(".dn-labels text")];
-  if (innerWidth > 760) {
-    for (const name of ["Darchula", "Jhapa"]) {
-      if (!labels.some((el) => el.textContent === name && el.getBoundingClientRect().width)) {
-        throw new Error("Missing district label: " + name);
-      }
-    }
+  if (labels.length !== 9 || !find("#grain") || !find(".dn-viewport [data-active=true][aria-label='Kathmandu district']") ||
+      find(".dn-summary h2").textContent !== "Kathmandu" || find(".dn-heading h2").textContent !== "National indicators") {
+    throw new Error("Missing classic atlas preview or national reader");
   }
   for (const el of labels) {
     const r = el.getBoundingClientRect();
-    if (!r.width) continue; // Small screens use the district picker.
+    if (!r.width) throw new Error("Hidden district label: " + el.textContent);
     if (r.left < frame.left || r.right > frame.right || r.top < frame.top || r.bottom > frame.bottom) {
       throw new Error("Clipped district label: " + el.textContent);
     }
   }
+  find('button[aria-label="Zoom in"]').click();
+  await wait(() => find(".dn-summary").hidden, "Zoom");
+  find('.dn-controls button:last-child').click();
+  await wait(() => !find(".dn-summary").hidden, "Reset zoom");
   find('a[aria-label="Kathmandu district"]').dispatchEvent(
     new MouseEvent("click", { bubbles: true, cancelable: true })
   );
   await wait(() => find(".dn-figure")?.textContent === "89.2%", "Kathmandu literacy");
-  find('button[aria-label="Zoom in"]').click();
-  await wait(() => find(".dn-summary").hidden, "Zoom");
   const local = () => find('select[aria-label="Choose local government"]');
   await wait(() => local()?.options.length > 1, "Local bundle failed");
-  choose(local(), (s) => s === "Kathmandu");
+  await wait(() => document.querySelectorAll(".dn-local-map path").length === local().options.length - 1, "Local boundaries");
+  find('a[aria-label="Kathmandu local government"]').dispatchEvent(
+    new MouseEvent("click", { bubbles: true, cancelable: true })
+  );
   await wait(() => find(".dn-figure")?.textContent === "90.5%", "City literacy");
   if (find(".dn-summary").hidden) throw new Error("Place still hidden after selecting city");
   assertWidth();
   find(".dn-reader .dn-rule button").click();
   await wait(() => find(".dn-reader tbody")?.rows.length === 2, "Paired history");
+  find(".dn-trail > button").click();
+  await wait(() => find(".dn-directory").open, "Place directory");
   choose(find('select[aria-label="Find a district on the map"]'), (s) => s === "Humla");
   await wait(() => [...local().options].some((o) => o.textContent === "Simkot"), "Humla");
   choose(local(), (s) => s === "Simkot");
@@ -352,8 +363,8 @@ async function exerciseExplorer() {
   assertWidth();
   await wait(() => new URLSearchParams(location.search).get("place")?.endsWith("/simkot"), "Simkot URL");
   const shared = location.href;
-  find(".dn-controls button:last-child").click();
-  await wait(() => find(".dn-summary h2").textContent === "Nepal", "National reset");
+  find(".dn-trail > div button:nth-child(2)").click();
+  await wait(() => find(".dn-heading h2").textContent === "National indicators" && find(".dn-viewport"), "National reset");
   return shared;
 }
 
@@ -362,7 +373,7 @@ async function checkRestored() {
   for (let i = 0; i < 100; i++) {
     const matches = compare
       ? document.querySelector(".cmp-eyebrow")?.textContent.includes("2011") &&
-        document.querySelector(".cmp-chart h2")?.textContent === "Literacy rate"
+        document.querySelector(".cmp-chart h2")?.textContent.startsWith("Literacy rate")
       : document.querySelector(".dn-summary h2")?.textContent === "Simkot" &&
         Boolean(document.querySelector(".dn-figure")?.textContent) &&
         new URLSearchParams(location.search).get("place")?.endsWith("/simkot");
@@ -459,6 +470,22 @@ try {
       await loaded;
       // Client components (charts, explorers) render after hydration.
       await new Promise((r) => setTimeout(r, 600));
+      if (profiles.includes(p)) {
+        const reader = await page.send("Runtime.evaluate", {
+          expression: `(async () => {
+            for (let n = 0; n < 100; n++) {
+              if (document.querySelector(".dn-local-map path") && document.querySelector(".dn-literacy")) {
+                return document.querySelector(".dn-summary h2").textContent;
+              }
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+          })()`,
+          awaitPromise: true,
+        });
+        if (reader.result.value !== (p.includes("humla") ? "Simkot" : "Dhading")) {
+          throw new Error("Missing local map or literacy history at " + p);
+        }
+      }
       const { result, exceptionDetails } = await page.send("Runtime.evaluate", {
         expression: `(${measure.toString()})()`,
         returnByValue: true,
@@ -467,7 +494,14 @@ try {
       if (core.includes(p)) {
         const layout = await page.send("Runtime.evaluate", {
           expression: `document.fonts.ready.then(() => {
-            if (document.documentElement.scrollWidth > innerWidth + 1) return "overflow";
+            if (document.documentElement.scrollWidth > innerWidth + 1) {
+              const el = [...document.body.querySelectorAll("*")].find(e =>
+                !e.closest("svg") && e.getBoundingClientRect().right > innerWidth + 1
+              );
+              return "overflow " + el?.outerHTML.slice(0,160);
+            }
+            if (!document.querySelector('.site-footer a[href="/system/"]') ||
+                !document.querySelector('.site-footer .dn-top')) return "Missing classic footer";
             const controls = document.querySelectorAll(
               ".dn-controls :is(button,select), .cmp-tabs button, .source-tools :is(input,select), .indicator-tools :is(input,select)"
             );

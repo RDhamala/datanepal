@@ -79,22 +79,15 @@ if (!home) {
   const footer =
     home.match(/<footer\b[^>]*class="site-footer"[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? "";
   const about = render("about") ?? "";
-  const destinations = [
-    "/",
-    "/places/",
-    "/indicators/",
-    "/compare/",
-    "/datasets/",
-    "/about/",
-    "/about/#corrections",
-    "/about/#maps",
-  ];
-  for (const href of destinations) {
+  for (const href of ["/", "/about/", "/datasets/", "/system/", "#main"]) {
     if (!footer.includes(`href="${href}"`)) fail("", `missing footer link to ${href}`);
-    const anchor = href.split("#")[1];
-    if (anchor && !about.includes(`id="${anchor}"`)) {
-      fail("about", `missing footer target #${anchor}`);
-    }
+  }
+  if (!footer.includes("Shared view") || !footer.includes("Back to top")) fail("", "missing footer controls");
+  for (const href of ["/places/", "/indicators/", "/compare/"]) {
+    if (!about.includes(`href="${href}"`)) fail("about", `missing navigation to ${href}`);
+  }
+  for (const anchor of ["maps", "privacy", "corrections"]) {
+    if (!about.includes(`id="${anchor}"`)) fail("about", `missing #${anchor}`);
   }
 }
 
@@ -207,16 +200,18 @@ const ROUTES = [
   },
   {
     route: "compare",
-    h1: "Compare places",
+    h1: "Places side by side",
     // The example comparison is prerendered from a small seed, so a reader on
     // 3G sees a result about as soon as the page's text, not after hydration
     // and the whole index: LCP 5.9 s rather than 14.5 s. Searching still needs
     // the full index and JavaScript, so the account for a reader without
     // scripts stays too.
     mustContain: [
-      "Two to five places",
+      "Compare up to four places",
       "needs JavaScript",
-      "The gap between Kathmandu and Lalitpur",
+      "Kathmandu",
+      "Rautahat",
+      "Since 2011",
       'id="cmp-measure"',
       "Latest common periods",
     ],

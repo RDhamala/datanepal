@@ -40,7 +40,7 @@ import { PageHead } from "@/components/kit/PageHead";
 import { RankList } from "@/components/kit/RankList";
 import { Section } from "@/components/kit/Section";
 import { QuickStat } from "@/components/kit/Stats";
-import { topicColor, topicRamp } from "@/components/kit/topic";
+import { readerBlue, readerRamp } from "@/components/kit/topic";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
 import { SeatGrid } from "@/components/prototype/SeatGrid";
 import { SourceNote } from "@/components/ui";
@@ -88,7 +88,9 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   const country = all.find((p) => p.place_type === "country");
   const unit = us.find((u) => u.unit_id === ind.default_unit_id);
   const topic = allTopics.find((t) => t.topic_id === ind.topic_id);
-  const accent = topicColor(topic?.slug ?? "population");
+  const accent = readerBlue;
+  // ProvinceExplorer uses five quantile bins. Retain both ends of the scale.
+  const quantileRamp = [0, 2, 3, 4, 6].map((i) => readerRamp[i]);
   const id = ind.indicator_id;
 
   const [[fig], headline, provinces, districtsData, { sources }] = await Promise.all([
@@ -312,17 +314,11 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
     >
       <PageHead
         crumbs={[
-          { name: "Nepal", href: "/" },
-          { name: "Topics", href: "/indicators/" },
+          { name: "Indicators", href: "/indicators/" },
           ...(topic ? [{ name: topic.name_en, href: `/topics/${topic.slug}/` }] : []),
         ]}
-        eyebrow={
-          topic
-            ? { label: topic.name_en, href: `/topics/${topic.slug}/`, accent }
-            : undefined
-        }
+        eyebrow={{ label: "Indicator · Nepal" }}
         title={share?.heading ?? ind.name_en}
-        titleNe={ind.name_ne}
         lede={share?.intro ?? introductions[id] ?? ind.definition}
       />
 
@@ -384,6 +380,15 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             </div>
           )}
         </section>
+      )}
+      {kind === "subnational" && (
+        <nav className="dn-indicator-nav" aria-label="On this page">
+          <span>On this page</span>
+          <a href="#answer">National view</a>
+          {map && mapMetrics && <a href="#districts">Rankings</a>}
+          <a href="#about">Source and definition</a>
+          <Link href={"/compare/?m=" + encodeURIComponent(id)}>Compare places →</Link>
+        </nav>
       )}
       {byConstituency && (
         <Section
@@ -479,7 +484,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             styles={Object.fromEntries(
               mapMetrics.map((m) => [
                 m.id,
-                { accent, ramp: topicRamp(topic?.slug), topic: topic?.slug ?? "" },
+                { accent, ramp: quantileRamp, topic: topic?.slug ?? "" },
               ]),
             )}
           />

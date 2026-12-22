@@ -1,3 +1,14 @@
+export const readerBlue = "#185596";
+export const readerRamp = [
+  "#e3eefe",
+  "#b9d5ff",
+  "#89b5f5",
+  "#558ee0",
+  "#3069c6",
+  "#174ca5",
+  "#0c2c68",
+];
+
 /**
  * A topic's accent and its map ramp, as CSS variables.
  *

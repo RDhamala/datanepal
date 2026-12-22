@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/kit/Link";
 import { usePathname } from "next/navigation";
-import { Pilot } from "@/components/Pilot";
 import { Search } from "@/components/Search";
 import { ROLE } from "@/components/editorial/system";
 
@@ -16,10 +15,12 @@ const NAV = [
 function Wordmark({ onClick }: { onClick?: () => void }) {
   return (
     <Link href="/" className="wordmark" onClick={onClick}>
-      <svg width="25" height="30" viewBox="0 0 25 30" aria-hidden="true">
-        <path fill="#b42040" d="M1 1l21 14H11l13 14H1Z" />
-        <circle cx="6" cy="10" r="2" fill="white" />
-        <circle cx="6" cy="22" r="2" fill="white" />
+      <svg width="33" height="38" viewBox="0 0 38 38" aria-hidden="true">
+        <g transform="translate(2 1) scale(1.12)">
+          <path fill="#bb2440" d="M2 1v29h26L11 16h13Z" />
+          <circle fill="#fff" cx="8" cy="11" r="2" />
+          <path fill="#fff" d="m9 19 1 2 2 1-2 1-1 2-1-2-2-1 2-1z" />
+        </g>
       </svg>
       <span style={ROLE.masthead}>DataNepal</span>
       <span lang="ne" className="ne">
@@ -34,7 +35,8 @@ export function SiteHeader() {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   const header = useRef<HTMLElement>(null);
   const [panel, setPanel] = useState<"menu" | "search" | null>(null);
-  const hasSearch = !["/", "/places/", "/not-found-render/"].includes(path);
+  const hasSearch =
+    !path.startsWith("/np/") && !["/", "/places/", "/not-found-render/"].includes(path);
 
   useEffect(() => setPanel(null), [path]);
   useEffect(() => {
@@ -53,7 +55,7 @@ export function SiteHeader() {
 
   return (
     <header
-      className="masthead sticky"
+      className="masthead"
       ref={header}
       data-panel={panel}
       onKeyDown={(event) => {
@@ -85,6 +87,7 @@ export function SiteHeader() {
               <circle cx="8" cy="8" r="6" />
               <path d="M13 13l5 5" />
             </svg>
+            <span>Search</span>
           </button>
         )}
         <button
@@ -94,7 +97,7 @@ export function SiteHeader() {
           aria-expanded={panel === "menu"}
           onClick={() => setPanel(panel === "menu" ? null : "menu")}
         >
-          Menu <span aria-hidden="true">{panel === "menu" ? "×" : "☰"}</span>
+          {panel === "menu" ? "Close" : "Menu"}
         </button>
 
         <nav id="main-nav" aria-label="Main">
@@ -128,6 +131,8 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   const path = usePathname();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     function reveal() {
@@ -145,20 +150,67 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="footer-inner">
         <Wordmark />
-        <Pilot key={path} />
-        <nav aria-label="Explore">
-          <Link href="/places/">Places</Link>
-          <Link href="/indicators/">Indicators</Link>
-          <Link href="/compare/">Compare</Link>
-          <Link href="/datasets/">Sources</Link>
-        </nav>
         <nav aria-label="About DataNepal">
           <Link href="/about/">About</Link>
-          <Link href="/about/#corrections">Corrections</Link>
-          <Link href="/about/#maps">Map credits</Link>
-          <Link href="/about/#privacy">Privacy</Link>
+          <Link href="/datasets/">Sources</Link>
+          <Link href="/system/">Design system</Link>
+          <button
+            onClick={() => {
+              setError("");
+              dialog.current?.showModal();
+            }}
+          >
+            Shared view
+          </button>
         </nav>
+        <a
+          className="dn-top"
+          href="#main"
+          onClick={(e) => {
+            e.preventDefault();
+            window.scrollTo(0, 0);
+            document.getElementById("main")?.focus({ preventScroll: true });
+          }}
+        >
+          Back to top ↑
+        </a>
       </div>
+      <dialog ref={dialog} aria-label="Shared view" className="dn-shared">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const link = String(new FormData(e.currentTarget).get("url")).trim();
+            try {
+              const target = new URL(link, window.location.origin);
+              if (
+                target.origin === location.origin &&
+                /^https?:$/.test(target.protocol) &&
+                !target.username &&
+                !target.password &&
+                /^(\/|https?:\/\/)/i.test(link)
+              ) {
+                dialog.current?.close();
+                window.location.assign(target.href);
+                return;
+              }
+            } catch {
+              /* Keep malformed links in the dialog. */
+            }
+            setError("Enter a link from this DataNepal site.");
+          }}
+        >
+          <button type="button" onClick={() => dialog.current?.close()}>
+            Close
+          </button>
+          <h2>Shared view</h2>
+          <label>
+            Paste a DataNepal link
+            <input name="url" type="text" inputMode="url" required />
+          </label>
+          <p role="alert">{error}</p>
+          <button type="submit">Open view →</button>
+        </form>
+      </dialog>
     </footer>
   );
 }

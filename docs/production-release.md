@@ -26,7 +26,9 @@ Merging can deploy automatically. Check the Pages build against the **merge comm
 node scripts/check-live.mjs https://datanepal.org "$(git rev-parse origin/main)"
 ```
 
-Use a freshly fetched origin/main or substitute the exact deployed commit. The check reads six public pages, verifies their revision and content, requests referenced scripts and styles, and checks the missing-page response and Sources redirect. Repeat the device checks on production. Record the deployment ID and last known good ID.
+Use a freshly fetched origin/main or substitute the exact deployed commit. The check reads eight public pages, verifies their revision and content, requests referenced scripts and styles, and checks the missing-page response and Sources redirect. Repeat the device checks on production. Record the deployment ID and last known good ID.
+
+The verify-production job on main runs this check after the web build. It reads the public origin without Cloudflare credentials and allows time for Pages to finish. A green PR checks the export only. Confirm the production job on the merge commit before treating the release as live.
 
 ## Rollback
 

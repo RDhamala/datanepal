@@ -70,6 +70,7 @@ export async function siteUrls(): Promise<SitemapEntry[]> {
     add(path, fresh.latest);
   }
   add("/about/");
+  add("/system/");
 
   /* ------------------------------------------------------------- places */
   const nepal = await country();
