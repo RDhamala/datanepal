@@ -27,6 +27,54 @@ permissions:
 
 jobs:
   # Check the files used by the static site independently of the live rebuild.
+  historical-source:
+    needs: scope
+    if: needs.scope.outputs.frontend != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Install the locked environment
+        run: uv sync --locked --extra dev --python 3.12
+
+      - name: Inspect NSO aggregate tables
+        run: |
+          .venv/bin/python - <<'PY'
+          from urllib.robotparser import RobotFileParser
+          import io,time,hashlib,httpx,openpyxl
+          from ingestion import http
+          site='https://giwmscdnone.gov.np'
+          robots=RobotFileParser()
+          res=httpx.get(site+'/robots.txt',headers={'User-Agent':http.USER_AGENT},follow_redirects=True)
+          print('robots',res.status_code)
+          assert res.status_code in (200,404)
+          robots.parse(res.text.splitlines() if res.status_code == 200 else [])
+          def book(n):
+              url=f'{site}/media/app/public/36/posts/1695381122_{n}.xlsx'
+              assert robots.can_fetch(http.USER_AGENT,url)
+              time.sleep(3)
+              raw=http.get(url,what='NSO 2011 aggregate tables',timeout=100).content
+              print('Workbook',n,len(raw),hashlib.sha256(raw).hexdigest())
+              return openpyxl.load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+          
+          for n in (13,54,78,56):
+              wb=book(n)
+              for i,s in enumerate(wb):
+                  print('Sheet',n,i,s.title,s.max_row,s.max_column)
+                  for j,row in enumerate(s.iter_rows(values_only=True,max_row=9)):
+                      vals=' '.join(str(v)[:80] for v in row[:19] if v is not None)
+                      if vals and (j<2 or i==0 or any(k in vals.lower() for k in ('absent','literac','literate','household size'))):
+                          print('Layout',n,i,j,repr(vals[:220]))
+          PY
+
   release-index:
     needs: scope
     if: needs.scope.outputs.frontend != 'true'
