@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/kit/Link";
 import { usePathname } from "next/navigation";
-import { Pilot } from "@/components/Pilot";
 import { Search } from "@/components/Search";
 import { ROLE } from "@/components/editorial/system";
 
@@ -36,7 +35,8 @@ export function SiteHeader() {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   const header = useRef<HTMLElement>(null);
   const [panel, setPanel] = useState<"menu" | "search" | null>(null);
-  const hasSearch = !["/", "/places/", "/not-found-render/"].includes(path);
+  const hasSearch =
+    !path.startsWith("/np/") && !["/", "/places/", "/not-found-render/"].includes(path);
 
   useEffect(() => setPanel(null), [path]);
   useEffect(() => {
@@ -131,6 +131,8 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   const path = usePathname();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     function reveal() {
@@ -148,20 +150,67 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="footer-inner">
         <Wordmark />
-        <Pilot key={path} />
-        <nav aria-label="Explore">
-          <Link href="/places/">Places</Link>
-          <Link href="/indicators/">Indicators</Link>
-          <Link href="/compare/">Compare</Link>
-          <Link href="/datasets/">Sources</Link>
-        </nav>
         <nav aria-label="About DataNepal">
           <Link href="/about/">About</Link>
-          <Link href="/about/#corrections">Corrections</Link>
-          <Link href="/about/#maps">Map credits</Link>
-          <Link href="/about/#privacy">Privacy</Link>
+          <Link href="/datasets/">Sources</Link>
+          <Link href="/system/">Design system</Link>
+          <button
+            onClick={() => {
+              setError("");
+              dialog.current?.showModal();
+            }}
+          >
+            Shared view
+          </button>
         </nav>
+        <a
+          className="dn-top"
+          href="#main"
+          onClick={(e) => {
+            e.preventDefault();
+            window.scrollTo(0, 0);
+            document.getElementById("main")?.focus({ preventScroll: true });
+          }}
+        >
+          Back to top ↑
+        </a>
       </div>
+      <dialog ref={dialog} aria-label="Shared view" className="dn-shared">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const link = String(new FormData(e.currentTarget).get("url")).trim();
+            try {
+              const target = new URL(link, window.location.origin);
+              if (
+                target.origin === location.origin &&
+                /^https?:$/.test(target.protocol) &&
+                !target.username &&
+                !target.password &&
+                link
+              ) {
+                dialog.current?.close();
+                window.location.assign(target.href);
+                return;
+              }
+            } catch {
+              /* Keep malformed links in the dialog. */
+            }
+            setError("Enter a link from this DataNepal site.");
+          }}
+        >
+          <button type="button" onClick={() => dialog.current?.close()}>
+            Close
+          </button>
+          <h2>Shared view</h2>
+          <label>
+            Paste a DataNepal link
+            <input name="url" type="text" inputMode="url" required />
+          </label>
+          <p role="alert">{error}</p>
+          <button type="submit">Open view →</button>
+        </form>
+      </dialog>
     </footer>
   );
 }

@@ -79,6 +79,7 @@ export default function RootLayout({
 
         <main
           id="main"
+          tabIndex={-1}
           className="max-w-page mx-auto w-full flex-1 px-5 py-10 sm:px-8 sm:py-14"
         >
           {children}

@@ -15,7 +15,9 @@ async function get(path, status = 200) {
   return response;
 }
 for (const [path, marker] of [
-  ["/", 'id="atlas"'],
+  ["/", 'id="grain"'],
+  ["/system/", "Design system"],
+  ["/indicators/literacy-rate/", "Literacy"],
   ["/indicators/", "/indicators/literacy-rate/"],
   ["/compare/", 'id="compare-add"'],
   ["/datasets/", "nso-nphc-2021"],
@@ -24,7 +26,13 @@ for (const [path, marker] of [
 ]) {
   const html = await (await get(path)).text();
   const tag = html.match(/<meta [^>]*name="datanepal-revision"[^>]*>/)?.[0];
-  if (!tag?.includes('content="' + revision + '"')) throw new Error("Unexpected revision at " + path);
+  if (!tag?.includes('content="' + revision + '"')) {
+    const actual = tag?.match(/content="([a-f0-9]{40})"/)?.[1] ?? "missing";
+    throw new Error("Unexpected revision at " + path + ": " + actual + ", expected " + revision);
+  }
+  if (!html.includes('class="dn-top"') || !html.includes('href="/system/"')) {
+    throw new Error("Missing classic footer at " + path);
+  }
   if (!html.includes(marker)) throw new Error("Missing content at " + path);
   for (const match of html.matchAll(/(?:href|src)="(\/_next\/static\/[^"]+?\.(?:css|js))"/g)) {
     assets.add(match[1]);

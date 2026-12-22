@@ -36,6 +36,7 @@ describe("the sitemap", () => {
       "/compare/",
       "/datasets/",
       "/about/",
+      "/system/",
     ]) {
       expect(paths).toContain(p);
     }
@@ -62,8 +63,8 @@ describe("the sitemap", () => {
 
   it("dates pages from the data rather than from the build", () => {
     const dated = urls.filter((e) => e.lastModified);
-    // Everything but /about/, which renders no published value.
-    expect(dated.length).toBe(urls.length - 1);
+    // About and Design system contain no published observations.
+    expect(dated.length).toBe(urls.length - 2);
     const today = new Date().toISOString().slice(0, 10);
     for (const e of dated) {
       expect(e.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);

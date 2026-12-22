@@ -219,3 +219,24 @@
  .dn-tabs button { font-size:14px; }
  .dn-directory select { width:100%; }
 }
+
+.dn-measure { display:none; }
+.dn-place-scope { display:flex; gap:24px; align-items:center; min-height:48px; font-size:15px; margin-bottom:20px; border-bottom:1px solid var(--rule); }
+.dn-place-scope>span { display:inline-flex; min-height:48px; align-items:center; border-bottom:2px solid #bb2440; }
+.dn-place-scope small { margin-left:auto; }
+@media(max-width:760px) {
+ .dn-place-scope { gap:12px; font-size:13px; }
+ .dn-place-scope small { font-size:12px; text-align:right; }
+ .dn-measure { display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:14px; color:var(--soft); }
+ .dn-home .dn-measure select { width:auto; max-width:72%; margin:0; text-align:right; border:none; }
+ .dn-heading h2 { font-size:clamp(21px,6.3vw,30px); }
+ .dn-trail { min-height:46px; }
+ .dn-trail>div { flex-direction:row; }
+ .dn-trail>div>button:not(:first-child) { display:none; }
+ .dn-trail>div>button:first-child { min-width:24px; }
+ .dn-trail>div strong { overflow:hidden; text-overflow:ellipsis; }
+}
+
+.dn-literacy>div { display:flex; flex-wrap:wrap; gap:12px; font-size:14px; margin:18px 0 8px; }
+.dn-literacy span::before { content:""; display:inline-block; width:24px; margin-right:7px; border-top:3px solid #185596; vertical-align:middle; }
+.dn-literacy span+span::before { border-top:2px dashed #52677a; }

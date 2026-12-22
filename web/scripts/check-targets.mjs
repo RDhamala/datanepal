@@ -45,6 +45,8 @@ const PAGES = [
   "/topics/elections/",
   "/topics/population/",
   "/indicators/",
+  "/indicators/literacy-rate/",
+  "/system/",
   "/indicators/households-by-lighting/",
   "/indicators/gdp-per-capita-usd/",
   "/places/",
@@ -55,7 +57,8 @@ const PAGES = [
 ];
 const WIDTHS = [375, 1440, 360, 768];
 const readers = ["/", "/indicators/", "/compare/", "/datasets/"];
-const core = [...readers, "/np/bagmati/dhading/", "/np/karnali/humla/simkot/"];
+const profiles = ["/np/bagmati/dhading/", "/np/karnali/humla/simkot/"];
+const core = [...readers, ...profiles, "/indicators/literacy-rate/", "/system/", "/about/"];
 const screenshots = process.env.QA_SCREENSHOTS;
 if (screenshots) fs.mkdirSync(screenshots, { recursive: true });
 
@@ -467,6 +470,22 @@ try {
       await loaded;
       // Client components (charts, explorers) render after hydration.
       await new Promise((r) => setTimeout(r, 600));
+      if (profiles.includes(p)) {
+        const reader = await page.send("Runtime.evaluate", {
+          expression: `(async () => {
+            for (let n = 0; n < 100; n++) {
+              if (document.querySelector(".dn-local-map path") && document.querySelector(".dn-literacy")) {
+                return document.querySelector(".dn-summary h2").textContent;
+              }
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+          })()`,
+          awaitPromise: true,
+        });
+        if (reader.result.value !== (p.includes("humla") ? "Simkot" : "Dhading")) {
+          throw new Error("Missing local map or literacy history at " + p);
+        }
+      }
       const { result, exceptionDetails } = await page.send("Runtime.evaluate", {
         expression: `(${measure.toString()})()`,
         returnByValue: true,
@@ -475,7 +494,14 @@ try {
       if (core.includes(p)) {
         const layout = await page.send("Runtime.evaluate", {
           expression: `document.fonts.ready.then(() => {
-            if (document.documentElement.scrollWidth > innerWidth + 1) return "overflow";
+            if (document.documentElement.scrollWidth > innerWidth + 1) {
+              const el = [...document.body.querySelectorAll("*")].find(e =>
+                !e.closest("svg") && e.getBoundingClientRect().right > innerWidth + 1
+              );
+              return "overflow " + el?.outerHTML.slice(0,160);
+            }
+            if (!document.querySelector('.site-footer a[href="/system/"]') ||
+                !document.querySelector('.site-footer .dn-top')) return "Missing classic footer";
             const controls = document.querySelectorAll(
               ".dn-controls :is(button,select), .cmp-tabs button, .source-tools :is(input,select), .indicator-tools :is(input,select)"
             );

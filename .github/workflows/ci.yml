@@ -332,3 +332,35 @@ jobs:
           else
             echo "Running the full data pipeline."
           fi
+
+  # Pages deploys independently on main. Verify the public origin only after
+  # merge, never from a PR or a fork. No deployment credentials are needed.
+  verify-production:
+    if: github.event_name == 'push' && github.repository == 'RDhamala/datanepal' && github.ref == 'refs/heads/main'
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    concurrency:
+      group: public-site-verification
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: web/scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Verify the deployed Pages revision, routes and assets
+        run: |
+          for attempt in {1..12}; do
+            if node web/scripts/check-live.mjs https://datanepal.org "$GITHUB_SHA"; then
+              echo "Verified https://datanepal.org at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [ "$attempt" -lt 12 ]; then sleep 45; fi
+          done
+          echo "::error::The public site did not pass release verification. Check the Pages deployment and docs/production-release.md."
+          exit 1

@@ -18,6 +18,7 @@ import {
 import places from "@/generated/home.json";
 
 type Props = {
+  initial?: Place;
   election: Distribution;
   series: Story[];
 };
@@ -133,6 +134,78 @@ function Seats({ e, table }: { e: Distribution; table: boolean }) {
   );
 }
 
+function LiteracyHistory({
+  place,
+  points,
+  benchmark,
+}: {
+  place: Place;
+  points: Story["points"];
+  benchmark: Story["points"];
+}) {
+  const values = [...points, ...benchmark].map((p) => p.value);
+  const low = Math.min(...values) - 4;
+  const range = Math.max(...values) + 4 - low;
+  const y = (value: number) => 166 - (146 * (value - low)) / range;
+  return (
+    <figure className="dn-literacy">
+      <div>
+        <span>{place.name}</span>
+        <span>Nepal</span>
+      </div>
+      <svg
+        viewBox="0 0 500 210"
+        role="img"
+        aria-label={place.name + " and Nepal literacy rates at the two censuses"}
+      >
+        {[points, benchmark].map(([a, b], i) => {
+          const color = i ? "#52677a" : "#185596";
+          const label = (n: number) => {
+            const value = i ? benchmark[n] : points[n];
+            const other = i ? points[n] : benchmark[n];
+            const gap = y(value.value) - y(other.value);
+            const shift = gap === 0 ? i * 24 - 12 : Math.sign(gap) * 12;
+            return y(value.value) + (Math.abs(gap) < 22 ? shift : 0) + 5;
+          };
+          return (
+            <g key={i} fill={color} fontSize="15">
+              <line
+                x1="82"
+                x2="418"
+                y1={y(a.value)}
+                y2={y(b.value)}
+                stroke={color}
+                strokeDasharray={i ? "4 4" : "none"}
+                strokeWidth={i ? 1.6 : 3}
+              />
+              <circle cx="82" cy={y(a.value)} r="5" />
+              <circle cx="418" cy={y(b.value)} r="5" />
+              <text x="71" y={label(0)} textAnchor="end">
+                {a.text}
+              </text>
+              <text x="430" y={label(1)}>
+                {b.text}
+              </text>
+            </g>
+          );
+        })}
+        {points.map((p, i) => (
+          <text
+            key={p.year}
+            x={i ? 418 : 82}
+            y="201"
+            textAnchor="middle"
+            fontSize="15"
+            fill="#4e6175"
+          >
+            {p.year}
+          </text>
+        ))}
+      </svg>
+    </figure>
+  );
+}
+
 function Trend({
   story,
   table,
@@ -167,6 +240,14 @@ function Trend({
   const lo = Math.min(...values),
     hi = Math.max(...values);
   if (!points.length) return <p>No comparable historical observations.</p>;
+  const national = censusStory(nepal, 0).points;
+  const paired =
+    !peers &&
+    place.level > 0 &&
+    index === 0 &&
+    points.length === 2 &&
+    national.length === 2 &&
+    points.every((p, i) => p.year === national[i].year);
   const first = points[0],
     last = points.at(-1)!;
   const change = last.value - first.value;
@@ -193,6 +274,7 @@ function Trend({
             <tr>
               <th>{peers ? "Place" : "Year"}</th>
               <th>{story.title}</th>
+              {paired && <th>Nepal</th>}
             </tr>
           </thead>
           <tbody>
@@ -200,10 +282,13 @@ function Trend({
               <tr key={i}>
                 <th>{r.label}</th>
                 <td>{r.text}</td>
+                {paired && <td>{national[i].text}</td>}
               </tr>
             ))}
           </tbody>
         </table>
+      ) : paired ? (
+        <LiteracyHistory place={place} points={points} benchmark={national} />
       ) : (rows.length <= 2 && index >= 0) || peers || rows.length === 1 ? (
         <div>
           {rows.map((r, i) => (
@@ -386,8 +471,8 @@ function available(place: Place, series: Story[], election: Distribution) {
     : [electionStory(election), ...base, ...fiscal, ...series];
 }
 
-export function HomeExplorer({ election, series }: Props) {
-  const [place, setPlace] = useState(nepal);
+export function HomeExplorer({ election, series, initial = nepal }: Props) {
+  const [place, setPlace] = useState(initial);
   const [locals, setLocals] = useState<Place[]>([]);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState<Place>();
@@ -472,9 +557,9 @@ export function HomeExplorer({ election, series }: Props) {
   }, [place, locals.length]);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const route = params.get("place") ?? "nepal";
+    const route = params.get("place") ?? initial.path;
     const id = params.get("measure") ?? "";
-    const p = places.find((x) => x.path === route);
+    const p = route === initial.path ? initial : places.find((x) => x.path === route);
     const token = ++request.current;
     if (p) select(p, id, params.get("view") ?? "");
     else
@@ -496,14 +581,14 @@ export function HomeExplorer({ election, series }: Props) {
     // Keep the shared URL intact while the local bundle is in flight.
     if (!restored) return;
     const url = new URL(window.location.href);
-    if (place.level) url.searchParams.set("place", place.path);
+    if (place.path !== initial.path) url.searchParams.set("place", place.path);
     else url.searchParams.delete("place");
     if (key) url.searchParams.set("measure", key);
     else url.searchParams.delete("measure");
     if (key && topic === "Overview") url.searchParams.set("view", topic);
     else url.searchParams.delete("view");
     window.history.replaceState(null, "", url);
-  }, [place, key, topic, restored]);
+  }, [place, key, topic, restored, initial.path]);
   async function navigate(path: string) {
     const token = ++request.current;
     if (path.startsWith("/indicators/")) {
@@ -763,6 +848,17 @@ export function HomeExplorer({ election, series }: Props) {
           <button onClick={openDirectory}>Change place</button>
           <a href={"/compare/?p=" + place.path}>Compare</a>
         </nav>
+        {place.level > 0 && (
+          <div className="dn-place-scope">
+            <span>{place.name}</span>
+            <a href="/#indicators">Nepal only</a>
+            <small>
+              {stories.some((s) => s.period !== "2021 Census")
+                ? "Mixed reference periods"
+                : "2021 Census"}
+            </small>
+          </div>
+        )}
         <div className="dn-between dn-heading">
           <h2>{levels[place.level]} indicators</h2>
           <a href="#atlas">↑ Map</a>
@@ -827,18 +923,21 @@ export function HomeExplorer({ election, series }: Props) {
               </button>
             ))}
           </div>
-          <select
-            className="dn-switch"
-            aria-label="Select indicator"
-            value={keyOf(story)}
-            onChange={(e) => setKey(e.target.value)}
-          >
-            {shown.map((s) => (
-              <option key={keyOf(s)} value={keyOf(s)}>
-                {s.title}
-              </option>
-            ))}
-          </select>
+          <div className="dn-measure">
+            <span>Indicator</span>
+            <select
+              className="dn-switch"
+              aria-label="Select indicator"
+              value={keyOf(story)}
+              onChange={(e) => setKey(e.target.value)}
+            >
+              {shown.map((s) => (
+                <option key={keyOf(s)} value={keyOf(s)}>
+                  {s.title}
+                </option>
+              ))}
+            </select>
+          </div>
           <Reader
             key={place.id + keyOf(story)}
             story={story}
@@ -849,7 +948,7 @@ export function HomeExplorer({ election, series }: Props) {
         </div>
         <div className="dn-between dn-rule">
           <a href="/about/#maps">Map credits</a>
-          <a href={href(place)}>{place.name} · All data →</a>
+          <a href={href(place) + "#profile"}>{place.name} · All data →</a>
           <Link href="/indicators/">Browse indicators →</Link>
         </div>
       </section>

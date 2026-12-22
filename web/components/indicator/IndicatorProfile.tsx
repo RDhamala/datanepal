@@ -312,17 +312,11 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
     >
       <PageHead
         crumbs={[
-          { name: "Nepal", href: "/" },
-          { name: "Topics", href: "/indicators/" },
+          { name: "Indicators", href: "/indicators/" },
           ...(topic ? [{ name: topic.name_en, href: `/topics/${topic.slug}/` }] : []),
         ]}
-        eyebrow={
-          topic
-            ? { label: topic.name_en, href: `/topics/${topic.slug}/`, accent }
-            : undefined
-        }
+        eyebrow={{ label: "Indicator · Nepal" }}
         title={share?.heading ?? ind.name_en}
-        titleNe={ind.name_ne}
         lede={share?.intro ?? introductions[id] ?? ind.definition}
       />
 
@@ -384,6 +378,15 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             </div>
           )}
         </section>
+      )}
+      {kind === "subnational" && (
+        <nav className="dn-indicator-nav" aria-label="On this page">
+          <span>On this page</span>
+          <a href="#answer">National view</a>
+          {map && mapMetrics && <a href="#districts">Rankings</a>}
+          <a href="#about">Source and definition</a>
+          <Link href={"/compare/?m=" + encodeURIComponent(id)}>Compare places →</Link>
+        </nav>
       )}
       {byConstituency && (
         <Section

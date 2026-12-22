@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/kit/Link";
 import { CORRECTIONS_URL } from "@/lib/site";
-import { PageHead } from "@/components/kit/PageHead";
+import { Pilot } from "@/components/Pilot";
 
 export const metadata: Metadata = {
   title: "About",
@@ -12,12 +12,22 @@ export const metadata: Metadata = {
 export default function About() {
   return (
     <div className="about-page">
-      <PageHead
-        crumbs={[{ name: "Nepal", href: "/" }]}
-        title="About DataNepal"
-        titleNe="डेटानेपालको बारेमा"
-        lede="Explore public statistics about Nepal by place and topic."
-      />
+      <div className="dn-page-title">
+        <div>About</div>
+        <h1>Public statistics for Nepal</h1>
+        <p>
+          DataNepal connects official statistics to the places they describe. Explore
+          figures at country, province, district and local government level.
+        </p>
+      </div>
+      <nav className="dn-about-links" aria-label="Explore DataNepal">
+        <Link href="/places/">Places</Link>
+        <Link href="/indicators/">Indicators</Link>
+        <Link href="/compare/">Compare</Link>
+        <a href="#maps">Map credits</a>
+        <a href="#privacy">Privacy</a>
+        <Pilot />
+      </nav>
       <p id="sources">
         <Link href="/datasets/">Browse the data catalogue</Link> or{" "}
         <a id="corrections" href={CORRECTIONS_URL}>
