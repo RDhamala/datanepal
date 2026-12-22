@@ -11,8 +11,10 @@ open, documented data on the site. The site offers no file downloads.
 
 ## Status
 
-Live at **[datanepal.org](https://datanepal.org)** — 86 static pages covering
-7 provinces and 77 districts.
+**[datanepal.org](https://datanepal.org)** · [Release checks and rollback](docs/production-release.md)
+
+The static build covers Nepal, 7 provinces, 77 districts and 753 local governments.
+Indicator availability and history depend on the observations for each place.
 
 | Dataset | Status |
 |---|---|
@@ -20,8 +22,8 @@ Live at **[datanepal.org](https://datanepal.org)** — 86 static pages covering
 | Population (COD-PS) | **live** — country/province/district, by sex and age band |
 | Protected areas | **live** — 22 national parks and reserves |
 | Voter roll aggregates | not used — source disallows crawling, see below |
-| Palika-level population | needs the NSO census portal; COD-PS stops at district |
-| Economic indicators (NRB) | planned |
+| Palika-level population | NSO census household residents, excluding institutions |
+| Economic indicators (NRB) | National series, including fiscal-year inflation |
 
 ### How it deploys
 

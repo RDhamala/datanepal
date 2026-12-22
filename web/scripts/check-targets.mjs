@@ -53,7 +53,21 @@ const PAGES = [
   "/about/",
   "/this-page-does-not-exist/",
 ];
-const WIDTHS = [375, 1440];
+const WIDTHS = [375, 1440, 360, 768];
+const readers = ["/", "/indicators/", "/compare/", "/datasets/"];
+const core = [...readers, "/np/bagmati/dhading/", "/np/karnali/humla/simkot/"];
+const screenshots = process.env.QA_SCREENSHOTS;
+if (screenshots) fs.mkdirSync(screenshots, { recursive: true });
+
+async function capture(page, name, width) {
+  if (!screenshots || ![375, 1440].includes(width)) return;
+  const { cssContentSize } = await page.send("Page.getLayoutMetrics");
+  const { data } = await page.send("Page.captureScreenshot", {
+    format: "jpeg", quality: 85, captureBeyondViewport: true,
+    clip: { x: 0, y: 0, width, height: Math.min(cssContentSize.height, 2400), scale: 1 },
+  });
+  fs.writeFileSync(path.join(screenshots, name + "-" + width + ".jpg"), Buffer.from(data, "base64"));
+}
 
 // The server below answers a missing file with the 404 page, so a page here
 // that was renamed or stopped being built would be measured as the 404 page
@@ -270,10 +284,12 @@ async function exerciseExplorer() {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(slider, "0");
     slider.dispatchEvent(new Event("input", { bubbles: true }));
     await wait(() => find(".cmp-eyebrow").textContent.includes("2011"), "earlier year");
+    await wait(() => new URLSearchParams(location.search).get("year") === "2011", "history URL");
+    const shared = location.href;
     tab("Table").click();
     await wait(() => find(".cmp-chart tbody")?.rows.length === 2, "history table");
     assertWidth();
-    return;
+    return shared;
   }
   if (location.pathname === "/datasets/") {
     choose(find(".source-tools select"), (s) => s === "World Bank");
@@ -299,10 +315,13 @@ async function exerciseExplorer() {
     new MouseEvent("click", { bubbles: true, cancelable: true })
   );
   await wait(() => find(".dn-figure")?.textContent === "89.2%", "Kathmandu literacy");
+  find('button[aria-label="Zoom in"]').click();
+  await wait(() => find(".dn-summary").hidden, "Zoom");
   const local = () => find('select[aria-label="Choose local government"]');
   await wait(() => local()?.options.length > 1, "Local bundle failed");
   choose(local(), (s) => s === "Kathmandu");
   await wait(() => find(".dn-figure")?.textContent === "90.5%", "City literacy");
+  if (find(".dn-summary").hidden) throw new Error("Place still hidden after selecting city");
   assertWidth();
   find(".dn-reader .dn-rule button").click();
   await wait(() => find(".dn-reader tbody")?.rows.length === 2, "Paired history");
@@ -311,8 +330,26 @@ async function exerciseExplorer() {
   choose(local(), (s) => s === "Simkot");
   await wait(() => find(".dn-summary h2").textContent === "Simkot", "Rural selection");
   assertWidth();
+  await wait(() => new URLSearchParams(location.search).get("place")?.endsWith("/simkot"), "Simkot URL");
+  const shared = location.href;
   find(".dn-controls button:last-child").click();
   await wait(() => find(".dn-summary h2").textContent === "Nepal", "National reset");
+  return shared;
+}
+
+async function checkRestored() {
+  const compare = location.pathname === "/compare/";
+  for (let i = 0; i < 100; i++) {
+    const matches = compare
+      ? document.querySelector(".cmp-eyebrow")?.textContent.includes("2011") &&
+        document.querySelector(".cmp-chart h2")?.textContent === "Literacy rate"
+      : document.querySelector(".dn-summary h2")?.textContent === "Simkot" &&
+        Boolean(document.querySelector(".dn-figure")?.textContent) &&
+        new URLSearchParams(location.search).get("place")?.endsWith("/simkot");
+    if (matches && document.documentElement.scrollWidth <= innerWidth + 1) return true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return false;
 }
 
 function measure() {
@@ -395,7 +432,8 @@ try {
       deviceScaleFactor: 1,
       mobile: width < 768,
     });
-    for (const p of PAGES) {
+    const full = width === 375 || width === 1440;
+    for (const p of full ? PAGES : core) {
       const loaded = page.once("Page.loadEventFired");
       await page.send("Page.navigate", { url: origin + p });
       await loaded;
@@ -406,7 +444,25 @@ try {
         returnByValue: true,
       });
       if (exceptionDetails) throw new Error(`${p}: ${exceptionDetails.text}`);
-      if (["/", "/indicators/", "/compare/", "/datasets/"].includes(p)) {
+      if (core.includes(p)) {
+        const layout = await page.send("Runtime.evaluate", {
+          expression: `document.fonts.ready.then(() => {
+            if (document.documentElement.scrollWidth > innerWidth + 1) return "overflow";
+            const controls = document.querySelectorAll(
+              ".dn-controls :is(button,select), .cmp-tabs button, .source-tools :is(input,select), .indicator-tools :is(input,select)"
+            );
+            for (const el of controls) {
+              const r = el.getBoundingClientRect();
+              if (r.width && r.height && Math.min(r.width,r.height) < 43.5) return el.outerHTML.slice(0,120);
+            }
+            return "ok";
+          })`,
+          awaitPromise: true,
+        });
+        if (layout.result.value !== "ok") throw new Error(p + " " + width + "px: " + layout.result.value);
+        await capture(page, p.split("/").filter(Boolean).pop() || "home", width);
+      }
+      if (readers.includes(p)) {
         const run = await page.send("Runtime.evaluate", {
           expression: `(${exerciseExplorer.toString()})()`,
           awaitPromise: true,
@@ -414,6 +470,19 @@ try {
         });
         if (run.exceptionDetails) {
           throw new Error(p + " " + width + "px " + run.exceptionDetails.exception?.description);
+        }
+        if (run.result.value) {
+          const reopened = page.once("Page.loadEventFired");
+          await page.send("Page.navigate", { url: "about:blank" });
+          await reopened;
+          const ready = page.once("Page.loadEventFired");
+          await page.send("Page.navigate", { url: run.result.value });
+          await ready;
+          const restored = await page.send("Runtime.evaluate", {
+            expression: `(${checkRestored.toString()})()`, awaitPromise: true,
+          });
+          if (!restored.result.value) throw new Error("Failed to restore " + run.result.value + " at " + width);
+          await capture(page, p === "/" ? "simkot-explorer" : "compare-history", width);
         }
       }
       checked++;
@@ -448,5 +517,5 @@ if (failures) {
   process.exit(1);
 }
 console.log(
-  `check-targets ok — ${checked} page views (${PAGES.length} pages at ${WIDTHS.join(" and ")} px), every target at least 24 px or clear of its neighbours`,
+  `check-targets ok — ${checked} page views (${PAGES.length} pages at 375/1440 px, ${core.length} at 360/768 px), every target at least 24 px or clear of its neighbours`,
 );

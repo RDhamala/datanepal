@@ -45,6 +45,9 @@ const KB = 1024;
   this check does not make it.
 */
 const BUDGETS = {
+  // Use the homepage ceiling for the two new interactive readers.
+  "/compare/": 380,
+  "/datasets/": 380,
   "/": 380, //                                measured 327.8
   "/np/": 395, //                             measured 340.7
   "/np/bagmati/": 395, //                     measured 342.1

@@ -9,6 +9,7 @@ https://www.datanepal.org/* https://datanepal.org/:splat 301
 # and they are good landing pages. Exact match only -- /topics/health/ must
 # keep resolving to itself.
 /topics/ /indicators/ 301
+/sources/ /datasets/ 301
 
 # Browsers and crawlers ask for /favicon.ico whatever the page declares. The
 # icon is generated from app/icon.tsx and exported as /icon, so the
