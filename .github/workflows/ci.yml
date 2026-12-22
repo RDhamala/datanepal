@@ -27,6 +27,62 @@ permissions:
 
 jobs:
   # Check the files used by the static site independently of the live rebuild.
+  historical-source:
+    needs: scope
+    if: needs.scope.outputs.frontend != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Install the locked environment
+        run: uv sync --locked --extra dev --python 3.12
+
+      - name: Check published SAGE Nepal election tables
+        run: |
+          .venv/bin/python - <<'PY'
+          import io,hashlib,zipfile,httpx,time,csv,sqlite3,collections
+          from urllib.robotparser import RobotFileParser
+          from ingestion import http
+          site='https://storage.googleapis.com'
+          res=httpx.get(site+'/robots.txt',headers={'User-Agent':http.USER_AGENT},follow_redirects=True)
+          print('robots',res.status_code)
+          assert res.status_code in (200,404)
+          robots=RobotFileParser()
+          robots.parse(res.text.splitlines() if res.status_code == 200 else [])
+          def archive(fmt,year="all_years"):
+              url=f'{site}/sage-archive/{fmt}/Nepal/SAGE_Nepal_{year}_{fmt}.zip'
+              assert robots.can_fetch(http.USER_AGENT,url)
+              time.sleep(2)
+              data=http.get(url,what='SAGE Nepal results',timeout=120).content
+              print('Digest',fmt,len(data),hashlib.sha256(data).hexdigest())
+              return zipfile.ZipFile(io.BytesIO(data))
+          for fmt in ['csv','gpkg']:
+              z=archive(fmt)
+              print('Files',z.namelist()[:10])
+              for name in z.namelist()[:5]:
+                  if name.endswith('.csv'):
+                      reader=csv.DictReader(io.TextIOWrapper(z.open(name),encoding='utf-8-sig'))
+                      print('Fields',reader.fieldnames)
+                      print('Counts',collections.Counter((r.get('year'),r.get('type'),r.get('special_type')) for r in reader).most_common(20))
+                  if name.endswith('.gpkg'):
+                      db=sqlite3.connect(':memory:')
+                      db.deserialize(z.read(name))
+                      print('Layers',db.execute('select table_name,column_name,srs_id from gpkg_geometry_columns').fetchall()[:12])
+                      for table, in db.execute("select table_name from gpkg_geometry_columns limit 4"):
+                          assert table.replace('_','').isalnum()
+                          print('Fields',db.execute('select name from pragma_table_info(?)',[table]).fetchall()[:40])
+                  if 'readme' in name.lower():
+                      print('Notes',z.read(name).decode(errors='replace')[:2300])
+          PY
+
   release-index:
     needs: scope
     if: needs.scope.outputs.frontend != 'true'
