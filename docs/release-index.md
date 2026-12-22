@@ -121,3 +121,35 @@ For federal transfers, transfer_allocation selects the Ministry budget and
 transfer_release selects FCGO actual releases. Both use the all-grant,
 all-expenditure total. The headline prefers a release even if a newer
 budget is available. Use series_history to display the two stages separately.
+
+## Census population in 2011 and 2021
+
+The National Statistics Office's [Population Composition of Nepal (2024)](https://censusnepal.cbs.gov.np/results/files/result-folder/Final%20Population%20Composition.pdf)
+reports both censuses for the same set of places in Table 3.3 and Annex 2.
+Use this view for the two-census comparison. It returns Nepal, seven provinces
+and 77 districts. It does not impute municipal figures or change the existing
+population headline.
+
+```sql
+select census_year, amount, change_count, round(change_pct, 2) as change_pct,
+       publisher, source_table, source_url
+from census_population_history
+where place_id = 'pl_949b391a2b1c'
+order by census_year;
+```
+
+The change is over the whole interval. Keep the geography note with the chart.
+The 2011 column uses the later report's geographic presentation, including
+separate counts for the successors of Nawalparasi and Rukum. These are not
+estimates obtained from weights or historical boundary polygons.
+
+The two halves of Annex 2 are ranked independently. Pair districts by identity,
+never by rank. The CSV preserves the report label alongside the reviewed OCHA
+code and expected spine name. A refresh must reproduce all 85 mappings, match
+every 2021 anchor and reconcile each parent in both years. For a correction,
+review the original tables again and commit the updated source and checks
+together. The source digest identifies the normalized transcription and its
+metadata. Cite the report, table, source label, census year and source digest.
+Only the 2021 rows have a matching observation revision in the original ledger.
+The 2011 rows are a separate, versioned input to the local release index.
+No public export, website or history ledger is rewritten by this step.
