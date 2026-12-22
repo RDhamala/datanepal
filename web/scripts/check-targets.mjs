@@ -256,6 +256,36 @@ async function exerciseExplorer() {
     }
   };
   assertWidth();
+  if (location.pathname === "/compare/") {
+    await wait(() => find("#compare-add:not(:disabled)"), "comparison index");
+    const tab = (label) => [...document.querySelectorAll(".cmp-tabs button")]
+      .find((el) => el.textContent === label);
+    choose(find("#cmp-measure"), (s) => s === "Literacy rate");
+    await wait(() => tab("History") && find(".cmp-chart h2").textContent === "Literacy rate", "literacy");
+    choose(find(".cmp-ref select"), (s) => s === "Lalitpur");
+    await wait(() => find(".cmp-caption").textContent.includes("from Lalitpur"), "reference");
+    tab("History").click();
+    await wait(() => find(".cmp-history input"), "history");
+    const slider = find(".cmp-history input");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(slider, "0");
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(() => find(".cmp-eyebrow").textContent.includes("2011"), "earlier year");
+    tab("Table").click();
+    await wait(() => find(".cmp-chart tbody")?.rows.length === 2, "history table");
+    assertWidth();
+    return;
+  }
+  if (location.pathname === "/datasets/") {
+    choose(find(".source-tools select"), (s) => s === "World Bank");
+    await wait(() => find("#worldbank-npl") && !find("#nso-nphc-2021"), "source filter");
+    location.hash = "nso-nphc-2021";
+    await wait(() => find("#nso-nphc-2021 details[open]"), "source anchor");
+    if (!find('#nso-nphc-2021 a[href="/indicators/literacy-rate/"]')) {
+      throw new Error("Missing census indicator link");
+    }
+    assertWidth();
+    return;
+  }
   if (location.pathname === "/indicators/") {
     const filter = find("#coverage-filter");
     choose(filter, (s) => s === "District");
@@ -376,7 +406,7 @@ try {
         returnByValue: true,
       });
       if (exceptionDetails) throw new Error(`${p}: ${exceptionDetails.text}`);
-      if (p === "/" || p === "/indicators/") {
+      if (["/", "/indicators/", "/compare/", "/datasets/"].includes(p)) {
         const run = await page.send("Runtime.evaluate", {
           expression: `(${exerciseExplorer.toString()})()`,
           awaitPromise: true,
