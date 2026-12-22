@@ -46,3 +46,27 @@ def test_lines_that_are_not_rows_are_ignored():
     subtotal = "ता4लेजुङता4लेजुङ 27,0027,00 75,3875,38"
     (r,) = parse_lines([subtotal + "\n" + ROW_7980], expected=1)
     assert r.code == "80101101"
+
+
+def test_separate_cells_survive_flattened_pdf_text(monkeypatch):
+    import pypdf
+
+    from ingestion.sources import mof_transfers as mof
+
+    fields = ROW_8081.replace("1 1,00", "11,00").split()
+
+    class Page:
+        def extract_text(self, *, visitor_text):
+            for cell in ["", *fields, " "]:
+                visitor_text(cell, None, None, None, None)
+            return " ".join(fields)
+
+    class Reader:
+        pages = [Page()]
+
+    monkeypatch.setattr(pypdf, "PdfReader", lambda _: Reader())
+    parse = mof.parse
+    monkeypatch.setattr(mof, "parse", lambda cells: parse(cells, expected=1))
+    (row,) = mof.read_book(b"", "2081/82")
+    assert row.code == "80101101"
+    assert row.amounts == [325, 1100, 55, 1480, 2812, 443, 3255, 0, 110, 110, 240, 4292, 793, 5085]

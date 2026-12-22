@@ -1,7 +1,7 @@
 {
   "source": "mof_transfers",
   "retrieved_at": "2026-12-20T15:24:48.568827-06:00",
-  "fingerprint": "84dd05a27f485b7005e3fefeee23ec8ea616a9d1631f13bcdce43ee1d79bc521",
+  "fingerprint": "669b3a285ddb0ec653101831547e9b90d35c137fc438a6781d51239d03cc2567",
   "tables": {
     "local_transfers": 3012
   }
