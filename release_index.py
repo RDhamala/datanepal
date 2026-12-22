@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import duckdb
 
 from census_history import add_history
+from census_social import add_social_history
 
 ROOT = Path(__file__).resolve().parent
 SQL = ROOT / "quality"
@@ -71,6 +72,7 @@ def build(dist: Path = DIST, target: Path = INDEX, withdrawals: Path = WITHDRAWA
             db.execute((SQL / "series.sql").read_text())
             if any(s["dataset_id"] == "nso-nphc-2021" for s in meta.get("sources", [])):
                 add_history(db)
+                add_social_history(db)
             db.execute("drop view rule_file")
             db.execute("drop view fiscal_file")
             # Relation.create_view can persist a file-backed view. Keep only

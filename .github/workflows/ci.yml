@@ -63,20 +63,13 @@ jobs:
               time.sleep(3)
               raw=http.get(url,what='NSO 2011 aggregate tables',timeout=100).content
               print('Workbook',n,len(raw),hashlib.sha256(raw).hexdigest())
-              return openpyxl.load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+              from pathlib import Path
+              path=Path(f"warehouse-{n}.xlsx")
+              path.write_bytes(raw)
+              return path
           
-          for n,idx in [(13,[0,5]),(54,[9])]:
-              wb=book(n)
-              for i in idx:
-                  sheet=wb.worksheets[i]
-                  for j,row in enumerate(sheet.values):
-                      if j<27 or j>sheet.max_row-9:
-                          print("Header",i,j,repr(row))
-                      if j<5: continue
-                      import json
-                      vals=[str(x).strip() if isinstance(x,str) else x for x in row]
-                      if any(v is not None for v in vals):
-                          print("Aggregate",i,j,json.dumps(vals,ensure_ascii=False,default=str,separators=(',',':')))
+          from verify_census_workbooks import verify
+          verify(book(13),book(54))
           PY
 
   release-index:
