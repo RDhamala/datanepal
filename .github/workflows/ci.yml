@@ -26,6 +26,28 @@ permissions:
   contents: read
 
 jobs:
+  # Check the files used by the static site independently of the live rebuild.
+  release-index:
+    needs: scope
+    if: needs.scope.outputs.frontend != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Install the locked environment
+        run: uv sync --locked --extra dev --python 3.12
+
+      - name: Reconcile committed Parquet without running connectors
+        run: .venv/bin/python -m pytest -q --noconftest tests/test_release_index.py
+
   build:
     needs: scope
     runs-on: ubuntu-latest

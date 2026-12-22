@@ -95,3 +95,17 @@ def test_withdrawal_is_scoped_to_period(tmp_path):
 @pytest.mark.skipif(not (DIST / "manifest.json").exists(), reason="no committed export")
 def test_committed_release(tmp_path):
     build(DIST, tmp_path / "release.duckdb")
+
+
+@pytest.mark.skipif(not (DIST / "manifest.json").exists(), reason="no committed export")
+@pytest.mark.parametrize("test", ["revision_contract", "dimension_key_matches_members"])
+def test_dbt_contract_on_committed_tables(test, monkeypatch):
+    """Exercise the two singular SQL tests on the exact tables the site consumes."""
+    transform = DIST.parent.parent / "transform"
+    monkeypatch.chdir(transform)
+    query = (transform / "tests" / f"assert_{test}.sql").read_text()
+    with duckdb.connect() as db:
+        for name in ("observations", "observation_dimensions", "dimension_members"):
+            db.read_parquet(str(DIST / f"{name}.parquet")).create_view(name)
+            query = query.replace("{{ ref('" + name + "') }}", name)
+        assert db.execute(query).fetchmany(5) == []
