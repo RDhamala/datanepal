@@ -60,7 +60,7 @@
 .dn-labels [data-active=true] { fill:#bb2440; }
 .dn-labels [data-active=true] line { stroke:#bb2440; }
 .dn-tip { pointer-events:none; position:fixed; z-index:20; color:white; background:var(--ink); padding:6px 10px; font-size:13px; }
-.dn-summary { position:absolute; top:6%; right:3%; text-align:right; max-width:43%; pointer-events:none; }
+.dn-summary { position:absolute; top:5%; right:3%; text-align:right; max-width:43%; pointer-events:none; }
 .dn-summary .dn-tools { justify-content:flex-end; gap:22px; }
 .dn-summary a { pointer-events:auto; }
 .dn-summary a:last-child { color:var(--ink); }
@@ -79,7 +79,7 @@
 .dn-directory input { width:100%; margin:16px 0; }
 .dn-directory select { width:50%; margin-bottom:12px; }
 .dn-home .dn-directory>button { display:block; border-top:1px solid var(--rule); padding:10px 0; text-align:left; width:100%; }
-#atlas[data-drilled=true] .dn-map { display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,34%); align-items:center; gap:5%; max-width:1160px; padding:18px 0 26px; }
+#atlas[data-drilled=true] .dn-map { width:min(89%,1160px); display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,34%); align-items:center; gap:5%; padding:18px 0 26px; }
 #atlas[data-drilled=true] .dn-summary { position:static; max-width:none; min-width:0; text-align:left; pointer-events:auto; }
 #atlas[data-drilled=true] .dn-summary h2 { font-size:clamp(34px,3.6vw,52px); }
 #atlas[data-drilled=true] .dn-tools { justify-content:start; }
@@ -95,6 +95,13 @@
 #indicators { scroll-margin-top:12px; }
 @media(min-width:900px) {
  #atlas:not([data-drilled=true]) .dn-summary[data-long=true] h2 { font-size:clamp(27px,2.65vw,39px); }
+}
+/* The map narrows with the window but the words over it do not, so below this
+   width its last links ran across Taplejung. The map starts lower instead. */
+@media(max-width:1300px) {
+ .dn-map { padding-top:60px; }
+ .dn-summary { top:3.5%; }
+ .dn-controls,.dn-all { bottom:3%; }
 }
 @media(max-width:1000px) {
  .dn-map { padding:72px 0 60px; }

@@ -56,7 +56,8 @@ const PAGES = [
   "/about/",
   "/this-page-does-not-exist/",
 ];
-const WIDTHS = [375, 1440, 360, 768, 390, 430];
+// 1024 is a small laptop and 1920 a full desktop screen.
+const WIDTHS = [375, 1440, 360, 768, 1024, 1920, 390, 430];
 const readers = ["/", "/indicators/", "/compare/", "/datasets/"];
 const profiles = ["/np/bagmati/dhading/", "/np/karnali/humla/simkot/"];
 const core = [...readers, ...profiles, "/indicators/literacy-rate/", "/system/", "/about/"];
@@ -705,6 +706,21 @@ try {
               const r = el.getBoundingClientRect();
               if (r.width && r.height && Math.min(r.width,r.height) < 43.5) return el.outerHTML.slice(0,120);
             }
+            // The homepage's words and zoom buttons sit over the map, and once
+            // ran across Taplejung on every window from 1001 to 1240 px.
+            const names = [...document.querySelectorAll(".dn-viewport .dn-labels text")];
+            for (const el of document.querySelectorAll(".dn-summary :is(h2,p,strong,a), .dn-controls")) {
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              const a = range.getBoundingClientRect();
+              if (!a.width) continue;
+              for (const name of names) {
+                const b = name.getBoundingClientRect();
+                if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) {
+                  return "map name " + name.textContent + " is covered by " + el.textContent;
+                }
+              }
+            }
             return "ok";
           })`,
           awaitPromise: true,
@@ -794,5 +810,5 @@ if (failures) {
   process.exit(1);
 }
 console.log(
-  `check-targets ok — ${checked} page views (${PAGES.length} pages at 375/1440 px, ${core.length} at 360/768 px and home at 390/430 px), every target at least 24 px or clear of its neighbours`,
+  `check-targets ok — ${checked} page views (${PAGES.length} pages at 375/1440 px, ${core.length} at 360/768/1024/1920 px and home at 390/430 px), every target at least 24 px or clear of its neighbours`,
 );
