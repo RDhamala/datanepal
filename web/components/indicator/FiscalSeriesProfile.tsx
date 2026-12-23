@@ -5,7 +5,7 @@ import { headlineOf, sourcesOfIndicator } from "@/lib/indicator";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
-import { topicColor } from "@/components/kit/topic";
+import { readerBlue } from "@/components/kit/topic";
 import {
   FiscalSeriesChart,
   fiscalChartData,
@@ -40,7 +40,7 @@ export async function FiscalSeriesProfile({
   if (!data) throw new Error(`${id} is not a national fiscal-year series`);
   const { series, unit } = data;
   const topic = allTopics.find((t) => t.topic_id === ind.topic_id);
-  const accent = topicColor(topic?.slug ?? "economy");
+  const accent = readerBlue;
 
   const siblings = (await indicatorsOfTopic(ind.topic_id)).filter(
     (i) => i.indicator_id !== id,

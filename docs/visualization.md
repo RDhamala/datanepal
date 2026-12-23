@@ -59,6 +59,18 @@ never the only view of a measure. New pages still follow the rule above.
 | What was allocated and what arrived? | Paired bars, with gaps left empty | `GrantPairs` |
 | Who won here? | One square per constituency | `SeatSquares` |
 
+Rates also have `DistrictMap`: all 77 districts, or one province's own, shaded
+in equal steps with round edges so the legend can be read as numbers. Grants
+and spending have a per-person view. It divides by people in households at the
+2021 census, 28,925,480 in all, because institutions belong to no local
+government, and it says which year each half of the figure comes from.
+
+The indicator pages draw with the same components, wrapped in `.dn-chart`
+(`app/(en)/charts.css`). A drawing that waits behind a tab lives in
+`later.tsx` and loads when first chosen, which keeps the homepage inside its
+JavaScript budget. Pass `nominal` to `Timeline` for money at each year's own
+prices on a page that promises no growth rate: it hides the change figures.
+
 Every view supplies its own table rows, and `lib/reader-charts.test.ts` builds
 those rows for all 838 places. The parts come from
 `scripts/build-breakdowns.mjs`, which stops the build if any group does not add

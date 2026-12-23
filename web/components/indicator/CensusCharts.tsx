@@ -1,7 +1,10 @@
-import { ValueBars, CategoryBars } from "./ValueBars";
+import { ValueBars } from "./ValueBars";
+import { CategoryParts } from "./CategoryParts";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
-import { Pyramid } from "@/components/prototype/Pyramid";
+import { PopulationPyramid } from "@/components/PopulationPyramid";
+import { Dumbbell } from "@/components/prototype/Dumbbell";
+import { Deviations } from "@/components/reader/parts";
 import {
   facilitiesFor,
   compositionFor,
@@ -34,17 +37,19 @@ export async function Categories({
   const slices = [...("items" in data ? data.items : data.slices)].sort(
     (a, b) => b.value - a.value,
   );
-  const rows = slices.map((s) => ({
-    count: s.value,
-    label: s.label,
-    value: (100 * s.value) / data.total,
-    text: shareText((100 * s.value) / data.total),
-  }));
+  const rows = slices.map((s) => ({ name: s.label, value: s.value }));
   const title = share.title;
   return (
     <Section id="categories" title={title}>
-      <CategoryBars
+      <CategoryParts
         rows={rows}
+        look={
+          id.startsWith("absent_")
+            ? "ribbon"
+            : share.dimension === "household_facility" || rows.length > 9
+              ? "bars"
+              : "stack"
+        }
         title={title}
         accent={accent}
         total={share.total}
@@ -63,7 +68,15 @@ export function ProvinceBars({
   label,
   percent,
   share,
-}: Props & { rows: GraphicRow[]; label: string; percent: boolean; share: boolean }) {
+  nepal,
+}: Props & {
+  rows: (GraphicRow & { id: string })[];
+  label: string;
+  percent: boolean;
+  share: boolean;
+  /** The national rate, for a measure that has one. */
+  nepal?: number;
+}) {
   if (!rows.length) return null;
   const first = rows[0],
     last = rows[rows.length - 1];
@@ -92,7 +105,21 @@ export function ProvinceBars({
           />
         }
       >
-        <ValueBars rows={rows} accent={accent} ceiling={percent ? 100 : undefined} />
+        {nepal === undefined ? (
+          <ValueBars rows={rows} accent={accent} />
+        ) : (
+          <div className="dn-chart">
+            <p className="dn-note">Dashed line: Nepal {shareText(nepal)}</p>
+            <Deviations
+              nepal={nepal}
+              rows={rows.map((r) => ({
+                place: { id: r.id, name: r.label },
+                value: r.value,
+                text: r.text,
+              }))}
+            />
+          </div>
+        )}
       </ChartFrame>
       {!share && <ShareChart />}
     </Section>
@@ -155,27 +182,10 @@ export async function SexComparison({
           />
         }
       >
-        <ul className="paired-bars">
-          {rows.map((r) => (
-            <li key={r.name}>
-              <strong>{r.name}</strong>
-              {[r.female, r.male].map((n, i) => (
-                <div key={i}>
-                  <span>{i ? "Men" : "Women"}</span>
-                  <div>
-                    <div
-                      style={{
-                        width: n + "%",
-                        background: i ? "var(--color-men)" : "var(--color-women)",
-                      }}
-                    />
-                  </div>
-                  <span>{shareText(n)}</span>
-                </div>
-              ))}
-            </li>
-          ))}
-        </ul>
+        <Dumbbell
+          caption={title + " among women and men, by province"}
+          items={rows.map((r) => ({ name: r.name, women: r.female, men: r.male }))}
+        />
       </ChartFrame>
     </Section>
   );
@@ -230,11 +240,12 @@ export function PopulationAge({
             />
           }
         >
-          <Pyramid
-            bands={pop.bands}
-            caption={`Nepal's population by five-year age group and sex, ${bandYear}`}
-            finding={under15Finding}
-          />
+          <div className="dn-chart">
+            <PopulationPyramid
+              place={{ name: "Nepal" }}
+              census={pop.bands.map((b) => [b.male, b.female])}
+            />
+          </div>
         </ChartFrame>
       </div>
     </Section>

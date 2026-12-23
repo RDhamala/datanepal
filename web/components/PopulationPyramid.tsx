@@ -1,5 +1,7 @@
+"use client";
+
 import { useState } from "react";
-import { number, type Place } from "@/lib/place-stories";
+import { number } from "@/lib/place-stories";
 
 type Bands = number[][];
 
@@ -13,12 +15,12 @@ function sum(rows: Bands, side: number) {
 
 export function PopulationPyramid({
   place,
-  table,
+  table = false,
   census,
   projection,
 }: {
-  place: Place;
-  table: boolean;
+  place: { name: string };
+  table?: boolean;
   census: Bands;
   projection?: Bands;
 }) {

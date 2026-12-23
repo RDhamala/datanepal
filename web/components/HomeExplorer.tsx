@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import type { Distribution } from "@/lib/data";
 import Link from "@/components/kit/Link";
+import { colors, Seats } from "./reader/Seats";
 import { ReaderCharts } from "./reader/ReaderCharts";
 import { populationChange } from "./reader/views";
 import { Search } from "@/components/Search";
@@ -33,14 +34,6 @@ const provinces = places.filter((p) => p.level === 1).sort(alphabetical);
 const byId = new Map(places.map((p) => [p.id, p]));
 const href = (p: Place) => (p.level ? "/np/" + p.path + "/" : "/np/");
 const indicator = (id: string) => "/indicators/" + id.replaceAll("_", "-") + "/";
-const colors: Record<string, string> = {
-  party_2528: "#195898",
-  party_2583: "#14814e",
-  party_2598: "#edbf23",
-  party_2557: "#c32e42",
-  party_2501: "#78458e",
-  party_2604: "#ab580d",
-};
 
 function electionStory(e: Distribution): Story {
   const total = e.members.reduce((sum, m) => sum + m.value, 0);
@@ -64,85 +57,6 @@ function electionStory(e: Distribution): Story {
       ((100 * e.members[0].value) / total).toFixed(1) +
       "%). The chamber below shows only the first-past-the-post results.",
   };
-}
-
-function Seats({ e, table }: { e: Distribution; table: boolean }) {
-  const [party, setParty] = useState("");
-  const seats = e.members.flatMap((m) => Array.from({ length: m.value }, () => m));
-  const picked = e.members.find((m) => m.memberId === party);
-  if (table)
-    return (
-      <table>
-        <thead>
-          <tr>
-            <th>Party</th>
-            <th>Seats</th>
-            <th>Share</th>
-          </tr>
-        </thead>
-        <tbody>
-          {e.members.map((m) => (
-            <tr key={m.memberId}>
-              <th>{m.name}</th>
-              <td>{m.value}</td>
-              <td>{((100 * m.value) / seats.length).toFixed(1)}%</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
-  // Distribute each party across concentric arcs in angular order.
-  const dots = [21, 24, 27, 29, 31, 33]
-    .flatMap((n, j) =>
-      Array.from({ length: n }, (_, k) => ({
-        angle: Math.PI * (1 - (k + 0.5) / n),
-        r: 115 + j * 23,
-      })),
-    )
-    .sort((a, b) => b.angle - a.angle);
-  return (
-    <>
-      {dots.length === seats.length && (
-        <svg
-          viewBox="0 0 500 260"
-          aria-label="One dot per directly elected seat"
-          role="img"
-        >
-          {seats.map((m, i) => (
-            <circle
-              key={i}
-              cx={250 + dots[i].r * Math.cos(dots[i].angle)}
-              cy={249 - dots[i].r * Math.sin(dots[i].angle)}
-              r="7.8"
-              fill={colors[m.memberId] ?? "#636f80"}
-              opacity={!party || party === m.memberId ? 1 : 0.13}
-            />
-          ))}
-          <text x="250" y="207" textAnchor="middle" fontSize="51">
-            {picked?.value ?? seats.length}
-          </text>
-          <text x="250" y="234" textAnchor="middle">
-            {picked
-              ? ((100 * picked.value) / seats.length).toFixed(1) + "% of seats"
-              : "direct seats"}
-          </text>
-        </svg>
-      )}
-      {e.members.map((m) => (
-        <button
-          className="dn-party"
-          key={m.memberId}
-          aria-pressed={party === m.memberId}
-          onClick={() => setParty(party === m.memberId ? "" : m.memberId)}
-        >
-          <i style={{ background: colors[m.memberId] ?? "#636f80" }} />
-          {m.name}
-          <strong>{m.value}</strong>
-          <span>{((100 * m.value) / seats.length).toFixed(1)}%</span>
-        </button>
-      ))}
-    </>
-  );
 }
 
 const archive = "https://www.nsonepal.gov.np/content/7695/7695-population-2011/";
@@ -224,7 +138,9 @@ function Reader({
               Show as {table ? "chart" : "table"}
             </button>
           </div>
-          <Seats e={election} table={table} />
+          <div className="dn-chart">
+            <Seats e={election} table={table} />
+          </div>
         </>
       ) : (
         <ReaderCharts
@@ -234,6 +150,7 @@ function Reader({
           nepal={nepal}
           parent={place.parent ? byId.get(place.parent) : undefined}
           provinces={provinces}
+          districts={districts}
           siblings={siblings}
           pick={pick}
           colors={colors}

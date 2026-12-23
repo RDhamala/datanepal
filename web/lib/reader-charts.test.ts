@@ -5,7 +5,8 @@ import locals from "../generated/home-local.json";
 import places from "../generated/home.json";
 import groups from "./breakdown-groups.json";
 import { change, timeRows } from "../components/reader/time";
-import { homeUnit, share } from "../components/reader/parts";
+import { homeUnit } from "../components/reader/later";
+import { share } from "../components/reader/parts";
 import {
   optionsFor,
   partsOf,
@@ -83,6 +84,7 @@ describe("chart views", () => {
       nepal,
       parent: places.find((p) => p.id === place.parent),
       provinces: places.filter((p) => p.level === 1),
+      districts: places.filter((p) => p.level === 2),
       siblings: siblings.get(place.parent)!,
       pick: () => {},
       colors: {},

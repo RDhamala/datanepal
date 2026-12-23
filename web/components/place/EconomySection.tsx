@@ -5,7 +5,7 @@ import {
   GDP_SOURCE,
   GdpProvinceBars,
   GdpSourceLine,
-  GdpYearBars,
+  GdpYearStems,
   mn,
   statusWord,
 } from "@/components/economy/GdpSection";
@@ -137,7 +137,7 @@ export async function EconomySection({ place }: { place: Place }) {
           />
         }
       >
-        <GdpYearBars years={gdp.years} />
+        <GdpYearStems years={gdp.years} />
       </ChartFrame>
       <div className="mb-14">
         <QuickStatRow>

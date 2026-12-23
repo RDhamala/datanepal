@@ -1,6 +1,7 @@
+"use client";
+
 import { useState } from "react";
 import { number, type Place } from "@/lib/place-stories";
-import outlines from "@/lib/atlas/districts.json";
 import { niceAxis } from "@/lib/chart-scale";
 import { accent, blue, land, muted, rule, signed } from "./time";
 
@@ -23,6 +24,16 @@ export const share = (n: number, total: number) => {
 };
 export const total = (rows: Part[]) => rows.reduce((n, r) => n + r.value, 0);
 export const ranked = (rows: Part[]) => [...rows].sort((a, b) => b.value - a.value);
+
+/** Keep the largest groups and pool the others into one labelled remainder. */
+export function pooled(rows: Part[], keep = 6) {
+  const order = ranked(rows);
+  if (order.length <= keep + 1) return order;
+  return [
+    ...order.slice(0, keep),
+    { name: "Remaining groups", value: total(order.slice(keep)) },
+  ];
+}
 
 /** Two censuses side by side, on a shared scale from zero. */
 export function PeriodBars({
@@ -210,56 +221,6 @@ export function Division({ rows }: { rows: [Part, Part] }) {
   );
 }
 
-const home = "M1 13L15 1L29 13V30H18V19H12V30H1Z";
-/** Choose a round number of households per symbol that keeps 50 or fewer. */
-export function homeUnit(count: number) {
-  const power = 10 ** Math.floor(Math.log10(Math.max(1, count)));
-  return (
-    [0.1, 0.2, 0.5, 1].map((n) => n * power).find((n) => n >= 1 && count / n <= 50) ??
-    power
-  );
-}
-export function Homes({ count }: { count: number }) {
-  const unit = homeUnit(count);
-  const n = count / unit;
-  return (
-    <>
-      <svg
-        className="dn-homes"
-        viewBox={"0 0 370 " + (Math.ceil(n / 10) * 37 + 4)}
-        role="img"
-        aria-label={
-          number.format(count) + " households, one symbol for " + number.format(unit)
-        }
-      >
-        {Array.from({ length: Math.ceil(n) }, (_, i) => {
-          const part = Math.min(1, n - i);
-          return (
-            <g
-              key={i}
-              transform={`translate(${(i % 10) * 37 + 5} ${Math.floor(i / 10) * 37 + 4})`}
-            >
-              <path d={home} fill={part < 1 ? "#d5e1ec" : blue} />
-              {part < 1 && (
-                <>
-                  <clipPath id="dn-last-home">
-                    <rect width={1 + 28 * part} height="32" />
-                  </clipPath>
-                  <path d={home} fill={blue} clipPath="url(#dn-last-home)" />
-                </>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-      <p className="dn-read">
-        One full symbol is <b>{number.format(unit)}</b> households.
-        {n % 1 > 0 && " The last symbol is partly filled."}
-      </p>
-    </>
-  );
-}
-
 /** Zero to 100 for large shares; small shares get a scale they can be read on. */
 function rateTop(values: number[]) {
   const max = Math.max(...values);
@@ -311,6 +272,8 @@ export function LevelDots({
 }
 
 export type Peer = { place: Place; value: number; text: string };
+/** What a row needs when only its name is drawn, as on an indicator page. */
+type Named = { place: Pick<Place, "id" | "name">; value: number; text: string };
 export const rankOf = (rows: Peer[], value: number) =>
   1 + rows.filter((r) => r.value > value).length;
 export function against(row: Peer, own: Peer, rate: boolean) {
@@ -365,7 +328,7 @@ export function PeerRanks({
 }
 
 /** Province rates as distances from the national rate. */
-export function Deviations({ rows, nepal }: { rows: Peer[]; nepal: number }) {
+export function Deviations({ rows, nepal }: { rows: Named[]; nepal: number }) {
   const [at, setAt] = useState(0);
   const values = [...rows.map((r) => r.value), nepal];
   const axis = niceAxis(Math.min(...values), Math.max(...values), 6);
@@ -497,278 +460,5 @@ export function SexGap({
         </g>
       ))}
     </svg>
-  );
-}
-
-// Circle centres, placed by eye inside each province on the atlas drawing.
-const centres: Record<string, [number, number]> = {
-  koshi: [742, 375],
-  madhesh: [585, 418],
-  bagmati: [545, 330],
-  gandaki: [405, 262],
-  lumbini: [285, 310],
-  karnali: [240, 160],
-  "sudur-paschim": [95, 150],
-};
-const districtShapes = Object.entries(outlines);
-
-function ProvinceKeys({
-  rows,
-  at,
-  setAt,
-}: {
-  rows: Peer[];
-  at: number;
-  setAt: (i: number) => void;
-}) {
-  return (
-    <div className="dn-numbers">
-      {rows.map((r, i) => (
-        <button
-          type="button"
-          key={r.place.id}
-          aria-pressed={i === at}
-          onClick={() => setAt(i)}
-        >
-          <b>{i + 1}</b>
-          {r.place.name}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export function ProvinceCircles({ rows, whole }: { rows: Peer[]; whole: number }) {
-  const [at, setAt] = useState(0);
-  const max = Math.max(...rows.map((r) => r.value));
-  const own = rows[at];
-  return (
-    <>
-      <svg
-        className="dn-circles"
-        viewBox="-6 -6 852 500"
-        role="img"
-        aria-label="Population by province. Circle area represents population."
-      >
-        {rows.map((r, i) => {
-          const shapes = districtShapes.filter(([k]) =>
-            k.startsWith(r.place.path + "/"),
-          );
-          const fill = i === at ? land : "#e3edf6";
-          const d = shapes.map(([, s]) => s.d).join("");
-          return (
-            <g key={r.place.id} onClick={() => setAt(i)}>
-              <path d={d} fill="white" stroke="white" strokeWidth="6" />
-              <path d={d} fill={fill} stroke={fill} />
-            </g>
-          );
-        })}
-        {rows.map((r, i) => {
-          const [cx, cy] = centres[r.place.path];
-          return (
-            <g key={r.place.id} onClick={() => setAt(i)}>
-              <circle
-                cx={cx}
-                cy={cy}
-                r={46 * Math.sqrt(r.value / max)}
-                fill={i === at ? accent : blue}
-                stroke="white"
-                strokeWidth="2"
-              />
-              <text x={cx} y={cy + 8} textAnchor="middle" fontSize="24" fill="white">
-                {i + 1}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-      <p className="dn-read" aria-live="polite">
-        <b>{own.place.name}</b> {own.text} people, {share(own.value, whole)} of Nepal.
-      </p>
-      <ProvinceKeys rows={rows} at={at} setAt={setAt} />
-    </>
-  );
-}
-
-export function ProvinceScatter({ rows }: { rows: Peer[] }) {
-  const [at, setAt] = useState(0);
-  const rates = rows.map((r) => r.place.values[0]);
-  const people = niceAxis(0, Math.max(...rows.map((r) => r.value)), 8);
-  const rate = niceAxis(Math.min(...rates) - 1, Math.max(...rates) + 1, 6);
-  const x = (v: number) => 54 + (366 * v) / people.hi;
-  const y = (v: number) => 292 - (252 * (v - rate.lo)) / (rate.hi - rate.lo);
-  const own = rows[at];
-  return (
-    <>
-      <svg
-        className="dn-tall"
-        viewBox="0 0 438 350"
-        role="img"
-        aria-label="Population and literacy in the seven provinces"
-      >
-        <text x="6" y="19">
-          Literacy, ages 5+
-        </text>
-        {rate.ticks.map((t) => (
-          <g key={t}>
-            <line x1="54" x2="420" y1={y(t)} y2={y(t)} stroke={rule} />
-            <text x="46" y={y(t) + 5} textAnchor="end">
-              {t}%
-            </text>
-          </g>
-        ))}
-        {people.ticks.map((t) => (
-          <text key={t} x={x(t)} y="315" textAnchor="middle">
-            {t / 1e6}
-          </text>
-        ))}
-        <text x="237" y="342" textAnchor="middle">
-          Population in millions
-        </text>
-        {rows.map((r, i) => (
-          <g key={r.place.id} onClick={() => setAt(i)}>
-            <circle
-              cx={x(r.value)}
-              cy={y(r.place.values[0])}
-              r="10"
-              fill={i === at ? accent : blue}
-              stroke="white"
-              strokeWidth="1.5"
-            />
-            <text
-              x={x(r.value)}
-              y={y(r.place.values[0]) + 4.5}
-              textAnchor="middle"
-              fontSize="13"
-              fill="white"
-            >
-              {i + 1}
-            </text>
-          </g>
-        ))}
-      </svg>
-      <p className="dn-read" aria-live="polite">
-        <b>{own.place.name}</b> {own.text} people, {own.place.values[0].toFixed(1)}%
-        literacy.
-      </p>
-      <ProvinceKeys rows={rows} at={at} setAt={setAt} />
-    </>
-  );
-}
-
-export type YearParts = { year: string; text: string; parts: Part[] };
-/** Yearly totals split into the same parts, with one part or year picked out. */
-export function YearStacks({
-  years,
-  noun,
-  format,
-}: {
-  years: YearParts[];
-  noun: string;
-  format: (n: number) => string;
-}) {
-  const [part, setPart] = useState(-1);
-  const max = Math.max(1, ...years.map((y) => total(y.parts)));
-  const latest = years.at(-1)!;
-  const sum = total(latest.parts);
-  return (
-    <>
-      {years.map((y) => (
-        <div className="dn-year" key={y.year}>
-          <span>{y.year}</span>
-          <b>{y.text}</b>
-          <div aria-hidden="true">
-            {y.parts.map((p, i) => (
-              <i
-                key={p.name}
-                style={{
-                  width: (100 * p.value) / max + "%",
-                  background: hues[i],
-                  opacity: part < 0 || part === i ? 1 : 0.18,
-                }}
-              />
-            ))}
-          </div>
-        </div>
-      ))}
-      <p className="dn-read" role="status">
-        {part < 0 ? (
-          "Select a row to see its share in each year."
-        ) : (
-          <>
-            <b>{latest.parts[part].name}</b>{" "}
-            {years
-              .map((y) => y.year + ": " + share(y.parts[part].value, total(y.parts)))
-              .join(" · ")}
-          </>
-        )}
-      </p>
-      <small>
-        {latest.year} · {noun}
-      </small>
-      {latest.parts.map((p, i) => (
-        <button
-          type="button"
-          className="dn-party"
-          key={p.name}
-          aria-pressed={part === i}
-          onClick={() => setPart(part === i ? -1 : i)}
-        >
-          <i style={{ background: hues[i], borderRadius: 0 }} />
-          {p.name}
-          <strong>{format(p.value)}</strong>
-          <span>{share(p.value, sum)}</span>
-        </button>
-      ))}
-    </>
-  );
-}
-
-export function GrantPairs({
-  rows,
-  format,
-}: {
-  rows: { year: string; planned: number; actual: number | null }[];
-  format: (n: number) => string;
-}) {
-  const max = Math.max(1, ...rows.flatMap((r) => [r.planned, r.actual ?? 0]));
-  return (
-    <div className="dn-pairs">
-      <div>
-        <span>Allocated</span>
-        <span>Actual</span>
-      </div>
-      {rows.map((r) => (
-        <div key={r.year}>
-          <span>{r.year}</span>
-          <div aria-hidden="true">
-            <i style={{ width: (100 * r.planned) / max + "%" }} />
-            {r.actual != null && <b style={{ width: (100 * r.actual) / max + "%" }} />}
-          </div>
-          <span>
-            {format(r.planned)}
-            <small>{r.actual == null ? "No actual reported" : format(r.actual)}</small>
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function SeatSquares({ rows }: { rows: Part[] }) {
-  return (
-    <div className="dn-squares">
-      {rows.map((r) => (
-        <div key={r.name}>
-          <span>{r.name}</span>
-          <strong>{r.value}</strong>
-          <div aria-hidden="true">
-            {Array.from({ length: r.value }, (_, i) => (
-              <i key={i} style={{ background: r.color }} />
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }

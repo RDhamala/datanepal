@@ -717,7 +717,7 @@
 .indicator-more .methods > * + * {
   margin-top: 1.5rem;
 }
-.value-bars, .paired-bars {
+.value-bars {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -741,28 +741,13 @@
   grid-row: 1;
   grid-column: 2;
 }
-.value-bars li > div, .paired-bars li > div > div {
+.value-bars li > div {
   background: var(--color-surface-inset);
   height: 0.8rem;
 }
-.value-bars li > div > span, .paired-bars li > div > div > div {
+.value-bars li > div > span {
   height: 100%;
   display: block;
-}
-.paired-bars li {
-  padding-block: 0.7rem;
-  border-top: 1px solid var(--color-line);
-}
-.paired-bars li > div {
-  display: grid;
-  grid-template-columns: 4.25rem minmax(0,1fr) 4rem;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.25rem;
-  font-size: 0.875rem;
-}
-.paired-bars li > div > span:last-child {
-  text-align: right;
 }
 .share-strip {
   display: flex;
@@ -864,7 +849,7 @@
   gap: 0.25rem;
   margin-block: 1rem 0.3rem;
 }
-.indicator-story :is(.value-bars li,.paired-bars li):hover {
+.indicator-story .value-bars li:hover {
   background: var(--story-tint);
 }
 
@@ -916,7 +901,7 @@
     border: 2px solid Highlight;
     text-decoration: underline;
   }
-  .value-bars li > div > span, .paired-bars li > div > div > div {
+  .value-bars li > div > span {
     forced-color-adjust: none;
     background: CanvasText !important;
   }

@@ -35,7 +35,7 @@ import { topicColor, topicRamp } from "@/components/kit/topic";
   spending -- stated as that, not as "funded by".
 */
 
-const ACCENT = topicColor("government");
+const ACCENT = `var(--story-accent, ${topicColor("government")})`;
 const MOF = "Ministry of Finance";
 const FCGO = "Financial Comptroller General Office";
 

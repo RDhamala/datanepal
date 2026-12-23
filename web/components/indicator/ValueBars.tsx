@@ -1,9 +1,4 @@
-"use client";
-
-import { useState } from "react";
-import { formatNumber } from "@/lib/format";
-import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
-import { ShareChart, type GraphicRow } from "./ShareChart";
+import { type GraphicRow } from "./ShareChart";
 
 export function ValueBars({
   rows,
@@ -27,73 +22,5 @@ export function ValueBars({
         </li>
       ))}
     </ol>
-  );
-}
-
-export function CategoryBars({
-  rows,
-  title,
-  accent,
-  total,
-  source,
-  year,
-}: {
-  rows: (GraphicRow & { count: number })[];
-  title: string;
-  accent: string;
-  total: number;
-  source: string;
-  year: number;
-}) {
-  const [counts, setCounts] = useState(false);
-  const bars = counts
-    ? rows.map((r) => ({ label: r.label, value: r.count, text: formatNumber(r.count) }))
-    : rows;
-  const top = bars[0];
-  return (
-    <>
-      <ChartFrame
-        title={`Nepal · ${year} census`}
-        source={source}
-        accent={accent}
-        status={`${year} census`}
-        finding={
-          <span aria-live="polite">
-            {top.label} is the largest category ({top.text}).
-          </span>
-        }
-        controls={
-          <div className="view-choice" role="group" aria-label="Measure shown in bars">
-            <button
-              type="button"
-              aria-pressed={!counts}
-              onClick={() => setCounts(false)}
-            >
-              Percentage
-            </button>
-            <button type="button" aria-pressed={counts} onClick={() => setCounts(true)}>
-              Count
-            </button>
-          </div>
-        }
-        table={
-          <KitTable
-            caption={title}
-            columns={[
-              { label: "Category" },
-              { label: "Count", numeric: true },
-              { label: "Share", numeric: true },
-            ]}
-            rows={rows.map((r) => ({
-              key: r.label,
-              cells: [r.label, formatNumber(r.count), r.text],
-            }))}
-          />
-        }
-      >
-        <ValueBars rows={bars} accent={accent} ceiling={counts ? total : 100} />
-      </ChartFrame>
-      <ShareChart />
-    </>
   );
 }

@@ -42,7 +42,7 @@ import { Section } from "@/components/kit/Section";
 import { QuickStat } from "@/components/kit/Stats";
 import { readerBlue, readerRamp } from "@/components/kit/topic";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
-import { SeatGrid } from "@/components/prototype/SeatGrid";
+import { Seats } from "@/components/reader/Seats";
 import { SourceNote } from "@/components/ui";
 import { ResidenceNote } from "@/components/place/ResidenceNote";
 
@@ -500,7 +500,9 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           label={measure}
           percent={percent}
           share={!!share}
+          nepal={percent ? (share?.share ?? fig?.value) : undefined}
           rows={provinceCmp.rows.map((r) => ({
+            id: r.place.place_id,
             label: r.place.name_en,
             value: r.value,
             text: exactValue(r.value, provinceCmp.unit),
@@ -668,15 +670,13 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             }
           >
             {id === "hor_fptp_seats_won" ? (
-              <SeatGrid
-                caption={`${ind.name_en}, by party`}
-                color={accent}
-                parties={parties.map((p) => ({
-                  id: p.partyId,
-                  name: p.name,
-                  seats: p.value,
-                }))}
-              />
+              <div className="dn-chart">
+                <Seats
+                  e={{
+                    members: parties.map((p) => ({ memberId: p.partyId, ...p })),
+                  }}
+                />
+              </div>
             ) : (
               <div className="max-w-2xl">
                 <RankList

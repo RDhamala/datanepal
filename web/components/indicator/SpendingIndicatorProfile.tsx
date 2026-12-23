@@ -7,12 +7,14 @@ import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { PageHead } from "@/components/kit/PageHead";
 import { RankList } from "@/components/kit/RankList";
 import { Section } from "@/components/kit/Section";
-import { topicColor } from "@/components/kit/topic";
+import { readerBlue } from "@/components/kit/topic";
+import { rupees } from "@/components/place/BudgetSection";
+import { Timeline } from "@/components/reader/time";
 import { SourceNote } from "@/components/ui";
 import { ShareChart } from "./ShareChart";
 
 const money = (n: number) => "Rs " + formatNumber(n);
-const accent = topicColor("government");
+const accent = readerBlue;
 
 export async function SpendingIndicatorProfile({
   indicator,
@@ -48,7 +50,6 @@ export async function SpendingIndicatorProfile({
         };
       }),
   );
-  const max = Math.max(...series.map((y) => y.spent));
   return (
     <div
       className="indicator-story"
@@ -86,21 +87,20 @@ export async function SpendingIndicatorProfile({
             />
           }
         >
-          <ol className="space-y-3">
-            {series.map((y) => (
-              <li key={y.label}>
-                <div className="flex flex-wrap justify-between gap-x-2 text-[13px]">
-                  <span>{y.label}</span>
-                  <strong>{money(y.spent)}</strong>
-                </div>
-                <div
-                  className="mt-1 h-2"
-                  aria-hidden="true"
-                  style={{ width: `${(100 * y.spent) / max}%`, background: accent }}
-                />
-              </li>
-            ))}
-          </ol>
+          <div className="dn-chart">
+            <Timeline
+              name="Local spending"
+              style="stems"
+              nominal
+              status="actual"
+              points={series.map((y) => ({
+                label: y.label,
+                year: Number(y.periodStart.slice(0, 4)),
+                value: y.spent,
+                text: rupees(y.spent),
+              }))}
+            />
+          </div>
         </ChartFrame>
         <ShareChart />
       </Section>
