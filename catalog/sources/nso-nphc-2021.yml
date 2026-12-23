@@ -11,7 +11,8 @@ description: >
   owned (Hhld10), population absent abroad (Hhld18) with destination and
   reason (Hhld19-20), population by five-year age group and sex (Indv04), and
   population by disability (Indv16), educational attainment (Indv18) and usual
-  economic activity (Indv53).
+  economic activity (Indv53). For all 6,743 wards: households and population,
+  age and sex, literacy, housing and household services.
 publisher_org_id: nso
 acquired_from_org_id: nso
 acquisition_method: official_download
@@ -22,12 +23,18 @@ licence_statement_url: https://censusresults.nsonepal.gov.np/how-to-use
 commercial_reuse: permitted_with_attribution
 rights_review_status: reviewed_ok
 vintage: '2021'
-geographic_granularity: municipality
+geographic_granularity: ward
 update_frequency: decennial
 revises_published_values: false
 ingestion_difficulty: hard
 contains_personal_data: false
 caveats:
+  - >
+    The ward tables print one local unit under two names: Kanchanpur's Dodhara
+    Chandani carries the total and "Mahakali", its earlier name, carries the ten
+    wards. They are joined by a one-row committed seed
+    (transform/seeds/nso_ward_name_fixes.csv). Every ward figure published here
+    sums to the local-government figure from NSO's separate tables.
   - >
     The Devanagari name of each local unit is not in any NSO data file. The
     per-province XLSX tables and the longform CSVs are romanised throughout,

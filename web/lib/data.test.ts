@@ -110,7 +110,14 @@ describe("places", () => {
     expect(historical.length).toBeGreaterThan(0);
     expect(historical.map((p) => p.name_en).sort()).toContain("Nawalparasi");
 
-    expect(everything.length).toBe(current.length + historical.length);
+    // Wards are published in the same table and held out of places() until a
+    // page shows them. Counted, so a ward reaching the 838 profiles, or one
+    // going missing, fails here.
+    const wards = everything.filter((p) => p.place_type === "ward");
+    expect(wards.length).toBe(6743);
+    expect(current.some((p) => p.place_type === "ward")).toBe(false);
+
+    expect(everything.length).toBe(current.length + historical.length + wards.length);
     // A historical place must be closed and must not be reachable as current.
     expect(historical.every((p) => p.valid_to !== null)).toBe(true);
     const currentIds = new Set(current.map((p) => p.place_id));

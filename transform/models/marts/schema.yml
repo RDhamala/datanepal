@@ -93,6 +93,46 @@ models:
 
   # ------------------------------------------------------------- geography
 
+  - name: ward_observations
+    description: >
+      Census 2021 figures for all 6,743 wards, with the indicators, units and
+      dimension keys `observations` uses for local units. A separate table so
+      the site build does not load it into every worker (docs/adr/0015).
+    columns:
+      - name: dataset_id
+        tests:
+          - not_null
+          - relationships: {to: ref('datasets'), field: dataset_id}
+      - name: indicator_id
+        tests:
+          - not_null
+          - relationships: {to: ref('indicators'), field: indicator_id}
+      - name: unit_id
+        tests:
+          - not_null
+          - relationships: {to: ref('units'), field: unit_id}
+      - name: place_id
+        tests:
+          - not_null
+          - relationships: {to: ref('places'), field: place_id}
+      - name: value_numeric
+        tests: [not_null]
+      - name: status
+        tests:
+          - not_null
+          - accepted_values: {values: [actual]}
+      - name: dimension_key
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - dataset_id
+            - indicator_id
+            - place_id
+            - period_start
+            - period_end
+            - dimension_key
+
   - name: places
     description: Every place an observation can attach to, across all types.
     columns:
@@ -130,7 +170,7 @@ models:
       - name: valid_from
         description: >
           Start of the half-open validity interval. NULL means no verified
-          start date -- used for the country and protected areas only.
+          start date -- the country, protected areas, constituencies and wards.
       - name: valid_to
         description: >
           End of the validity interval, exclusive. NULL means currently valid.
@@ -208,13 +248,15 @@ models:
   - name: place_identifiers
     description: >
       Identifiers by which a place can be addressed, mapped to canonical
-      place_ids. External in every case but one: a pre-federal district that
+      place_ids. External in every case but two. A pre-federal district that
       no longer exists has no P-code, no Wikidata item and no NSO code,
       because every one of those systems describes the geography of today.
       It still has to be addressable, or a succession edge cannot name the
       place it points away from, so `datanepal_historical` carries the seed's
-      own key. It is the only internal system here and should stay that way --
-      an internal identifier is a last resort, not a convenience.
+      own key. `datanepal_ward` is the other internal system, for the same
+      reason: no source publishes a national ward code, so one is composed from
+      the local unit's P-code and the ward number (docs/adr/0015). An internal
+      identifier is a last resort, not a convenience.
     columns:
       - name: place_id
         tests:
@@ -235,6 +277,7 @@ models:
                   ecn_constituency,
                   datanepal_historical,
                   mof_budget_code,
+                  datanepal_ward,
                 ]
       - name: id_value
         tests: [not_null]

@@ -36,6 +36,7 @@
     'raw_nrb_provincial_gdp': 'nrb-provincial-gdp',
     'raw_fcgo_statements': 'fcgo-consolidated-financial-statements',
     'raw_nso_census':     'nso-nphc-2021',
+    'raw_nso_wards':      'nso-nphc-2021',
     'raw_wikidata_names': 'wikidata-np-places',
     'raw_worldbank':      'worldbank-npl',
 } %}

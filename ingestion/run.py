@@ -30,6 +30,7 @@ from ingestion.sources.nrb_cpi import nrb_cpi_source
 from ingestion.sources.nrb_provincial_gdp import nrb_provincial_gdp_source
 from ingestion.sources.nso_census import nso_census_source
 from ingestion.sources.nso_estimates import nso_estimates_source
+from ingestion.sources.nso_wards import nso_wards_source
 from ingestion.sources.wikidata_names import wikidata_names_source
 from ingestion.sources.worldbank import worldbank_source
 
@@ -51,15 +52,16 @@ SOURCES = {
     "nrb_provincial_gdp": nrb_provincial_gdp_source,
     "nso_census": nso_census_source,
     "nso_estimates": nso_estimates_source,
+    "nso_wards": nso_wards_source,
     "wikidata_names": wikidata_names_source,
     "worldbank": worldbank_source,
 }
 
 
-# Also snapshot the two Wikidata name tables on the monthly live refresh.
-# Keep source selection here so the three existing snapshot fingerprints
-# (which include the replay implementation) stay valid.
-REPLAY_SOURCES = (*snapshot.SNAPSHOT_SOURCES, "wikidata_names")
+# Also snapshot the two Wikidata name tables and the 70 ward workbooks on the
+# monthly live refresh. Keep source selection here so the three existing
+# snapshot fingerprints (which include the replay implementation) stay valid.
+REPLAY_SOURCES = (*snapshot.SNAPSHOT_SOURCES, "wikidata_names", "nso_wards")
 
 
 def run_source(name: str, *, from_snapshot: bool = False, write_snapshot: bool = False) -> None:
