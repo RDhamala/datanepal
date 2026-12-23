@@ -124,6 +124,36 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     intro:
       "The census groups people aged 10 and over by their usual activity. This share uses the whole age group, including people outside the labour force.",
   },
+  population_by_industry: {
+    heading: "Work by industry",
+    dimension: "industry",
+    member: "agriculture",
+    label: "Working in farming, forestry or fishing",
+    base: "people who worked",
+    title: "Industries people work in",
+    intro:
+      "Everyone aged 10 and over who did any economic work in the year before the census, including seasonal work.",
+  },
+  population_by_employment_status: {
+    heading: "Employees and own-account workers",
+    dimension: "employment_status",
+    member: "employee",
+    label: "Working as an employee",
+    base: "people who worked",
+    title: "Employees, employers and own-account workers",
+    intro:
+      "Everyone aged 10 and over who did any economic work in the year before the census, including seasonal work.",
+  },
+  households_by_female_property: {
+    heading: "Women’s property ownership",
+    dimension: "female_property",
+    member: "owned",
+    label: "Households where a woman owns the house or land",
+    base: "private households",
+    title: "Whether a woman owns the house or land",
+    intro:
+      "Households are counted once if any woman in them owns the house, land or both.",
+  },
   households_by_house_ownership: {
     heading: "Home ownership",
     dimension: "house_ownership",
@@ -241,7 +271,11 @@ export function censusShare(
     if ([...cells.values()].some((v) => v > any)) return null;
   } else if ([...cells.values()].reduce((a, b) => a + b, 0) !== total) return null;
   let count = member === "all" ? total : cells.get(member ?? spec.member);
-  if (spec.dimension === "disability") {
+  // Both ask what was reported at all: everyone less "none" and "not stated".
+  if (
+    member === undefined &&
+    (spec.dimension === "disability" || spec.dimension === "female_property")
+  ) {
     const none = cells.get("none"),
       unknown = cells.get("not_stated");
     if (none === undefined || unknown === undefined) return null;

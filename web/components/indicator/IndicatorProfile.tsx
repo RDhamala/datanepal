@@ -601,6 +601,8 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
                 "population_by_disability",
                 "population_by_education_level",
                 "population_by_economic_activity",
+                "population_by_industry",
+                "population_by_employment_status",
                 "households_by_size",
               ].includes(id) && (
                 <p className="text-ink-soft mb-4 text-[14px]">

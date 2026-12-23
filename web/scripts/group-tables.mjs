@@ -18,6 +18,14 @@ const topics = [
     file: "caste-ethnicity", indicator: "population_by_caste_ethnicity",
     dimension: "caste_ethnicity", split: true, national: 29164578,
   },
+  // Everyone aged 10 and over who worked in the year before the census.
+  {
+    file: "industry",
+    indicator: "population_by_industry",
+    dimension: "industry",
+    split: true,
+    national: 14983310,
+  },
 ];
 const PLACES = 838;
 

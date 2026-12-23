@@ -244,6 +244,7 @@ function available(place: Place, series: Story[], election: Distribution) {
       ...population,
       id: t.id,
       title: t.title,
+      ...(t.base && { text: number.format(place.workers) }),
       note: t.note + (place.level === 3 ? " Local counts exclude institutions." : ""),
       points: population.points.slice(-1),
     })),

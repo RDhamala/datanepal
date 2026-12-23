@@ -1,14 +1,15 @@
 {{ config(severity = 'error', error_if = '>0') }}
 
 /*
-  The three housing-quality partitions -- ownership, outer wall, roof --
-  reconcile exactly as the amenity partitions do, and for the same reasons.
+  The housing partitions -- ownership, outer wall, roof, and a woman's
+  ownership of the house or land -- reconcile exactly as the amenity partitions
+  do, and for the same reasons.
 
   1. Within a place, the members sum to member 'all'. The connector checks
      this on the raw row; this checks it survived staging and the crosswalk.
   2. Each parent equals the sum of its children for every member.
   3. The national total is the externally known 6,660,841 private households
-     for every one of the three tables.
+     for every one of the tables.
   4. In every local unit, private households equal the census `households`
      count exactly -- a different file in a different format counting the
      same dwellings.
@@ -28,7 +29,7 @@ with obs as (
         on d.observation_id = o.observation_id
     where o.indicator_id in (
         'households_by_house_ownership', 'households_by_wall_material',
-        'households_by_roof_material'
+        'households_by_roof_material', 'households_by_female_property'
     )
 ),
 
@@ -74,7 +75,7 @@ national_gaps as (
         coalesce(o.value_numeric, 0) - 6660841 as difference
     from (values
         ('households_by_house_ownership'), ('households_by_wall_material'),
-        ('households_by_roof_material')
+        ('households_by_roof_material'), ('households_by_female_property')
     ) i(indicator_id)
     left join obs o
         on o.indicator_id = i.indicator_id
