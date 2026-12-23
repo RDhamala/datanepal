@@ -241,5 +241,16 @@
 	{"dimension_id":"absence_reason","member_id":"seeking_job","name_en":"Seeking job","name_ne":"जागिरको खोजी","sort_order":4,"parent_member_id":null},
 	{"dimension_id":"absence_reason","member_id":"dependent","name_en":"Dependent","name_ne":"आश्रित","sort_order":5,"parent_member_id":null},
 	{"dimension_id":"absence_reason","member_id":"other","name_en":"Other","name_ne":"अन्य","sort_order":6,"parent_member_id":null},
-	{"dimension_id":"absence_reason","member_id":"not_stated","name_en":"Not stated","name_ne":"उल्लेख नभएको","sort_order":7,"parent_member_id":null}
+	{"dimension_id":"absence_reason","member_id":"not_stated","name_en":"Not stated","name_ne":"उल्लेख नभएको","sort_order":7,"parent_member_id":null},
+	{"dimension_id":"religion","member_id":"all","name_en":"All","name_ne":"सबै","sort_order":0,"parent_member_id":null},
+	{"dimension_id":"religion","member_id":"hindu","name_en":"Hindu","name_ne":"हिन्दु","sort_order":1,"parent_member_id":null},
+	{"dimension_id":"religion","member_id":"bouddha","name_en":"Bouddha","name_ne":"बौद्ध","sort_order":2,"parent_member_id":null},
+	{"dimension_id":"religion","member_id":"islam","name_en":"Islam","name_ne":"इस्लाम","sort_order":3,"parent_member_id":null},
+	{"dimension_id":"religion","member_id":"kirat","name_en":"Kirat","name_ne":"किरात","sort_order":4,"parent_member_id":null},
+	{"dimension_id":"religion","member_id":"christian","name_en":"Christian","name_ne":"क्रिश्चियन","sort_order":5,"parent_member_id":null},
+	{"dimension_id":"religion","member_id":"prakriti","name_en":"Prakriti","name_ne":"प्रकृति","sort_order":6,"parent_member_id":null},
+	{"dimension_id":"religion","member_id":"bon","name_en":"Bon","name_ne":"बोन","sort_order":7,"parent_member_id":null},
+	{"dimension_id":"religion","member_id":"jain","name_en":"Jain","name_ne":"जैन","sort_order":8,"parent_member_id":null},
+	{"dimension_id":"religion","member_id":"bahai","name_en":"Bahai","name_ne":"बहाई","sort_order":9,"parent_member_id":null},
+	{"dimension_id":"religion","member_id":"sikha","name_en":"Sikha","name_ne":"सिख","sort_order":10,"parent_member_id":null}
 ]

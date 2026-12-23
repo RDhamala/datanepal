@@ -1,7 +1,7 @@
 {
   "source": "nso_census",
-  "retrieved_at": "2026-12-20T15:30:35.146387-06:00",
-  "fingerprint": "b4a2ad0ec9e404f3adca13b16c60ead29b3b399ea3a5368f206471aa80a39728",
+  "retrieved_at": "2026-12-23T04:13:48.919876+00:00",
+  "fingerprint": "e37608ff624c89c4eb8066c184d97ae2763b1d3a9fb1013a6cd87e79bb5e6e1e",
   "tables": {
     "census_absent_characteristics": 55308,
     "census_absent_population": 2514,
@@ -13,6 +13,7 @@
     "census_literacy": 2742,
     "census_person_characteristics": 90585,
     "census_population": 915,
+    "census_religion": 30195,
     "local_unit_names": 811
   }
 }

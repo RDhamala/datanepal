@@ -242,6 +242,11 @@ sources:
           area, table, sex and category with the row total as category 'all'.
           Includes one row per district at level 'institutional' for people
           living in institutions, who belong to no local unit.
+      - name: census_religion
+        description: >
+          Population by religion and sex for every admin level, one row per
+          area, sex and category with the row total as category 'all'.
+          Includes one row per district at level 'institutional'.
 
       - name: local_unit_names
         description: >

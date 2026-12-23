@@ -1,0 +1,8 @@
+{
+  "source": "nrb_provincial_gdp",
+  "retrieved_at": "2026-12-23T04:15:13.375344+00:00",
+  "fingerprint": "02a6696c7f01115ce06ef2fd696f33148cad4bc2b4619c34e4d30957b5348752",
+  "tables": {
+    "provincial_gdp": 64
+  }
+}

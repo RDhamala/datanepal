@@ -6,7 +6,7 @@ PY  := .venv/bin/python
 help:
 	@echo "setup      Install dependencies and dbt packages"
 	@echo "catalog    Project catalog YAML into dbt seeds"
-	@echo "ingest     Run all source connectors into the warehouse"
+	@echo "ingest     Run all source connectors, and rewrite their snapshots"
 	@echo "snapshots  Re-ingest the slow sources live and rewrite their CI snapshots"
 	@echo "build      dbt seed + run + test"
 	@echo "revisions  Fold the current build into revision history"
@@ -25,8 +25,11 @@ setup:
 catalog:
 	$(PY) -m catalog.sync_seeds
 
+# Writes ingestion/snapshots/raw/ too. Commit it with publish/dist after a
+# refresh by hand: it is what the monthly refresh falls back to when a source
+# is down, and publish.retrieval stops one that would publish an older copy.
 ingest:
-	$(PY) -m ingestion.run --all
+	$(PY) -m ingestion.run --all --write-snapshots
 
 # CI replays census, FCGO/MoF and Wikidata names from ingestion/snapshots/raw/
 # rather than the network (see ingestion/snapshot.py). After editing one of

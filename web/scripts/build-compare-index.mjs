@@ -28,6 +28,7 @@ import { writeBreakdowns } from "./build-breakdowns.mjs";
 import { writeExplorer } from "./build-explorer.mjs";
 import { profileMeasures } from "./profile-measures.mjs";
 import { writeProfileTables } from "./profile-tables.mjs";
+import { writeGroupTables } from "./group-tables.mjs";
 
 const DIST = path.join(process.cwd(), "..", "publish", "dist");
 const OUT = path.join(process.cwd(), "generated", "compare-index.json");
@@ -62,6 +63,7 @@ const PARTITIONS = new Set([
   "households_by_size",
   "households_by_facility",
   "population_by_disability",
+  "population_by_religion",
   "population_by_education_level",
   "population_by_economic_activity",
   "absent_population_by_country",
@@ -356,6 +358,12 @@ writeProfileTables(
   await read("datasets.parquet"),
 );
 
+writeGroupTables(
+  path.join(path.dirname(OUT), "groups"),
+  profiles,
+  allObservations,
+  await read("dimension_members.parquet"),
+);
 const breakdowns = writeBreakdowns(
   path.join(path.dirname(OUT), "breakdowns"),
   places.filter((p) => p.is_current && COMPARABLE.has(p.place_type)),

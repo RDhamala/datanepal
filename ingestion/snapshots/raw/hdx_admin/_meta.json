@@ -1,0 +1,9 @@
+{
+  "source": "hdx_admin",
+  "retrieved_at": "2026-12-23T04:14:17.463551+00:00",
+  "fingerprint": "69d8a5c46868af3a35839f0418d03363df8e0651c695e4d7cd8567adaa35848c",
+  "tables": {
+    "admin_units": 859,
+    "package": 1
+  }
+}

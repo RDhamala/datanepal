@@ -3,7 +3,10 @@
     python -m ingestion.run --source election_commission
     python -m ingestion.run --all
     python -m ingestion.run --all --from-snapshots    # CI: no slow crawls
-    python -m ingestion.run --all --write-snapshots   # refresh: live, then copy
+    python -m ingestion.run --all --write-snapshots   # live, then copy
+
+`--fallback`, which CI and the refresh add, loads a source's committed copy
+when the source is down. See ingestion/fallback.py.
 
 Each source loads into its own `raw_<name>` schema in the DuckDB warehouse.
 dbt reads those as sources; nothing downstream touches the loaders directly.
@@ -13,12 +16,13 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 from pathlib import Path
 
 import dlt
 
-from ingestion import snapshot
+from ingestion import fallback, snapshot
 from ingestion.sources.adb_kidb import adb_kidb_source
 from ingestion.sources.ecn_hor import ecn_hor_source
 from ingestion.sources.fcgo_statements import fcgo_statements_source
@@ -58,13 +62,26 @@ SOURCES = {
 }
 
 
-# Also snapshot the two Wikidata name tables and the 70 ward workbooks on the
-# monthly live refresh. Keep source selection here so the three existing
-# snapshot fingerprints (which include the replay implementation) stay valid.
+# The sources CI replays rather than fetches. Every source is snapshotted, as
+# the copy to fall back to; only these are read from it when nothing is wrong.
+# Keep source selection here so the existing snapshot fingerprints (which
+# include the replay implementation) stay valid.
 REPLAY_SOURCES = (*snapshot.SNAPSHOT_SOURCES, "wikidata_names", "nso_wards")
 
+# A source that needs longer than fallback.DEADLINE_SECONDS on a good day. The
+# 70 ward workbooks, ten seconds apart as NSO's site asks, take 13 to 14
+# minutes; at the usual 15 a slightly slow server would read as a dead one.
+DEADLINES = {"nso_wards": 40 * 60}
 
-def run_source(name: str, *, from_snapshot: bool = False, write_snapshot: bool = False) -> None:
+
+def run_source(
+    name: str,
+    *,
+    from_snapshot: bool = False,
+    write_snapshot: bool = False,
+    allow_fallback: bool = False,
+) -> str | None:
+    """Load one source. Returns a line about it if its copy stood in for it."""
     if name not in SOURCES:
         raise SystemExit(f"Unknown source '{name}'. Available: {', '.join(sorted(SOURCES))}")
 
@@ -87,12 +104,72 @@ def run_source(name: str, *, from_snapshot: bool = False, write_snapshot: bool =
     logger.info(
         "Loading source '%s' into %s%s", name, WAREHOUSE, " from its snapshot" if replay else ""
     )
-    info = pipeline.run(replay if replay is not None else SOURCES[name]())
-    logger.info("%s", info)
     if replay is not None:
+        info = pipeline.run(replay)
+        logger.info("%s", info)
         snapshot.stamp_retrieved(name, WAREHOUSE, list(info.loads_ids))
-    elif write_snapshot and name in REPLAY_SOURCES:
+        return None
+
+    if allow_fallback:
+        kept = fallback.load(
+            name,
+            SOURCES[name],
+            pipeline,
+            WAREHOUSE,
+            DEADLINES.get(name, fallback.DEADLINE_SECONDS),
+        )
+        if kept:
+            # Not re-recorded: the copy on disk is already what was loaded.
+            return kept
+    else:
+        logger.info("%s", pipeline.run(SOURCES[name]()))
+    if write_snapshot:
         snapshot.record(name, WAREHOUSE)
+    return None
+
+
+def run_sources(targets: list[str], **options: bool) -> int:
+    """Load every target, then report. One broken source does not hide another."""
+    kept: list[str] = []
+    failed: list[str] = []
+    for name in targets:
+        try:
+            line = run_source(name, **options)
+        except Exception as exc:  # noqa: BLE001 - reported below, and the run fails
+            logger.exception("Source '%s' failed", name)
+            failed.append(f"{name}: {' '.join(str(exc).split())[:300]}")
+        else:
+            if line:
+                kept.append(line)
+    report(kept, failed)
+    return 1 if failed else 0
+
+
+def report(kept: list[str], failed: list[str]) -> None:
+    """Say what went wrong where a person will meet it, not only in the log."""
+    for line in kept:
+        logger.warning("Last good copy used: %s", line)
+    for line in failed:
+        logger.error("%s", line)
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    for line in kept:
+        print(f"::warning title=Source unavailable, last good copy used::{line}")
+    for line in failed:
+        print(f"::error title=Source failed::{line}")
+    if path := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(path, "a", encoding="utf-8") as f:
+            for heading, lines in (
+                ("Failed, so nothing is published", failed),
+                ("Unavailable, last good copy used", kept),
+            ):
+                if lines:
+                    f.write(f"## {heading}\n\n" + "".join(f"- {x}\n" for x in lines) + "\n")
+    # Read by the refresh's pull request and its last job. One line, because
+    # an output is one line; every entry already is.
+    if path := os.environ.get("GITHUB_OUTPUT"):
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"kept={'; '.join(kept)}\n")
 
 
 def main() -> int:
@@ -114,7 +191,12 @@ def main() -> int:
     mode.add_argument(
         "--write-snapshots",
         action="store_true",
-        help="after a live load, rewrite the slow sources' snapshots",
+        help="after a live load, rewrite the source's snapshot",
+    )
+    parser.add_argument(
+        "--fallback",
+        action="store_true",
+        help="load a source's snapshot if it is down or too slow, and say so",
     )
     args = parser.parse_args()
 
@@ -127,11 +209,12 @@ def main() -> int:
         parser.error("one of --source, --all, or --list is required")
 
     targets = sorted(SOURCES) if args.all else [args.source]
-    for name in targets:
-        run_source(
-            name, from_snapshot=args.from_snapshots, write_snapshot=args.write_snapshots
-        )
-    return 0
+    return run_sources(
+        targets,
+        from_snapshot=args.from_snapshots,
+        write_snapshot=args.write_snapshots,
+        allow_fallback=args.fallback,
+    )
 
 
 if __name__ == "__main__":

@@ -54,6 +54,15 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     intro:
       "People reporting multiple disabilities count once. Unstated responses are shown separately.",
   },
+  population_by_religion: {
+    heading: "Religion",
+    dimension: "religion",
+    member: "hindu",
+    label: "Residents recorded as Hindu",
+    base: "residents",
+    title: "Population by religion",
+    intro: "The census’s ten categories and spellings.",
+  },
   population_by_education_level: {
     dimension: "education_level",
     member: "primary",

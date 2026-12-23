@@ -118,6 +118,7 @@ function sectionTurnedOnBy(o, placeType) {
 const INDICATOR_SECTION = {
   population: "population",
   population_by_disability: "population",
+  population_by_religion: "population",
   households: "households",
   households_by_drinking_water: "households",
   households_by_cooking_fuel: "households",
