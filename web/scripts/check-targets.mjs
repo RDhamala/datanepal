@@ -27,6 +27,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { checkCensus } from "./check-census.mjs";
 
 const OUT = path.join(process.cwd(), "out");
 if (!fs.existsSync(path.join(OUT, "index.html"))) {
@@ -700,6 +701,16 @@ try {
         console.error(`  ${width}px ${p}  <${f.tag}> "${f.text}" ${f.size}`);
       }
     }
+  }
+  if (process.env.CENSUS_QA || (screenshots && process.env.GITHUB_ACTIONS)) {
+    let bad = 0;
+    for (const width of [360, 1440]) {
+      await page.send("Emulation.setDeviceMetricsOverride", {
+        width, height: 900, deviceScaleFactor: 1, mobile: width < 720,
+      });
+      bad += await checkCensus(page, origin, width);
+    }
+    if (bad) throw new Error(bad + " census views failed");
   }
   if (screenshots && process.env.GITHUB_ACTIONS) {
     let timer;
