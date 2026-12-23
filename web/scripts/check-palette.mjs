@@ -136,9 +136,9 @@ const LIGHT = {
   categorical: { "series-1": "#2a78d6", "series-2": "#db5a28" },
   sex: { women: "#148578", men: "#185596" },
   // readerRamp in components/kit/topic.ts, used by every map.
-  reader: ["#e3eefe", "#b9d5ff", "#89b5f5", "#558ee0", "#3069c6", "#174ca5", "#0c2c68"],
+  reader: ["#e4eff8", "#c3dbef", "#98c1e2", "#659fd0", "#3b7bb9", "#215a9a", "#143c70"],
   // fallToRise in components/kit/topic.ts, for change either side of zero.
-  diverging: ["#b3541e", "#efb58c", "#eceef0", "#89b5f5", "#174ca5"],
+  diverging: ["#b3541e", "#efb58c", "#eceef0", "#98c1e2", "#215a9a"],
   sequential: ["#eef4fd", "#c3dbf7", "#7fb0e9", "#3d84da", "#1c5aa6"],
   // Province grouping tints for the reference map. Four is enough for any
   // planar map (four-colour theorem), so no province ever shares a tint with a

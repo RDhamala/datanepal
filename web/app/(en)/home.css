@@ -49,6 +49,9 @@
 .dn-viewport[data-zoomed=true] { max-height:550px; overflow:auto; }
 .dn-viewport svg { max-width:none; display:block; user-select:none; }
 .dn-shape { fill:#92b7dc; stroke:#f7fbff; stroke-width:1.3; stroke-linejoin:round; transition:fill .18s; }
+.dn-relief { animation:dn-rise .7s ease both; }
+@keyframes dn-rise { from { opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .dn-relief { animation:none; } }
 .dn-viewport a[data-active=true] path { fill:#bb2440; }
 /* Crimson is the chosen place, and stays so under the pointer. Any other place
    turns the darker blue on hover, on both maps, with no border. */

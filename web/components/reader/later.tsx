@@ -6,7 +6,7 @@ import { niceAxis } from "@/lib/chart-scale";
 import { type Place, type Point } from "@/lib/place-stories";
 import { readerRamp } from "../kit/topic";
 import { hues, share, total, type Part, type Peer } from "./parts";
-import { accent, blue, land, muted, one, rule, signed, when } from "./time";
+import { blue, muted, one, pale, rule, signed, when } from "./time";
 
 /* Drawings that wait behind a tab or a data file, so the first load leaves them
    out. The two maps also carry the district outlines. */
@@ -32,7 +32,7 @@ function ProvinceKeys({
   rows: Peer[];
   at: number;
   setAt: (i: number) => void;
-  /** Print each figure, where the drawing alone cannot be read to a number. */
+  /** Print each figure. The drawing names its provinces, so no numbers are needed. */
   counts?: boolean;
 }) {
   return (
@@ -44,7 +44,7 @@ function ProvinceKeys({
           aria-pressed={i === at}
           onClick={() => setAt(i)}
         >
-          <b>{i + 1}</b>
+          {!counts && <b>{i + 1}</b>}
           <span>
             {r.place.name}
             {counts && <small>{r.text}</small>}
@@ -71,7 +71,7 @@ export function ProvinceCircles({ rows, whole }: { rows: Peer[]; whole: number }
           const shapes = districtShapes.filter(([k]) =>
             k.startsWith(r.place.path + "/"),
           );
-          const fill = i === at ? land : "#e3edf6";
+          const fill = i === at ? "#c3d9ed" : "#e6eff7";
           const d = shapes.map(([, s]) => s.d).join("");
           return (
             <g key={r.place.id} onClick={() => setAt(i)}>
@@ -82,18 +82,26 @@ export function ProvinceCircles({ rows, whole }: { rows: Peer[]; whole: number }
         })}
         {rows.map((r, i) => {
           const [cx, cy] = centres[r.place.path];
+          const size = 46 * Math.sqrt(r.value / max);
           return (
             <g key={r.place.id} onClick={() => setAt(i)}>
               <circle
                 cx={cx}
                 cy={cy}
-                r={46 * Math.sqrt(r.value / max)}
-                fill={i === at ? accent : blue}
+                r={size}
+                fill={blue}
+                fillOpacity={i === at ? 1 : 0.5}
                 stroke="white"
-                strokeWidth="2"
+                strokeWidth="2.5"
               />
-              <text x={cx} y={cy + 8} textAnchor="middle" fontSize="24" fill="white">
-                {i + 1}
+              <text
+                x={cx}
+                y={r.place.path === "bagmati" ? cy - size - 10 : cy + size + 26}
+                textAnchor="middle"
+                fontWeight={i === at ? 600 : 500}
+                fill="#142336"
+              >
+                {r.place.name}
               </text>
             </g>
           );
@@ -148,7 +156,7 @@ export function ProvinceScatter({ rows }: { rows: Peer[] }) {
               cx={x(r.value)}
               cy={y(r.place.values[0])}
               r="10"
-              fill={i === at ? accent : blue}
+              fill={i === at ? blue : "#5b8fc4"}
               stroke="white"
               strokeWidth="1.5"
             />
@@ -395,7 +403,7 @@ export function SexRows({
               }}
             />
             <b style={{ left: x(r.women), background: "#148578" }} />
-            <b style={{ left: x(r.men) }} />
+            <b style={{ left: x(r.men), background: blue }} />
           </span>
         </button>
       ))}
@@ -434,27 +442,26 @@ export function Lines({ years, lines }: { years: string[]; lines: Line[] }) {
       >
         {axis.ticks.map((t) => (
           <g key={t}>
-            <line x1="48" x2="314" y1={y(t)} y2={y(t)} stroke={t ? rule : muted} />
+            <line
+              x1="48"
+              x2="314"
+              y1={y(t)}
+              y2={y(t)}
+              stroke={t ? "#e8edf2" : "#b3c0cd"}
+            />
             <text x="42" y={y(t) + 5} textAnchor="end">
               {t}%
             </text>
           </g>
         ))}
-        <line
-          x1={x(at)}
-          x2={x(at)}
-          y1="18"
-          y2="196"
-          stroke={accent}
-          strokeDasharray="3 4"
-        />
+        <line x1={x(at)} x2={x(at)} y1="18" y2="196" stroke="#b3c0cd" />
         {lines.map((l) => (
           <g key={l.name}>
             <path
               d={"M" + l.values.map((v, i) => x(i) + " " + y(v)).join("L")}
               fill="none"
               stroke={l.color}
-              strokeWidth="3"
+              strokeWidth="2.5"
               strokeLinejoin="round"
             />
             <circle
@@ -567,20 +574,30 @@ export function Endpoints({ points }: { points: Point[] }) {
       role="img"
       aria-label={ends.map((p) => when(p) + ": " + p.text).join(", ")}
     >
-      <line x1={x(0)} x2={x(axis.hi)} y1="112" y2="112" stroke={rule} strokeWidth="9" />
-      <line x1={a} x2={b} y1="112" y2="112" stroke="#148578" strokeWidth="9" />
+      <line
+        x1={x(0)}
+        x2={x(axis.hi)}
+        y1="112"
+        y2="112"
+        stroke="#eef2f6"
+        strokeWidth="9"
+        strokeLinecap="round"
+      />
+      <line
+        x1={a}
+        x2={b}
+        y1="112"
+        y2="112"
+        stroke={pale}
+        strokeWidth="9"
+        strokeLinecap="round"
+      />
       {ends.map((p, i) => (
         <g key={p.year}>
           <text x={x(p.value)} y="28" textAnchor="middle">
             {p.year}
           </text>
-          <text
-            x={x(p.value)}
-            y="58"
-            textAnchor="middle"
-            fontSize="20"
-            fill={i ? accent : blue}
-          >
+          <text x={x(p.value)} y="58" textAnchor="middle" fontSize="20" fill={blue}>
             {one.format(p.value)}
           </text>
           <line
@@ -595,13 +612,13 @@ export function Endpoints({ points }: { points: Point[] }) {
             cx={x(p.value)}
             cy="112"
             r="10"
-            fill={i ? accent : blue}
-            stroke="white"
+            fill={i ? blue : "white"}
+            stroke={i ? "white" : blue}
             strokeWidth="2"
           />
         </g>
       ))}
-      <text x={(a + b) / 2} y="98" textAnchor="middle" fill="#0d6b60">
+      <text x={(a + b) / 2} y="98" textAnchor="middle" fill={blue} fontWeight="600">
         {signed(Number(one.format(ends[1].value)) - Number(one.format(ends[0].value)))}
       </text>
       {axis.ticks.map((t) => (

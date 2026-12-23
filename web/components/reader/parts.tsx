@@ -37,17 +37,29 @@ export function pooled(rows: Part[], keep = 6) {
 export function PeriodBars({
   rows,
   max,
+  years,
 }: {
   rows: { label: string; value: number; text: string }[];
   max: number;
+  /** Two dates of one figure, so what was added since can be marked. */
+  years?: boolean;
 }) {
   return (
-    <div>
-      {rows.map((r) => (
+    <div className="dn-periods">
+      {rows.map((r, i) => (
         <div className="dn-bar" key={r.label}>
           <span>{r.label}</span>
           <div>
-            <i style={{ width: (100 * r.value) / (max || 1) + "%" }} />
+            <i
+              style={
+                {
+                  width: (100 * r.value) / (max || 1) + "%",
+                  // Where the earlier figure ended, so the rest reads as the gain.
+                  "--was":
+                    i && years ? (100 * rows[0].value) / (r.value || 1) + "%" : "100%",
+                } as React.CSSProperties
+              }
+            />
           </div>
           <strong>{r.text}</strong>
         </div>

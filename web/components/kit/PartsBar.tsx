@@ -34,7 +34,7 @@ export function PartsBar({
   return (
     <div>
       <div
-        className="flex h-6 overflow-hidden"
+        className="flex h-6 gap-0.5 overflow-hidden rounded-md"
         role="img"
         aria-label={`${label}: ${parts.map((p) => `${p.label} ${share(p.value)}`).join(", ")}`}
       >

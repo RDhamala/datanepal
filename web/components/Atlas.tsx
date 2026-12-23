@@ -101,6 +101,12 @@ export function CountryMap({
   const unit = 1040 / width;
   const font = (mobile ? 10.7 : 14) * unit;
   const size = Math.min(12, (13 * unit) / zoom);
+  // A phone gets the small file until the reader zooms in.
+  const [relief, setRelief] = useState<string>();
+  useEffect(() => {
+    const phone = matchMedia("(max-width: 719px)").matches && zoom === 1;
+    setRelief(phone ? "/relief/nepal-small.avif" : "/relief/nepal.avif");
+  }, [zoom]);
   const [tip, setTip] = useState<{ name: string; x: number; y: number }>();
   useEffect(() => {
     const el = ref.current;
@@ -121,17 +127,6 @@ export function CountryMap({
         viewBox="-97 -14 1040 560"
         style={{ width: zoom * 100 + "%" }}
       >
-        <defs>
-          <pattern
-            id="grain"
-            patternUnits="userSpaceOnUse"
-            width="5"
-            height="5"
-            patternTransform={`scale(${width > 0 ? Math.max(1, (0.8 * unit) / zoom) : 1})`}
-          >
-            <circle cx="2.5" cy="2.5" r=".85" fill="#234f8c" opacity=".48" />
-          </pattern>
-        </defs>
         {districts.map((p) => {
           const s = shapes[p.path];
           return (
@@ -164,12 +159,19 @@ export function CountryMap({
             </a>
           );
         })}
-        {/* Keep the pattern independent of the solid fill on .dn-shape. */}
-        <g fill="url(#grain)" pointerEvents="none" aria-hidden="true">
-          {districts.map((p) => (
-            <path key={p.id} d={shapes[p.path].d} />
-          ))}
-        </g>
+        {/* Nepal's own mountains and plains, as light and shade over the fills, so
+            hovering and choosing still colour the district below. Drawn once the
+            page is up: the map works without it. */}
+        {relief && (
+          <image
+            className="dn-relief"
+            href={relief}
+            width="840"
+            height="490"
+            pointerEvents="none"
+            aria-hidden="true"
+          />
+        )}
         {shapes[preview.path] && (
           <path className="dn-ring" d={shapes[preview.path].d} />
         )}

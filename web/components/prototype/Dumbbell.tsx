@@ -101,7 +101,7 @@ export function Dumbbell({
     if (!el) return;
     const ro = new ResizeObserver(([e]) => {
       const w = e.contentRect.width;
-      if (w) setW(Math.round(Math.max(320, Math.min(560, w))));
+      if (w) setW(Math.round(Math.max(320, Math.min(760, w))));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -120,7 +120,7 @@ export function Dumbbell({
   const a = active !== null ? rows[active] : null;
 
   return (
-    <div ref={boxRef} className="relative">
+    <div ref={boxRef} className="relative max-w-[760px]">
       <div className="mb-3 flex gap-4 text-[12px]">
         <Key color={WOMEN} label={LW} />
         <Key color={MEN} label={LM} />
@@ -128,7 +128,7 @@ export function Dumbbell({
       <svg
         ref={ref}
         viewBox={`0 0 ${W} ${H}`}
-        className="block h-auto w-full"
+        className="block h-auto w-full max-w-[760px]"
         role="img"
         aria-label={finding ? `${caption.replace(/[.\s]+$/, "")}. ${finding}` : caption}
         onPointerLeave={() => setActive(null)}

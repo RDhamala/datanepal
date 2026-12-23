@@ -381,7 +381,7 @@
   font-size: 0.875rem;
 }
 .district-explorer .rank-track {
-  border-radius: 1px;
+  border-radius: 4px;
   overflow: hidden;
 }
 .district-explorer ol + button {

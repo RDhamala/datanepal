@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { niceAxis } from "@/lib/chart-scale";
 import { number, type Place, type Story } from "@/lib/place-stories";
 import { against, rankOf, share, total, type Part, type Peer } from "./parts";
-import { accent, blue, land, muted, rule } from "./time";
+import { fallToRise } from "../kit/topic";
+import { accent, blue, land, muted, pale, rule } from "./time";
 
 /* Drawings behind a tab, kept out of the first load. Apart from later.tsx,
    which also carries the district outlines. */
@@ -13,6 +14,7 @@ const row = 52;
 /** Ribbon width is the count, and each ribbon ends level with its own label. */
 export function Ribbon({ rows, noun }: { rows: Part[]; noun: string }) {
   const [at, setAt] = useState(0);
+  const flow = useId();
   const sum = total(rows);
   const height = rows.length * row;
   // No ribbon may be wider than the row it has to end level with.
@@ -29,6 +31,14 @@ export function Ribbon({ rows, noun }: { rows: Part[]; noun: string }) {
           preserveAspectRatio="none"
           aria-hidden="true"
         >
+          <defs>
+            {[pale, blue].map((c, i) => (
+              <linearGradient key={c} id={flow + i}>
+                <stop stopColor={blue} stopOpacity={i ? 1 : 0.55} />
+                <stop offset="1" stopColor={c} stopOpacity={i ? 0.85 : 0.75} />
+              </linearGradient>
+            ))}
+          </defs>
           {rows.map((r, i) => {
             const size = sum ? (trunk * r.value) / sum : 0;
             const from = start;
@@ -38,8 +48,8 @@ export function Ribbon({ rows, noun }: { rows: Part[]; noun: string }) {
               <path
                 key={r.name}
                 onClick={() => setAt(i)}
-                fill={i === at ? accent : i % 2 ? blue : "#148578"}
-                opacity={i === at ? 1 : 0.68}
+                fill={`url(#${flow}${i === at ? 1 : 0})`}
+                stroke="white"
                 d={`M0 ${from}C72 ${from} 70 ${to} 156 ${to}v${size}C70 ${to + size} 72 ${from + size} 0 ${from + size}Z`}
               />
             );
@@ -260,7 +270,7 @@ export function Deviations({ rows, nepal }: { rows: Named[]; nepal: number }) {
           <small>Rate</small>
         </div>
         {rows.map((r, i) => {
-          const color = r.value < nepal ? accent : blue;
+          const color = r.value < nepal ? fallToRise[0] : blue;
           return (
             <button
               type="button"
