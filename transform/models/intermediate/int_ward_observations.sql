@@ -93,11 +93,29 @@ household_characteristics as (
     from {{ ref('stg_nso__ward_household_characteristics') }}
 ),
 
+-- Birthplace against the ward's local unit, not the ward: that is how NSO asks
+-- it, and what lets the wards sum to the local figure.
+birthplace as (
+    select w.district_name, w.base_name, w.unit_type, w.ward_no,
+           'population_by_birthplace' as indicator_id, 'persons' as unit_id,
+           'birthplace=' || m.member_id || '|sex=all' as dimension_key,
+           cast(m.n as double) as value_numeric
+    from {{ ref('stg_nso__ward_birthplace') }} w
+    cross join unnest([
+        struct_pack(member_id := 'all',                n := w.population_total),
+        struct_pack(member_id := 'same_local_unit',    n := w.born_same_local_unit),
+        struct_pack(member_id := 'elsewhere_in_nepal', n := w.born_elsewhere_in_nepal),
+        struct_pack(member_id := 'abroad',             n := w.born_abroad),
+        struct_pack(member_id := 'not_stated',         n := w.birthplace_not_stated)
+    ]) as t(m)
+),
+
 unioned as (
     select * from population
     union all by name select * from ages
     union all by name select * from literacy
     union all by name select * from household_characteristics
+    union all by name select * from birthplace
 )
 
 -- Inner join: a row that resolves to no ward would vanish here, so

@@ -1,0 +1,6 @@
+indicator_id,axis,unit_id,universe
+population_by_former_home,former_home,persons,resident_population
+movers_by_former_province,former_province,persons,moved_within_nepal
+movers_by_reason,move_reason,persons,moved_within_nepal
+movers_by_length_of_stay,length_of_stay,persons,moved_within_nepal
+population_by_birthplace,birthplace,persons,resident_population

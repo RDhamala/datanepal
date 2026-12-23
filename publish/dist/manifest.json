@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T18:49:47.714026+00:00",
-  "code_fingerprint": "f63703c2e020137c0395326a1bd16e11b7f8afe5a7a97266ac3288041dd5ab66",
+  "generated_at": "2026-12-23T19:26:22.673135+00:00",
+  "code_fingerprint": "0d1c09b2bdcfdf9ac32a684525e6c0c7aa4dd4a147a87a963308e4d9b421f364",
   "table_count": 20,
   "tables": [
     {
@@ -42,10 +42,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 631,
+      "row_count": 669,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 21894
+      "bytes": 22895
     },
     {
       "table": "dimensions",
@@ -64,10 +64,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 35,
+      "row_count": 40,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 6388
+      "bytes": 6735
     },
     {
       "table": "geography",
@@ -116,10 +116,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 95,
+      "row_count": 101,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 21998
+      "bytes": 23021
     },
     {
       "table": "licences",
@@ -185,10 +185,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 1149284,
+      "row_count": 1269118,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 12628817
+      "bytes": 13918514
     },
     {
       "table": "observation_intervals",
@@ -270,10 +270,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 646861,
+      "row_count": 708035,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 13218261
+      "bytes": 14530450
     },
     {
       "table": "organisations",
@@ -602,19 +602,19 @@
         "Wards are small: 91 have fewer than 500 residents. A rate in a small ward moves a lot with a few people, so read it beside its count.\n",
         "Totals coexist with their components. Filter by dimension_key; never sum blindly, and never average literacy_rate across wards.\n"
       ],
-      "row_count": 869847,
+      "row_count": 903562,
       "parquet": "ward_observations.parquet",
       "json": null,
-      "bytes": 3797064
+      "bytes": 3922630
     }
   ],
   "history": {
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 647457,
+    "row_count": 708631,
     "parquet": "observation_history.parquet",
-    "bytes": 14012469
+    "bytes": 15474759
   },
   "sources": [
     {
@@ -1083,6 +1083,8 @@
         "The age table (Indv04) publishes five-year groups up to 95+. The four oldest (80-84, 85-89, 90-94, 95+) are folded into one '80+' band at ingest, conforming to the age vocabulary the UNFPA projections already use; the fold is asserted against NSO's published sum of those groups (287,523 people). District rows include institutional residents, so a district's bands sum to its total population while a local unit's sum to its household population.\n",
         "Religion uses the ten categories and spellings of NSO's workbook, such as Bouddha and Sikha, for both sexes at every level. The Nepali names are the ones NSO's results site uses. As in the person tables, people in institutions are counted in their district but in no local unit.\n",
         "Mother tongue and caste/ethnicity use NSO's own categories and spellings: 126 and 145 for Nepal, including Others and Not stated. NSO lists a group only where at least ten of a place's residents belong to it and counts the rest in \"Others\". The workbooks do not say so; it holds without exception in every area and the connector asserts it. A group missing from a place therefore has fewer than ten people there, possibly none. \"Others\" differs in make-up between places and is not comparable: in Narpa Bhumi, Manang, it is 385 of 396 residents by caste/ethnicity. A group's local figures can sum to less than its district's. The floor applies to a group's total, so the count of women or men within one can be lower, or zero.\n",
+        "Movement within Nepal is counted in two ways that differ by 134,152 people. By last home (Indv25), 8,437,090 people came from another local government; by birthplace (Indv22), 8,302,938 were born in one. Someone who left their birthplace and returned is in the first only. NSO's published internal migration rate of 29.2% is the second over people born in Nepal (28,420,333). Province of origin, reason and years since the move exist only by last home, and wards only by birthplace. Both describe where people living in a place in 2021 had come from. Neither is a count of moves in a year, and neither includes anyone who has left Nepal.\n",
+        "The ward birthplace workbooks print no \"not stated\" column, so their three groups fall short of the population by 9,246 people. That remainder is published as \"not stated\". It equals the figure in the local-government table (Indv22) for all 753 units.\n",
         "This is the 2021 census, an enumeration rather than a projection. It must never be presented interchangeably with the UNFPA 2023 projections also published here.\n"
       ]
     },
