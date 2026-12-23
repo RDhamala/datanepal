@@ -403,6 +403,7 @@ function downloadCensus(place: Place, story: Story) {
 }
 
 function Reader({
+  censusView,
   story,
   place,
   index,
@@ -412,6 +413,7 @@ function Reader({
   place: Place;
   index: number;
   election: Distribution;
+  censusView: boolean;
 }) {
   const [table, setTable] = useState(false);
   const [message, setMessage] = useState("");
@@ -475,7 +477,7 @@ function Reader({
       <div className="dn-tools">
         <button onClick={() => copy(false)}>Copy link</button>
         <button onClick={() => copy(true)}>Copy citation</button>
-        {index >= 0 && (
+        {censusView && index >= 0 && (
           <button onClick={() => downloadCensus(place, story)}>Download CSV</button>
         )}
         <span role="status">{message}</span>
@@ -980,6 +982,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             </select>
           </div>
           <Reader
+            censusView={topic === "Census"}
             key={place.id + keyOf(story)}
             story={story}
             place={place}
