@@ -37,7 +37,7 @@ ingest:
 # source live to test the edit, and then tests/test_snapshot.py fails until
 # the snapshot matches the code, so a stale copy cannot reach main.
 snapshots:
-	for s in fcgo_statements mof_transfers nso_census wikidata_names; do \
+	for s in fcgo_statements mof_transfers nso_census nso_wards wikidata_names; do \
 		$(PY) -m ingestion.run --source $$s --write-snapshots || exit 1; \
 	done
 

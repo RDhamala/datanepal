@@ -35,6 +35,7 @@ from ingestion.sources.nrb_provincial_gdp import nrb_provincial_gdp_source
 from ingestion.sources.nso_census import nso_census_source
 from ingestion.sources.nso_estimates import nso_estimates_source
 from ingestion.sources.nso_population_groups import nso_population_groups_source
+from ingestion.sources.nso_wards import nso_wards_source
 from ingestion.sources.wikidata_names import wikidata_names_source
 from ingestion.sources.worldbank import worldbank_source
 
@@ -57,6 +58,7 @@ SOURCES = {
     "nso_census": nso_census_source,
     "nso_estimates": nso_estimates_source,
     "nso_population_groups": nso_population_groups_source,
+    "nso_wards": nso_wards_source,
     "wikidata_names": wikidata_names_source,
     "worldbank": worldbank_source,
 }
@@ -66,7 +68,12 @@ SOURCES = {
 # the copy to fall back to; only these are read from it when nothing is wrong.
 # Keep source selection here so the existing snapshot fingerprints (which
 # include the replay implementation) stay valid.
-REPLAY_SOURCES = (*snapshot.SNAPSHOT_SOURCES, "wikidata_names")
+REPLAY_SOURCES = (*snapshot.SNAPSHOT_SOURCES, "wikidata_names", "nso_wards")
+
+# A source that needs longer than fallback.DEADLINE_SECONDS on a good day. The
+# 70 ward workbooks, ten seconds apart as NSO's site asks, take 13 to 14
+# minutes; at the usual 15 a slightly slow server would read as a dead one.
+DEADLINES = {"nso_wards": 40 * 60}
 
 
 def run_source(
@@ -107,7 +114,11 @@ def run_source(
 
     if allow_fallback:
         kept = fallback.load(
-            name, SOURCES[name], pipeline, WAREHOUSE, fallback.DEADLINE_SECONDS
+            name,
+            SOURCES[name],
+            pipeline,
+            WAREHOUSE,
+            DEADLINES.get(name, fallback.DEADLINE_SECONDS),
         )
         if kept:
             # Not re-recorded: the copy on disk is already what was loaded.

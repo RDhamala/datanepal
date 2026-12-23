@@ -157,6 +157,7 @@ def effective_licence(
 # World Bank contributed none.
 DATASET_LINEAGE = {
     "observations": f"select distinct dataset_id from {MARTS_SCHEMA}.observations",
+    "ward_observations": f"select distinct dataset_id from {MARTS_SCHEMA}.ward_observations",
     "observation_dimensions": (
         f"select distinct o.dataset_id from {MARTS_SCHEMA}.observation_dimensions d "
         f"join {MARTS_SCHEMA}.observations o using (observation_id)"

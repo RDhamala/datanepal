@@ -3,13 +3,20 @@ title: Nepal places
 title_ne: नेपालका स्थानहरू
 description: >
   Every place DataNepal can attach an observation to, across all types:
-  country, provinces, districts, local units, protected areas, the 165
-  House of Representatives constituencies, and later wards. Keyed by a stable internal place_id with
+  country, provinces, districts, local units, the 6,743 wards, protected
+  areas and the 165 House of Representatives constituencies. Keyed by a stable internal place_id with
   explicit parent relationships.
-sources: [cod-ab-npl, wikidata-np-places, datanepal-internal, ecn-hor-2026]
+sources: [cod-ab-npl, wikidata-np-places, datanepal-internal, ecn-hor-2026, nso-nphc-2021]
 grain: One row per place.
 geography_level: mixed
 caveats:
+  - >
+    Wards (place_type ward, admin_level 4) are the 6,743 the 2021 census
+    enumerated, each a child of its local unit. No source publishes a national
+    ward code, so theirs, registered in place_identifiers as datanepal_ward, is
+    composed from the local unit's P-code and the ward number, and so are their
+    names. They have no boundary, area or centre, and no start date: some wards
+    have been redrawn since 2017 and no source held here dates each one.
   - >
     place_id is a DataNepal surrogate, not a source code. Source identifiers
     (OCHA P-codes, Wikidata QIDs) live in place_identifiers so a place survives

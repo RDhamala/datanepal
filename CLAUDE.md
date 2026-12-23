@@ -173,6 +173,14 @@ therefore sum to 28,925,480, not to the national total, and
 `assert_census_local_units_reconcile` is what makes that an accounting identity
 rather than a silent shortfall.
 
+**Wards are places, but not in `places()`.** The 6,743 wards of the 2021 census
+are in the `places` table, coded `<local P-code>:ward:<number>` because no
+national ward code is published, and their figures are in `ward_observations`,
+not `observations`, which every build worker loads whole
+([ADR-0015](docs/adr/0015-ward-identity-and-storage.md)). `web/lib/data.ts`
+leaves them out of `places()` until a page shows them. Every ward figure must
+sum to its local government's; `assert_wards_reconcile_to_local_units` checks.
+
 **The Devanagari face is committed, not fetched.** `web/public/fonts/` holds
 three WOFF2 subsets of Noto Sans Devanagari with their OFL licence and a
 provenance note, declared as `@font-face` in `app/globals.css`. This used to be

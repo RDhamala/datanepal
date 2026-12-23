@@ -89,7 +89,7 @@ by eye.
 - `diverging` — defined, deliberately unused until an indicator has a real
   midpoint (budget surplus/deficit). Don't bend `sequential` into a diverging role.
 - `rise` / `fall` — direction only, never "good/bad" (more inflation isn't bad data).
-- **One blue carries every topic** (ADR-0015, which withdrew per-topic accents).
+- **One blue carries every topic** (ADR-0016, which withdrew per-topic accents).
   The main series, the marker beside a chart's title and the map shades are
   `readerBlue` and `readerRamp` from `components/kit/topic.ts`. Crimson marks
   what the reader selected. Political parties keep their own colours, from

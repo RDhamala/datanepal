@@ -74,7 +74,7 @@
   --color-series-2: #db5a28;
 
   /* ---- every chart's main series, and the marker beside a chart's title.
-     The same blue as readerBlue in components/kit/topic.ts (ADR-0015). ---- */
+     The same blue as readerBlue in components/kit/topic.ts (ADR-0016). ---- */
   --color-chart: #185596;
 
   /* ---- women and men: the approved pyramid's pair, wherever a chart splits

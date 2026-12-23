@@ -137,7 +137,7 @@ for lightness monotonicity.
 title and the seven map shades are the same on every page: `readerBlue` and
 `readerRamp` in `components/kit/topic.ts`, `--color-chart` in CSS. The heading
 says which topic a reader is in. Topics had an accent each until
-[ADR-0015](adr/0015-one-chart-blue.md), which gives the argument. Women and men
+[ADR-0016](adr/0016-one-chart-blue.md), which gives the argument. Women and men
 are `--color-women` and `--color-men`, teal and that same blue, wherever a
 chart splits by sex.
 

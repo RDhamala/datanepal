@@ -1,4 +1,4 @@
-# ADR-0015: Every topic's charts share one blue
+# ADR-0016: Every topic's charts share one blue
 
 **Status:** Accepted · 2026-12-23 · Supersedes [ADR-0013](0013-per-topic-accent-colour.md)
 

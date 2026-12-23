@@ -126,7 +126,7 @@ export const GRID = { maxTicks: 4 } as const;
   reference roles, never hex, so dark mode and CVD validation happen in one place.
 
   A chart's main series and every map take readerBlue and readerRamp from
-  components/kit/topic.ts, whatever the topic (ADR-0015).
+  components/kit/topic.ts, whatever the topic (ADR-0016).
 */
 export const COLOR = {
   /** The default single series. Most charts show one thing. */
