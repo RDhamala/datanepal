@@ -694,7 +694,7 @@
   max-width: 100%;
   padding-inline: 0.75rem;
   border: 1px solid var(--color-line-strong);
-  font-size: 1rem;
+  font-size: 0.875rem;
 }
 .headline-share {
   display: flex;
@@ -927,7 +927,7 @@
 /* Keep the native picker and give its closed state a consistent background.
    Some WebKit themes paint a light button behind the dark theme's text. */
 @media (forced-colors: none) {
-  #main :is(.map-tools, .place-profile, .comparison) select {
+  #main :is(.map-tools, .group-pick, .place-profile, .comparison) select {
     -webkit-appearance: none;
     appearance: none;
     padding-right: 2rem;

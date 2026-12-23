@@ -55,10 +55,9 @@ export function RankedGroups({ topic, place, nepal, table }: Props) {
       .map((r) => [r.name, (100 * r.people) / countryTotal!]),
   );
   const shareOf = (r: GroupRow) => (total ? (100 * r.people) / total : 0);
+  // The longest bar fills the row, unless Nepal's line needs more room.
   const full =
-    topic.scale === "whole"
-      ? 100
-      : Math.max(...drawn.flatMap((r) => [shareOf(r), inNepal.get(r.name) ?? 0])) || 1;
+    Math.max(...drawn.flatMap((r) => [shareOf(r), inNepal.get(r.name) ?? 0])) || 1;
   const base = sex === "All" ? "all residents" : sex.toLowerCase();
   const term = compact(query);
   const matches = rows.filter((r) => compact(r.name).includes(term));
@@ -131,11 +130,11 @@ export function RankedGroups({ topic, place, nepal, table }: Props) {
               <div>
                 <i style={{ width: (100 * shareOf(r)) / full + "%" }} />
                 {inNepal.has(r.name) && (
-                  <b style={{ left: (100 * inNepal.get(r.name)!) / full + "%" }}>
+                  <em style={{ left: (100 * inNepal.get(r.name)!) / full + "%" }}>
                     <span className="sr-only">
                       Nepal {shareLabel(inNepal.get(r.name)!)}
                     </span>
-                  </b>
+                  </em>
                 )}
               </div>
             </li>
@@ -143,8 +142,7 @@ export function RankedGroups({ topic, place, nepal, table }: Props) {
         </ul>
       )}
       <p className="dn-caption">
-        Share of {base}.{" "}
-        {!table && country && "The dark line on each bar marks Nepal’s share. "}
+        Share of {base}. {!table && country && "Dashed line: Nepal’s share. "}
         {!table &&
           rows.length > drawn.length &&
           `The ${named.length > SHOWN ? SHOWN + " largest are shown" : "chart leaves out groups with nobody recorded"}. The table lists all ${rows.length}.`}
