@@ -137,6 +137,8 @@ const LIGHT = {
   sex: { women: "#148578", men: "#185596" },
   // readerRamp in components/kit/topic.ts, used by every map.
   reader: ["#e3eefe", "#b9d5ff", "#89b5f5", "#558ee0", "#3069c6", "#174ca5", "#0c2c68"],
+  // fallToRise in components/kit/topic.ts, for change either side of zero.
+  diverging: ["#b3541e", "#efb58c", "#eceef0", "#89b5f5", "#174ca5"],
   sequential: ["#eef4fd", "#c3dbf7", "#7fb0e9", "#3d84da", "#1c5aa6"],
   // Province grouping tints for the reference map. Four is enough for any
   // planar map (four-colour theorem), so no province ever shares a tint with a
@@ -217,6 +219,26 @@ function checkSequential(name, ramp) {
     pass(
       `${name} sequential: monotonic ${rising ? "rising" : "falling"}, span ${span.toFixed(2)}`,
     );
+  }
+}
+
+/** Lightest in the middle, darker outwards on both sides, and the two sides
+ *  told apart without hue vision being whole. */
+function checkDiverging(name, scale) {
+  const ls = scale.map(lightness);
+  const mid = (scale.length - 1) / 2;
+  const peaks = ls.every((l, i) => i === mid || l < ls[i < mid ? i + 1 : i - 1]);
+  if (!peaks) fail(`${name} diverging: not lightest at the middle and darker outwards`);
+  else pass(`${name} diverging: lightest at the middle, darker outwards`);
+  for (let i = 0; i < mid; i++) {
+    const [a, b] = [scale[i], scale[scale.length - 1 - i]];
+    const worst = Math.min(
+      deltaE(a, b),
+      ...Object.keys(CVD).map((k) => deltaE(simulate(a, k), simulate(b, k))),
+    );
+    const line = `${name} diverging ${a} vs ${b}: worst dE ${worst.toFixed(1)}`;
+    if (worst < CATEGORICAL_MIN_DE) fail(`${line} (need >= ${CATEGORICAL_MIN_DE})`);
+    else pass(line);
   }
 }
 
@@ -309,6 +331,7 @@ for (const [name, palette] of [
   checkCategorical(name, palette);
   checkSequential(name, palette.sequential);
   if (palette.reader) checkSequential(name + " map", palette.reader);
+  if (palette.diverging) checkDiverging(name + " map", palette.diverging);
   checkGrouping(name, palette);
   checkSex(name, palette);
 }

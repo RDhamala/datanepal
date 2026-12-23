@@ -161,6 +161,12 @@ status and a place profile warns when one section mixes reference periods —
 dividing 2023 population by 2021 households gives 4.0 people per household
 instead of 3.75, and each figure is individually correct.
 
+**NSO's projections to 2051 are an indicator of their own**
+(`projected_population`), for Nepal, provinces and districts, never later years
+of `population`. They start from an adjusted 2021 population, so state a change
+between two projections, not from the census count. UNFPA's 2023 figures imply
+growth the census rules out and are held from pages.
+
 **Local units are 753 pages, not a rounding error.** Census population and
 literacy are published for every one. A partial geography load is the failure
 this platform is most exposed to, so CI checks the local-government page count

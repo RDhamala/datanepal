@@ -23,6 +23,7 @@ const introductions: Partial<Record<string, string>> = {
   hor_fptp_votes_received: "Winning votes and margins in 165 seats, 2026.",
   hor_pr_vote_share_pct: "Each party’s share of proportional votes.",
   moved_within_nepal_rate: "Last home was in another local government.",
+  projected_population: "Official projections of residents to 2051.",
   hor_pr_votes_received: "Proportional votes for each party in 2026.",
   hor_fptp_seats_won: "How the 165 direct seats were won in 2026.",
   maternal_mortality_ratio: "Women who die from pregnancy or childbirth.",

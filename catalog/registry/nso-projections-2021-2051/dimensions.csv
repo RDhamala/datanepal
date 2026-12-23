@@ -1,0 +1,2 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+projection_scenario,Projection scenario,,"Which of the National Statistics Office's three sets of assumptions about births, deaths and migration a projection follows. Never add them.",false
