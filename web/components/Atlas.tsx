@@ -21,16 +21,17 @@ const pins: [string, number, number, number, number][] = [
   ["Jhapa", 805, 454, 775, 515],
 ];
 
-function useWidth() {
+function useWidth(ready = true) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1030);
   useEffect(() => {
+    if (!ready) return;
     const observer = new ResizeObserver(([entry]) => {
       if (entry.contentRect.width) setWidth(entry.contentRect.width);
     });
     if (ref.current) observer.observe(ref.current);
     return () => observer.disconnect();
-  }, []);
+  }, [ready]);
   return { ref, width };
 }
 
@@ -209,7 +210,7 @@ export function LocalMap({
   const [data, setData] = useState<Shapes>();
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState<Place>();
-  const { ref, width } = useWidth();
+  const { ref, width } = useWidth(!!data && choices.length > 0);
   useEffect(() => {
     import("@/lib/atlas/locals.json")
       .then((m) => setData(m.default))

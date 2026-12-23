@@ -1,0 +1,139 @@
+// Run against the static export. Each navigation starts with a fresh document,
+// including hydration and the lazy local-government data and boundary bundles.
+import fs from "node:fs";
+
+const measures = [
+  "Literacy rate", "Households", "Living abroad", "Population aged 5+",
+  "Literate population", "Population", "Women’s literacy", "Men’s literacy",
+  "Piped water", "Internet at home", "Electric lighting", "Toilet access",
+  "Firewood for cooking", "Reported disability", "Employment", "Abroad for paid work",
+];
+
+async function exercise(p, titles) {
+  const one = s => document.querySelector(s);
+  const all = s => Array.from(document.querySelectorAll(s));
+  const phone = innerWidth < 720;
+  const issues = [];
+  function check(ok, label) {
+    if (!ok) issues.push(label);
+  }
+  async function wait(test, label) {
+    const start = performance.now();
+    while (!test()) {
+      if (performance.now() - start > 5000) throw new Error(label);
+      await new Promise(r => setTimeout(r, 10));
+    }
+  }
+  const text = s => one(s)?.textContent;
+  const format = (v, i) => i === 0 || i > 5 ? v.toFixed(1) + "%" : v.toLocaleString("en-US");
+  const values = p.values.map(format);
+  const link = "/np/" + p.path + "/";
+  const selected = () => text(".dn-summary h2") === p.name && one(".dn-local-map path");
+  const checkWidth = stage => check(document.documentElement.scrollWidth <= innerWidth + 1, stage + " overflow");
+  try {
+    await wait(() => selected() && one(".dn-literacy") && (!phone || one(".dn-choose")), "restore literacy");
+    await document.fonts.ready;
+    check(text(".dn-figure") === values[0] && text(".dn-literacy").includes(format(p.prior[0], 0)), "literacy history");
+    check(text(".dn-summary strong") === values[0], "summary");
+    check(one(".dn-summary select").value === (p.level === 3 ? p.id : ""), "local selection");
+    check(one('.dn-rule a[href="' + link + '#profile"]'), "full profile link");
+    for (const a of all('.dn-home a[href^="/compare/?p="]')) {
+      check(new URL(a.href).searchParams.get("p") === p.path, "comparison destination");
+    }
+    check(one(".dn-summary .dn-tools a:last-child")?.getAttribute("href") === "/compare/?p=" + p.path, "compare link");
+    checkWidth("history");
+    if (phone) {
+      one(".dn-choose").click();
+      await wait(() => one(".dn-sheet[open]"), "indicator sheet");
+    }
+    const rows = all(phone ? ".dn-results button" : ".dn-list button");
+    const byTitle = new Map(rows.map(b => [(phone ? b.querySelector("span") : b).firstChild.textContent, b]));
+    titles.forEach((title, i) => check(byTitle.get(title)?.querySelector("strong")?.textContent === values[i], title));
+    byTitle.get("Population").click();
+    await wait(() => text(".dn-reader h3") === "Population" && location.search.includes("measure=population"), "population");
+    check(text(".dn-figure") === values[5], "population reader");
+    checkWidth("population");
+
+    // Search from a different selection, including names shared by several parents.
+    one(".dn-map .dn-between button").click();
+    await wait(() => one(".dn-viewport"), "national map");
+    const mapLink = () => one('#atlas svg a[href="' + link + '"]');
+    if (p.level === 2) check(mapLink(), "district shape");
+    one(".dn-all").click();
+    const input = one(".dn-directory input");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, p.name);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    const match = () => all(".dn-directory > button").find(b =>
+      b.firstChild.textContent === p.name && b.querySelector("small").textContent === p.context);
+    await wait(match, "directory result " + p.context);
+    match().click();
+    await wait(selected, "directory selection");
+    check(text(".dn-figure") === values[5], "search value");
+    if (p.level === 2) {
+      one(".dn-map .dn-between button").click();
+      await wait(mapLink, "district link");
+    } else {
+      const select = one(".dn-summary select");
+      select.value = "";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      await wait(() => text(".dn-summary h2") === p.parentName, "parent district");
+    }
+    mapLink().dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    if (phone) {
+      await wait(() => one(".dn-preview[open]"), "map preview");
+      check(text(".dn-preview h2") === p.name, "preview name");
+      check(all(".dn-preview dd").map(d => d.textContent).join() === [values[5],values[0],values[1]].join(), "preview figures");
+      one(".dn-preview .dn-sheet-actions button").click();
+    }
+    await wait(selected, "map selection");
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    check(text(".dn-figure") === values[5] && !new URLSearchParams(location.search).has("place"), "share state");
+    checkWidth("map");
+    const svg = one(".dn-local-map svg").getBoundingClientRect();
+    for (const label of all(".dn-local-map text")) {
+      const box = label.getBoundingClientRect();
+      check(box.left >= svg.left - 1 && box.right <= svg.right + 1 && box.top >= svg.top - 1 &&
+        box.bottom <= svg.bottom + 1, "clipped label " + label.textContent);
+    }
+    if (p.level === 3) {
+      check(mapLink()?.querySelector("path").getAttribute("fill") === "#bb2440", "highlight");
+      check(all(".dn-local-map text").some(t => t.textContent === p.name), "selected label");
+    }
+  } catch (err) {
+    issues.push(err.message);
+  }
+  return issues;
+}
+
+export async function checkCensus(page, origin, width) {
+  const read = name => JSON.parse(fs.readFileSync("generated/" + name + ".json", "utf8"));
+  const parents = read("home");
+  const districts = parents.filter(p => p.level === 2);
+  const locals = read("home-local");
+  const places = [...districts, ...locals];
+  if (districts.length !== 77 || locals.length !== 753 || new Set(places.map(p => p.path)).size !== 830)
+    throw new Error("Incomplete census places");
+  const failed = [];
+  for (const [i, p] of places.entries()) {
+    const parentName = parents.find(x => x.id === p.parent).name;
+    const context = (p.level === 2 ? "District " : "Local government ") + parentName;
+    const url = origin + "/np/" + p.path + "/?measure=literacy_rate&view=Census#indicators";
+    const ready = page.once("Page.loadEventFired");
+    await page.send("Page.navigate", { url });
+    await ready;
+    const run = await page.send("Runtime.evaluate", {
+      expression: "(" + exercise.toString() + ")(" + JSON.stringify({ ...p, parentName, context }) + "," + JSON.stringify(measures) + ")",
+      awaitPromise: true, returnByValue: true,
+    });
+    if (run.exceptionDetails) throw new Error(run.exceptionDetails.exception?.description);
+    const issues = run.result.value;
+    if (issues.length) {
+      failed.push(p.path);
+      if (failed.length <= 30) console.error("Census issue", width, p.path, issues.join(", "));
+      if (i === 4 && failed.length === 5) throw new Error("First five census checks failed");
+    }
+    if ((i + 1) % 100 === 0) console.log("Census", width, i + 1, "checked");
+  }
+  console.log("Census", width, "77 districts, 753 local governments,", failed.length, "failed");
+  return failed.length;
+}
