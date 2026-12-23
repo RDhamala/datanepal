@@ -350,7 +350,7 @@ export async function AbroadSection({
           : `Where household members lived abroad and why in ${period}.`,
       }}
       title="Members abroad"
-      sub="The census counted people living abroad who were reported by a household here. It misses households where everyone moved abroad."
+      sub="As reported by households here. Misses households where everyone moved abroad."
       link={{
         href: "/indicators/absent-population-abroad/",
         label: "See all districts",
@@ -363,7 +363,7 @@ export async function AbroadSection({
           source={SOURCE}
           status={when(absentAbroad.period)}
           accent={readerBlue}
-          finding={`Of ${formatNumber(absentAbroad.value)} members reported abroad, ${pct(counts[0].value, absentAbroad.value)} were female and ${pct(counts[1].value, absentAbroad.value)} were male.`}
+          finding={`${pct(counts[0].value, absentAbroad.value)} were female, ${pct(counts[1].value, absentAbroad.value)} male.`}
           table={
             <KitTable
               caption={`Household members abroad, ${place.name_en}, ${absentAbroad.period}`}
@@ -493,14 +493,14 @@ export function WorkSection({
         text: `${pct(all.parts[0].value, economicActivity.all.total)} of people aged 10 and over were usually employed in ${period}.`,
       }}
       title="Work"
-      sub="Usual activity in the year before the census, ages 10 and over."
+      sub="Ages 10 and over, in the year before the census."
       link={{ href: "/topics/labour/", label: "Labour nationally" }}
       restClassName="profile-rest profile-grid"
     >
       <div className="max-w-3xl">
         <ChartFrame
           title="Usual economic activity, women and men"
-          finding={`Of ${formatNumber(economicActivity.all.total)} people aged 10 and over, ${pct(all.parts[0].value, economicActivity.all.total)} were usually employed: ${pct(female.parts[0].value, economicActivity.female.total)} of women and ${pct(male.parts[0].value, economicActivity.male.total)} of men.`}
+          finding={`${pct(female.parts[0].value, economicActivity.female.total)} of women and ${pct(male.parts[0].value, economicActivity.male.total)} of men were usually employed.`}
           accent={readerBlue}
           source={SOURCE}
           status={when(period)}
@@ -541,7 +541,7 @@ export function WorkSection({
       {industry && top && (
         <ChartFrame
           title="Work by industry"
-          finding={`${top.label}: ${share(industry.all, top.id)} of people who worked, ${share(industry.female, top.id)} of women and ${share(industry.male, top.id)} of men.`}
+          finding={`${top.label}: ${share(industry.female, top.id)} of working women, ${share(industry.male, top.id)} of working men.`}
           accent={readerBlue}
           source={SOURCE}
           status={when(period)}
@@ -563,7 +563,7 @@ export function WorkSection({
       {employmentStatus && (
         <ChartFrame
           title="Employment status"
-          finding={`${share(employmentStatus.all, "employee")} of people who worked were employees: ${share(employmentStatus.female, "employee")} of women and ${share(employmentStatus.male, "employee")} of men.`}
+          finding={`Employees: ${share(employmentStatus.female, "employee")} of working women, ${share(employmentStatus.male, "employee")} of working men.`}
           accent={readerBlue}
           source={SOURCE}
           status={when(period)}

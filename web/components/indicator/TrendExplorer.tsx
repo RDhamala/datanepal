@@ -46,9 +46,7 @@ export function TrendExplorer({
   const mean = points.reduce((sum, p) => sum + p.value, 0) / points.length;
   const finding =
     id === "cpi_inflation_annual"
-      ? `Annual inflation averaged ${mean.toFixed(1)}% over ${
-          points.length
-        } published years, from ${since} to ${last.year}.`
+      ? `Averaged ${mean.toFixed(1)}% a year, ${since} to ${last.year}.`
       : mobile
         ? `${base.value.toFixed(1)} in ${base.year}. One person can have several active SIMs.`
         : earlier
@@ -137,9 +135,6 @@ export function TrendExplorer({
           />
         </div>
       </ChartFrame>
-      <p className="chart-guide">
-        Tap or point to a year to see its value. You can also use the arrow keys.
-      </p>
       <ShareChart />
     </>
   );

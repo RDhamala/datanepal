@@ -23,6 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
+import { idsWith, readSite } from "./build-registry.mjs";
 import { publishedAliases } from "../lib/search-normalize.mjs";
 import { writeBreakdowns } from "./build-breakdowns.mjs";
 import { writeWards } from "./build-wards.mjs";
@@ -98,7 +99,9 @@ async function read(file) {
 // Held from reader pages until every displayed period goes through
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts.
 const HELD_PERIOD_TYPES = new Set(["fiscal_year", "month", "multi_year", "season"]);
-const OWN_VIEW_DATASETS = new Set(["bipad-incidents", "mohp-nhfr"]);
+const site = readSite();
+const OWN_VIEW_DATASETS = new Set(idsWith(site.datasets, "ownView"));
+const HELD_DATASETS = new Set(idsWith(site.datasets, "held"));
 
 const [places, allObservations, indicators, units, placeNames] = await Promise.all([
   read("places.parquet"),
@@ -108,12 +111,11 @@ const [places, allObservations, indicators, units, placeNames] = await Promise.a
   read("place_names.parquet"),
 ]);
 const observations = allObservations.filter(
-  // Rainfall is drawn against its own long-run average, never beside another
-  // measure here (HELD_DATASETS in lib/data.ts).
+  // Held datasets, each with its reason at HELD_DATASETS in lib/data.ts.
   (o) =>
     !HELD_PERIOD_TYPES.has(o.period_type) &&
     !OWN_VIEW_DATASETS.has(o.dataset_id) &&
-    o.dataset_id !== "wfp-rainfall-npl",
+    !HELD_DATASETS.has(o.dataset_id),
 );
 
 const byId = new Map(places.map((p) => [p.place_id, p]));

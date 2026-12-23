@@ -8,6 +8,7 @@ import {
 } from "@/lib/data";
 import { exactValue } from "@/lib/findings";
 import { headlineOf, sourcesOfIndicator } from "@/lib/indicator";
+import { introductionOf } from "@/lib/introductions";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
@@ -72,7 +73,7 @@ export async function DisasterIndicatorProfile({
         }
         title={ind.name_en}
         titleNe={ind.name_ne}
-        lede="People killed or injured and houses destroyed in fires, floods, landslides, storms, lightning and earthquakes, as recorded in the national register."
+        lede={introductionOf(ind)}
       />
 
       <DisasterSection title="Across Nepal" />

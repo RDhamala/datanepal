@@ -44,10 +44,9 @@ export function CategoryParts({
         accent={accent}
         status={`${year} census`}
         finding={
-          `${rows[0].name} is the largest category (${share(rows[0].value, total)}).` +
-          (rows.length > MOST_BARS
-            ? ` The ${MOST_BARS} largest are shown. The table lists all ${rows.length}.`
-            : "")
+          rows.length > MOST_BARS
+            ? `The ${MOST_BARS} largest. The table lists all ${rows.length}.`
+            : undefined
         }
         table={
           <KitTable

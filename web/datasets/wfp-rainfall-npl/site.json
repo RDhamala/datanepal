@@ -1,0 +1,26 @@
+{
+  "datasets": {
+    "wfp-rainfall-npl": {
+      "title": "Rainfall",
+      "held": true
+    }
+  },
+  "indicators": {
+    "rainfall_annual": {
+      "ownView": true,
+      "reaches": "district"
+    },
+    "rainfall_monsoon": {
+      "page": false
+    },
+    "rainfall_normal": {
+      "page": false
+    }
+  },
+  "search": [
+    {
+      "words": ["rain", "rainfall", "monsoon", "precipitation"],
+      "pages": ["/indicators/rainfall-annual/"]
+    }
+  ]
+}

@@ -59,12 +59,11 @@ const rowsOf = async (list: Place[]): Promise<Row[]> =>
     .filter((r): r is Row => r.rain !== null)
     .sort((a, b) => b.rain.averageYear - a.rain.averageYear);
 
-/** The latest monsoon in one sentence, and the extremes it sits between. */
+/** The extremes. The latest monsoon is read out under the chart. */
 function monsoonFinding(rain: Rainfall): string {
-  const latest = rain.monsoon.at(-1)!;
   const sorted = [...rain.monsoon].sort((a, b) => a.mm - b.mm);
   const [dry, wet] = [sorted[0], sorted.at(-1)!];
-  return `The ${latest.year} monsoon brought ${mm(latest.mm)}, ${againstAverage(latest.mm, rain.averageMonsoon)}. The driest since ${rain.monsoon[0].year} was ${dry.year} and the wettest ${wet.year}.`;
+  return `Driest in ${dry.year}, wettest in ${wet.year}.`;
 }
 
 function MonsoonChart({
@@ -132,7 +131,7 @@ function MonthsChart({
 }) {
   const max = Math.max(...rain.months);
   const share = Math.round((100 * rain.averageMonsoon) / rain.averageYear);
-  const finding = `${share}% of the rain in an average year falls from June to September.`;
+  const finding = `${share}% falls from June to September.`;
   const [base, height, step] = [192, 160, 38];
   return (
     <ChartFrame
@@ -209,7 +208,7 @@ function PlacesChart({
       title={title}
       finding={
         rows.length > 1
-          ? `${wet.place.name_en} is the wettest, with ${mm(wet.rain.averageYear)} in an average year, and ${dry.place.name_en} the driest, with ${mm(dry.rain.averageYear)}.`
+          ? `${wet.place.name_en} is the wettest, ${dry.place.name_en} the driest.`
           : undefined
       }
       accent={readerBlue}
@@ -239,7 +238,7 @@ function PlacesChart({
       <div className="dn-chart">
         <div className="dn-groups">
           <p className="dn-note">
-            Dashed line: Nepal, {mm(nepal.averageYear)}. Percentages compare with it.
+            Dashed line and percentages: against Nepal, {mm(nepal.averageYear)}.
           </p>
           <ul aria-label={title}>
             {rows.map((r) => (
@@ -328,7 +327,7 @@ export async function RainfallSection({ title = "Rainfall" }: { title?: string }
     <Section
       id="rainfall"
       title={title}
-      sub={`An average year brings ${mm(nepal.averageYear)} of rain across Nepal. The ${latest.year} monsoon was ${againstAverage(latest.mm, nepal.averageMonsoon)}.`}
+      sub={`${mm(nepal.averageYear)} in an average year. The ${latest.year} monsoon was ${againstAverage(latest.mm, nepal.averageMonsoon)}.`}
     >
       <div className="grid gap-16">
         {shapes && (
@@ -336,7 +335,7 @@ export async function RainfallSection({ title = "Rainfall" }: { title?: string }
             <h3 className="cf-title">Rainfall by district</h3>
             <p className="cf-finding">
               From {mm(dry.rain.averageYear)} in {dry.place.name_en} to{" "}
-              {mm(wet.rain.averageYear)} in {wet.place.name_en} in an average year.
+              {mm(wet.rain.averageYear)} in {wet.place.name_en}.
             </p>
             <ProvinceExplorer
               features={shapes.features}

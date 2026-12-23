@@ -1,0 +1,9 @@
+unit_id,unit_kind,symbol,name_en,currency_code,price_basis,notes,name_ne,symbol_ne,ne_reviewed
+index,index,,Index,,,Index value; base period recorded in the indicator definition.,सूचकांक,,false
+years,duration,yr,Years,,,,वर्ष,वर्ष,false
+per_1000_live_births,ratio,/1000 live births,Per 1000 live births,,,Not additive across places or periods.,प्रति १००० जीवित जन्म,प्रति १००० जीवित जन्ममा {n},false
+per_100000_live_births,ratio,/100000 live births,Per 100000 live births,,,Not additive across places or periods.,प्रति १००००० जीवित जन्म,प्रति १००००० जीवित जन्ममा {n},false
+kg_per_hectare,ratio,kg/ha,Kilograms per hectare,,,Not additive across places.,किलोग्राम प्रति हेक्टर,केजी प्रति हेक्टर,false
+per_100_people,ratio,/100 people,Per 100 people,,,"Not additive across places. Can exceed 100 for a subscription count, e.g. multiple SIMs per person.",प्रति १०० जना,प्रति १०० जनामा {n},false
+micrograms_per_m3,ratio,µg/m³,Micrograms per cubic metre,,,Not additive across places or periods.,माइक्रोग्राम प्रति घनमिटर,µg/m³,false
+tonnes_co2_per_capita,ratio,t CO2e,Tonnes of CO2-equivalent per capita,,,Not additive across places.,प्रति व्यक्ति टन कार्बन डाइअक्साइड समतुल्य,टन CO₂e,false

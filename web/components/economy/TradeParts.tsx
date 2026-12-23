@@ -44,8 +44,7 @@ export function PartnerShares({
         ))}
       </ul>
       <p className="dn-note">
-        Shares are for {newest.label}. The figure at the end of each bar is{" "}
-        {partners[0]}&rsquo;s share.
+        Shares above: {newest.label}. Beside each bar: {partners[0]}&rsquo;s share.
       </p>
       <ol className="dn-trade" aria-label={label}>
         {years.map((y) => (

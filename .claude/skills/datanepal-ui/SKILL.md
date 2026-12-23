@@ -37,6 +37,12 @@ red-because-the-flag-is-red.
   opening the page in a browser — that's [`datanepal-visual-review`](../datanepal-visual-review/SKILL.md), not this skill, but always run it after UI changes.
 - **No long runs of visually identical text-heavy sections.** Interrupt with a
   metric, chart, or map at least every 2–3 modules.
+- **One short line under a title, then the data.** The owner asked for less text
+  on 2026-12-23. The line under a page title is at most 20 words
+  (`lib/introductions.ts`, tested); the line under a chart title says something the
+  drawing does not, or is left out. Method, compilers and base years go in "About
+  this data" or "Sources and methodology". What stops a figure being misread
+  (provisional, likely range, "none reported") stays in view, shortened.
 - **Maps, charts, metrics, whitespace, typography and composition carry the
   design** — not chrome.
 

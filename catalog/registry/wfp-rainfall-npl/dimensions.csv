@@ -1,0 +1,2 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+calendar_month,Calendar month,महिना,"Month of the Gregorian calendar, 01 to 12. Used for averages over many years, which belong to a month but to no single year.",false

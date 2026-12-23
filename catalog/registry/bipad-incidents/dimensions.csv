@@ -1,0 +1,2 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+hazard,Type of disaster,,"The kind of disaster, in the BIPAD portal's own types. Fire includes forest fire, and wind storm includes storm. Disjoint; 'all' is the sum of these seven, not of every type the portal has.",false

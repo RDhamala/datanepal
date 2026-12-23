@@ -95,7 +95,7 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
       <Section
         id="parties"
         title="Votes and seats by party"
-        sub={`${top.name} took ${top.fptpSeats} of the 165 directly elected seats${top.prSharePct !== null ? ` and ${top.prSharePct.toFixed(1)}% of the proportional vote` : ""}.`}
+        sub={`${top.name} won ${top.fptpSeats} of 165 direct seats${top.prSharePct !== null ? ` and ${top.prSharePct.toFixed(1)}% of the proportional vote` : ""}.`}
       >
         <div className="max-w-3xl">
           <KitTable
@@ -119,8 +119,7 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
             </details>
           )}
           <p className="text-ink-faint mt-3 max-w-prose text-[12.5px]">
-            Proportional seats are allocated separately from these votes and are not in
-            this dataset, so the table carries the votes themselves. A dash means the
+            Proportional seats are not in this dataset, only the votes. A dash means the
             party did not stand on that ballot.
           </p>
         </div>
@@ -182,7 +181,7 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
         title="Closest races"
         sub={
           narrowest
-            ? `The narrowest win was ${narrowest.name}, where ${narrowest.winner.party} finished ${formatNumber(narrowest.margin)} votes ahead${narrowest.runnerUp ? ` of ${narrowest.runnerUp.party}` : ""}.`
+            ? `${narrowest.name} was decided by ${formatNumber(narrowest.margin)} ${narrowest.margin === 1 ? "vote" : "votes"}.`
             : undefined
         }
       >
@@ -220,11 +219,7 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
         </ScrollHint>
       </Section>
 
-      <Section
-        id="constituencies"
-        title="Every constituency"
-        sub="All 165 directly elected seats: who won, for which party, and by how much."
-      >
+      <Section id="constituencies" title="Every constituency">
         <ConstituencyFinder rows={cs.map((c) => finderRow(c))} accent={accent} />
       </Section>
     </>

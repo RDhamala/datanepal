@@ -48,3 +48,5 @@ caveats:
     Thakurbaba). The rates agree. The gap and severity are not published, and
     the margin of error for those five may change slightly once NSO's workbook
     can be checked.
+raw_schemas: [raw_nso_estimates]
+feeds: [observation_intervals, observations]

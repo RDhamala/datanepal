@@ -1,0 +1,7 @@
+{
+  "datasets": {
+    "wikidata-np-places": {
+      "title": "Place names"
+    }
+  }
+}

@@ -1,12 +1,19 @@
-"""Generate dbt seeds from the catalog.
+"""Generate the shared dbt files from the catalog's per-dataset ones.
 
-The catalog YAML is the human-authored source of truth for provenance. dbt
-cannot read YAML at run time, so this projects it into CSV seeds that models
-can join against. Running it is part of the build, not something to remember.
+The catalog is the human-authored source of truth: provenance in YAML, and
+each dataset's indicators, dimensions and units in CSV files of its own
+(catalog/load.py describes the layout). dbt reads neither, so this writes:
 
-Keeping one source of truth matters here: a `datasets` seed maintained by hand
-alongside catalog YAML would drift, and provenance that drifts is worse than
-provenance that is absent, because it looks authoritative.
+    transform/seeds/seed_*.csv, expected_withdrawals.csv
+        one table per kind, gathered from every dataset
+    transform/models/generated/gen_observation_parts.sql
+        the union of every models/intermediate/observations/obs_*.sql
+    transform/models/generated/gen_dataset_loads.sql
+        when each dataset's raw schemas were last loaded
+
+None of these are committed. While they were, every dataset branch edited the
+same lines at the end of the same files and conflicted with every other one.
+Running this is part of the build, not something to remember.
 
     python -m catalog.sync_seeds
 """
@@ -17,12 +24,29 @@ import csv
 import sys
 from pathlib import Path
 
-import yaml
+from catalog.load import (
+    ROOT,
+    CatalogError,
+    load_sources,
+    load_tables,
+    registry,
+    unknown_registry_files,
+)
 
-ROOT = Path(__file__).resolve().parent.parent
-SOURCES_DIR = ROOT / "catalog" / "sources"
-TABLES_DIR = ROOT / "catalog" / "tables"
 SEEDS_DIR = ROOT / "transform" / "seeds"
+MODELS_DIR = ROOT / "transform" / "models"
+PARTS_DIR = MODELS_DIR / "intermediate" / "observations"
+GENERATED_DIR = MODELS_DIR / "generated"
+
+# Registry file -> the seed dbt reads it as.
+REGISTRY_SEEDS = {
+    "dimension_members": "seed_dimension_members",
+    "dimensions": "seed_dimensions",
+    "expected_withdrawals": "expected_withdrawals",
+    "indicators": "seed_indicators",
+    "organisations": "seed_organisations",
+    "units": "seed_units",
+}
 
 DATASET_COLUMNS = [
     "dataset_id",
@@ -79,32 +103,54 @@ INTERNAL_DATASET = {
 }
 
 
-def load_yaml_dir(directory: Path) -> list[dict]:
-    out = []
-    for path in sorted(directory.glob("*.yml")):
-        entry = yaml.safe_load(path.read_text())
-        if not isinstance(entry, dict):
-            raise SystemExit(f"{path.name}: expected a mapping")
-        entry["_file"] = path.name
-        out.append(entry)
-    return out
-
-
 def write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
     with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=columns, extrasaction="ignore")
+        writer = csv.DictWriter(
+            handle, fieldnames=columns, extrasaction="ignore", lineterminator="\n"
+        )
         writer.writeheader()
         for row in rows:
             writer.writerow({c: row.get(c, "") for c in columns})
 
 
-def main() -> int:
-    sources = load_yaml_dir(SOURCES_DIR)
-    tables = load_yaml_dir(TABLES_DIR)
+def observation_parts(parts_dir: Path = PARTS_DIR) -> str:
+    """The union of every dataset's observations, one model file each."""
+    parts = sorted(path.stem for path in parts_dir.glob("*.sql"))
+    if not parts:
+        raise CatalogError(f"no models in {parts_dir}")
+    if odd := [p for p in parts if not p.startswith("obs_")]:
+        raise CatalogError(f"{', '.join(odd)}: a model in observations/ is named obs_<dataset>")
+    return (
+        "-- Written by catalog/sync_seeds.py from models/intermediate/observations/.\n\n"
+        + "\nunion all by name\n".join(f"select * from {{{{ ref('{p}') }}}}" for p in parts)
+        + "\n"
+    )
 
-    problems: list[str] = []
+
+def dataset_loads(sources: dict[str, dict]) -> str:
+    """The last successful load of each raw schema a dataset comes from."""
+    selects = [
+        f"select '{dataset_id}' as dataset_id, max(inserted_at) as last_load\n"
+        f"from {{{{ source('{schema}', '_dlt_loads') }}}} where status = 0"
+        for dataset_id, source in sorted(sources.items())
+        for schema in source["raw_schemas"]
+    ]
+    return (
+        "-- Written by catalog/sync_seeds.py from each source's raw_schemas.\n\n"
+        + "\nunion all\n".join(selects)
+        + "\n"
+    )
+
+
+def sync() -> str:
+    if strays := unknown_registry_files():
+        raise CatalogError(f"catalog/registry/: nothing reads {', '.join(strays)}")
+    sources = load_sources()
+    tables = load_tables(sources)
+    seeds = {name: registry(name) for name in REGISTRY_SEEDS}
+
     dataset_rows = [INTERNAL_DATASET]
-    for s in sources:
+    for s in sources.values():
         row = {c: s.get(c, "") for c in DATASET_COLUMNS}
         # CSV has no booleans; normalise so DuckDB reads them consistently.
         row["revises_published_values"] = str(
@@ -114,41 +160,51 @@ def main() -> int:
 
     # Organisations referenced by datasets must exist in the registry, or
     # provenance points at nothing.
-    orgs = set()
-    org_csv = SEEDS_DIR / "seed_organisations.csv"
-    if org_csv.exists():
-        with org_csv.open() as handle:
-            orgs = {row["org_id"] for row in csv.DictReader(handle)}
-    for row in dataset_rows:
-        for field in ("publisher_org_id", "acquired_from_org_id"):
-            org = row.get(field)
-            if org and orgs and org not in orgs:
-                problems.append(
-                    f"{row['dataset_id']}: {field} '{org}' is not in seed_organisations.csv"
-                )
-
-    known = {r["dataset_id"] for r in dataset_rows}
+    orgs = {row["org_id"] for row in seeds["organisations"][1]}
+    known = {row["dataset_id"] for row in dataset_rows}
+    problems = [
+        f"{row['dataset_id']}: {field} '{row[field]}' is not in any registry organisations.csv"
+        for row in dataset_rows
+        for field in ("publisher_org_id", "acquired_from_org_id")
+        if row.get(field) and row[field] not in orgs
+    ]
     link_rows = []
-    for t in tables:
-        for dataset_id in t.get("sources", []):
+    for name, table in sorted(tables.items()):
+        for dataset_id in table["sources"]:
             if dataset_id not in known:
                 problems.append(
-                    f"{t['_file']}: source '{dataset_id}' has no entry in catalog/sources/"
+                    f"{table['_file']}: source '{dataset_id}' has no entry in catalog/sources/"
                 )
-            link_rows.append({"table_name": t["table"], "dataset_id": dataset_id})
-
+            link_rows.append({"table_name": name, "dataset_id": dataset_id})
     if problems:
-        for p in problems:
-            print(f"  - {p}", file=sys.stderr)
-        raise SystemExit("Catalog references unknown sources.")
+        raise CatalogError("\n  ".join(["the catalog names things it does not define:", *problems]))
 
-    SEEDS_DIR.mkdir(parents=True, exist_ok=True)
+    models = {
+        "gen_observation_parts": observation_parts(),
+        "gen_dataset_loads": dataset_loads(sources),
+    }
+
+    # Nothing is written until everything has been checked.
     write_csv(SEEDS_DIR / "seed_datasets.csv", DATASET_COLUMNS, dataset_rows)
     write_csv(SEEDS_DIR / "seed_table_sources.csv", TABLE_SOURCE_COLUMNS, link_rows)
+    for name, (columns, rows) in seeds.items():
+        write_csv(SEEDS_DIR / f"{REGISTRY_SEEDS[name]}.csv", columns, rows)
+    GENERATED_DIR.mkdir(exist_ok=True)
+    for name, sql in models.items():
+        (GENERATED_DIR / f"{name}.sql").write_text(sql)
 
-    print(
-        f"Wrote {len(dataset_rows)} datasets and {len(link_rows)} table-source links."
+    return (
+        f"Wrote {len(dataset_rows)} datasets, {len(link_rows)} table-source links "
+        f"and {len(seeds['indicators'][1])} indicators."
     )
+
+
+def main() -> int:
+    try:
+        print(sync())
+    except CatalogError as error:
+        print(f"Catalog refused: {error}", file=sys.stderr)
+        return 1
     return 0
 
 

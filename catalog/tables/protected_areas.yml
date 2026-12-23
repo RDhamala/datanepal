@@ -5,7 +5,6 @@ description: >
   National parks, wildlife reserves, hunting reserves, and conservation areas.
   Federally administered and outside local-unit jurisdiction, so kept out of the
   administrative hierarchy.
-sources: [cod-ab-npl]
 grain: One row per protected area and district it intersects.
 geography_level: mixed
 caveats:

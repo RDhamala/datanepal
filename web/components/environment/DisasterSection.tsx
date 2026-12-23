@@ -130,7 +130,7 @@ function YearFrame({ d, name }: { d: Disasters; name: string }) {
       title={`Deaths in disasters by year, ${d.label}`}
       finding={
         worst.all.deaths > 0
-          ? `The most were in ${worst.year}, with ${deathsText(worst.all.deaths)}${cause ? `, ${cause.count.deaths === worst.all.deaths ? "all" : formatNumber(cause.count.deaths)} of them from ${cause.phrase}` : ""}.`
+          ? `Most in ${worst.year}: ${deathsText(worst.all.deaths)}${cause ? `, ${cause.count.deaths === worst.all.deaths ? "all" : formatNumber(cause.count.deaths)} from ${cause.phrase}` : ""}.`
           : undefined
       }
       accent={readerBlue}
@@ -191,8 +191,8 @@ function KindFrame({
       finding={
         top && total > 1
           ? measure === "deaths"
-            ? `${top.plural} caused the most deaths, ${share}.`
-            : `The most common kind is ${top.name.toLowerCase()}, ${share}.${local ? " Later records often give only the district." : ""}`
+            ? `${top.plural} caused the most, ${share}.`
+            : `${top.name} is the most common, ${share}.${local ? " Later records often give only the district." : ""}`
           : undefined
       }
       accent={readerBlue}
@@ -329,7 +329,7 @@ export async function PlaceDisasters({
         preview={{
           text: total
             ? `${formatNumber(total.incidents)} ${total.incidents === 1 ? "disaster was" : "disasters were"} recorded in ${place.name_en} from ${own!.label}: ${people(total.deaths, "killed")}, and ${formatNumber(total.houses)} ${total.houses === 1 ? "house was" : "houses were"} recorded as destroyed.`
-            : `The national register has no disaster recorded in ${place.name_en} from 2018 to 2022. That means none was reported, not that none happened. The chart shows ${placeName(district)}.`,
+            : `No disaster is on record in ${place.name_en} from 2018 to 2022, which means none was reported, not that none happened. The chart shows ${placeName(district)}.`,
         }}
         link={LINK}
       >
@@ -373,7 +373,7 @@ export async function PlaceDisasters({
             finding={
               isDistrict
                 ? undefined
-                : `Highest in ${rates[0].place.name_en}, ${rates[0].rate.toFixed(1)}, and lowest in ${rates.at(-1)!.place.name_en}, ${rates.at(-1)!.rate.toFixed(1)}.`
+                : `Highest in ${rates[0].place.name_en}, lowest in ${rates.at(-1)!.place.name_en}.`
             }
             rows={rates}
             byId={byId}
@@ -417,7 +417,7 @@ export async function DisasterSection({ title = "Disasters" }: { title?: string 
     <Section
       id="disasters"
       title={title}
-      sub={`Between ${span(own)}, ${people(total.deaths, "killed")} in disasters recorded in Nepal, ${formatNumber(total.injuries)} were injured, and ${formatNumber(total.houses)} houses were recorded as destroyed.`}
+      sub={`${deathsText(total.deaths)}, ${formatNumber(total.injuries)} injuries and ${formatNumber(total.houses)} houses destroyed on record, ${own.label}.`}
     >
       <div className="grid gap-16">
         <div className={PAIR}>
@@ -428,9 +428,8 @@ export async function DisasterSection({ title = "Disasters" }: { title?: string 
           <div>
             <h3 className="cf-title">Deaths a year per 100,000 people, by district</h3>
             <p className="cf-finding">
-              Highest in {top.place.name_en}, {top.rate.toFixed(1)}, where{" "}
-              {formatNumber(top.d.total.deaths)} people were killed between {span(own)}.
-              Where few people live, one disaster can set the rate.
+              Highest in {top.place.name_en}, {top.rate.toFixed(1)}. Where few people
+              live, one disaster can set the rate.
             </p>
             <ProvinceExplorer
               features={shapes.features}
@@ -463,7 +462,7 @@ export async function DisasterSection({ title = "Disasters" }: { title?: string 
         <div className={PAIR}>
           <RateFrame
             title="Deaths a year per 100,000 people, by province"
-            finding={`Highest in ${provinceRates[0].place.name_en}, ${provinceRates[0].rate.toFixed(1)}, and lowest in ${provinceRates.at(-1)!.place.name_en}, ${provinceRates.at(-1)!.rate.toFixed(1)}.`}
+            finding={`Highest in ${provinceRates[0].place.name_en}, lowest in ${provinceRates.at(-1)!.place.name_en}.`}
             rows={provinceRates}
             byId={byId}
             noun="provinces of Nepal"

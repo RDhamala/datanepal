@@ -86,7 +86,7 @@ function Types({ place, health }: { place: Place; health: Health }) {
           ? `No hospital is registered in ${nameOf(place)}.`
           : health.government === health.all
             ? `All ${formatNumber(health.all)} are run by government.`
-            : `${formatNumber(health.government)} of ${plural(health.all, "facility is", "facilities are")} run by government.`
+            : `${formatNumber(health.government)} of ${formatNumber(health.all)} are run by government.`
       }
       accent={readerBlue}
       source={SOURCE}
@@ -247,7 +247,7 @@ export async function PlaceHealth({
       id="health"
       title="Health"
       preview={{
-        text: `${plural(health.primaryCare, "public health post or basic health centre was", "public health posts and basic health centres were")} registered in ${health.label}, one for about every ${formatNumber(Number((own.people / health.primaryCare).toPrecision(2)))} people, and ${hospitals ? plural(hospitals, "public hospital", "public hospitals") : "no public hospital"}.`,
+        text: `${plural(health.primaryCare, "public health post or centre", "public health posts and centres")}, one for about every ${formatNumber(Number((own.people / health.primaryCare).toPrecision(2)))} people, and ${hospitals ? plural(hospitals, "public hospital", "public hospitals") : "no public hospital"} (${health.label}).`,
       }}
       link={{
         href: "/indicators/health-facilities/",
@@ -257,8 +257,8 @@ export async function PlaceHealth({
       <Types place={place} health={health} />
       {peers.length > 0 && (
         <Rates
-          title={`Public primary care facilities for every 10,000 people, ${nameOf(area)}`}
-          finding={`${nameOf(place)} has ${one(own.rate)} for every 10,000 people${place.place_id === np.place_id ? "" : `, against ${one(nepal.rate)} across Nepal`}.`}
+          title={`Public primary care facilities per 10,000 people, ${nameOf(area)}`}
+          finding={`${nameOf(place)} has ${one(own.rate)} per 10,000 people${place.place_id === np.place_id ? "" : `, against ${one(nepal.rate)} across Nepal`}.`}
           rows={peers}
           nepal={nepal}
           byId={byId}
@@ -291,13 +291,13 @@ export async function HealthFacilitiesSection({
     <Section
       id="facilities"
       title={title}
-      sub={`${formatNumber(nepal.health.all)} health facilities were on the government's registry in ${nepal.health.label}, ${formatNumber(nepal.health.primaryCare)} of them public health posts and basic health centres.`}
+      sub={`${formatNumber(nepal.health.all)} registered, ${formatNumber(nepal.health.primaryCare)} of them public health posts and centres.`}
     >
       <div className="grid gap-16">
         <Types place={np} health={nepal.health} />
         <Rates
-          title="Public primary care facilities for every 10,000 people, by province"
-          finding={`${provinceRows[0].place.name_en} has the most for its population, ${one(provinceRows[0].rate)}, and ${provinceRows.at(-1)!.place.name_en} the fewest, ${one(provinceRows.at(-1)!.rate)}.`}
+          title="Public primary care facilities per 10,000 people, by province"
+          finding={`Most in ${provinceRows[0].place.name_en}, fewest in ${provinceRows.at(-1)!.place.name_en}.`}
           rows={provinceRows}
           nepal={nepal}
           byId={byId}
@@ -305,13 +305,12 @@ export async function HealthFacilitiesSection({
         {shapes && (
           <div>
             <h3 className="cf-title">
-              Public primary care facilities for every 10,000 people, by district
+              Public primary care facilities per 10,000 people, by district
             </h3>
             <p className="cf-finding">
               From {one(low.rate)} in {low.place.name_en} to {one(top.rate)} in{" "}
-              {top.place.name_en}. Thinly settled mountain districts need more
-              facilities for the same number of people, and city residents also use
-              hospitals and private clinics.
+              {top.place.name_en}. Low in cities, which also rely on hospitals, and high
+              where few people live.
             </p>
             <ProvinceExplorer
               features={shapes.features}

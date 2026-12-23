@@ -6,10 +6,7 @@ import {
   formatNumber,
   indicatorSlug,
   places,
-  povertyFor,
-  healthFor,
   provinces,
-  rainfallFor,
   type Place,
   onSpine,
 } from "@/lib/data";
@@ -26,10 +23,11 @@ import {
 import type { Unit } from "@/lib/types";
 import { DataDisclosure, DataGrid } from "@/components/viz/DataDisclosure";
 import { Section } from "@/components/kit/Section";
+import datasetSections from "@/generated/sections";
+import type { PlaceSection } from "@/lib/registry";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { IndicatorRow } from "@/components/kit/Stats";
 import { readerBlue, readerRamp } from "@/components/kit/topic";
-import { PlaceHealth } from "@/components/health/HealthSection";
 import { PopulationPyramid } from "@/components/PopulationPyramid";
 import { Seats } from "@/components/reader/Seats";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
@@ -46,11 +44,6 @@ import { LocalOverview, ProfileBody } from "./LocalOverview";
 import { WardsSection } from "./WardsSection";
 import { BudgetSection } from "./BudgetSection";
 import { EconomySection } from "./EconomySection";
-import { PlacePoverty } from "@/components/economy/PovertySection";
-import { PlaceDisasters } from "@/components/environment/DisasterSection";
-import { PlaceFoodPrices } from "@/components/economy/FoodPriceSection";
-import { townsIn } from "@/lib/food-prices";
-import { PlaceRainfall } from "@/components/environment/RainfallSection";
 import { budgetFor, gdpFor } from "@/lib/data";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
@@ -132,11 +125,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
   const hasGdp =
     place.place_type === "province" && (await gdpFor(place.place_id)) != null;
   const hasWards = LOCAL_TYPES.includes(place.place_type);
-  const hasPoverty = (await povertyFor(place.place_id)) != null;
-  const hasHealth = (await healthFor(place.place_id)) != null;
-  const hasPrices = (await townsIn(place)).length > 0;
-  // Down to districts: WFP publishes no rainfall for local governments.
-  const hasRainfall = (await rainfallFor(place.place_id)) != null;
   const all = await places();
   const byId = new Map(all.map((p) => [p.place_id, p]));
   const href = (p: Place): string =>
@@ -311,6 +299,33 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
 
   const explorer = children ?? siblings;
   const explorerNoun = explorer?.noun ?? "";
+  /* What each dataset brings to a place, from web/datasets/, among the three
+     this page draws itself. */
+  const topics: PlaceSection[] = known([
+    ...(await Promise.all(
+      datasetSections
+        .flatMap((d) => d.placeSections ?? [])
+        .map(async (s) => (!s.shows || (await s.shows(place, ancestors))) && s),
+    )),
+    hasWards && { id: "wards", label: "Wards", order: 20, Section: WardsSection },
+    hasGdp && { id: "economy", label: "Economy", order: 60, Section: EconomySection },
+    hasBudget && {
+      id: "budget",
+      label: "Budget",
+      order: 70,
+      Section: () => (
+        <BudgetSection
+          compact
+          place={place}
+          ancestors={ancestors}
+          peers={explorer?.rows ?? null}
+          peerNoun={explorer?.noun ?? "places"}
+          parentName={parent?.place_type === "country" ? "Nepal" : parent?.name_en}
+          isLocal={!children}
+        />
+      ),
+    },
+  ]).sort((a, b) => a.order - b.order);
   const sections = known([
     { id: "overview", label: "Overview" },
     pop && { id: "population", label: "Population" },
@@ -321,14 +336,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       id: "abroad",
       label: "Abroad",
     },
-    hasHealth && { id: "health", label: "Health" },
-    hasWards && { id: "wards", label: "Wards" },
-    hasPoverty && { id: "poverty", label: "Poverty" },
-    { id: "disasters", label: "Disasters" },
-    hasPrices && { id: "prices", label: "Food prices" },
-    hasGdp && { id: "economy", label: "Economy" },
-    hasBudget && { id: "budget", label: "Budget" },
-    hasRainfall && { id: "rainfall", label: "Rainfall" },
+    ...topics.map(({ id, label }) => ({ id, label })),
     explorer?.map && {
       id: "places",
       label: children ? capital(children.noun) : "Nearby places",
@@ -434,9 +442,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   />
                 )}
                 <p className="border-line text-ink-faint border-t pt-2 text-[12px]">
-                  {
-                    "Source: National Statistics Office, 2021 census · Census count. People per household is population divided by households."
-                  }
+                  {"National Statistics Office · 2021 census"}
                 </p>
                 {place.place_type === "district" && (
                   <ResidenceNote place={place} mode="children" className="mt-2" />
@@ -543,9 +549,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   within={within(litPeers)}
                 />
                 <p className="border-line text-ink-faint border-t pt-2 text-[12px]">
-                  {
-                    "Source: National Statistics Office, 2021 census · Census count. Share of people aged 5 and over who can read and write."
-                  }
+                  {"National Statistics Office · 2021 census"}
                 </p>
               </div>
             )}
@@ -675,25 +679,9 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           absentByReason={absentByReason}
           period={literacy?.period ?? "2021"}
         />
-        {hasHealth && <PlaceHealth place={place} ancestors={ancestors} />}
-        {hasWards && <WardsSection place={place} />}
-        {hasPoverty && <PlacePoverty place={place} ancestors={ancestors} />}
-        <PlaceDisasters place={place} ancestors={ancestors} />
-        {hasPrices && <PlaceFoodPrices place={place} />}
-        {hasGdp && <EconomySection place={place} />}
-        {hasBudget && (
-          <BudgetSection
-            compact
-            place={place}
-            ancestors={ancestors}
-            peers={(children ?? siblings)?.rows ?? null}
-            peerNoun={(children ?? siblings)?.noun ?? "places"}
-            parentName={parent?.place_type === "country" ? "Nepal" : parent?.name_en}
-            isLocal={!children}
-          />
-        )}
-
-        {hasRainfall && <PlaceRainfall place={place} />}
+        {topics.map(({ id, Section: Topic }) => (
+          <Topic key={id} place={place} ancestors={ancestors} />
+        ))}
 
         {/* ------------------------------ the level below, or the peers */}
         {explorer && explorer.map && (
@@ -714,8 +702,8 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               level
                 ? "NSO · 2021 census"
                 : children
-                  ? `${children.rows.length} ${children.noun}. By population, 2021 census.`
-                  : `Where ${place.name_en} sits among the ${siblings?.rows.length} local governments of ${parent?.name_en}. By population, 2021 census.`
+                  ? `${children.rows.length} ${children.noun}, 2021 census.`
+                  : `By population, 2021 census.`
             }
             link={{ href: "/places/", label: "All places" }}
           >
@@ -788,7 +776,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           <Section
             id="domains"
             title={"Every domain"}
-            sub={"Explore national trends by topic."}
+
             link={{ href: "/indicators/", label: "Indicator index" }}
           >
             <div className="grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">

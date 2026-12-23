@@ -5,7 +5,6 @@ description: >
   Convenience view of the 753 local units with their district and province
   lineage denormalised onto each row, for consumers who want one flat file
   rather than walking the parent chain in places.
-sources: [cod-ab-npl, wikidata-np-places]
 grain: One row per local unit.
 geography_level: municipality
 caveats:

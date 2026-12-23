@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: nhfr_local_unit_crosswalk
+    description: >
+      The health facility registry's five-digit local government codes, mapped
+      to spine P-codes. Each row says how it was settled in `method`: `exact`
+      (716), the same district, name and unit type; `location` (35), a name
+      spelled differently, settled by where the registry's own facility
+      coordinates fall in the COD-AB boundaries; `elimination` (2), the only
+      unmatched local government of its type in the district on both sides. No
+      name was matched by similarity. assert_nhfr_crosswalk_is_total holds it
+      1:1 and total.
+    columns:
+      - name: nhfr_code
+        tests: [unique, not_null]
+      - name: ocha_pcode
+        tests: [unique, not_null]
+      - name: method
+        tests:
+          - accepted_values:
+              values: [exact, location, elimination]

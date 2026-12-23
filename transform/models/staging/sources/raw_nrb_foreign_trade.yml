@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw_nrb_foreign_trade
+    schema: raw_nrb_foreign_trade
+    description: >
+      Merchandise exports, imports and balance, million rupees by fiscal year
+      since 2012/13, by partner (India, China, other countries) and by the ten
+      SITC sections. From three customs-based workbooks on NRB's External
+      Sector page. See ingestion/sources/nrb_foreign_trade.py.
+    tables:
+      - name: merchandise_trade
+        description: One row per (fiscal year, flow, trade partner, goods group).
+      - name: _dlt_loads
+        description: dlt load log, read by int_dataset_provenance.

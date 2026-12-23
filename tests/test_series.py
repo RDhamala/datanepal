@@ -5,7 +5,7 @@ import json
 import duckdb
 import pytest
 
-from release_index import DIST, ROOT, SQL, build
+from release_index import DIST, ROOT, SQL, build, load_rules
 
 
 @pytest.fixture(scope="module")
@@ -81,7 +81,7 @@ def test_differences_are_scoped_to_period_and_status():
                     place_id, make_date(yr,1,1), make_date(yr,12,31),
                     'year', 'none', 'percent', status from observations;
         """)
-        db.read_csv(str(SQL / "series.csv"), header=True).create_view("rule_file")
+        load_rules(db)
         fiscal = ROOT / "transform" / "seeds" / "np_fiscal_years.csv"
         db.read_csv(str(fiscal), header=True).create_view("fiscal_file")
         db.execute((SQL / "series.sql").read_text())

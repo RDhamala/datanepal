@@ -25,7 +25,7 @@ const WORDS: Record<
     goods: "What Nepal sells abroad",
     partners: "Where exports go",
     of: "exports",
-    note: "Goods made from imported materials count in full, such as soybean oil made from imported crude oil.",
+    note: "Goods made from imported materials count in full, such as soybean oil.",
     about: "Exports are valued as they leave Nepal, without onward freight.",
   },
   [IMPORTS]: {
@@ -42,7 +42,6 @@ const WORDS: Record<
   },
 };
 
-const pct = (v: number, whole: number) => `${((100 * v) / whole).toFixed(1)}%`;
 const million = (v: number | null) =>
   v == null
     ? "–"
@@ -62,11 +61,10 @@ export function TradeGoodsChart({
 }) {
   const words = WORDS[id];
   const { goods, latest, partners } = trade;
-  const [first, second] = goods;
   return (
     <ChartFrame
       title={`${words.goods}, ${latest.label}`}
-      finding={`The largest kind was ${first.name.toLowerCase()} (${pct(first.value, latest.value)}), then ${second.name.toLowerCase()} (${pct(second.value, latest.value)}).${words.note ? ` ${words.note}` : ""}`}
+      finding={words.note}
       accent={readerBlue}
       source={source}
       status={statusOf(latest.status)}
@@ -122,7 +120,7 @@ export function TradePartnersChart({
   return (
     <ChartFrame
       title={`${words.partners}, ${years[0].label} to ${newest.label}`}
-      finding={`${partners[0].name} accounted for ${pct(india, latest.value)} of ${words.of} in ${newest.label}, or ${rupees(Math.abs(india))}.`}
+      finding={`${partners[0].name}: ${rupees(Math.abs(india))} of ${words.of} in ${newest.label}.`}
       accent={readerBlue}
       source={source}
       about={`${words.about} Nepal Rastra Bank names India and China and groups every other country.`}
@@ -173,7 +171,7 @@ export async function TradeSection() {
     <Section
       id="trade"
       title="Trade in goods"
-      sub={`Nepal imported goods worth ${rupees(imports.latest.value)} in ${year}${status} and exported ${rupees(exports.latest.value)}. Imports were ${times} times exports.`}
+      sub={`Imports of ${rupees(imports.latest.value)} were ${times} times exports of ${rupees(exports.latest.value)} in ${year}${status}.`}
       link={{
         href: "/indicators/merchandise-trade-balance-npr/",
         label: "Trade balance",

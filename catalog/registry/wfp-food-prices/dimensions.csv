@@ -1,0 +1,2 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+food,Food,,"The food priced, in the World Food Programme's own categories. Foods are not parts of a total, so there is no 'all'.",false

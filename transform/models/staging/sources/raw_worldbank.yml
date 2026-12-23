@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw_worldbank
+    schema: raw_worldbank
+    description: >
+      World Bank World Development Indicators for Nepal, CC BY 4.0. National
+      annual series. Structurally unlike the demographic sources: no
+      subnational geography, no dimensions, mixed units including currency,
+      and revised in place by the publisher.
+    tables:
+      - name: indicators
+        description: One row per indicator-year.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

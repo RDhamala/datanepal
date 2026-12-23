@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T17:54:57.379742+00:00",
-  "code_fingerprint": "29c6750935d75e542be3299e7c81a8d392623993a0883d514f7e0f087d0981c0",
+  "generated_at": "2026-12-23T18:49:47.714026+00:00",
+  "code_fingerprint": "f63703c2e020137c0395326a1bd16e11b7f8afe5a7a97266ac3288041dd5ab66",
   "table_count": 20,
   "tables": [
     {
@@ -45,7 +45,7 @@
       "row_count": 631,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 21870
+      "bytes": 21894
     },
     {
       "table": "dimensions",
@@ -67,7 +67,7 @@
       "row_count": 35,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 6300
+      "bytes": 6388
     },
     {
       "table": "geography",
@@ -151,17 +151,17 @@
       "grain": "One row per (observation, dimension, member).",
       "geography_level": "none",
       "sources": [
+        "bipad-incidents",
         "cod-ps-npl",
-        "nso-nphc-2021",
         "ecn-hor-2026",
-        "mof-intergovernmental-transfers",
         "fcgo-consolidated-financial-statements",
+        "mof-intergovernmental-transfers",
+        "mohp-nhfr",
         "nrb-cpi",
         "nrb-foreign-trade",
-        "bipad-incidents",
-        "mohp-nhfr",
-        "wfp-rainfall-npl",
-        "wfp-food-prices"
+        "nso-nphc-2021",
+        "wfp-food-prices",
+        "wfp-rainfall-npl"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -172,14 +172,14 @@
         "nso-official-statistics"
       ],
       "attribution": [
-        "United Nations Population Fund",
-        "National Statistics Office",
-        "Election Commission Nepal",
-        "Ministry of Finance",
-        "Financial Comptroller General Office",
-        "Nepal Rastra Bank",
         "National Disaster Risk Reduction and Management Authority",
+        "United Nations Population Fund",
+        "Election Commission Nepal",
+        "Financial Comptroller General Office",
+        "Ministry of Finance",
         "Ministry of Health and Food Safety",
+        "Nepal Rastra Bank",
+        "National Statistics Office",
         "World Food Programme"
       ],
       "caveats": [
@@ -188,7 +188,7 @@
       "row_count": 1149284,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 12624480
+      "bytes": 12628817
     },
     {
       "table": "observation_intervals",
@@ -225,22 +225,22 @@
       "grain": "One row per (dataset, indicator, place, period, dimension combination, revision). Only rows with is_current = true are the present truth.\n",
       "geography_level": "mixed",
       "sources": [
+        "adb-kidb-nrb",
+        "adb-kidb-nso",
+        "bipad-incidents",
         "cod-ps-npl",
-        "worldbank-npl",
-        "nso-nphc-2021",
         "ecn-hor-2026",
-        "mof-intergovernmental-transfers",
         "fcgo-consolidated-financial-statements",
-        "nrb-provincial-gdp",
+        "mof-intergovernmental-transfers",
+        "mohp-nhfr",
         "nrb-cpi",
         "nrb-foreign-trade",
+        "nrb-provincial-gdp",
+        "nso-nphc-2021",
         "nso-poverty-2023",
-        "bipad-incidents",
-        "mohp-nhfr",
+        "wfp-food-prices",
         "wfp-rainfall-npl",
-        "adb-kidb-nso",
-        "adb-kidb-nrb",
-        "wfp-food-prices"
+        "worldbank-npl"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -252,17 +252,17 @@
         "nso-official-statistics"
       ],
       "attribution": [
-        "United Nations Population Fund",
-        "World Bank",
-        "National Statistics Office",
-        "Election Commission Nepal",
-        "Ministry of Finance",
-        "Financial Comptroller General Office",
         "Nepal Rastra Bank",
+        "Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)",
+        "National Statistics Office",
         "National Disaster Risk Reduction and Management Authority",
+        "United Nations Population Fund",
+        "Election Commission Nepal",
+        "Financial Comptroller General Office",
+        "Ministry of Finance",
         "Ministry of Health and Food Safety",
         "World Food Programme",
-        "Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)"
+        "World Bank"
       ],
       "caveats": [
         "Dimensions are not columns. They live in observation_dimensions, keyed by dimension_key, so a new dataset introduces dimension members rather than schema changes.\n",
@@ -273,7 +273,7 @@
       "row_count": 646861,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 13218234
+      "bytes": 13218261
     },
     {
       "table": "organisations",
@@ -339,10 +339,10 @@
       "geography_level": "mixed",
       "sources": [
         "cod-ab-npl",
-        "wikidata-np-places",
         "ecn-hor-2026",
         "mof-intergovernmental-transfers",
-        "wfp-food-prices"
+        "wfp-food-prices",
+        "wikidata-np-places"
       ],
       "effective_licence": "gov-open",
       "share_alike": false,
@@ -353,10 +353,10 @@
       ],
       "attribution": [
         "UN Office for the Coordination of Humanitarian Affairs",
-        "Wikidata",
         "Election Commission Nepal",
         "Ministry of Finance",
-        "World Food Programme"
+        "World Food Programme",
+        "Wikidata"
       ],
       "caveats": [
         "Identifier values are unique within their system, not globally. Always qualify a lookup by id_system.\n",
@@ -376,12 +376,12 @@
       "grain": "One row per (place, language, spelling, kind, source).",
       "geography_level": "mixed",
       "sources": [
-        "cod-ab-npl",
-        "wikidata-np-places",
-        "nso-nphc-2021",
-        "ecn-hor-2026",
         "datanepal-internal",
-        "wfp-food-prices"
+        "cod-ab-npl",
+        "ecn-hor-2026",
+        "nso-nphc-2021",
+        "wfp-food-prices",
+        "wikidata-np-places"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -393,10 +393,10 @@
       ],
       "attribution": [
         "UN Office for the Coordination of Humanitarian Affairs",
-        "Wikidata",
-        "National Statistics Office",
         "Election Commission Nepal",
-        "World Food Programme"
+        "National Statistics Office",
+        "World Food Programme",
+        "Wikidata"
       ],
       "caveats": [
         "name_kind = 'display' is the one name per language the platform shows, identical to places.name_en and places.name_ne. name_kind = 'source' is a string a source itself uses, exactly as printed -- including suffixes such as जिल्ला (district) where the source writes them. Nothing is generated or romanised; a place with no Nepali display name has none here.\n",
@@ -444,12 +444,12 @@
       "grain": "One row per place.",
       "geography_level": "mixed",
       "sources": [
-        "cod-ab-npl",
-        "wikidata-np-places",
         "datanepal-internal",
+        "cod-ab-npl",
         "ecn-hor-2026",
         "nso-nphc-2021",
-        "wfp-food-prices"
+        "wfp-food-prices",
+        "wikidata-np-places"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -461,10 +461,10 @@
       ],
       "attribution": [
         "UN Office for the Coordination of Humanitarian Affairs",
-        "Wikidata",
         "Election Commission Nepal",
         "National Statistics Office",
-        "World Food Programme"
+        "World Food Programme",
+        "Wikidata"
       ],
       "caveats": [
         "Markets (place_type market) are the 25 towns whose food prices the World Food Programme collects, each a child of the local unit its point falls in. They are points, not areas, and have no admin_level.\n",
@@ -576,7 +576,7 @@
       "row_count": 26,
       "parquet": "units.parquet",
       "json": "units.json",
-      "bytes": 4229
+      "bytes": 4208
     },
     {
       "table": "ward_observations",
@@ -820,7 +820,7 @@
         "Constituencies are places of type electoral_constituency, children of their district, named from the district and the seat number (\"Kathmandu 1\"). ECN's district ids are its own numbering and reach the spine through transform/seeds/ecn_district_crosswalk.csv, built from ECN's district polygons against COD-AB and checked against ECN's province filing. Constituency boundaries are not published: ECN's polygons state no licence.\n",
         "ECN's constituency files report zero registered voters and zero votes cast, so turnout and invalid votes are not available; vote totals are the valid votes per party only.\n",
         "Scoped to one election. A future election's results would be a new dataset_id (e.g. ecn-hor-2031), not a revision of this one -- an election result is a historical fact, not a series that gets restated.\n",
-        "The Election Commission publishes no explicit reuse licence. `gov-open` on this source is the same standing project decision already recorded against the `ecn` organisation (see transform/seeds/seed_organisations.csv): official state election results, republished as aggregates with attribution, not a term ECN has offered in writing.\n"
+        "The Election Commission publishes no explicit reuse licence. `gov-open` on this source is the same standing project decision already recorded against the `ecn` organisation (see catalog/registry): official state election results, republished as aggregates with attribution, not a term ECN has offered in writing.\n"
       ]
     },
     {
@@ -859,7 +859,7 @@
         "Releases are published for 2079/80 and 2081/82; expenditure for 2079/80 to 2081/82. In the 2080/81 statement the ledger pages are scanned images with no text, so 2080/81 has an allocation and spending but no release. The 2079/80 ledger prints the same nine columns in a different order (source transfers before net budget); it is read in its own order and every row's identities hold.\n",
         "Expenditure is in rupees of its own year, so a rise from one year to the next mixes real change with inflation. Nationally local governments spent Rs 453.8bn in 2079/80, Rs 423.8bn in 2080/81 and Rs 437.4bn in 2081/82.\n",
         "Read from the PDF by each local government's MoF code, which reaches the spine through the same committed crosswalk as the allocations. FCGO's ledger prints a name beside every code; spot checks against it agree with the crosswalk.\n",
-        "FCGO states no reuse licence. `gov-open` and attribution are the standing project decision recorded against the `fcgo` organisation in transform/seeds/seed_organisations.csv, as for the Ministry of Finance: official public accounts, republished as aggregates with attribution.\n"
+        "FCGO states no reuse licence. `gov-open` and attribution are the standing project decision recorded against the `fcgo` organisation in catalog/registry, as for the Ministry of Finance: official public accounts, republished as aggregates with attribution.\n"
       ]
     },
     {
@@ -890,12 +890,12 @@
       "caveats": [
         "Allocations, not spending (ADR-0011). What a local government actually receives is reported later by the Financial Comptroller General Office and differs by design: capital spending in particular runs well below its allocation. Every figure carries status 'allocation'.\n",
         "Nepal's fiscal year runs from Shrawan 1 to the last day of Ashadh, mid-July to mid-July. Its exact Gregorian dates are taken from government notices (transform/seeds/np_fiscal_years.csv), not computed.\n",
-        "Read from PDFs by each local government's MoF code, which reaches the spine through a committed crosswalk. The books set names in a legacy font that garbles them, so 331 of the 753 code-to-place pairings rest on a reviewed reading of the garbled name rather than a mechanical match. See transform/seeds/schema.yml, mof_budget_code_crosswalk.\n",
+        "Read from PDFs by each local government's MoF code, which reaches the spine through a committed crosswalk. The books set names in a legacy font that garbles them, so 331 of the 753 code-to-place pairings rest on a reviewed reading of the garbled name rather than a mechanical match. See transform/seeds/mof_budget_code_crosswalk.yml.\n",
         "The books are not laid out alike. 2081/82 and 2082/83 print one row per local government across a table; 2079/80 and 2080/81 print each row as a line of text, 2079/80 with a ninth code digit (always 3) that is dropped. In 2080/81, 19 rows have one amount broken in two by the PDF; each is rejoined only where exactly one rejoining satisfies the book's own identities, and the load fails otherwise. Each year's national total equals the original budget FCGO prints for the same year (Rs 300.37bn for 2079/80, Rs 295.02bn for 2080/81).\n",
         "The equalization grant's minimum, formula-based and performance-based parts are in the book and the raw table, but are not published: they nest inside the equalization grant rather than standing beside the other grants.\n",
         "Federal grants to the seven provincial governments themselves, also in the book, are not ingested. A province's figure here is the sum of its local governments' grants.\n",
         "The 2083/84 book (published 2026-05-29) is a PDF whose font carries no text mapping, so it cannot be read; it is not ingested.\n",
-        "MoF states no reuse licence. `gov-open` and attribution are the standing project decision already recorded against the `mof` organisation in transform/seeds/seed_organisations.csv: official budget allocations, republished as aggregates with attribution, not a term MoF has offered.\n"
+        "MoF states no reuse licence. `gov-open` and attribution are the standing project decision already recorded against the `mof` organisation in catalog/registry: official budget allocations, republished as aggregates with attribution, not a term MoF has offered.\n"
       ]
     },
     {
@@ -962,7 +962,7 @@
         "Only fiscal years from 2075/76 (2018/19) are published, because the platform dates fiscal years from a cited seed that starts there. The workbook reaches back to 1972/73; earlier years stay in staging until their start and end dates are cited.\n",
         "The workbook chains older bases into the 2023/24 base. For 2008/09 to 2013/14 its printed changes differ from those recomputed on the chained index by up to 0.3 percentage points; the connector accepts that named era and publishes NRB's printed change, requiring agreement within 0.006 points everywhere else.\n",
         "Shown by fiscal year on its own indicator pages, labelled \"FY 2081/82\" and never on the axis of a calendar-year series (ADR-0011).\n",
-        "NRB states no reuse licence; the site footer claims all rights reserved. `gov-open` and attribution are the standing project decision recorded against the `nrb` organisation in transform/seeds/seed_organisations.csv. See docs/research/nrb-economy-source.md.\n"
+        "NRB states no reuse licence; the site footer claims all rights reserved. `gov-open` and attribution are the standing project decision recorded against the `nrb` organisation in catalog/registry. See docs/research/nrb-economy-source.md.\n"
       ]
     },
     {
@@ -999,7 +999,7 @@
         "In 2076/77 NRB's sheet for all partners counts Rs 1.57 billion of exports as crude materials that its sheets by partner count as food. Both are published as printed.\n",
         "The newest year is provisional, and NRB revises earlier years.\n",
         "Only fiscal years from 2075/76 (2018/19) are published, because the platform dates fiscal years from a cited seed that starts there. Earlier years, from 2069/70, stay in staging.\n",
-        "NRB states no reuse licence; the site footer claims all rights reserved. `gov-open` and attribution are the standing project decision recorded against the `nrb` organisation in transform/seeds/seed_organisations.csv. See docs/research/nrb-economy-source.md.\n"
+        "NRB states no reuse licence; the site footer claims all rights reserved. `gov-open` and attribution are the standing project decision recorded against the `nrb` organisation in catalog/registry. See docs/research/nrb-economy-source.md.\n"
       ]
     },
     {
@@ -1032,7 +1032,7 @@
         "The newest fiscal year carries status 'provisional' (NRB's P marker) and the year before it is NRB's revised figure, published as 'actual'. NRB re-publishes the whole workbook when NSO revises the accounts, so values for past years change; the platform's revision history records each change.\n",
         "Produced by the National Statistics Office, acquired from Nepal Rastra Bank's compilation. The workbook is fetched by resolving the current link from the Real Sector page, because NRB re-uploads it under a new dated path.\n",
         "Province GDP at producers' prices sums to the national figure by construction, and both the connector and the build assert it.\n",
-        "NRB states no reuse licence; the site footer claims all rights reserved. `gov-open` and attribution are the standing project decision recorded against the `nrb` organisation in transform/seeds/seed_organisations.csv, as for the Ministry of Finance and FCGO: official public statistics, republished as aggregates with attribution. See docs/research/nrb-economy-source.md.\n"
+        "NRB states no reuse licence; the site footer claims all rights reserved. `gov-open` and attribution are the standing project decision recorded against the `nrb` organisation in catalog/registry, as for the Ministry of Finance and FCGO: official public statistics, republished as aggregates with attribution. See docs/research/nrb-economy-source.md.\n"
       ]
     },
     {

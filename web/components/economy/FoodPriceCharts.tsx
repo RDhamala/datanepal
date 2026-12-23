@@ -110,7 +110,7 @@ export function TownPrices({
       status={STATUS}
       finding={
         top && end && top.value > end.value
-          ? `${per(top.value, food)} in ${top.name}, the dearest, and ${rs(end.value)} in ${end.name}, the cheapest.`
+          ? `From ${rs(end.value)} in ${end.name} to ${per(top.value, food)} in ${top.name}.`
           : undefined
       }
       controls={<FoodSelect foods={foods} value={food.id} onChange={setId} />}
@@ -133,7 +133,7 @@ export function TownPrices({
       <div className={rows.length > 10 ? "dn-chart dn-ranges-wide" : "dn-chart"}>
         {mid != null && (
           <p className="dn-note">
-            Dashed line: {rs(mid)}, the middle price across all the towns surveyed.
+            Dashed line: middle price across all towns, {rs(mid)}.
           </p>
         )}
         <ol className="dn-ranges" aria-label={title}>
@@ -199,7 +199,6 @@ export function TownBasket({
   }));
   const priced = rows.filter((r) => r.value != null);
   const more = priced.filter((r) => r.value! > r.mid).length;
-  const less = priced.filter((r) => r.value! < r.mid).length;
   const title = `Food prices in ${town}, ${monthName(months[last])}`;
   const draw = (list: typeof rows) => (
     <ul className="dn-ranges dn-basket">
@@ -231,7 +230,7 @@ export function TownBasket({
       accent={readerBlue}
       source={SOURCE}
       status={STATUS}
-      finding={`Of ${priced.length} foods priced, ${more} cost more than the middle price across the towns surveyed and ${less} cost less.`}
+      finding={`${more} of ${priced.length} foods cost more than the middle price across towns.`}
       about={about}
       table={
         <KitTable
@@ -261,8 +260,7 @@ export function TownBasket({
     >
       <div className="dn-chart">
         <p className="dn-note">
-          Each bar runs from the cheapest town surveyed to the dearest. Dot: {town}.
-          Dashed line: the middle price.
+          Bar: cheapest to dearest town. Dot: {town}. Dashed line: middle price.
         </p>
         {draw(rows.filter((r) => STAPLES.includes(r.food.id)))}
         <details>
@@ -304,7 +302,6 @@ export function PriceHistory({
   const newest = main.findLastIndex((v) => v != null);
   const first = main.findIndex((v) => v != null);
   const change = newest >= 0 ? yearOn(main, newest) : null;
-  const subject = town ? `in ${town}` : "in the middle of the towns surveyed";
   return (
     <ChartFrame
       title={`${food.name} month by month${town ? `, ${town}` : ""}`}
@@ -313,7 +310,7 @@ export function PriceHistory({
       status={STATUS}
       finding={
         newest >= 0
-          ? `${per(main[newest]!, food)} ${subject} in ${monthName(months[newest])}${change ? `, ${change}` : ""}.`
+          ? `${town ? "" : "Middle price: "}${per(main[newest]!, food)} in ${monthName(months[newest])}${change ? `, ${change}` : ""}.`
           : undefined
       }
       controls={<FoodSelect foods={foods} value={food.id} onChange={setId} />}
@@ -346,9 +343,9 @@ export function PriceHistory({
       <div className="dn-chart">
         <p className="dn-note">
           {town
-            ? `Solid line: ${town}. Dashed line: the middle price across the towns surveyed.`
-            : "Line: the middle price. Shaded: from the cheapest town to the dearest."}{" "}
-          Breaks are months with no price.
+            ? `Solid line: ${town}. Dashed line: middle price across towns.`
+            : "Line: middle price. Shaded: cheapest to dearest town."}{" "}
+          Breaks: no price.
         </p>
         {newest >= 0 && (
           <MonthLine

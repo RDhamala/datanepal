@@ -1,0 +1,29 @@
+version: 2
+
+seeds:
+  - name: adb_kidb_series
+    description: >
+      The ADB Key Indicators Database series DataNepal takes, each mapped to
+      its dataset (one per producing agency), indicator and unit. Rows with
+      publish = false are fetched only so the connector and the build can
+      check identities and agreement with NRB; they reach staging and stop
+      there. assert_adb_kidb_is_total holds this list and the connector's
+      SERIES to the same codes, in both directions.
+    columns:
+      - name: adb_code
+        description: The KIDB indicator code, exactly as ADB sends it.
+        tests: [unique, not_null]
+      - name: dataset_id
+        tests:
+          - not_null
+          - accepted_values: {values: [adb-kidb-nso, adb-kidb-nrb]}
+      - name: indicator_id
+        description: Blank only on rows with publish = false that map to no indicator.
+        tests:
+          - unique:
+              config:
+                where: indicator_id is not null
+      - name: unit_id
+        tests: [not_null]
+      - name: publish
+        tests: [not_null]

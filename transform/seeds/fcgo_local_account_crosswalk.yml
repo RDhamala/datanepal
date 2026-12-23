@@ -1,0 +1,65 @@
+version: 2
+
+seeds:
+  - name: fcgo_local_account_crosswalk
+    description: >
+      Schedule 4.1 of FCGO's consolidated financial statement -- each local
+      government's own account -- mapped row by row to the MoF budget code,
+      and through mof_budget_code_crosswalk to the spine. The schedule numbers
+      its rows 1..753 and prints a name and district but no code, in a legacy
+      font whose text layer garbles differently from the federal ledger's and
+      from page to page, so no name is joined.
+
+      Built for 2081/82, then carried to earlier years. Each 2081/82 row is
+      settled one of three ways, recorded in `method`:
+
+      `amount` (689): the row's grants received from the federal government
+      equal, to the paisa, what annex 2.12 of the same statement shows as
+      released to exactly one code;
+
+      `elimination` (18): the last row and code left in a district block,
+      the block's district taken from its `amount` rows;
+
+      `reviewed` (46): read by eye -- the schedule's printed name against the
+      spine's -- within its district. Ten districts had two to four left
+      over; Bajhang and Darchula had no `amount` row at all, because every
+      unit's grants received sit slightly below the ledger's release
+      (Saipal by exactly Rs 800,000, paisa equal). Each reviewed row's note
+      gives the printed name and that gap. These 46 are the rows worth a
+      second look.
+
+      `python -m ingestion.crosswalks.fcgo_local_accounts` re-derives the
+      `amount` and `elimination` rows from the PDF and fails if the seed
+      disagrees, and assert_fcgo_local_accounts_reconcile re-checks every
+      `amount` row against the ingested ledger on every build, so a
+      re-issued PDF with its rows in another order fails rather than moving
+      one place's spending onto another.
+
+      `carried` (753 each for 2079/80 and 2080/81): the code of the same
+      serial in 2081/82. FCGO prints the schedule in one fixed order every
+      year, and two independent checks say so. In 2079/80, the 556 rows
+      whose grants received match exactly one code's release in that year's
+      own ledger (within a rupee) all carry the same code as the 2081/82
+      serial -- 556 of 556. And each unit's opening balance equals its
+      previous year's closing balance at the same serial: 753 of 753 from
+      2079/80 to 2080/81, and 751 of 753 from 2080/81 to 2081/82, where
+      Sonama (205) and Naugad (710) open Rs 1,000 and Rs 10 above their
+      previous closing -- a digit, not a row. A shifted order would break
+      that chain on every row after the shift. assert_fcgo_local_accounts_
+      reconcile re-checks the chain on every build, naming those two gaps.
+    columns:
+      - name: fiscal_year
+        tests: [not_null]
+      - name: serial
+        tests: [not_null]
+      - name: budget_code
+        tests:
+          - not_null
+          - relationships:
+              to: ref('mof_budget_code_crosswalk')
+              field: budget_code
+      - name: method
+        tests:
+          - not_null
+          - accepted_values:
+              values: [amount, elimination, reviewed, carried]

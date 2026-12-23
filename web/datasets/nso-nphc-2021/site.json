@@ -1,0 +1,87 @@
+{
+  "datasets": {
+    "nso-nphc-2021": {
+      "title": "National Population and Housing Census"
+    }
+  },
+  "indicators": {
+    "population": {
+      "reaches": "local"
+    },
+    "households": {
+      "reaches": "local"
+    },
+    "literacy_rate": {
+      "reaches": "local"
+    },
+    "population_5plus": {
+      "reaches": "local"
+    },
+    "literate_population": {
+      "reaches": "local"
+    },
+    "households_by_drinking_water": {
+      "reaches": "local"
+    },
+    "households_by_cooking_fuel": {
+      "reaches": "local"
+    },
+    "households_by_lighting": {
+      "reaches": "local"
+    },
+    "households_by_toilet": {
+      "reaches": "local"
+    },
+    "absent_population_abroad": {
+      "reaches": "local"
+    },
+    "population_by_disability": {
+      "reaches": "local"
+    },
+    "population_by_education_level": {
+      "reaches": "local"
+    },
+    "population_by_economic_activity": {
+      "reaches": "local"
+    },
+    "households_by_facility": {
+      "reaches": "local"
+    },
+    "households_by_house_ownership": {
+      "reaches": "local"
+    },
+    "households_by_wall_material": {
+      "reaches": "local"
+    },
+    "households_by_roof_material": {
+      "reaches": "local"
+    },
+    "households_by_size": {
+      "reaches": "local"
+    },
+    "absent_population_by_country": {
+      "reaches": "local"
+    },
+    "absent_population_by_reason": {
+      "reaches": "local"
+    },
+    "population_by_religion": {
+      "reaches": "local"
+    },
+    "population_by_mother_tongue": {
+      "reaches": "local"
+    },
+    "population_by_caste_ethnicity": {
+      "reaches": "local"
+    },
+    "population_by_industry": {
+      "reaches": "local"
+    },
+    "population_by_employment_status": {
+      "reaches": "local"
+    },
+    "households_by_female_property": {
+      "reaches": "local"
+    }
+  }
+}

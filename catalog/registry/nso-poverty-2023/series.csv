@@ -1,0 +1,3 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+poverty_rate,poverty_rate,nso-poverty-2023,percent,multi_year,none,0,3,resident_population,1
+people_in_poverty,people_in_poverty,nso-poverty-2023,persons,multi_year,none,2,3,resident_population,1

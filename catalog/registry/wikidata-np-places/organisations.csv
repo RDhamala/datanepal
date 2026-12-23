@@ -1,0 +1,2 @@
+org_id,name_en,name_ne,org_type,jurisdiction,homepage,source_tier,default_licence_id,status,notes
+wikidata,Wikidata,,open_knowledge_base,global,https://www.wikidata.org,D,cc0-1.0,active,Community-maintained. Useful for bilingual names and identifier crosswalks; not authoritative.

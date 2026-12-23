@@ -1,0 +1,27 @@
+{
+  "datasets": {
+    "mohp-nhfr": {
+      "title": "Health facilities",
+      "ownView": true
+    }
+  },
+  "indicators": {
+    "health_facilities": {
+      "ownView": true,
+      "reaches": "local"
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "health post",
+        "hospital",
+        "clinic",
+        "health centre",
+        "health center",
+        "health facility"
+      ],
+      "pages": ["/indicators/health-facilities/"]
+    }
+  ]
+}

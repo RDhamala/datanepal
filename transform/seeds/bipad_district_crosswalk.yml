@@ -1,0 +1,12 @@
+version: 2
+
+seeds:
+  - name: bipad_district_crosswalk
+    description: >
+      The BIPAD portal's district ids, mapped to the spine's P-codes by name.
+      One spelling differs, Chitwan, and is written out in the script.
+    columns:
+      - name: district_id
+        tests: [unique, not_null]
+      - name: ocha_pcode
+        tests: [unique, not_null]

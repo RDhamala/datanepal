@@ -290,7 +290,7 @@ jobs:
 
       - name: Format check
         working-directory: web
-        run: npx prettier --check "app/**/*.tsx" "components/**/*.tsx" "lib/**/*.ts"
+        run: npm run format:ci
 
       - name: Test
         working-directory: web

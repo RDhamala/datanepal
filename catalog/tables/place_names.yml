@@ -7,7 +7,7 @@ description: >
   codes sources use, this one maps the names they print -- "Nawalparasi (East)"
   in the census, "Nawalparasi East" in COD-AB, मोरङ्ग at the Election
   Commission and मोरङ जिल्ला on Wikidata are all one place_id here.
-sources: [cod-ab-npl, wikidata-np-places, nso-nphc-2021, ecn-hor-2026, datanepal-internal, wfp-food-prices]
+sources: [datanepal-internal]
 grain: One row per (place, language, spelling, kind, source).
 geography_level: mixed
 caveats:

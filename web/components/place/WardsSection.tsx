@@ -51,7 +51,7 @@ export function WardsSection({ place }: { place: Place }) {
         accent={readerBlue}
         source="National Statistics Office"
         status="Census count"
-        finding="The table adds households, literacy, water, lighting, toilets and cooking fuel for each ward."
+        finding="The table has more figures for each ward."
         about="People living in households at the 2021 census. Barracks, hostels, prisons and hospitals are counted at district level only. Rates in a ward with a few hundred people can turn on a handful of answers."
         table={
           <KitTable

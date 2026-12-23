@@ -3,14 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { directory } from "./profile-directory";
 import { coverageAtPlace, coverageByIndicator } from "./coverage";
+import { siteIndicators } from "./registry";
 import {
-  budgetObservations,
-  fiscalObservations,
-  gdpObservations,
-  disasterObservations,
-  povertyObservations,
-  healthObservations,
-  foodPriceObservations,
+  heldObservations,
   indicators,
   observations,
   placeBySlug,
@@ -25,39 +20,35 @@ const load = async () => {
   ]);
   // As the indicators index does: the budget's, provincial GDP's and the
   // national fiscal series' fiscal years are held from observations().
-  const all = [
-    ...obs,
-    ...(await budgetObservations()),
-    ...(await gdpObservations()),
-    ...(await povertyObservations()),
-    ...(await healthObservations()),
-    ...(await disasterObservations()),
-    ...(await foodPriceObservations()),
-    ...(await fiscalObservations()),
-  ];
+  const all = [...obs, ...(await heldObservations())];
   return { coverage: coverageByIndicator(all, everywhere), inds };
 };
 
 describe("coverageByIndicator", () => {
-  it("matches the known split: 36 sub-national, 53 national-only", async () => {
+  it("reaches exactly as deep as each dataset says it does", async () => {
     const { coverage, inds } = await load();
-    const subNational = inds.filter(
-      (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
+    /*
+      Written down in web/datasets/<name>/site.json, not derived: a load that
+      lost its districts would otherwise move an indicator to "national" with
+      nothing to notice. Anything absent there is national and nothing below.
+    */
+    const declared = Object.fromEntries(
+      Object.entries(siteIndicators)
+        .filter(([, i]) => i.reaches)
+        .map(([id, i]) => [id, i.reaches]),
     );
-    expect(inds.length).toBe(89);
-    expect(subNational.length).toBe(36);
+    const found = Object.fromEntries(
+      inds
+        .map((i) => [i.indicator_id, coverage.get(i.indicator_id)?.level ?? "none"])
+        .filter(([, level]) => level !== "national"),
+    );
+    expect(found).toEqual(declared);
+    expect(Object.keys(found).length).toBeGreaterThanOrEqual(36);
     const local = inds
       .map((i) => i.indicator_id)
       .filter((id) => coverage.get(id)?.level === "local");
-    expect(local.sort()).toEqual(
-      // Poverty, disasters and health facilities have sections of their own.
-      [
-        ...directory.map((item) => item.id),
-        "poverty_rate",
-        "disaster_deaths",
-        "health_facilities",
-      ].sort(),
-    );
+    // Every census measure in the place directory reaches local governments.
+    for (const { id } of directory) expect(local, id).toContain(id);
     // Prices belong to 25 towns, never to the places the towns lie in.
     expect(coverage.get("retail_food_price")?.level).toBe("market");
     for (const id of [
@@ -74,9 +65,6 @@ describe("coverageByIndicator", () => {
     }
     expect(coverage.get("federal_transfers_to_local_governments")?.level).toBe("local");
     expect(coverage.get("gdp_current_npr")?.level).toBe("province");
-    // 31 calendar-year and census national series, and the 22 national
-    // fiscal-year series, which are national and nothing below it.
-    expect(inds.length - subNational.length).toBe(53);
     expect(coverage.get("gdp_growth_real")?.level).toBe("national");
   });
 

@@ -1,0 +1,13 @@
+{
+  "datasets": {
+    "mof-intergovernmental-transfers": {
+      "title": "Federal grants to local governments"
+    }
+  },
+  "indicators": {
+    "federal_transfers_to_local_governments": {
+      "ownView": true,
+      "reaches": "local"
+    }
+  }
+}

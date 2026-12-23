@@ -17,21 +17,46 @@ SOURCE → ingestion/sources/*.py (dlt) → raw_* tables → staging/ (view, ren
        → intermediate/ (canonical shape, conformance, crosswalks) → marts/ (public contract) → catalog + export
 ```
 
-1. Connector in `ingestion/sources/`, registered in `ingestion/run.py`
-2. Declare raw tables in `transform/models/staging/_sources.yml`
+**A dataset adds files; it should not need to edit shared ones**
+([ADR-0022](../../../docs/adr/0022-a-dataset-owns-its-files.md)). Two dataset
+branches that each append to the same list always conflict. If you are about to
+add a line at the end of a file every dataset has a line in, look for the
+per-dataset place first.
+
+1. Connector in `ingestion/sources/<name>.py`, defining `<name>_source`;
+   `ingestion/run.py` finds it by that name
+2. Declare its raw tables in `transform/models/staging/sources/raw_<name>.yml`
 3. Staging model — rename, type, trim; **no joins here**
 4. Conform to the spine — P-code, or a tested crosswalk (this is the step that
    matters: a dataset that doesn't conform can't be joined against anything,
    which defeats the point of centralising it — see `datanepal-geography`)
-5. Union into `int_observations` in the canonical observation shape
-6. Mart + dbt tests
-7. `catalog/sources/<dataset>.yml` for the source and `catalog/tables/<table>.yml`
-   for a new published table — the export refuses to publish without them.
+5. Its observations in the canonical shape, as
+   `transform/models/intermediate/observations/obs_<name>.sql`; the union into
+   `int_observations` is generated
+6. Its indicators, dimensions, members, units, any new organisation, series
+   rules, breakdowns and expected withdrawals as CSV files in
+   `catalog/registry/<folder>/`. Copy the header from another folder. A second
+   piece of work on an existing dataset (another census table) takes a folder
+   of its own, such as `nso-nphc-2021-school`: nothing reads the folder's name.
+   A key two folders both claim fails the build; what several datasets use goes
+   in `_shared`. `list_order` places an indicator within its topic
+7. dbt tests, and a mart if the dataset needs its own. A new crosswalk seed gets
+   `transform/seeds/<seed>.yml` beside it, with `config: column_types` there
+   rather than in `dbt_project.yml`
+8. `catalog/sources/<dataset>.yml` for the source, naming the tables it `feeds`
+   and its `raw_schemas`, and `catalog/tables/<table>.yml` for a new published
+   table — the export refuses to publish without them.
    Don't type a retrieval date or time coverage into either: both are derived
-   at build time in `int_dataset_provenance` (add the new raw schema to its
-   `raw_schemas` map, or `assert_dataset_provenance_is_derived` fails). `vintage`
+   at build time in `int_dataset_provenance`. `vintage`
    is optional — set it only when the dataset has an edition year that holds
    still (a census year, a projection base year).
+
+9. On the website, `web/datasets/<name>/site.json`: the short name for the
+   sources page, `reaches` for every indicator with figures below the national
+   level (tests compare it with the published rows), `page: false` for one that
+   should have no page, and everyday search words. A dataset the generic charts
+   cannot draw honestly sets `ownView` and brings its page and its topic and
+   place sections in `sections.tsx`. The types are in `web/lib/registry.ts`
 
 ## RAW is immutable
 
@@ -144,7 +169,7 @@ connector. Resolve download URLs from the publisher's metadata API (HDX
   locally, and removal of any `+column_types` entry for a dropped column in
   `dbt_project.yml`. CI builds from scratch and is unaffected.
 - **dlt metadata is queryable.** Each `raw_*` schema has `_dlt_loads`; declare
-  it in `_sources.yml` rather than hard-coding schema names in SQL.
+  it in the source's own `staging/sources/` file rather than hard-coding schema names in SQL.
 
 ## Reference
 

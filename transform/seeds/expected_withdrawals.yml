@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: expected_withdrawals
+    description: >
+      Published observations that are meant to stop: a source withdrew a
+      series or a year, or an indicator was retired. Empty unless someone has
+      decided so. assert_no_published_observation_vanishes fails the build
+      when a currently published observation is no longer produced, unless
+      its (dataset, indicator) is listed here with a reason. Listing a row is
+      the decision to take figures off the site; the revision history keeps
+      what they said. period_start narrows a row to the observations that
+      start on that date -- one withdrawn year -- so the rest of the series
+      stays guarded; left blank, the row covers every period.
+    columns:
+      - name: dataset_id
+        tests: [not_null]
+      - name: indicator_id
+        tests: [not_null]
+      - name: period_start
+      - name: reason
+        tests: [not_null]

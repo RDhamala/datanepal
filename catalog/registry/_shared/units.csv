@@ -1,0 +1,12 @@
+unit_id,unit_kind,symbol,name_en,currency_code,price_basis,notes,name_ne,symbol_ne,ne_reviewed
+persons,count,,Persons,,,Headcount of people.,व्यक्ति,,false
+count,count,,Count,,,Generic countable things.,संख्या,,false
+percent,ratio,%,Percent,,,A share expressed 0-100. Not additive across places.,प्रतिशत,%,false
+percent_gdp,ratio,% of GDP,Percent of GDP,,,Not additive across places or periods.,कुल गार्हस्थ उत्पादनको प्रतिशत,जीडीपीको {n}%,false
+ratio,ratio,,Ratio,,,Dimensionless ratio.,अनुपात,,false
+sq_km,area,km²,Square kilometres,,,,वर्ग किलोमिटर,वर्ग किमी,false
+persons_per_sq_km,ratio,/km²,Persons per square kilometre,,,Not additive.,जना प्रति वर्ग किलोमिटर,जना प्रति वर्ग किमी,false
+usd_current,currency,US$,US dollars (current prices),USD,current,Nominal US dollars of the reference period.,अमेरिकी डलर (चालू मूल्य),US$,false
+usd_constant_2015,currency,US$,US dollars (constant 2015 prices),USD,constant_2015,Real terms; comparable across periods.,अमेरिकी डलर (२०१५ को स्थिर मूल्य),US$,false
+npr_current,currency,रू,Nepalese rupees (current prices),NPR,current,,नेपाली रुपैयाँ (चालू मूल्य),रू,false
+npr_constant,currency,रू,Nepalese rupees (constant prices),NPR,constant,Base year recorded in the indicator definition.,नेपाली रुपैयाँ (स्थिर मूल्य),रू,false

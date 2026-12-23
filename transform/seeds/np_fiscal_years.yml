@@ -1,0 +1,25 @@
+version: 2
+
+seeds:
+  - name: np_fiscal_years
+    description: >
+      Nepal's fiscal years as Gregorian dates, one row per year, each read from
+      a government notice and cited. The year runs from Shrawan 1 to the last
+      day of Ashadh, and Shrawan 1 falls on 16 or 17 July depending on the
+      year -- for 2082 even secondary sources disagree -- so no rule can stand
+      in for these rows (ADR-0011). assert_fiscal_years_are_cited fails the
+      build if a fiscal_year observation's dates match no row, if rows are not
+      contiguous, or if a label disagrees with its start date.
+    columns:
+      - name: fiscal_year
+        description: The year as government writes it, e.g. 2082/83.
+        tests: [unique, not_null]
+      - name: period_start
+        description: Shrawan 1, inclusive.
+        tests: [unique, not_null]
+      - name: period_end
+        description: The last day of Ashadh, inclusive.
+        tests: [unique, not_null]
+      - name: source_url
+        description: The government notice the dates were read from.
+        tests: [not_null]

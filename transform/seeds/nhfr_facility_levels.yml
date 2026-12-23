@@ -1,0 +1,13 @@
+version: 2
+
+seeds:
+  - name: nhfr_facility_levels
+    description: >
+      The registry's facility levels, exactly as it writes them, grouped into
+      the types DataNepal publishes. A level missing here fails
+      assert_health_facilities_reconcile.
+    columns:
+      - name: facility_level
+        tests: [unique, not_null]
+      - name: facility_type
+        tests: [not_null]

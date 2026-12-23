@@ -1,0 +1,16 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+gdp_growth_real,gdp_growth_real,adb-kidb-nso,percent,fiscal_year,none,0,0,national,1
+gni_current_npr,gni_current_npr,adb-kidb-nso,npr_current,fiscal_year,none,0,0,national,1
+gva_share_agriculture,gva_share_agriculture,adb-kidb-nso,percent,fiscal_year,none,0,0,national,1
+gva_share_industry,gva_share_industry,adb-kidb-nso,percent,fiscal_year,none,0,0,national,1
+gva_share_services,gva_share_services,adb-kidb-nso,percent,fiscal_year,none,0,0,national,1
+gva_growth_agriculture,gva_growth_agriculture,adb-kidb-nso,percent,fiscal_year,none,0,0,national,1
+gva_growth_industry,gva_growth_industry,adb-kidb-nso,percent,fiscal_year,none,0,0,national,1
+gva_growth_services,gva_growth_services,adb-kidb-nso,percent,fiscal_year,none,0,0,national,1
+private_consumption_pct_gdp,private_consumption_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
+government_consumption_pct_gdp_fiscal_year,government_consumption_pct_gdp_fiscal_year,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
+gross_capital_formation_pct_gdp,gross_capital_formation_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
+exports_goods_services_pct_gdp,exports_goods_services_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
+imports_goods_services_pct_gdp,imports_goods_services_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
+gross_domestic_saving_pct_gdp,gross_domestic_saving_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
+gross_national_saving_pct_gdp,gross_national_saving_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1

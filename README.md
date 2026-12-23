@@ -134,12 +134,13 @@ if anyone ever needs to see how that application was structured.
 
 ## Adding a dataset
 
-1. Write a dlt connector in `ingestion/sources/`, register it in `ingestion/run.py`
-2. Declare the raw tables in `transform/models/staging/_sources.yml`
+1. Write a dlt connector in `ingestion/sources/<name>.py`, defining `<name>_source`
+2. Declare the raw tables in `transform/models/staging/sources/raw_<name>.yml`
 3. Add a staging model — rename, type, trim; no joins
-4. Union its geography into `int_geography` so it shares the spine
-5. Build a mart, add tests
-6. Write `catalog/datasets/<table>.yml` — the export will reject it otherwise
+4. Join it to the spine by P-code or a tested crosswalk
+5. Write its observations as `transform/models/intermediate/observations/obs_<name>.sql`
+   and its indicators, dimensions and units in `catalog/registry/<folder>/`
+6. Add tests, and `catalog/sources/<dataset>.yml` — the export will reject it otherwise
 
 Step 4 is the one that matters. A dataset that doesn't conform to the spine
 can't be joined against anything, which defeats the point of centralizing it.

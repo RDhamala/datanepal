@@ -25,6 +25,7 @@
   publish them (publishedAliases in search-normalize.mjs).
 */
 
+import datasetWords from "../generated/aliases.json";
 import { normalise } from "./search-normalize.mjs";
 
 const ELECTIONS = [
@@ -83,7 +84,10 @@ const WORK = [
   "/indicators/population-by-economic-activity/",
 ];
 
+// Words that lead to several datasets' pages. A dataset's own words are in
+// web/datasets/<name>/site.json, and join these.
 const TABLE: [string[], string[]][] = [
+  ...(datasetWords as [string[], string[]][]),
   [
     [
       "voter",
@@ -159,45 +163,6 @@ const TABLE: [string[], string[]][] = [
     ],
     BUDGET,
   ],
-  [
-    [
-      "health post",
-      "hospital",
-      "clinic",
-      "health centre",
-      "health center",
-      "health facility",
-    ],
-    ["/indicators/health-facilities/"],
-  ],
-  [
-    [
-      "food prices",
-      "food price",
-      "rice price",
-      "price of rice",
-      "market prices",
-      "vegetable prices",
-      "cooking oil price",
-    ],
-    ["/indicators/retail-food-price/"],
-  ],
-  [["poverty", "poor", "poverty line", "poverty rate"], ["/indicators/poverty-rate/"]],
-  [
-    [
-      "disaster",
-      "flood",
-      "landslide",
-      "earthquake",
-      "fire",
-      "lightning",
-      "storm",
-      "bipad",
-      "houses destroyed",
-    ],
-    ["/indicators/disaster-deaths/"],
-  ],
-  [["rain", "rainfall", "monsoon", "precipitation"], ["/indicators/rainfall-annual/"]],
   [["cooking", "firewood", "lpg", "cooking gas"], COOKING],
   [["job", "occupation", "farming", "farmer", "self employed"], WORK],
   [
