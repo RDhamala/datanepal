@@ -766,6 +766,34 @@
   height: 100%;
   display: block;
 }
+.cite-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.25rem;
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.cite-line p {
+  max-width: 65ch;
+  margin: 0;
+}
+.cite-line p b {
+  margin-right: 0.35rem;
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.cite-line p span {
+  overflow-wrap: anywhere;
+}
+.cite-line button {
+  min-height: 2.75rem;
+  color: var(--color-brand);
+}
 .share-strip {
   display: flex;
   gap: 0 1.5rem;

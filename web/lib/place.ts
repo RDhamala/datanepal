@@ -109,7 +109,10 @@ export type Locator = {
 /**
  * The parent's map with this place filled. Nepal has no parent and no locator.
  */
-export async function locatorFor(place: Place): Promise<Locator | null> {
+export async function locatorFor(
+  place: Place,
+  frame = { maxWidth: 220, maxHeight: 180 },
+): Promise<Locator | null> {
   if (!place.parent_place_id) return null;
   const [geo, all] = await Promise.all([boundaries(), places()]);
   const parent = all.find((p) => p.place_id === place.parent_place_id);
@@ -119,7 +122,7 @@ export async function locatorFor(place: Place): Promise<Locator | null> {
   );
   if (!shapes.length) return null;
   const rings = shapes.map((s) => parseGeometry(s.geometry_geojson));
-  const proj = projector(rings, { maxWidth: 220, maxHeight: 180 });
+  const proj = projector(rings, frame);
   const where =
     parent?.place_type === "country" ? "Nepal" : `${parent?.name_en ?? "its parent"}`;
   return {

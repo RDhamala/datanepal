@@ -81,11 +81,28 @@ function checkPlaceLinks(page, html) {
   }
 }
 
+/*
+  Every place has a link preview picture of its own. A page that lost it falls
+  back to the general one and looks fine on the site, so only someone sharing
+  the link would ever see it.
+*/
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+function checkPicture(page, html) {
+  const url = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  const expected = `/share/${page.replace(/\/$/, "")}.png`;
+  if (!url || new URL(url).pathname !== expected)
+    return fail(page, `link preview is ${url}, expected ${expected}`);
+  const file = path.join(OUT, "..", expected);
+  if (!fs.existsSync(file) || !fs.readFileSync(file).subarray(0, 4).equals(PNG))
+    fail(page, `no picture at ${expected}`);
+}
+
 function checkCommon(
   page,
   html,
   { name, requireBenchmark = true, province = false, localProfile = false, districtSize },
 ) {
+  checkPicture(page, html);
   if (!new RegExp(`<h1[^>]*>${name}`).test(html)) {
     fail(page, `h1 does not open with "${name}"`);
   }
