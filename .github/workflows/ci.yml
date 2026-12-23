@@ -168,7 +168,10 @@ jobs:
         if: needs.scope.outputs.frontend != 'true'
         run: .venv/bin/python -m publish.export
 
+      # A web-only pull request builds no export in this job. Its data is what
+      # main already checked, rebuilt by the data job.
       - name: Check published output
+        if: needs.scope.outputs.frontend != 'true'
         run: |
           test -f publish/dist/manifest.json || { echo "::error::No manifest"; exit 1; }
           python3 - <<'PY'
