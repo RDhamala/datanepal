@@ -236,3 +236,19 @@
 .dn-basket li { padding-bottom:18px; }
 .dn-basket [data-track] { margin-top:9px; }
 .dn-chart .dn-basket li>span:nth-child(2) small { min-width:76px; }
+
+/* Placed without a transform: a column break cuts at the untransformed box. */
+.dn-columns li em { top:-7px; transform:translateX(-50%); }
+
+/* Moves within Nepal: women and men on one scale, and two bars a province. */
+.dn-sex-key i { display:inline-block; width:10px; height:10px; margin-right:4px; border-radius:50%; background:var(--color-women); }
+.dn-sex-key i+i { margin-left:12px; background:var(--color-men); }
+.dn-sexes [data-track] b { background:var(--color-women); }
+.dn-sexes [data-track] b:first-of-type { background:var(--color-men); }
+.dn-chart .dn-sexes small { min-width:58px; color:var(--color-men); font-size:15px; }
+.dn-sexes li>span:nth-child(2) { color:var(--color-women); }
+.dn-came li { grid-template-columns:minmax(0,1fr) auto; }
+.dn-came li>strong { grid-column:2; }
+.dn-came li>div { grid-column:1; height:10px; align-self:center; }
+.dn-came li>small { min-width:74px; }
+.dn-came li>div~div b { background:#9dbbd6; }

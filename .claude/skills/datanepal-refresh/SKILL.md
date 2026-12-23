@@ -27,11 +27,12 @@ Nothing needs fixing unless the same source is named again next month.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | push to `main`, every PR, `workflow_dispatch` | `build`: ingest all (slow sources from snapshots), `dbt build`, revisions (not committed), pytest, export, manifest checks. `site`: typecheck, lint, vitest, `next build`, page/sitemap checks. `places` (pull requests only): opens and uses all 830 place pages, one job per width. `web`: the required check, which passes only when those two do |
-| `refresh-data.yml` | cron `17 3 3 * *` (3rd of the month), `workflow_dispatch` | the same chain, live, then commits `publish/dist` + `history` + `ingestion/snapshots/raw` to `data/refresh-YYYY-MM-DD`, opens a PR, dispatches `ci.yml` on it, enables auto-merge |
+| `ci.yml` | push to `main`, every PR, `workflow_dispatch` | `build`: ingest all (slow sources from snapshots), `dbt build`, revisions (not committed), pytest, export, manifest checks. `data`: builds what the site publishes from committed copies (`make data`), and every job below uses it. `site`: typecheck, lint, vitest, `next build`, page/sitemap checks. `places` (pull requests only): opens and uses all 830 place pages, one job per width. `web`: the required check, which passes only when those two do |
+| `refresh-data.yml` | cron `17 3 3 * *` (3rd of the month), `workflow_dispatch` | the same chain, live, then commits `history` + `ingestion/snapshots/raw` to `data/refresh-YYYY-MM-DD`, opens a PR, dispatches `ci.yml` on it, enables auto-merge |
 
 `main` requires the `build` and `web` checks. Nothing reaches the site except
-through a commit on `main`; Cloudflare Pages builds from that. There are no
+through a commit on `main` whose checks passed: `publish-live` then puts it,
+with its export, on the `live` branch that Cloudflare Pages builds. There are no
 deploy credentials anywhere in this repo, and adding a PAT or deploy key to
 work around a GitHub limitation is not an option -- find the token-free path.
 
@@ -63,13 +64,16 @@ walk it in order:
    `ci.yml`'s triggers -- remove either and auto-merge waits forever while the
    job reports success.
 6. **Auto-merge completes.** Requires "Allow auto-merge" on the repository.
+7. **The merge is published.** A merge by `GITHUB_TOKEN` starts no push run, so
+   the `land` job waits for it and dispatches `ci.yml` on main, whose
+   `publish-live` job writes the `live` branch Cloudflare deploys. If the data
+   merged but the site did not move, run the CI workflow on main by hand.
 
 Links 4-6 were added in October 2026 and first exercised on 2026-12-15, two
 months later, because links 1-2 had been failing. A step that has never run is
 not known to work; say so when reporting.
 
-If you refresh by hand, commit `ingestion/snapshots/raw` with `publish/dist`
-and `history` (`make ingest` writes it). Otherwise the copies fall behind the
+If you refresh by hand, commit `ingestion/snapshots/raw` with `history` (`make ingest` writes it). Otherwise the copies fall behind the
 site, and `publish.retrieval` will stop a later refresh that has to use one.
 
 ## Diagnosing a failed run

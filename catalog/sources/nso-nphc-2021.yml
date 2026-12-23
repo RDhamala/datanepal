@@ -16,9 +16,11 @@ description: >
   employment status (Indv60), households by women's ownership of house or land
   (Hhld11), population by religion
   (Religion_NPHC_2021), mother tongue (Mother_Tongues_NPHC_2021) and
-  caste/ethnicity (Cast_Ethinicity_NPHC_2021). For all 6,743 wards:
-  households and population, age and sex, literacy, housing and household
-  services.
+  caste/ethnicity (Cast_Ethinicity_NPHC_2021), population by birthplace
+  (Indv22) and last home (Indv25), and people who moved within Nepal by the
+  province they came from (Indv27), years since (Indv28) and reason (Indv29).
+  For all 6,743 wards: households and population, age and sex, literacy,
+  housing, household services and birthplace.
 publisher_org_id: nso
 acquired_from_org_id: nso
 acquisition_method: official_download
@@ -171,6 +173,17 @@ contains_personal_data: false
 #   it is 385 of 396 residents by caste/ethnicity. A group's local figures can
 #   sum to less than its district's. The floor applies to a group's total, so
 #   the count of women or men within one can be lower, or zero.
+# - Movement within Nepal is counted in two ways that differ by 134,152
+#   people. By last home (Indv25), 8,437,090 people came from another local
+#   government; by birthplace (Indv22), 8,302,938 were born in one. Someone
+#   who left their birthplace and returned is in the first only. NSO's
+#   published internal migration rate of 29.2% is the second over people born
+#   in Nepal (28,420,333). Province of origin, reason and years since the move
+#   exist only by last home, and wards only by birthplace.
+# - The ward birthplace workbooks print no "not stated" column, so their three
+#   groups fall short of the population by 9,246 people. That remainder is
+#   published as "not stated". It equals the figure in the local-government
+#   table (Indv22) for all 753 units.
 # - This is the 2021 census, an enumeration rather than a projection. It must
 #   never be presented interchangeably with the UNFPA 2023 projections also
 #   published here.
@@ -212,6 +225,12 @@ caveats:
     Industry and employment status cover anyone aged 10 and over who did
     any work in the year, including seasonal work.
   - >-
+    Moves within Nepal go by a person's last home, however long ago. They are
+    not moves in a year, and nobody who has left Nepal is included.
+  - >-
+    Ward figures on moving go by birthplace instead, so they do not match the
+    other figures exactly.
+  - >-
     Property ownership by women counts households, not women, and is as
     the household reported it.
   - >-
@@ -223,5 +242,5 @@ caveats:
     between places.
   - >-
     This is a count. It is not interchangeable with the 2023 projections.
-raw_schemas: [raw_nso_census, raw_nso_population_groups, raw_nso_school_attendance, raw_nso_wards, raw_nso_work]
+raw_schemas: [raw_nso_census, raw_nso_migration, raw_nso_population_groups, raw_nso_school_attendance, raw_nso_wards, raw_nso_work]
 feeds: [observation_dimensions, observations, place_names, places, ward_observations]

@@ -1,9 +1,9 @@
 name: Refresh data
 
 # Re-ingests every source, rebuilds and tests the warehouse, re-exports, and
-# commits publish/dist if anything changed. Cloudflare Pages watches this repo
-# and rebuilds the site on that commit, so no deploy credentials are needed
-# here at all.
+# commits the source copies and history if anything changed. Once that has
+# merged, CI builds the export from them and puts it on the `live` branch,
+# which Cloudflare Pages deploys, so no deploy credentials are needed here.
 #
 # Nothing is committed unless every test passes, so a bad source load cannot
 # reach the published site.
@@ -75,8 +75,8 @@ jobs:
         run: |
           # --all, so adding a connector does not require editing this file.
           # Live first, always. --write-snapshots also copies each source's
-          # raw tables to ingestion/snapshots/raw/; committing them with
-          # publish/dist below keeps CI checking exactly what this run fetched,
+          # raw tables to ingestion/snapshots/raw/; committing them
+          # below keeps CI checking exactly what this run fetched,
           # and gives --fallback something to load next month if a source is
           # down. See ingestion/snapshot.py and ingestion/fallback.py.
           .venv/bin/python -m ingestion.run --all --write-snapshots --fallback
@@ -95,12 +95,14 @@ jobs:
         run: .venv/bin/python -m release_index
 
       - name: Refuse an older reading than the one published
-        run: .venv/bin/python -m publish.retrieval
+        run: |
+          git fetch --depth=1 origin live
+          .venv/bin/python -m publish.retrieval FETCH_HEAD
 
       - name: Check whether the data changed
         id: diff
         run: |
-          git add publish/dist history ingestion/snapshots/raw
+          git add history ingestion/snapshots/raw
           if git diff --cached --quiet; then
             echo "No data changes."
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -110,7 +112,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # The three directories whole, not a diff, so the publish job can
+      # The two directories whole, not a diff, so the publish job can
       # replace its copies outright and a file the export removed stays
       # removed. 31 MB at December 2026's size.
       - name: Hand the refreshed data to the publish job
@@ -119,7 +121,6 @@ jobs:
         with:
           name: refreshed-data
           path: |
-            publish/dist/
             history/
             ingestion/snapshots/raw/
           if-no-files-found: error
@@ -132,6 +133,8 @@ jobs:
     # git and gh over a 31 MB artifact: about a minute. Fifteen leaves room
     # for a slow artifact download without the six-hour default.
     timeout-minutes: 15
+    outputs:
+      pr: ${{ steps.pr.outputs.pr }}
     permissions:
       contents: write        # push the data branch
       pull-requests: write   # open it and enable auto-merge
@@ -145,7 +148,7 @@ jobs:
           ref: ${{ github.sha }}
 
       - name: Clear the data directories
-        run: rm -rf publish/dist history ingestion/snapshots/raw
+        run: rm -rf history ingestion/snapshots/raw
 
       - name: Take the refresh job's output
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
@@ -171,14 +174,15 @@ jobs:
       # this point, but CI ran *after* the commit landed; now it runs before,
       # and the same gate that covers human changes covers the robot's.
       - name: Open a pull request
+        id: pr
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           KEPT: ${{ needs.refresh.outputs.kept }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # These three paths and nothing else, whatever the artifact held.
-          git add publish/dist history ingestion/snapshots/raw
+          # These two paths and nothing else, whatever the artifact held.
+          git add history ingestion/snapshots/raw
           if git diff --cached --quiet; then
             echo "No data changes."
             exit 0
@@ -223,11 +227,11 @@ jobs:
             gh pr create --base main --head "$BRANCH" \
               --title "Refresh published data" \
               --body "Automated monthly re-ingest. $FETCHED The
-          warehouse was rebuilt and tested, and publish/dist re-exported. Merges
+          warehouse was rebuilt and tested. Merges
           itself once \`build\` and \`web\` pass.
 
-          Changed files are in the commit; the diff is parquet, so read the
-          manifest rather than the binaries." || {
+          Changed files are in the commit; the diff is parquet, so read
+          the published tables on the live branch rather than the binaries." || {
               echo "::error title=Refreshed data is ready but has no pull request::If Settings > Actions > General does not allow GitHub Actions to create pull requests, open it by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
               exit 1
             }
@@ -244,6 +248,38 @@ jobs:
           # If CI fails the PR stays open with the failure attached, which is
           # the outcome worth having.
           gh pr merge --auto --squash "$BRANCH"
+          echo "pr=$(gh pr list --head "$BRANCH" --state all --limit 1 --json number --jq '.[0].number')" >> "$GITHUB_OUTPUT"
+
+  # A merge made by GITHUB_TOKEN starts no push run, and auto-merge above is
+  # one, so nothing would put the refreshed data on the live branch. Wait for
+  # the merge and dispatch CI on main, which the token may do.
+  land:
+    needs: publish
+    runs-on: ubuntu-latest
+    # The pull request's checks take about twelve minutes.
+    timeout-minutes: 60
+    permissions:
+      pull-requests: read
+      actions: write
+    steps:
+      - name: Publish once merged
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ needs.publish.outputs.pr }}
+        run: |
+          for _ in {1..100}; do
+            state=$(gh pr view "$PR" --json state --jq .state)
+            if [ "$state" = MERGED ]; then
+              gh workflow run ci.yml --ref main
+              echo "PR $PR merged; CI on main will publish it."
+              exit 0
+            fi
+            [ "$state" = CLOSED ] && break
+            sleep 30
+          done
+          echo "::error title=The refresh is not on the site::PR $PR has not merged. When it has, run the CI workflow on main by hand."
+          exit 1
 
   # Red on purpose. The refreshed data has gone ahead by now; this is how the
   # person who would have to look into the missing source hears that there is

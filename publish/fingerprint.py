@@ -1,22 +1,16 @@
 """A fingerprint of the code that decides what publish/dist contains.
 
-CI's `web` job builds the site from the committed publish/dist, never from
-the export the `build` job produces, so a pull request that changes a model
-and forgets `make publish` passed every check: the pages, vitest and the
-page counts all read last month's export, exactly as datanepal-build-publish
-warns. Nothing compared the export with the code it claimed to come from.
+The site, vitest and the page counts read publish/dist, never the warehouse,
+so a changed model with no `make publish` after it passes every one of them
+against the previous export. When the export was committed, pull requests
+did exactly that.
 
 So the export records this fingerprint in manifest.json, and
 tests/test_published_manifest.py recomputes it from the tree under test. A
 change to any input below without a re-export fails there, in the `build`
 job and in `make check`, with the command that fixes it.
 
-Why a fingerprint rather than re-exporting in CI and diffing the rows: CI
-ingests most sources live, so its export differs from the committed one
-whenever an upstream has moved since the last refresh, and a check that
-fails on the World Bank's schedule would be red for reasons no pull request
-caused. Code is what a pull request changes; code is what this checks. It
-does not prove the export ran against a current warehouse -- the row-level
+It does not prove the export ran against a current warehouse -- the row-level
 tests and the monthly refresh cover that.
 
 Inputs are the code and committed data the pipeline reads: connectors and

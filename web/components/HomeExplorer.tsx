@@ -450,7 +450,9 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     if (key && (topic === "Overview" || topic === "Census"))
       url.searchParams.set("view", topic);
     else url.searchParams.delete("view");
-    window.history.replaceState(null, "", url);
+    // Next drops a link tapped while the map was loading if the address is
+    // written before the next page arrives, even to the same address.
+    if (url.href !== window.location.href) window.history.replaceState(null, "", url);
   }, [place, key, topic, restored, initial.path]);
   async function navigate(path: string) {
     const token = ++request.current;

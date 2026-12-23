@@ -1,0 +1,2 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+moved_within_nepal_rate,moved_within_nepal_rate,nso-nphc-2021,percent,instant,sex=all,0,3,resident_population,1

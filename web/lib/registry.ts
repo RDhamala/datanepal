@@ -35,6 +35,13 @@ export const idsWith = <T extends object>(
   flag: keyof T,
 ): string[] => Object.keys(entries).filter((id) => entries[id][flag]);
 
+/** Indicators no generic accessor may show: drawn by a view of their own, or
+ *  only inside another indicator's. */
+export const heldIds = (entries: Record<string, SiteIndicator>): string[] =>
+  Object.keys(entries).filter(
+    (id) => entries[id].ownView || entries[id].page === false,
+  );
+
 /** web/datasets/<name>/data.ts */
 export type DatasetPlaceData = {
   /** The datasets the place section cites. */

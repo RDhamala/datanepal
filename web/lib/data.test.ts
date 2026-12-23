@@ -20,6 +20,7 @@ import { headlineOf } from "./indicator";
 import { fiscalYearLabel, formatDensity, formatPeriod } from "./format";
 import {
   HELD_DATASETS,
+  HELD_INDICATORS,
   HELD_PERIOD_TYPES,
   HEALTH_INDICATOR,
   healthFor,
@@ -845,13 +846,14 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
     // UNFPA's 2023 projection (4,590 rows, 85 places) is held too (F1).
     // So is rainfall, which rainfallFor() draws against its average.
-    // The rest is everything not held for its period or its dataset, so a new
-    // dataset is counted by its own flags and not by a line here.
+    // The rest is everything not held for its period, its dataset or itself, so a
+    // new dataset is counted by its own flags and not by a line here.
     expect(shown.length).toBe(
       raw.filter(
         (o) =>
           !HELD_PERIOD_TYPES.has(o.period_type) &&
           !OWN_VIEW_DATASETS.has(o.dataset_id) &&
+          !HELD_INDICATORS.has(o.indicator_id) &&
           !HELD_DATASETS.has(o.dataset_id),
       ).length,
     );

@@ -19,7 +19,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
-import { idsWith, readSite } from "./build-registry.mjs";
+import { heldIds, idsWith, readSite } from "./build-registry.mjs";
 import { publishedAliases, TYPE_CODE } from "../lib/search-normalize.mjs";
 
 const DIST = path.join(process.cwd(), "..", "publish", "dist");
@@ -46,8 +46,11 @@ async function read(file) {
 const HELD_PERIOD_TYPES = new Set(["fiscal_year", "month", "multi_year", "season"]);
 const site = readSite();
 const OWN_VIEW_DATASETS = new Set(idsWith(site.datasets, "ownView"));
+const HELD_INDICATORS = new Set(heldIds(site.indicators));
 const isHeld = (o) =>
-  HELD_PERIOD_TYPES.has(o.period_type) || OWN_VIEW_DATASETS.has(o.dataset_id);
+  HELD_PERIOD_TYPES.has(o.period_type) ||
+  OWN_VIEW_DATASETS.has(o.dataset_id) ||
+  HELD_INDICATORS.has(o.indicator_id);
 // Held indicators that do have a page, drawn by a renderer of their own (the
 // budget from budgetFor, provincial GDP from gdpFor).
 const OWN_VIEW_INDICATORS = new Set(idsWith(site.indicators, "ownView"));

@@ -23,7 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
-import { idsWith, readSite } from "./build-registry.mjs";
+import { heldIds, idsWith, readSite } from "./build-registry.mjs";
 import { publishedAliases } from "../lib/search-normalize.mjs";
 import { writeBreakdowns } from "./build-breakdowns.mjs";
 import { writeWards } from "./build-wards.mjs";
@@ -103,6 +103,7 @@ const HELD_PERIOD_TYPES = new Set(["fiscal_year", "month", "multi_year", "season
 const site = readSite();
 const OWN_VIEW_DATASETS = new Set(idsWith(site.datasets, "ownView"));
 const HELD_DATASETS = new Set(idsWith(site.datasets, "held"));
+const HELD_INDICATORS = new Set(heldIds(site.indicators));
 
 const [places, allObservations, indicators, units, placeNames] = await Promise.all([
   read("places.parquet"),
@@ -116,6 +117,7 @@ const observations = allObservations.filter(
   (o) =>
     !HELD_PERIOD_TYPES.has(o.period_type) &&
     !OWN_VIEW_DATASETS.has(o.dataset_id) &&
+    !HELD_INDICATORS.has(o.indicator_id) &&
     !HELD_DATASETS.has(o.dataset_id),
 );
 
@@ -373,6 +375,7 @@ writeProfileTables(
   allObservations,
   await read("dimension_members.parquet"),
   await read("datasets.parquet"),
+  HELD_INDICATORS,
 );
 
 writeGroupTables(
