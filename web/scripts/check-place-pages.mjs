@@ -211,6 +211,7 @@ function checkCommon(
   // list of sentences and no data.
   const topics = ["population", "education", "households", "work", "abroad", "poverty", "disasters", "budget", "sources"];
   if (province) topics.push("economy");
+  if (districtSize) topics.push("wards");
   // Rainfall stops at districts; a local page must not carry its district's.
   if (districtSize === undefined) topics.push("rainfall");
   else if (html.includes('<section id="rainfall"')) fail(page, "rainfall on a local page");

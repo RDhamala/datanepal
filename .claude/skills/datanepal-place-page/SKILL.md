@@ -10,8 +10,8 @@ profile, not a dump of every observation tied to the geography.
 
 ## Levels
 
-`Nepal → Province → District → Local government → Ward` (ward not yet ingested —
-see `datanepal-ingestion`). Don't assume other geography types share this
+`Nepal → Province → District → Local government → Ward` (wards are shown
+inside their local government, not on pages of their own — ADR-0015). Don't assume other geography types share this
 hierarchy: electoral constituencies and protected areas are place types with
 their own parent chain, not slots in the administrative ladder (owned by
 `datanepal-geography`).

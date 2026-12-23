@@ -15,6 +15,7 @@ import {
   display,
   fiscalStories,
   number,
+  povertyStory,
   type Place,
   type Story,
 } from "@/lib/place-stories";
@@ -220,6 +221,7 @@ const overview = [
   "life_expectancy_at_birth",
   "households",
   "absent_population_abroad",
+  "poverty_rate",
   "remittances_percent_gdp",
   "hor_fptp_seats_won",
   "age_sex",
@@ -267,7 +269,7 @@ function available(place: Place, series: Story[], election: Distribution) {
     text: number.format(place.education),
     points: [],
   });
-  const fiscal = fiscalStories(place);
+  const fiscal = [povertyStory(place), ...fiscalStories(place)];
   // Constituencies do not follow municipal boundaries, so results stop here.
   const seats: Story[] =
     place.seats && place.level > 0
@@ -380,7 +382,8 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   }
   function pick(p: Place) {
     request.current++;
-    const keep = isCensus(story) || story.topic === "Budget";
+    const keep =
+      isCensus(story) || story.topic === "Budget" || story.id === "poverty_rate";
     select(p, keep ? keyOf(story) : "", topic);
   }
   useEffect(() => {

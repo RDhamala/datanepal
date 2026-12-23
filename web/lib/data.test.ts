@@ -11,7 +11,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { againstNepal } from "@/components/economy/PovertySection";
+import { againstNepal } from "@/lib/estimate";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { describe, expect, it } from "vitest";
 import { exactValue } from "./findings";
