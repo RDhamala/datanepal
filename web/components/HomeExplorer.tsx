@@ -3,7 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import type { Distribution } from "@/lib/data";
 import Link from "@/components/kit/Link";
-import { PopulationPyramid } from "./PopulationPyramid";
+import { ReaderCharts } from "./reader/ReaderCharts";
+import { populationChange } from "./reader/views";
 import { Search } from "@/components/Search";
 import { CountryMap, LocalMap } from "@/components/Atlas";
 import {
@@ -12,7 +13,6 @@ import {
   display,
   fiscalStories,
   number,
-  percent,
   type Place,
   type Story,
 } from "@/lib/place-stories";
@@ -69,6 +69,7 @@ function electionStory(e: Distribution): Story {
 function Seats({ e, table }: { e: Distribution; table: boolean }) {
   const [party, setParty] = useState("");
   const seats = e.members.flatMap((m) => Array.from({ length: m.value }, () => m));
+  const picked = e.members.find((m) => m.memberId === party);
   if (table)
     return (
       <table>
@@ -91,11 +92,11 @@ function Seats({ e, table }: { e: Distribution; table: boolean }) {
       </table>
     );
   // Distribute each party across concentric arcs in angular order.
-  const dots = [21, 27, 33, 39, 45]
+  const dots = [21, 24, 27, 29, 31, 33]
     .flatMap((n, j) =>
       Array.from({ length: n }, (_, k) => ({
-        angle: Math.PI * (1 - k / (n - 1)),
-        r: 84 + j * 27,
+        angle: Math.PI * (1 - (k + 0.5) / n),
+        r: 115 + j * 23,
       })),
     )
     .sort((a, b) => b.angle - a.angle);
@@ -103,20 +104,28 @@ function Seats({ e, table }: { e: Distribution; table: boolean }) {
     <>
       {dots.length === seats.length && (
         <svg
-          viewBox="0 0 410 216"
+          viewBox="0 0 500 260"
           aria-label="One dot per directly elected seat"
           role="img"
         >
           {seats.map((m, i) => (
             <circle
               key={i}
-              cx={205 + dots[i].r * Math.cos(dots[i].angle)}
-              cy={201 - dots[i].r * Math.sin(dots[i].angle)}
-              r="5.7"
+              cx={250 + dots[i].r * Math.cos(dots[i].angle)}
+              cy={249 - dots[i].r * Math.sin(dots[i].angle)}
+              r="7.8"
               fill={colors[m.memberId] ?? "#636f80"}
               opacity={!party || party === m.memberId ? 1 : 0.13}
             />
           ))}
+          <text x="250" y="207" textAnchor="middle" fontSize="51">
+            {picked?.value ?? seats.length}
+          </text>
+          <text x="250" y="234" textAnchor="middle">
+            {picked
+              ? ((100 * picked.value) / seats.length).toFixed(1) + "% of seats"
+              : "direct seats"}
+          </text>
         </svg>
       )}
       {e.members.map((m) => (
@@ -136,276 +145,6 @@ function Seats({ e, table }: { e: Distribution; table: boolean }) {
   );
 }
 
-function LiteracyHistory({
-  place,
-  points,
-  benchmark,
-}: {
-  place: Place;
-  points: Story["points"];
-  benchmark: Story["points"];
-}) {
-  const values = [...points, ...benchmark].map((p) => p.value);
-  const low = Math.min(...values) - 4;
-  const range = Math.max(...values) + 4 - low;
-  const y = (value: number) => 166 - (146 * (value - low)) / range;
-  return (
-    <figure className="dn-literacy">
-      <div>
-        <span>{place.name}</span>
-        <span>Nepal</span>
-      </div>
-      <svg
-        viewBox="0 0 500 210"
-        role="img"
-        aria-label={place.name + " and Nepal literacy rates at the two censuses"}
-      >
-        {[points, benchmark].map(([a, b], i) => {
-          const color = i ? "#52677a" : "#185596";
-          const label = (n: number) => {
-            const value = i ? benchmark[n] : points[n];
-            const other = i ? points[n] : benchmark[n];
-            const gap = y(value.value) - y(other.value);
-            const shift = gap === 0 ? i * 24 - 12 : Math.sign(gap) * 12;
-            return y(value.value) + (Math.abs(gap) < 22 ? shift : 0) + 5;
-          };
-          return (
-            <g key={i} fill={color} fontSize="15">
-              <line
-                x1="82"
-                x2="418"
-                y1={y(a.value)}
-                y2={y(b.value)}
-                stroke={color}
-                strokeDasharray={i ? "4 4" : "none"}
-                strokeWidth={i ? 1.6 : 3}
-              />
-              <circle cx="82" cy={y(a.value)} r="5" />
-              <circle cx="418" cy={y(b.value)} r="5" />
-              <text x="71" y={label(0)} textAnchor="end">
-                {a.text}
-              </text>
-              <text x="430" y={label(1)}>
-                {b.text}
-              </text>
-            </g>
-          );
-        })}
-        {points.map((p, i) => (
-          <text
-            key={p.year}
-            x={i ? 418 : 82}
-            y="201"
-            textAnchor="middle"
-            fontSize="15"
-            fill="#4e6175"
-          >
-            {p.year}
-          </text>
-        ))}
-      </svg>
-    </figure>
-  );
-}
-
-function populationChange(place: Place) {
-  const start = place.prior[5];
-  const change = place.values[5] - start;
-  if (!change) return "Population was unchanged from 2011 to 2021.";
-  const percent = (100 * Math.abs(change)) / start;
-  const rate = percent < 0.1 ? percent.toPrecision(1) : percent.toFixed(1);
-  const direction = change > 0 ? "grew" : "fell";
-  const count = number.format(Math.abs(change));
-  return `Population ${direction} by ${count} (${rate}%) from 2011 to 2021.`;
-}
-
-function Trend({
-  story,
-  table,
-  index,
-  place,
-}: {
-  story: Story;
-  table: boolean;
-  index: number;
-  place: Place;
-}) {
-  const { points } = story;
-  const [at, setAt] = useState(points.length - 1);
-  const [peers, setPeers] = useState(index >= 0 && points.length === 1);
-  const rows =
-    peers && index >= 0
-      ? [
-          place,
-          ...places.filter((p) =>
-            place.level === 0 ? p.level === 1 : p.id === place.parent,
-          ),
-        ].map((p) => ({
-          label:
-            story.id === "population" && p.name === place.name && p.id !== place.id
-              ? p.name + " " + levels[p.level].toLowerCase()
-              : p.name,
-          value: p.values[index],
-          text: display(p.values[index], index),
-        }))
-      : points.map((p) => ({
-          ...p,
-          label: p.label ? p.label + " · " + p.status : String(p.year),
-        }));
-  const values = rows.map((r) => r.value);
-  const lo = Math.min(...values),
-    hi = Math.max(...values);
-  if (!points.length) return <p>No comparable historical observations.</p>;
-  const population = story.id === "population" && index >= 0 && points.length === 2;
-  const parent = place.parent ? byId.get(place.parent) : undefined;
-  const national = censusStory(nepal, 0).points;
-  const paired =
-    !peers &&
-    place.level > 0 &&
-    index === 0 &&
-    points.length === 2 &&
-    national.length === 2 &&
-    points.every((p, i) => p.year === national[i].year);
-  const first = points[0],
-    last = points.at(-1)!;
-  const change = last.value - first.value;
-  const signed = (x: number) => (x > 0 ? "+" : "") + number.format(x);
-  const rate = index >= 0 ? percent(index) : story.text.includes("%");
-  const x = (year: number) =>
-    12 + (476 * (year - first.year)) / (last.year - first.year || 1);
-  const y = (value: number) => 16 + (156 * (hi - value)) / (hi - lo || 1);
-  return (
-    <>
-      {index >= 0 && points.length > 1 && (
-        <div className="dn-tools">
-          <button aria-pressed={!peers} onClick={() => setPeers(false)}>
-            History
-          </button>
-          <button aria-pressed={peers} onClick={() => setPeers(true)}>
-            {place.level ? "Compare with parent" : "Provinces"}
-          </button>
-        </div>
-      )}
-      {table ? (
-        <table>
-          <thead>
-            <tr>
-              <th>{peers ? "Place" : "Year"}</th>
-              <th>{story.title}</th>
-              {paired && <th>Nepal</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={i}>
-                <th>{r.label}</th>
-                <td>{r.text}</td>
-                {paired && <td>{national[i].text}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : paired ? (
-        <LiteracyHistory place={place} points={points} benchmark={national} />
-      ) : (rows.length <= 2 && index >= 0) || peers || rows.length === 1 ? (
-        <div>
-          {rows.map((r, i) => (
-            <div className="dn-bar" key={i}>
-              <span>{r.label}</span>
-              <div>
-                <i style={{ width: (100 * r.value) / (rate ? 100 : hi || 1) + "%" }} />
-              </div>
-              <strong>{r.text}</strong>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <>
-          <div className="dn-between">
-            <label htmlFor="dn-year">
-              Year · {points[at].label ?? points[at].year} {points[at].status}
-            </label>
-            <strong>{points[at].text}</strong>
-          </div>
-          <svg
-            viewBox="0 0 500 194"
-            role="img"
-            aria-label={story.title + " over time"}
-            onPointerMove={(event) => {
-              const box = event.currentTarget.getBoundingClientRect();
-              const target = (500 * (event.clientX - box.left)) / box.width;
-              setAt(
-                points.reduce(
-                  (best, p, i) =>
-                    Math.abs(x(p.year) - target) <
-                    Math.abs(x(points[best].year) - target)
-                      ? i
-                      : best,
-                  0,
-                ),
-              );
-            }}
-          >
-            {[16, 68, 120, 172].map((v) => (
-              <path key={v} d={"M12 " + v + "h476"} stroke="#d6dfe6" />
-            ))}
-            <polyline
-              fill="none"
-              stroke="#18548d"
-              strokeWidth="3"
-              points={points.map((p) => x(p.year) + "," + y(p.value)).join(" ")}
-            />
-            <circle
-              cx={x(points[at].year)}
-              cy={y(points[at].value)}
-              r="6"
-              fill="#b41f40"
-            />
-          </svg>
-          <input
-            id="dn-year"
-            type="range"
-            min="0"
-            max={points.length - 1}
-            value={at}
-            aria-valuetext={
-              (points[at].label ?? points[at].year) + " " + points[at].text
-            }
-            onChange={(e) => setAt(Number(e.target.value))}
-          />
-          <div className="dn-between">
-            <span>{first.label ?? first.year}</span>
-            <span>{last.label ?? last.year}</span>
-          </div>
-        </>
-      )}
-      {population && (
-        <p className="dn-change">
-          {populationChange(place)}
-          {peers && parent && parent.level > 0 && (
-            <>
-              <br />
-              {parent.name} {levels[parent.level].toLowerCase()} ·{" "}
-              {populationChange(parent)}
-            </>
-          )}
-        </p>
-      )}
-      {!population && !peers && points.length > 1 && (
-        <p className="dn-change">
-          {index >= 0 && !rate && first.value !== 0 && signed(change) + " · "}
-          {rate
-            ? signed(change) + " percentage points"
-            : first.value
-              ? signed((100 * change) / Math.abs(first.value)) + "%"
-              : signed(change)}{" "}
-          since {first.label ?? first.year}
-        </p>
-      )}
-    </>
-  );
-}
-
 const archive = "https://www.nsonepal.gov.np/content/7695/7695-population-2011/";
 
 function Reader({
@@ -413,17 +152,23 @@ function Reader({
   place,
   index,
   election,
-  showAge,
+  siblings,
+  pick,
+  tab,
+  setTab,
 }: {
   story: Story;
   place: Place;
   index: number;
   election: Distribution;
-  showAge: () => void;
+  siblings: Place[];
+  pick: (p: Place) => void;
+  tab: string;
+  setTab: (id: string) => void;
 }) {
   const [table, setTable] = useState(false);
   const [message, setMessage] = useState("");
-  const seats = story.id === election.indicatorId;
+  const seats = story.id === election.indicatorId && place.level === 0;
   async function copy(cite: boolean, share = false) {
     try {
       const url = window.location.href.split("#")[0] + "#indicators";
@@ -460,36 +205,41 @@ function Reader({
       <div className="dn-kicker">
         {story.topic} / {place.name}
       </div>
-      <h3>{seats ? "Who won the constituency seats?" : story.title}</h3>
+      <h3>
+        {story.id === election.indicatorId
+          ? "Who won the constituency seats?"
+          : story.title}
+      </h3>
       {!seats && <strong className="dn-figure">{story.text}</strong>}
       {seats && <p>{story.note}</p>}
       <small>
         {story.period} · {story.status}
       </small>
       {!seats && <p>{story.note}</p>}
-      {story.id === "population" && place.level >= 2 && (
-        <button className="dn-age-link" onClick={showAge}>
-          Age and sex · Population pyramid →
-        </button>
-      )}
-      <div className="dn-between dn-rule">
-        <span>{seats ? "Direct seats by party" : story.title}</span>
-        <button onClick={() => setTable(!table)}>
-          Show as {table ? "chart" : "table"}
-        </button>
-      </div>
       {seats ? (
-        <Seats e={election} table={table} />
-      ) : story.id === "age_sex" ? (
-        <PopulationPyramid place={place} table={table} />
+        <>
+          <div className="dn-between dn-rule">
+            <span>Direct seats by party</span>
+            <button onClick={() => setTable(!table)}>
+              Show as {table ? "chart" : "table"}
+            </button>
+          </div>
+          <Seats e={election} table={table} />
+        </>
       ) : (
-        <Trend story={story} table={table} index={index} place={place} />
-      )}
-      {index >= 0 && index < place.prior.length && (
-        <small>
-          2011 figures use the later geographic boundaries.{" "}
-          <a href={archive}>CBS 2011 ↗</a>
-        </small>
+        <ReaderCharts
+          story={story}
+          place={place}
+          index={index}
+          nepal={nepal}
+          parent={place.parent ? byId.get(place.parent) : undefined}
+          provinces={provinces}
+          siblings={siblings}
+          pick={pick}
+          colors={colors}
+          tab={tab}
+          setTab={setTab}
+        />
       )}
       <div className="dn-between dn-rule">
         <a href={story.url}>{story.source} ↗</a>
@@ -532,7 +282,9 @@ const overview = [
   "age_sex",
 ];
 const isCensus = (s: Story) =>
-  s.id === "age_sex" || census.some(([id, title]) => id === s.id && title === s.title);
+  s.id === "age_sex" ||
+  s.id === "population_by_education_level" ||
+  census.some(([id, title]) => id === s.id && title === s.title);
 const keyOf = (s: Story) =>
   s.id === "literate_population" ? s.id + "-" + s.title : s.id;
 function available(place: Place, series: Story[], election: Distribution) {
@@ -540,20 +292,39 @@ function available(place: Place, series: Story[], election: Distribution) {
   const base = census.map((_, i) => censusStory(place, i));
   const population = base.find((s) => s.id === "population")!;
   const ordered = [population, ...base.filter((s) => s !== population)];
-  if (place.level >= 2) {
-    ordered.splice(4, 0, {
-      ...population,
-      id: "age_sex",
-      title: "Age and sex",
-      note:
-        "Population by five-year age group, with ages 80 and over grouped together." +
-        (place.level === 3 ? " Local counts exclude institutions." : ""),
-      points: population.points.slice(-1),
-    });
-  }
+  ordered.splice(4, 0, {
+    ...population,
+    id: "age_sex",
+    title: "Age and sex",
+    note:
+      "Population by five-year age group, with ages 80 and over grouped together." +
+      (place.level === 3 ? " Local counts exclude institutions." : ""),
+    points: population.points.slice(-1),
+  });
+  ordered.push({
+    ...population,
+    id: "population_by_education_level",
+    title: "Education level",
+    topic: "Education",
+    note: "People in the census table on the highest level of education completed.",
+    text: number.format(place.education),
+    points: [],
+  });
   const fiscal = fiscalStories(place);
+  // Constituencies do not follow municipal boundaries, so results stop here.
+  const seats: Story[] =
+    place.seats && place.level > 0
+      ? [
+          {
+            ...electionStory(election),
+            text: place.seats + (place.seats === 1 ? " seat" : " seats"),
+            note:
+              "Directly elected House of Representatives seats in " + place.name + ".",
+          },
+        ]
+      : [];
   return place.level
-    ? [...ordered, ...fiscal]
+    ? [...ordered, ...fiscal, ...seats]
     : [electionStory(election), ...ordered, ...fiscal, ...series];
 }
 
@@ -577,9 +348,15 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState<Place>();
   const [topic, setTopic] = useState("Overview");
-  const [key, setKey] = useState("");
+  const [key, setKeyOnly] = useState("");
+  const [tab, setTab] = useState("");
   const [restored, setRestored] = useState(false);
   const [zoom, setZoom] = useState(1);
+  // A new indicator opens on its own first view. A new place keeps the view.
+  function setKey(next: string) {
+    if (next !== key) setTab("");
+    setKeyOnly(next);
+  }
   const [more, setMore] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const request = useRef(0);
@@ -596,6 +373,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   const shown = options(topic);
   const story = shown.find((s) => keyOf(s) === key) ?? shown[0];
   const index = census.findIndex((c) => c[1] === story.title && c[0] === story.id);
+  const ages = story.id === "age_sex" || index === 5;
   const district =
     place.level === 3
       ? byId.get(place.parent!)!
@@ -1123,12 +901,21 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             </select>
           </div>
           <Reader
-            key={place.id + keyOf(story)}
+            key={ages ? "population" : keyOf(story)}
             story={story}
             place={place}
-            index={index}
+            index={ages ? 5 : index}
             election={election}
-            showAge={() => setKey("age_sex")}
+            siblings={(place.level === 3 ? locals : places).filter(
+              (p) => p.level === place.level && p.parent === place.parent,
+            )}
+            pick={pick}
+            tab={story.id === "age_sex" ? "age" : tab}
+            setTab={(id) => {
+              // Age and sex keeps its own entry, so its address can be shared.
+              if (ages) setKeyOnly(id === "age" ? "age_sex" : "population");
+              setTab(id);
+            }}
           />
         </div>
         <div className="dn-between dn-rule">

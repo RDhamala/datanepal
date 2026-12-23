@@ -1,0 +1,101 @@
+{
+  "water": {
+    "indicator": "households_by_drinking_water",
+    "dimension": "drinking_water_source",
+    "members": [
+      ["tap_piped_in_premises", "Piped on premises"],
+      ["tap_piped_outside_premises", "Piped off premises"],
+      ["tubewell_handpump", "Tubewell or handpump"],
+      ["covered_well", "Covered well"],
+      ["uncovered_well", "Uncovered well"],
+      ["spout_water", "Spout"],
+      ["river_stream", "River or stream"],
+      ["jar_bottle", "Jar or bottle"],
+      ["other", "Other"]
+    ]
+  },
+  "toilet": {
+    "indicator": "households_by_toilet",
+    "dimension": "toilet_type",
+    "members": [
+      ["flush_public_sewerage", "Flush to public sewer"],
+      ["flush_septic_tank", "Flush to septic tank"],
+      ["ordinary", "Ordinary toilet"],
+      ["public", "Public toilet"],
+      ["none", "No toilet"]
+    ]
+  },
+  "disability": {
+    "indicator": "population_by_disability",
+    "dimension": "disability",
+    "sex": true,
+    "members": [
+      ["physical", "Physical"],
+      ["low_vision", "Low vision"],
+      ["blind", "Blind"],
+      ["deaf", "Deaf"],
+      ["hard_of_hearing", "Hard of hearing"],
+      ["deaf_blind", "Deaf and blind"],
+      ["speech", "Speech impairment"],
+      ["psychosocial", "Psychosocial disability"],
+      ["intellectual", "Intellectual disability"],
+      ["hemophilia", "Hemophilia"],
+      ["autism", "Autism"],
+      ["multiple", "Multiple disabilities"],
+      ["none", "No disability"],
+      ["not_stated", "Not stated"]
+    ]
+  },
+  "education": {
+    "indicator": "population_by_education_level",
+    "dimension": "education_level",
+    "sex": true,
+    "members": [
+      ["early_childhood", "Early childhood"],
+      ["primary", "Primary (1–5)"],
+      ["lower_secondary", "Lower secondary (6–8)"],
+      ["upper_secondary", "Upper secondary (9–10)"],
+      ["slc_see", "SLC/SEE or equivalent"],
+      ["intermediate", "Intermediate or equivalent"],
+      ["graduate", "Graduate or equivalent"],
+      ["postgraduate", "Postgraduate and above"],
+      ["other", "Other"],
+      ["no_level", "No level"],
+      ["not_stated", "Not stated"]
+    ]
+  },
+  "reasons": {
+    "indicator": "absent_population_by_reason",
+    "dimension": "absence_reason",
+    "sex": true,
+    "members": [
+      ["salary_wage_job", "Salary or wage job"],
+      ["trade_business", "Trade or business"],
+      ["study_training", "Study or training"],
+      ["seeking_job", "Seeking a job"],
+      ["dependent", "Dependent"],
+      ["other", "Other"],
+      ["not_stated", "Not stated"]
+    ]
+  },
+  "destinations": {
+    "indicator": "absent_population_by_country",
+    "dimension": "absence_country",
+    "sex": true,
+    "members": [
+      ["india", "India"],
+      ["other_saarc", "Other SAARC"],
+      ["asean", "ASEAN countries"],
+      ["middle_east", "Middle East"],
+      ["other_asian", "Other Asia"],
+      ["eu", "European Union"],
+      ["other_european", "Other Europe"],
+      ["north_american", "North America"],
+      ["south_american_caribbean", "South America and Caribbean"],
+      ["african", "Africa"],
+      ["pacific", "Pacific"],
+      ["other", "Other"],
+      ["not_stated", "Not stated"]
+    ]
+  }
+}
