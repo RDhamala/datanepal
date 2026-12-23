@@ -102,6 +102,7 @@ export const SECTIONS: { id: string; label: string }[] = [
   { id: "economy", label: "Economy" },
   { id: "budget", label: "Budget" },
   { id: "poverty", label: "Poverty" },
+  { id: "rainfall", label: "Rainfall" },
 ];
 
 export const KIND_LABEL: Record<Kind, string> = {

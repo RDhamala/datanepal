@@ -33,6 +33,7 @@ import { Section } from "@/components/kit/Section";
 import { fiveShades, readerBlue } from "@/components/kit/topic";
 import { GdpSection } from "@/components/economy/GdpSection";
 import { PovertySection } from "@/components/economy/PovertySection";
+import { RainfallSection } from "@/components/environment/RainfallSection";
 import { FiscalSeriesSection } from "@/components/economy/FiscalSeries";
 import { ElectionDashboard } from "@/components/topic/ElectionDashboard";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
@@ -77,6 +78,8 @@ type View = {
   gdp?: boolean;
   /** Poverty estimates with their ranges, from povertyFor. */
   poverty?: boolean;
+  /** Rainfall by district and year, from rainfallFor. */
+  rainfall?: boolean;
   /** National fiscal-year series drawn beside each other, from fiscalSeriesFor.
    *  Never on the axis of a calendar-year series. */
   fiscal?: { charts: { id: string; title: string }[]; title: string; sub: string };
@@ -105,7 +108,7 @@ const VIEW: Record<string, View> = {
       why: "the first is the World Bank's modelled share of people with access to electricity; the second is the census count of private households whose main source of light is electricity, so a household lit mainly by solar is not in it",
     },
   },
-  environment: { headline: "protected_areas_pct" },
+  environment: { headline: "protected_areas_pct", rainfall: true },
   labour: {
     headline: "unemployment_rate",
     map: [
@@ -287,6 +290,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       : []),
     ...(view.gdp ? [{ id: "gdp", label: "GDP" }] : []),
     ...(view.poverty ? [{ id: "poverty", label: "Poverty" }] : []),
+    ...(view.rainfall ? [{ id: "rainfall", label: "Rainfall" }] : []),
     ...(view.fiscal ? [{ id: "fiscal", label: "Growth" }] : []),
     ...(seriesLead ? [{ id: "trend", label: "Over time" }] : []),
     ...(pop && pop.bands.length > 0 ? [{ id: "age", label: "Age and sex" }] : []),
@@ -376,6 +380,8 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       {view.gdp && <GdpSection />}
 
       {view.poverty && <PovertySection />}
+
+      {view.rainfall && <RainfallSection />}
 
       {view.fiscal && <FiscalSeriesSection {...view.fiscal} />}
 
