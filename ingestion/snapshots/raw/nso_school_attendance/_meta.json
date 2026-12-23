@@ -1,0 +1,8 @@
+{
+  "source": "nso_school_attendance",
+  "retrieved_at": "2026-12-23T19:08:01.153453+00:00",
+  "fingerprint": "4d18ddb316ddc61c3186d49212dd91525c75ca4af4bac482598962777c218856",
+  "tables": {
+    "census_school_attendance": 38430
+  }
+}

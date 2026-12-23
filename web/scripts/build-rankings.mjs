@@ -26,6 +26,7 @@ const census = {
     cells: [["all", "sex=all", "Everyone"], ["female", "sex=female", "Women"], ["male", "sex=male", "Men"]],
   },
   population_by_education_level: share("education_level", { sex: true }),
+  population_by_school_attendance: share("school_attendance", { sex: true }),
   households: { cells: [["all", "residence_type=household"]] },
   households_by_size: share("household_size"),
   // Households could name several items, so these do not add up to the total.

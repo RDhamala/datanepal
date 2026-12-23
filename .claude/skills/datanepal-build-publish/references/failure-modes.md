@@ -12,7 +12,7 @@ length 77`).
 **Cause.** `web/lib/data.ts` sets `DIST = ../publish/dist`. It never reads the
 warehouse. Nothing in the web build knows the warehouse moved on.
 
-**Fix.** `make publish`. **Prevention.** Treat `make build` without
+**Fix.** `make publish`, or `make data`. **Prevention.** Treat `make build` without
 `make publish` as an incomplete action whenever the change needs to be visible
 to `web/`.
 

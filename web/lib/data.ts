@@ -209,9 +209,7 @@ function normaliseRow(row: Record<string, unknown>): Record<string, unknown> {
 async function readParquet<T>(file: string): Promise<T[]> {
   const full = path.join(DIST, file);
   if (!fs.existsSync(full)) {
-    throw new Error(
-      `Missing ${file} in publish/dist. Run \`python -m publish.export\` first.`,
-    );
+    throw new Error(`Missing ${file} in publish/dist. Run \`make data\` first.`);
   }
   const rows = await parquetReadObjects({ file: await asyncBufferFromFile(full) });
   return rows.map((r) => normaliseRow(r as Record<string, unknown>)) as T[];
@@ -3138,6 +3136,7 @@ export const PARTITION_INDICATORS: ReadonlySet<string> = new Set([
   "population_by_mother_tongue",
   "population_by_caste_ethnicity",
   "population_by_education_level",
+  "population_by_school_attendance",
   "population_by_economic_activity",
   "population_by_industry",
   "population_by_employment_status",

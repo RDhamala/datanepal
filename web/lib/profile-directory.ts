@@ -157,6 +157,13 @@ export const directory: Indicator[] = [
     subtitle: "Completed primary level",
     member: "education_level=primary",
   },
+  {
+    topic: "Education",
+    id: "population_by_school_attendance",
+    title: "School attendance",
+    subtitle: "Attending, age 5–14",
+    member: "school_attendance=attending",
+  },
   { topic: "Households", id: "households", title: "Households", subtitle: "Total" },
   {
     topic: "Households",

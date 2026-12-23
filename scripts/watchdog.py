@@ -9,6 +9,7 @@ unnoticed until someone happened to look:
 - the site being down, or deployed from a partial export;
 - the published data going stale, because refreshes are run by hand and a
   month can pass without one;
+- main moving on while the live branch, which the site deploys, does not;
 - the pilot endpoint answering 503, which readers see only as a footer
   button that does nothing.
 
@@ -36,11 +37,16 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from datetime import UTC, date, datetime
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-MANIFEST = ROOT / "publish" / "dist" / "manifest.json"
+# What the site is built from: the live branch, not main (docs/adr/0021).
+# The same list as INPUTS in scripts/publish_live.sh.
+SITE_INPUTS = (
+    "web/", "publish/", "transform/", "ingestion/", "catalog/", "history/", "quality/",
+    "functions/",
+)
+LIVE = "https://raw.githubusercontent.com/{repo}/live/"
 
+REPO = os.environ.get("GITHUB_REPOSITORY", "RDhamala/datanepal")
 SITE = "https://datanepal.org"
 USER_AGENT = "datanepal-watchdog/0.1 (+https://github.com/RDhamala/datanepal)"
 
@@ -76,6 +82,26 @@ def stale_sources(manifest: dict, today: date) -> list[str]:
         if age > RETRIEVAL_MAX_AGE_DAYS:
             stale.append(f"{s['dataset_id']} retrieved {s['retrieved'][:10]} ({age} days ago)")
     return stale
+
+
+def live_problems(revision: str, compared: dict, now: datetime) -> list[str]:
+    """Whether the live branch is missing a change main has had for a day.
+
+    `compared` is GitHub's comparison of the live site's main commit with main.
+    """
+    waiting = [f["filename"] for f in compared["files"] if f["filename"].startswith(SITE_INPUTS)]
+    if not waiting:
+        return []
+    oldest = min(
+        datetime.fromisoformat(c["commit"]["committer"]["date"].replace("Z", "+00:00"))
+        for c in compared["commits"]
+    )
+    if (now - oldest).days < 1:
+        return []  # its checks may still be running
+    return [
+        f"the live branch is still built from {revision[:7]}, without {len(waiting)} changed "
+        f"files such as {waiting[0]}; run the CI workflow on main"
+    ]
 
 
 def refresh_problems(workflow: dict, runs: list[dict], steps: list[dict], today: date) -> list[str]:
@@ -141,12 +167,11 @@ def _request(url: str, *, method: str = "GET", headers: dict | None = None):
 
 
 def _github(path: str) -> dict:
-    repo = os.environ.get("GITHUB_REPOSITORY", "RDhamala/datanepal")
     headers = {"Accept": "application/vnd.github+json"}
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    status, body = _request(f"https://api.github.com/repos/{repo}/{path}", headers=headers)
+    status, body = _request(f"https://api.github.com/repos/{REPO}/{path}", headers=headers)
     if status != 200:
         raise RuntimeError(f"GitHub API {path}: HTTP {status}")
     return json.loads(body)
@@ -175,8 +200,19 @@ def check_site() -> list[str]:
 
 
 def check_freshness() -> list[str]:
-    manifest = json.loads(MANIFEST.read_text())
+    status, body = _request(LIVE.format(repo=REPO) + "publish/dist/manifest.json")
+    if status != 200:
+        return [f"the live branch's manifest answered HTTP {status}"]
+    manifest = json.loads(body)
     return [f"stale: {s}" for s in stale_sources(manifest, datetime.now(UTC).date())]
+
+
+def check_live() -> list[str]:
+    status, body = _request(LIVE.format(repo=REPO) + "web/source-revision.txt")
+    if status != 200:
+        return [f"the live branch's revision answered HTTP {status}"]
+    revision = body.strip()
+    return live_problems(revision, _github(f"compare/{revision}...main"), datetime.now(UTC))
 
 
 def check_refresh() -> list[str]:
@@ -205,6 +241,7 @@ def check_pilot() -> list[str]:
 CHECKS: dict[str, Callable[[], list[str]]] = {
     "site": check_site,
     "freshness": check_freshness,
+    "live": check_live,
     "refresh": check_refresh,
     "pilot": check_pilot,
 }

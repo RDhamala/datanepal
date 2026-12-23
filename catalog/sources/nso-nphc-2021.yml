@@ -11,7 +11,8 @@ description: >
   owned (Hhld10), population absent abroad (Hhld18) with destination and
   reason (Hhld19-20), population by five-year age group and sex (Indv04), and
   population by disability (Indv16), educational attainment (Indv18) and usual
-  economic activity (Indv53), people who worked by industry (Indv56) and
+  economic activity (Indv53), school attendance at ages 5 to 14 (Indv20),
+  people who worked by industry (Indv56) and
   employment status (Indv60), households by women's ownership of house or land
   (Hhld11), population by religion
   (Religion_NPHC_2021), mother tongue (Mother_Tongues_NPHC_2021) and
@@ -124,6 +125,13 @@ contains_personal_data: false
 #   population (26,725,295) nor the literate population (20,377,980); NSO's
 #   results site presents it as the literate population. Its shares are of its
 #   own total and must not be divided by any other population.
+# - School attendance (Indv20) is titled "population aged 5-25 years", but
+#   from age 15 it leaves out everyone who has passed the SLC/SEE, as the
+#   title of its companion table (Indv19) says: at 18 it holds 361,043 of
+#   708,386 people. Only ages 5 to 14 are published, where it equals the
+#   census population for both sexes in every area. Attending includes early
+#   childhood classes. NSO's ward table has one figure for ages 5 to 25 with
+#   the same people left out, so there is no ward figure here.
 # - Economic activity (Indv53) is usual activity over the 12 months before the
 #   census: "usually active" means economically active for six months or more.
 #   NSO publishes it for males and females only; the both-sexes figure is
@@ -195,6 +203,9 @@ caveats:
     Education shares are of the table's own total, 20,408,124, not of
     everyone aged 5 and over.
   - >-
+    School attendance covers ages 5 to 14. From 15, the census table leaves
+    out everyone who has passed the SLC/SEE.
+  - >-
     Usually active means working or seeking work for six months or more.
     No unemployment rate is derived from it.
   - >-
@@ -212,5 +223,5 @@ caveats:
     between places.
   - >-
     This is a count. It is not interchangeable with the 2023 projections.
-raw_schemas: [raw_nso_census, raw_nso_population_groups, raw_nso_wards, raw_nso_work]
+raw_schemas: [raw_nso_census, raw_nso_population_groups, raw_nso_school_attendance, raw_nso_wards, raw_nso_work]
 feeds: [observation_dimensions, observations, place_names, places, ward_observations]

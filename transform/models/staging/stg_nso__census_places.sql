@@ -68,6 +68,10 @@ areas as (
     where level <> 'institutional'
     union
     select distinct level, province_name, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_school_attendance') }}
+    where level <> 'institutional'
+    union
+    select distinct level, province_name, district_name, base_name, unit_type
     from {{ ref('stg_nso__census_female_property') }}
 ),
 

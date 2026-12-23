@@ -255,10 +255,11 @@ Everything is a Make target; `make help` lists them.
 make catalog    catalog/ YAML projected into dbt seeds (build does this for you)
 make ingest     every connector into the warehouse, and its fallback copy -- network, usually unnecessary
 make snapshots  re-record CI's copies of the census and budget PDFs -- after editing those connectors
+make data       publish/dist from the committed source copies: offline, about a minute
 make build      dbt seed + run + test against the warehouse already on disk
 make revisions  fold this build into append-only history
 make publish    export marts to publish/dist
-make all        the whole chain, as the monthly Action runs it
+make all        the whole chain, live, as the monthly Action runs it
 make check      ruff, catalog validation, pytest, and web/ npm run check
 ```
 
@@ -266,6 +267,12 @@ make check      ruff, catalog validation, pytest, and web/ npm run check
 `publish/dist`, not the warehouse, so vitest and `next build` both keep showing
 the previous export until `make publish` runs. A data-side change verified
 without it has not been verified.
+
+**`publish/dist` is not in git.** Run `make data` once in a fresh clone, before
+anything in `web/`. Commit what a dataset change adds under
+`ingestion/snapshots/raw/` and `history/`, never an export; CI builds that
+itself and fails if history is left out
+([ADR-0021](docs/adr/0021-published-data-is-built-after-merging.md)).
 
 ## Environment notes
 
@@ -283,6 +290,7 @@ Pin `dbt-core` below 1.10. Python 3.12 (3.14 breaks dbt).
 
 ## Deployment
 
-Cloudflare Pages builds `web/` from this repo on push; `publish/dist` is
-committed so the build needs Node only. GitHub Actions refreshes data monthly
-and commits `publish/dist` if tests pass. **No deploy credentials in this repo.**
+After a merge passes its checks, CI puts main plus the export it built on the
+`live` branch, and Cloudflare Pages builds `web/` from that with Node only.
+Never commit to `live`: it is one generated commit, replaced each time. GitHub
+Actions refreshes the source copies and history monthly. **No deploy credentials in this repo.**

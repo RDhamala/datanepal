@@ -28,13 +28,15 @@ Indicator availability and history depend on the observations for each place.
 ### How it deploys
 
 ```
-GitHub Actions  ingest -> dbt build + test -> export -> commit publish/dist
-Cloudflare Pages  watches the repo -> npm run build in web/ -> datanepal.org
+GitHub Actions    main -> make data -> tests + site checks -> live branch
+Cloudflare Pages  watches live -> npm run build in web/ -> datanepal.org
 ```
 
-`publish/dist` is committed on purpose: it gives the published data a version
-history, and it lets Pages build with Node alone rather than running the whole
-Python pipeline in its build image. No deploy credentials live in this repo.
+Main holds what cannot be derived: the code, a copy of each source and the
+history of every figure. `make data` builds `publish/dist` from those, offline,
+in about a minute, so it is not stored here. The `live` branch carries it, so
+Pages builds with Node alone. See
+[ADR-0021](docs/adr/0021-published-data-is-built-after-merging.md). No deploy credentials live in this repo.
 
 ## Design
 
@@ -90,7 +92,9 @@ cd transform && ../.venv/bin/dbt build --profiles-dir . && cd ..
 .venv/bin/python -m publish.export
 ```
 
-Or just `make setup && make all`.
+Or just `make setup && make data`, which builds the published data from the
+committed source copies without fetching anything. The site needs it: run it
+once before `npm run dev` or `npm test` in `web/`.
 
 ## Join keys
 

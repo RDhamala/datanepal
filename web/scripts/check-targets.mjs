@@ -508,11 +508,11 @@ async function exerciseExplorer() {
   checkOrder(["population", "literacy_rate", "households", "absent_population_abroad"]);
   await wait(() => find(".dn-change")?.textContent.includes("297,347"), "Kathmandu district growth");
   censusTab().click();
-  await wait(() => switcher().options.length === 22, "Census measures");
+  await wait(() => switcher().options.length === 23, "Census measures");
   checkOrder(["population", "literacy_rate"]);
   choose(switcher(), s => s === "Literacy rate");
   await wait(() => find(".dn-figure")?.textContent === "89.2%", "Kathmandu literacy");
-  await wait(() => switcher().options.length === 22 && find(".dn-literacy"), "Kathmandu census");
+  await wait(() => switcher().options.length === 23 && find(".dn-literacy"), "Kathmandu census");
   const verifyHistory = async (place) => {
     await wait(() => find(".dn-change")?.textContent.includes("percentage points"), place + " change");
     if (!find(".dn-reader a[href*='population-2011']") || !find(".dn-reader a[href*='censusresults']"))

@@ -1,7 +1,7 @@
 import type { Comparison } from "./comparisons";
 import { againstNepal } from "./estimate";
 import { groupRows, type GroupData } from "./group-data";
-import { groupTopics } from "./group-topics";
+import { groupTopics, peopleIn } from "./group-topics";
 import { leadOf, type Leads } from "./leads";
 import { povertyOf, type Place } from "./place-stories";
 
@@ -78,7 +78,7 @@ export function topicsFor(places: Place[]): Topic[] {
     ...groupTopics.map((g): Topic => ({
       id: g.id,
       title: g.title,
-      topic: g.base ? "Labour" : "Communities",
+      topic: g.topic ?? (g.total ? "Labour" : "Communities"),
       kind: "groups",
     })),
     {
@@ -204,7 +204,7 @@ export function compareGroups(
   topic: string,
 ): { lines: GroupLine[]; totals: number[]; shown: GroupLine[] } | null {
   const spec = groupTopics.find((g) => g.id === topic)!;
-  const totals = places.map((p) => (spec.base ? p.workers : p.values[5]));
+  const totals = places.map((p) => peopleIn(spec, p));
   const tables = places.map((p, i) => groupRows(data, p.id, totals[i]));
   if (tables.some((t) => !t)) return null;
   const maps = tables.map((t) => new Map(t!.map((r) => [r.name, r.people])));

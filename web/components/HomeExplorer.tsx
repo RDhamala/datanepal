@@ -19,7 +19,7 @@ import {
   type Place,
   type Story,
 } from "@/lib/place-stories";
-import { groupTopics } from "@/lib/group-topics";
+import { groupTopics, peopleIn } from "@/lib/group-topics";
 import { leadIds, leadOf, type Leads } from "@/lib/leads";
 import places from "@/generated/home.json";
 import { MobileFigures, MobileNav } from "./MobileExplorer";
@@ -256,7 +256,9 @@ function available(place: Place, series: Story[], election: Distribution) {
       ...population,
       id: t.id,
       title: t.title,
-      ...(t.base && { text: number.format(place.workers) }),
+      ...(t.topic && { topic: t.topic }),
+      text:
+        number.format(peopleIn(t, place)) + (t.total === "children" ? " children" : ""),
       note: t.note + (place.level === 3 ? " Local counts exclude institutions." : ""),
       points: population.points.slice(-1),
     })),

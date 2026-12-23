@@ -33,12 +33,11 @@ warehouse/
 data/raw/
 data/staging/
 
-# publish/dist IS the product, and it is committed on purpose:
-#   - it gives the published data a version history, so a figure that changes
-#     can be traced to the commit that changed it
-#   - it lets Cloudflare Pages build the site with Node alone, instead of
-#     running the whole Python pipeline inside the build image
-# Regenerate with `python -m publish.export`; never hand-edit.
+# publish/dist is built, not stored: `make data` makes it from committed files,
+# and CI puts it on the `live` branch, which Cloudflare Pages deploys. Stored
+# here, it made every two dataset changes conflict. See docs/adr/0021.
+publish/dist/
+publish/dist.partial/
 *.duckdb
 *.duckdb.wal
 
