@@ -24,6 +24,11 @@ export type GroupTopic = {
   load: () => Promise<GroupData>;
 };
 
+// The census office's own rule in these two tables. A missing group is therefore
+// not a zero, and "Others" is not the same people from one place to the next.
+const others =
+  "Groups with fewer than ten people in a place are counted there under Others.";
+
 export const groupTopics: GroupTopic[] = [
   {
     id: "population_by_religion",
@@ -33,6 +38,31 @@ export const groupTopics: GroupTopic[] = [
     note: "Residents by religion, using the census’s own categories and spellings.",
     load: () =>
       import("../generated/groups/religion.json").then((m) => m.default as GroupData),
+  },
+  {
+    id: "population_by_mother_tongue",
+    title: "Mother tongue",
+    group: "Mother tongue",
+    plural: "mother tongues",
+    note:
+      "Residents by mother tongue, using the census’s own categories and spellings. " + others,
+    residual: "Others",
+    load: () =>
+      import("@/generated/groups/mother-tongue.json").then((m) => m.default as GroupData),
+  },
+  {
+    id: "population_by_caste_ethnicity",
+    title: "Caste and ethnicity",
+    group: "Caste or ethnic group",
+    plural: "caste and ethnic groups",
+    note:
+      "Residents by caste or ethnic group, using the census’s own categories and spellings. " +
+      others,
+    residual: "Others",
+    load: () =>
+      import("@/generated/groups/caste-ethnicity.json").then(
+        (m) => m.default as GroupData,
+      ),
   },
 ];
 

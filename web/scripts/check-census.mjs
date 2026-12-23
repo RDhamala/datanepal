@@ -121,36 +121,39 @@ async function exercise(p, titles) {
     });
     checkWidth("age table");
     const picker = one("#dn-indicator");
-    picker.value = "population_by_religion";
-    picker.dispatchEvent(new Event("change", { bubbles: true }));
-    await wait(() => one(".dn-groups li") && location.search.includes("measure=population_by_religion"), "open religion");
-    const groupShare = n => { const s = 100 * n / after; return s > 0 && s < 0.05 ? "<0.1%" : s.toFixed(1) + "%"; };
-    const shown = p.religion.filter(r => r.people > 0);
-    const largest = shown.slice(0, 6);
-    const items = all(".dn-groups li");
-    check(p.religion.reduce((n, r) => n + r.people, 0) === after, "religion total");
-    check(items.length === largest.length && items.every((item, i) =>
-      item.querySelector("span").textContent === largest[i].name &&
-      item.querySelector("strong").textContent === count(largest[i].people) &&
-      item.querySelector("small").textContent === groupShare(largest[i].people) &&
-      Math.abs(parseFloat(item.querySelector("i").style.width) - 100 * largest[i].people / largest[0].people) < 0.001), "religion bars");
-    checkWidth("religion");
-    one(".dn-reader .dn-rule button").click();
-    await wait(() => one(".dn-groups tbody tr"), "religion table");
-    const cells = new Map(all(".dn-groups tbody tr").map(row => [row.cells[0].textContent, row.cells[1].textContent]));
-    check(cells.size === p.religion.length && p.religion.every(r =>
-      cells.get(r.name) === count(r.people)), "religion table values");
-    check(one(".dn-groups tfoot td").textContent === count(after), "religion table total");
-    const women = all(".dn-groups .dn-tools button")[1];
-    women.click();
-    await wait(() => women.getAttribute("aria-pressed") === "true", "women by religion");
-    check(one(".dn-groups tfoot td").textContent === count(p.religion.reduce((n, r) => n + r.women, 0)), "women total");
-    checkWidth("religion table");
-    const find = one(".dn-groups input");
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(find, "hind");
-    find.dispatchEvent(new Event("input", { bubbles: true }));
-    await wait(() => all(".dn-groups tbody tr").length === 1, "religion search");
-    check(text(".dn-groups tbody th") === "Hindu", "religion search result");
+    for (const { id, rows, residual, query, found } of p.topics) {
+      picker.value = id;
+      picker.dispatchEvent(new Event("change", { bubbles: true }));
+      await wait(() => location.search.includes("measure=" + id) &&
+        one(".dn-reader .dn-groups ul")?.getAttribute("aria-label").startsWith(text(".dn-reader h3")), "open " + id);
+      const groupShare = n => { const s = 100 * n / after; return s > 0 && s < 0.05 ? "<0.1%" : s.toFixed(1) + "%"; };
+      const named = rows.filter(r => r.people > 0 && r.name !== residual);
+      const drawn = [...named.slice(0, 6), ...rows.filter(r => r.name === residual)];
+      const longest = Math.max(...drawn.map(r => r.people));
+      const items = all(".dn-groups li");
+      check(rows.reduce((n, r) => n + r.people, 0) === after, id + " total");
+      check(items.length === drawn.length && items.every((item, i) =>
+        item.querySelector("span").textContent === drawn[i].name &&
+        item.querySelector("strong").textContent === count(drawn[i].people) &&
+        item.querySelector("small").textContent === groupShare(drawn[i].people) &&
+        Math.abs(parseFloat(item.querySelector("i").style.width) - 100 * drawn[i].people / longest) < 0.001), id + " bars");
+      checkWidth(id);
+      one(".dn-reader .dn-rule button").click();
+      await wait(() => one(".dn-groups tbody tr"), id + " table");
+      const cells = new Map(all(".dn-groups tbody tr").map(row => [row.cells[0].textContent, row.cells[1].textContent]));
+      check(cells.size === rows.length && rows.every(r => cells.get(r.name) === count(r.people)), id + " table values");
+      check(one(".dn-groups tfoot td").textContent === count(after), id + " table total");
+      const women = all(".dn-groups .dn-tools button")[1];
+      women.click();
+      await wait(() => women.getAttribute("aria-pressed") === "true", "women by " + id);
+      check(one(".dn-groups tfoot td").textContent === count(rows.reduce((n, r) => n + r.women, 0)), id + " women total");
+      checkWidth(id + " table");
+      const find = one(".dn-groups input");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(find, query);
+      find.dispatchEvent(new Event("input", { bubbles: true }));
+      await wait(() => all(".dn-groups tbody tr").length < rows.length, id + " search");
+      check(all(".dn-groups tbody th").some(th => th.textContent === found), id + " search result");
+    }
     picker.value = "population";
     picker.dispatchEvent(new Event("change", { bubbles: true }));
     await wait(() => text(".dn-reader h3") === "Population", "back to history");
@@ -214,15 +217,22 @@ export async function checkCensus(page, origin, width) {
   const places = [...districts, ...locals];
   if (districts.length !== 77 || locals.length !== 753 || new Set(places.map(p => p.path)).size !== 830)
     throw new Error("Incomplete census places");
-  const groups = read("groups/religion");
+  // Every ranked topic, with a search that finds a group present in each place.
+  const topics = [
+    ["population_by_religion", "religion", undefined, "hind", "Hindu"],
+    ["population_by_mother_tongue", "mother-tongue", "Others", "other", "Others"],
+    ["population_by_caste_ethnicity", "caste-ethnicity", "Others", "other", "Others"],
+  ].map(([id, file, residual, query, found]) => ({ id, residual, query, found, data: read("groups/" + file) }));
   const failed = [];
   for (const [i, p] of places.entries()) {
     const census = read("profiles/" + p.id).find(t => t.id === "population" && t.status === "actual" && t.start.startsWith("2021-"));
     const bands = census.rows.filter(r => r.member.startsWith("age_band=")).sort((a,b) => parseInt(a.member.slice(9)) - parseInt(b.member.slice(9)))
       .map(r => [r.male, r.female]);
-    const flat = groups.places[p.id];
-    const religion = flat.filter((_, i) => i % 3 === 0)
-      .map((g, i) => ({ name: groups.names[g], people: flat[3 * i + 1], women: flat[3 * i + 2] }));
+    const ranked = topics.map(({ data, ...topic }) => {
+      const flat = data.places[p.id];
+      return { ...topic, rows: flat.filter((_, i) => i % 3 === 0)
+        .map((g, i) => ({ name: data.names[g], people: flat[3 * i + 1], women: flat[3 * i + 2] })) };
+    });
     const parent = parents.find(x => x.id === p.parent);
     const parentName = parent.name, parentPopulation = parent.values[5];
     const context = (p.level === 2 ? "District " : "Local government ") + parentName;
@@ -231,7 +241,7 @@ export async function checkCensus(page, origin, width) {
     await page.send("Page.navigate", { url });
     await ready;
     const run = await page.send("Runtime.evaluate", {
-      expression: "(" + exercise.toString() + ")(" + JSON.stringify({ ...p, bands, religion, parentName, parentPopulation, context }) + "," + JSON.stringify(measures) + ")",
+      expression: "(" + exercise.toString() + ")(" + JSON.stringify({ ...p, bands, topics: ranked, parentName, parentPopulation, context }) + "," + JSON.stringify(measures) + ")",
       awaitPromise: true, returnByValue: true,
     });
     if (run.exceptionDetails) throw new Error(run.exceptionDetails.exception?.description);

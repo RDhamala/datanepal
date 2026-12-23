@@ -63,6 +63,26 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     title: "Population by religion",
     intro: "The census’s ten categories and spellings.",
   },
+  population_by_mother_tongue: {
+    heading: "Mother tongue",
+    dimension: "mother_tongue",
+    member: "nepali",
+    label: "Nepali speakers",
+    base: "residents",
+    title: "Population by mother tongue",
+    intro:
+      "The census’s own categories and spellings. Languages with fewer than ten speakers in a place are counted there under Others.",
+  },
+  population_by_caste_ethnicity: {
+    heading: "Caste and ethnicity",
+    dimension: "caste_ethnicity",
+    member: "kshetri",
+    label: "Residents recorded as Kshetri",
+    base: "residents",
+    title: "Population by caste and ethnicity",
+    intro:
+      "The census’s own categories and spellings. Groups with fewer than ten people in a place are counted there under Others.",
+  },
   population_by_education_level: {
     dimension: "education_level",
     member: "primary",

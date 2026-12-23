@@ -63,6 +63,8 @@ const PARTITIONS = new Set([
   "households_by_facility",
   "population_by_disability",
   "population_by_religion",
+  "population_by_mother_tongue",
+  "population_by_caste_ethnicity",
   "population_by_education_level",
   "population_by_economic_activity",
   "absent_population_by_country",

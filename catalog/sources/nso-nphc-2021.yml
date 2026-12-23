@@ -11,7 +11,9 @@ description: >
   owned (Hhld10), population absent abroad (Hhld18) with destination and
   reason (Hhld19-20), population by five-year age group and sex (Indv04), and
   population by disability (Indv16), educational attainment (Indv18) and usual
-  economic activity (Indv53), and population by religion (Religion_NPHC_2021).
+  economic activity (Indv53), population by religion
+  (Religion_NPHC_2021), mother tongue (Mother_Tongues_NPHC_2021) and
+  caste/ethnicity (Cast_Ethinicity_NPHC_2021).
 publisher_org_id: nso
 acquired_from_org_id: nso
 acquisition_method: official_download
@@ -147,6 +149,17 @@ caveats:
     Bouddha and Sikha, for both sexes at every level. The Nepali names are the
     ones NSO's results site uses. As in the person tables, people in
     institutions are counted in their district but in no local unit.
+  - >
+    Mother tongue and caste/ethnicity use NSO's own categories and spellings:
+    126 and 145 for Nepal, including Others and Not stated. NSO lists a group
+    only where at least ten of a place's residents belong to it and counts the
+    rest in "Others". The workbooks do not say so; it holds without exception in
+    every area and the connector asserts it. A group missing from a place
+    therefore has fewer than ten people there, possibly none. "Others" differs
+    in make-up between places and is not comparable: in Narpa Bhumi, Manang, it
+    is 385 of 396 residents by caste/ethnicity. A group's local figures can sum
+    to less than its district's. The floor applies to a group's total, so the
+    count of women or men within one can be lower, or zero.
   - >
     This is the 2021 census, an enumeration rather than a projection. It must
     never be presented interchangeably with the UNFPA 2023 projections also
