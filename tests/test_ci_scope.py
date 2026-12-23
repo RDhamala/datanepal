@@ -25,8 +25,17 @@ class TestCiScope(unittest.TestCase):
         self.assertEqual(JOBS["web"]["if"], "always()")
         self.assertEqual(JOBS["web"]["needs"], ["site", "places"])
         steps = {s.get("name"): s for s in build["steps"]}
-        self.assertNotIn("if", steps["Check published output"])
+        # Licence and provenance are checked on every run, on the data the site
+        # is built from. A failure there stops `site`, and so the required `web`.
+        data = JOBS["data"]
+        self.assertNotIn("if", data)
+        self.assertNotIn("needs", data)
+        self.assertEqual(JOBS["site"]["needs"], "data")
+        check = next(s for s in data["steps"] if s.get("name") == "Check published output")
+        self.assertNotIn("if", check)
+        self.assertEqual(check["run"], steps["Check published output"]["run"])
         for name in (
+            "Check published output",
             "Install dbt packages",
             "Ingest all sources",
             "dbt build",
