@@ -91,6 +91,13 @@ export default async function PlacesIndex() {
               Compare places
             </Link>
             {" · "}
+            <Link
+              href="/rankings/"
+              className="text-ink-soft no-underline hover:underline"
+            >
+              Rank local governments
+            </Link>
+            {" · "}
             <a href="#districts">District map</a>
             {" · "}
             <a href="#provinces">Province figures</a>

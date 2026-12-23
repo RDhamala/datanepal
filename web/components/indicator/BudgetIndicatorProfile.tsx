@@ -1,4 +1,5 @@
 import { ShareChart } from "./ShareChart";
+import Link from "@/components/kit/Link";
 import {
   budgetFor,
   indicatorSlug,
@@ -192,6 +193,11 @@ export async function BudgetIndicatorProfile({
       <ShareChart />
       <details className="indicator-more">
         <summary>Explore districts and local governments</summary>
+        <p>
+          <Link href={"/rankings/?m=" + id} className="hit">
+            Rank local governments by grants
+          </Link>
+        </p>
         {rel && districts.length > 0 && (
           <Section
             id="districts"

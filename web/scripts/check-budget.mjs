@@ -48,6 +48,7 @@ const BUDGETS = {
   // Use the homepage ceiling for the two new interactive readers.
   "/compare/": 380,
   "/datasets/": 380,
+  "/rankings/": 300,
   "/": 380, //                                measured 327.8
   "/np/": 395, //                             measured 340.7
   "/np/bagmati/": 395, //                     measured 342.1
