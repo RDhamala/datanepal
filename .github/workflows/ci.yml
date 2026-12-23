@@ -354,14 +354,37 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: web/scripts
+          # Every commit but no file contents beyond web/scripts: the next
+          # step reads which paths each commit changed, not what they hold.
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
+      # Pages builds only when a push changes a file the site is built from
+      # (Settings > Build > Build watch paths; docs/production-release.md).
+      # After a push that changes none, production rightly stays on the last
+      # commit that did, and asking for this push's own SHA would fail every
+      # time. So accept that commit or any later one: between them no path
+      # below changed, and they all build the same site. The paths must match
+      # the ones in the Pages settings.
+      - name: List the revisions production may be serving
+        id: revisions
+        run: |
+          built=$(git log -1 --first-parent --format=%H -- \
+            web publish/dist quality ingestion/snapshots)
+          test -n "$built" || { echo "::error::No commit changes the site"; exit 1; }
+          later=$(git rev-list --first-parent "$built..HEAD" | xargs)
+          echo "list=$built $later" >> "$GITHUB_OUTPUT"
+
       - name: Verify the deployed Pages revision, routes and assets
+        env:
+          REVISIONS: ${{ steps.revisions.outputs.list }}
         run: |
           for attempt in {1..12}; do
-            if node web/scripts/check-live.mjs https://datanepal.org "$GITHUB_SHA"; then
-              echo "Verified https://datanepal.org at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+            # Unquoted: one argument per revision.
+            if node web/scripts/check-live.mjs https://datanepal.org $REVISIONS; then
+              echo "Verified https://datanepal.org for $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             if [ "$attempt" -lt 12 ]; then sleep 45; fi

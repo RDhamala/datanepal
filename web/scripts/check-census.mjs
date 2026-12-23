@@ -53,6 +53,7 @@ async function exercise(p, titles) {
     await wait(() => text(".dn-reader h3") === "Population" && location.search.includes("measure=population"), "population");
     check(text(".dn-figure") === values[5], "population reader");
     checkWidth("population");
+    const share = (n, of) => (100 * n / of).toFixed(n / of < 0.01 ? 2 : 1) + "%";
     const before = p.prior[5], after = p.values[5];
     const years = ["2011", "2021"];
     const counts = [format(before, 5), values[5]];
@@ -75,19 +76,28 @@ async function exercise(p, titles) {
     await wait(() => one(".dn-reader tbody"), "population table");
     check(all(".dn-reader tbody tr").length === 2 && all(".dn-reader tbody tr").every((row, i) =>
       row.cells[0].textContent === years[i] && row.cells[1].textContent === counts[i]), "population table values");
-    const modes = all(".dn-reader .dn-tools button[aria-pressed]");
-    modes[1].click();
-    await wait(() => modes[1].getAttribute("aria-pressed") === "true", "compare parent");
-    check(all(".dn-reader tbody td")[1]?.textContent === format(p.parentPopulation, 5) &&
+    const mode = name => all(".dn-views button").find(b => b.textContent.startsWith(name));
+    mode("Overview").click();
+    await wait(() => mode("Overview").getAttribute("aria-pressed") === "true", "compare parent");
+    check(all(".dn-reader tbody tr")[1]?.cells[1].textContent === format(p.parentBase, 5) &&
       text(".dn-reader .dn-change").includes(p.parentName), "parent population");
     checkWidth("parent table");
     one(".dn-reader .dn-rule button").click();
-    await wait(() => one(".dn-reader .dn-bar"), "parent chart");
+    await wait(() => text(".dn-ring text") === share(after, p.parentBase), "parent chart");
     checkWidth("parent chart");
-    modes[0].click();
+    // Every place appears in the ranking's table and the chosen one is marked.
+    mode(p.level === 2 ? "Districts in" : "Local governments in").click();
+    await wait(() => one(".dn-peers"), "peer ranking");
+    check(text('.dn-peers [aria-pressed="true"]').includes(p.name) &&
+      all(".dn-peers button").length === Math.min(7, p.peers), "peer rows");
+    checkWidth("peer ranking");
+    one(".dn-reader .dn-rule button").click();
+    await wait(() => all(".dn-reader tbody tr").length === p.peers, "peer table");
+    one(".dn-reader .dn-rule button").click();
+    mode("History").click();
     await wait(() => text(".dn-reader .dn-bar span") === "2011", "history restored");
 
-    one(".dn-age-link").click();
+    mode("Age & sex").click();
     await wait(() => all(".dn-pyramid figure button").length === 17 &&
       location.search.includes("measure=age_sex"), "open pyramid");
     const bands = all(".dn-pyramid figure button").reverse();
@@ -100,7 +110,8 @@ async function exercise(p, titles) {
       check(cell.querySelector("small").textContent === count(sum(g)) &&
         cell.querySelector("strong").textContent === (100 * sum(g) / after).toFixed(1) + "%", "age summary");
     });
-    const peak = Math.max(...p.bands.flat());
+    // Districts share one scale between the census and the 2023 projection.
+    const peak = Math.max(...p.bands.flat(), ...p.projection.flat());
     bands.forEach((button, i) => {
       const bars = button.querySelectorAll("i");
       const age = i === 16 ? "80+" : (5*i) + "–" + (5*i+4);
@@ -120,7 +131,39 @@ async function exercise(p, titles) {
       check([m, f, m + f].every((n, j) => row.cells[j+1].textContent === count(n)), "age table " + i);
     });
     checkWidth("age table");
+    all(".dn-tabs > button").find(b => b.textContent === "Census").click();
+    await wait(() => one('#dn-indicator [value="population_by_religion"]'), "census tab");
     const picker = one("#dn-indicator");
+    picker.value = "population_by_religion";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    await wait(() => one(".dn-groups li") && location.search.includes("measure=population_by_religion"), "open religion");
+    const groupShare = n => { const s = 100 * n / after; return s > 0 && s < 0.05 ? "<0.1%" : s.toFixed(1) + "%"; };
+    const shown = p.religion.filter(r => r.people > 0);
+    const largest = shown.slice(0, 6);
+    const items = all(".dn-groups li");
+    check(p.religion.reduce((n, r) => n + r.people, 0) === after, "religion total");
+    check(items.length === largest.length && items.every((item, i) =>
+      item.querySelector("span").textContent === largest[i].name &&
+      item.querySelector("strong").textContent === count(largest[i].people) &&
+      item.querySelector("small").textContent === groupShare(largest[i].people) &&
+      Math.abs(parseFloat(item.querySelector("i").style.width) - 100 * largest[i].people / largest[0].people) < 0.001), "religion bars");
+    checkWidth("religion");
+    one(".dn-reader .dn-rule button").click();
+    await wait(() => one(".dn-groups tbody tr"), "religion table");
+    const cells = new Map(all(".dn-groups tbody tr").map(row => [row.cells[0].textContent, row.cells[1].textContent]));
+    check(cells.size === p.religion.length && p.religion.every(r =>
+      cells.get(r.name) === count(r.people)), "religion table values");
+    check(one(".dn-groups tfoot td").textContent === count(after), "religion table total");
+    const women = all(".dn-groups .dn-tools button")[1];
+    women.click();
+    await wait(() => women.getAttribute("aria-pressed") === "true", "women by religion");
+    check(one(".dn-groups tfoot td").textContent === count(p.religion.reduce((n, r) => n + r.women, 0)), "women total");
+    checkWidth("religion table");
+    const find = one(".dn-groups input");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(find, "hind");
+    find.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(() => all(".dn-groups tbody tr").length === 1, "religion search");
+    check(text(".dn-groups tbody th") === "Hindu", "religion search result");
     picker.value = "population";
     picker.dispatchEvent(new Event("change", { bubbles: true }));
     await wait(() => text(".dn-reader h3") === "Population", "back to history");
@@ -184,20 +227,28 @@ export async function checkCensus(page, origin, width) {
   const places = [...districts, ...locals];
   if (districts.length !== 77 || locals.length !== 753 || new Set(places.map(p => p.path)).size !== 830)
     throw new Error("Incomplete census places");
+  const groups = read("groups/religion");
   const failed = [];
   for (const [i, p] of places.entries()) {
     const census = read("profiles/" + p.id).find(t => t.id === "population" && t.status === "actual" && t.start.startsWith("2021-"));
     const bands = census.rows.filter(r => r.member.startsWith("age_band=")).sort((a,b) => parseInt(a.member.slice(9)) - parseInt(b.member.slice(9)))
       .map(r => [r.male, r.female]);
+    const flat = groups.places[p.id];
+    const religion = flat.filter((_, i) => i % 3 === 0)
+      .map((g, i) => ({ name: groups.names[g], people: flat[3 * i + 1], women: flat[3 * i + 2] }));
     const parent = parents.find(x => x.id === p.parent);
     const parentName = parent.name, parentPopulation = parent.values[5];
+    // Local counts leave out institutions, so their whole is the same group.
+    const siblings = places.filter(x => x.parent === p.parent);
+    const parentBase = p.level === 2 ? parentPopulation : siblings.reduce((n, x) => n + x.values[5], 0);
+    const projection = read("breakdowns/" + (p.level === 2 ? p.id : p.parent))[p.id].projection ?? [];
     const context = (p.level === 2 ? "District " : "Local government ") + parentName;
     const url = origin + "/np/" + p.path + "/?measure=literacy_rate&view=Census#indicators";
     const ready = page.once("Page.loadEventFired");
     await page.send("Page.navigate", { url });
     await ready;
     const run = await page.send("Runtime.evaluate", {
-      expression: "(" + exercise.toString() + ")(" + JSON.stringify({ ...p, bands, parentName, parentPopulation, context }) + "," + JSON.stringify(measures) + ")",
+      expression: "(" + exercise.toString() + ")(" + JSON.stringify({ ...p, bands, religion, projection, parentName, parentBase, peers: siblings.length, context }) + "," + JSON.stringify(measures) + ")",
       awaitPromise: true, returnByValue: true,
     });
     if (run.exceptionDetails) throw new Error(run.exceptionDetails.exception?.description);

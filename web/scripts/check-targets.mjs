@@ -462,11 +462,11 @@ async function exerciseExplorer() {
   checkOrder(["population", "literacy_rate", "households", "absent_population_abroad"]);
   await wait(() => find(".dn-change")?.textContent.includes("297,347"), "Kathmandu district growth");
   censusTab().click();
-  await wait(() => switcher().options.length === 17, "Census measures");
+  await wait(() => switcher().options.length === 19, "Census measures");
   checkOrder(["population", "literacy_rate"]);
   choose(switcher(), s => s === "Literacy rate");
   await wait(() => find(".dn-figure")?.textContent === "89.2%", "Kathmandu literacy");
-  await wait(() => switcher().options.length === 17 && find(".dn-literacy"), "Kathmandu census");
+  await wait(() => switcher().options.length === 19 && find(".dn-literacy"), "Kathmandu census");
   const verifyHistory = async (place) => {
     await wait(() => find(".dn-change")?.textContent.includes("percentage points"), place + " change");
     if (!find(".dn-reader a[href*='population-2011']") || !find(".dn-reader a[href*='censusresults']"))
@@ -624,7 +624,8 @@ try {
         const pyramid = await page.send("Runtime.evaluate", {
           expression: `(async () => {
             for (let n = 0; n < 100; n++) {
-              const button = document.querySelector(".dn-age-link");
+              const button = [...document.querySelectorAll(".dn-views button")]
+                .find(b => b.textContent === "Age & sex");
               if (button) button.click();
               const bands = document.querySelectorAll(".dn-pyramid figure button");
               if (bands.length === 17) {
@@ -638,11 +639,31 @@ try {
         });
         if (!pyramid.result.value) throw new Error("Pyramid layout at " + p + " " + width);
         await capture(page, p.split("/").filter(Boolean).pop() + "-pyramid", width);
+        const religion = await page.send("Runtime.evaluate", {
+          expression: `(async () => {
+            // Religion is listed under Census, not in the opening Overview.
+            [...document.querySelectorAll(".dn-tabs > button")].find(b => b.textContent === "Census").click();
+            for (let n = 0; n < 100; n++) {
+              const picker = document.querySelector("#dn-indicator");
+              if (picker.value !== "population_by_religion" &&
+                  picker.querySelector('[value="population_by_religion"]')) {
+                picker.value = "population_by_religion";
+                picker.dispatchEvent(new Event("change", { bubbles: true }));
+              }
+              if (document.querySelector(".dn-groups li")) {
+                return document.documentElement.scrollWidth <= innerWidth + 1;
+              }
+              await new Promise(r => setTimeout(r, 50));
+            }
+          })()`, awaitPromise: true,
+        });
+        if (!religion.result.value) throw new Error("Religion layout at " + p + " " + width);
+        await capture(page, p.split("/").filter(Boolean).pop() + "-religion", width);
         const reader = await page.send("Runtime.evaluate", {
           expression: `(async () => {
             for (let n = 0; n < 100; n++) {
               if (document.querySelector(".dn-local-map path") &&
-                  document.querySelector(".dn-reader h3")?.textContent === "Age and sex") {
+                  document.querySelector(".dn-reader h3")?.textContent === "Religion") {
                 const picker = document.querySelector("#dn-indicator");
                 picker.value = "literacy_rate";
                 picker.dispatchEvent(new Event("change", { bubbles: true }));

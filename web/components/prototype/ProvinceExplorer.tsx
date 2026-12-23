@@ -238,7 +238,8 @@ export function ProvinceExplorer({
         ? breaks.filter((b) => v >= b).length
         : Math.min(4, Math.floor(((v - lo) / Math.max(hi - lo, 1e-9)) * 5));
   const noun1 = noun.charAt(0).toUpperCase() + noun.slice(1);
-  const metricLower = metric.label.toLowerCase();
+  // Only the first letter: "GDP", "Hindu" and "Middle East" keep their capitals.
+  const metricLower = metric.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
 
   const fmt = (v: number | undefined, m: Metric = metric) =>
     v === undefined ? "no data" : N.withUnit(v, m.unit);

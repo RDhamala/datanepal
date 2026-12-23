@@ -11,7 +11,7 @@ description: >
   owned (Hhld10), population absent abroad (Hhld18) with destination and
   reason (Hhld19-20), population by five-year age group and sex (Indv04), and
   population by disability (Indv16), educational attainment (Indv18) and usual
-  economic activity (Indv53).
+  economic activity (Indv53), and population by religion (Religion_NPHC_2021).
 publisher_org_id: nso
 acquired_from_org_id: nso
 acquisition_method: official_download
@@ -142,6 +142,11 @@ caveats:
     (287,523 people). District rows include institutional residents, so a
     district's bands sum to its total population while a local unit's sum to
     its household population.
+  - >
+    Religion uses the ten categories and spellings of NSO's workbook, such as
+    Bouddha and Sikha, for both sexes at every level. The Nepali names are the
+    ones NSO's results site uses. As in the person tables, people in
+    institutions are counted in their district but in no local unit.
   - >
     This is the 2021 census, an enumeration rather than a projection. It must
     never be presented interchangeably with the UNFPA 2023 projections also

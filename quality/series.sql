@@ -32,6 +32,7 @@ select * from (values
     ('households_by_roof_material','roof_material','households','private_households'),
     ('households_by_size','household_size','households','household_size_table'),
     ('population_by_disability','disability','persons','disability_table'),
+    ('population_by_religion','religion','persons','resident_population'),
     ('population_by_education_level','education_level','persons','education_table_18'),
     ('population_by_economic_activity','economic_activity','persons','ages_10_plus'),
     ('absent_population_by_country','absence_country','persons','absent_abroad'),
