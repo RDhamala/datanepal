@@ -24,6 +24,8 @@ function previousCensus() {
     if (!aged || literate > aged) throw new Error("Invalid literacy in " + key);
     old.set(key, {
       name: row[header.indexOf("display_name")],
+      population: read("population"),
+      institutions: read("institution_population"),
       values: [100 * literate / aged, read("households"), read("abroad"), aged, literate],
     });
   }
@@ -74,14 +76,28 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
       rate("disability"), rate("work"), rate("abroad"),
     ];
     if (!values.every(Number.isFinite)) throw new Error("Missing census measure for " + route);
+    // National Population opens with the existing province breakdown.
+    // On subnational pages the sixth prior value pairs with the census count.
+    if (prior.population < prior.values[3] || !Number.isSafeInteger(values[5]) || values[5] <= 0)
+      throw new Error("Invalid census population for " + route);
     return {
       id: p.place_id, name: p.name_en, path: route, level: p.admin_level,
       finance: (fiscal.get(p.place_id) ?? []).sort((a,b) => a.year - b.year),
-      parent: p.parent_place_id, values, prior: prior.values,
+      parent: p.parent_place_id, values,
+      prior: p.admin_level === 0 ? prior.values : [...prior.values, prior.population],
     };
   });
   if (old.size !== rows.length || new Set(rows.map((r) => r.path)).size !== 838) {
     throw new Error("Incomplete homepage geography");
+  }
+  // Local totals exclude institutional residents. Check the district controls
+  // before exposing the 2011 denominator on the later geographic boundaries.
+  for (const district of rows.filter(r => r.level === 2)) {
+    const baseline = old.get(byId.get(district.id).ocha_pcode);
+    const localTotal = rows.filter(r => r.parent === district.id)
+      .reduce((sum, r) => sum + r.prior[5], 0);
+    if (localTotal + baseline.institutions !== baseline.population)
+      throw new Error("2011 population mismatch for " + district.path);
   }
   for (const local of [false, true]) {
     fs.writeFileSync(

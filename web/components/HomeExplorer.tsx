@@ -207,6 +207,17 @@ function LiteracyHistory({
   );
 }
 
+function populationChange(place: Place) {
+  const start = place.prior[5];
+  const change = place.values[5] - start;
+  if (!change) return "Population was unchanged from 2011 to 2021.";
+  const percent = (100 * Math.abs(change)) / start;
+  const rate = percent < 0.1 ? percent.toPrecision(1) : percent.toFixed(1);
+  const direction = change > 0 ? "grew" : "fell";
+  const count = number.format(Math.abs(change));
+  return `Population ${direction} by ${count} (${rate}%) from 2011 to 2021.`;
+}
+
 function Trend({
   story,
   table,
@@ -229,7 +240,10 @@ function Trend({
             place.level === 0 ? p.level === 1 : p.id === place.parent,
           ),
         ].map((p) => ({
-          label: p.name,
+          label:
+            story.id === "population" && p.name === place.name && p.id !== place.id
+              ? p.name + " " + levels[p.level].toLowerCase()
+              : p.name,
           value: p.values[index],
           text: display(p.values[index], index),
         }))
@@ -241,6 +255,8 @@ function Trend({
   const lo = Math.min(...values),
     hi = Math.max(...values);
   if (!points.length) return <p>No comparable historical observations.</p>;
+  const population = story.id === "population" && index >= 0 && points.length === 2;
+  const parent = place.parent ? byId.get(place.parent) : undefined;
   const national = censusStory(nepal, 0).points;
   const paired =
     !peers &&
@@ -362,7 +378,19 @@ function Trend({
           </div>
         </>
       )}
-      {!peers && points.length > 1 && (
+      {population && (
+        <p className="dn-change">
+          {populationChange(place)}
+          {peers && parent && parent.level > 0 && (
+            <>
+              <br />
+              {parent.name} {levels[parent.level].toLowerCase()} ·{" "}
+              {populationChange(parent)}
+            </>
+          )}
+        </p>
+      )}
+      {!population && !peers && points.length > 1 && (
         <p className="dn-change">
           {index >= 0 && !rate && first.value !== 0 && signed(change) + " · "}
           {rate
@@ -404,6 +432,9 @@ function Reader({
         story.status,
         story.source,
         story.url,
+        ...(story.id === "population" && index >= 0 && story.points.length === 2
+          ? [populationChange(place), story.note]
+          : []),
         ...(index >= 0 && story.points.length > 1
           ? ["2011: " + story.points[0].text, archive]
           : []),
