@@ -140,7 +140,7 @@ export function TownPrices({
           {rows.map((r) => (
             <li key={r.name}>
               <span>
-                <Link href={r.href}>{r.name}</Link>
+                <Link href={r.href}>{r.name}</Link>{" "}
                 {r.within && <small>in {r.within}</small>}
               </span>
               <span>
@@ -209,8 +209,7 @@ export function TownBasket({
         return (
           <li key={food.id}>
             <span>
-              {food.name}
-              {change && <small>{change}</small>}
+              {food.name} {change && <small>{change}</small>}
             </span>
             <span>
               <strong>{value == null ? "Not priced" : rs(value)}</strong>

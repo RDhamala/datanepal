@@ -195,7 +195,7 @@
 .dn-chart .dn-ranges a[aria-current] { font-weight:600; }
 .dn-ranges li>span:nth-child(2) { font-variant-numeric:tabular-nums; }
 .dn-chart .dn-ranges small { display:inline-block; min-width:86px; text-align:right; }
-.dn-chart .dn-ranges li>span:first-child small { min-width:0; margin-left:6px; text-align:left; }
+.dn-chart .dn-ranges li>span:first-child small { min-width:0; text-align:left; }
 .dn-ranges [data-track] { grid-column:1/-1; margin:2px 7px 0; }
 .dn-chart .dn-axis { display:flex; justify-content:space-between; margin:0 7px; font-size:13px; color:var(--soft); }
 .dn-bar-plain:first-child i { background:var(--blue); }
