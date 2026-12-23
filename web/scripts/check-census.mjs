@@ -87,6 +87,44 @@ async function exercise(p, titles) {
     modes[0].click();
     await wait(() => text(".dn-reader .dn-bar span") === "2011", "history restored");
 
+    one(".dn-age-link").click();
+    await wait(() => all(".dn-pyramid figure button").length === 17 &&
+      location.search.includes("measure=age_sex"), "open pyramid");
+    const bands = all(".dn-pyramid figure button").reverse();
+    const count = n => n.toLocaleString("en-US");
+    const sum = rows => rows.reduce((n, r) => n + r[0] + r[1], 0);
+    check(sum(p.bands) === after, "population by age");
+    const groups = [p.bands.slice(0, 3), p.bands.slice(3, 13), p.bands.slice(13)];
+    groups.forEach((g, i) => {
+      const cell = all(".dn-pyramid dd")[i];
+      check(cell.querySelector("small").textContent === count(sum(g)) &&
+        cell.querySelector("strong").textContent === (100 * sum(g) / after).toFixed(1) + "%", "age summary");
+    });
+    const peak = Math.max(...p.bands.flat());
+    bands.forEach((button, i) => {
+      const bars = button.querySelectorAll("i");
+      const age = i === 16 ? "80+" : (5*i) + "–" + (5*i+4);
+      const [m, f] = p.bands[i];
+      check(button.getAttribute("aria-label") === "Age " + age + ", " + count(m) + " male, " + count(f) + " female", "age label " + i);
+      check([m,f].every((v,j) => Math.abs(parseFloat(bars[j].style.width) - v*100/peak) < 0.001), "pyramid scale");
+    });
+    bands[3].click();
+    await wait(() => bands[3].getAttribute("aria-pressed") === "true", "select age");
+    check(Array.from(bands[3].querySelectorAll("b"), b => b.textContent).join("|") ===
+      p.bands[3].map(count).join("|"), "age detail");
+    checkWidth("pyramid");
+    one(".dn-reader .dn-rule button").click();
+    await wait(() => all(".dn-pyramid tbody tr").length === 17, "age table");
+    all(".dn-pyramid tbody tr").forEach((row, i) => {
+      const [m, f] = p.bands[i];
+      check([m, f, m + f].every((n, j) => row.cells[j+1].textContent === count(n)), "age table " + i);
+    });
+    checkWidth("age table");
+    const picker = one("#dn-indicator");
+    picker.value = "population";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    await wait(() => text(".dn-reader h3") === "Population", "back to history");
+
     // Search from a different selection, including names shared by several parents.
     one(".dn-map .dn-between button").click();
     await wait(() => one(".dn-viewport"), "national map");
@@ -148,6 +186,9 @@ export async function checkCensus(page, origin, width) {
     throw new Error("Incomplete census places");
   const failed = [];
   for (const [i, p] of places.entries()) {
+    const census = read("profiles/" + p.id).find(t => t.id === "population" && t.dataset === "nso-nphc-2021");
+    const bands = census.rows.slice(1).sort((a,b) => parseInt(a.member.slice(9)) - parseInt(b.member.slice(9)))
+      .map(r => [r.male, r.female]);
     const parent = parents.find(x => x.id === p.parent);
     const parentName = parent.name, parentPopulation = parent.values[5];
     const context = (p.level === 2 ? "District " : "Local government ") + parentName;
@@ -156,7 +197,7 @@ export async function checkCensus(page, origin, width) {
     await page.send("Page.navigate", { url });
     await ready;
     const run = await page.send("Runtime.evaluate", {
-      expression: "(" + exercise.toString() + ")(" + JSON.stringify({ ...p, parentName, parentPopulation, context }) + "," + JSON.stringify(measures) + ")",
+      expression: "(" + exercise.toString() + ")(" + JSON.stringify({ ...p, bands, parentName, parentPopulation, context }) + "," + JSON.stringify(measures) + ")",
       awaitPromise: true, returnByValue: true,
     });
     if (run.exceptionDetails) throw new Error(run.exceptionDetails.exception?.description);

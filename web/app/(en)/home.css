@@ -336,3 +336,26 @@
   .dn-home .dn-sheet .dn-kicker { font-size:11px; }
   .dn-home .dn-sheet .dn-sheet-actions button { color:white; }
 }
+
+/* Census pyramid. The two halves share one scale, with older ages at the top. */
+.dn-pyramid { font-size:14px; font-variant-numeric:tabular-nums; margin:10px 0 20px; }
+.dn-pyramid dl { display:grid; grid-template-columns:repeat(3,1fr); padding-bottom:16px; border-bottom:1px solid var(--rule); }
+.dn-pyramid dl>div:nth-child(2) { text-align:center; }
+.dn-pyramid dl>div:last-child,.dn-sex>div:last-child { text-align:right; }
+.dn-pyramid dd strong { display:block; margin-top:6px; color:var(--blue); font:400 26px Georgia,serif; }
+.dn-sex { display:flex; justify-content:space-between; margin:14px 0 8px; }
+.dn-sex b { color:var(--blue); }
+.dn-sex>div:last-child b { color:#a41b35; }
+.dn-pyramid figure { margin:0; }
+.dn-pyramid figcaption { text-align:center; color:var(--soft); margin:4px 0 8px; }
+.dn-pyramid figure button { position:relative; display:grid; grid-template-columns:1fr 54px 1fr; align-items:center; width:100%; min-height:28px; padding:0; color:var(--ink); font-size:13px; text-align:center; }
+.dn-pyramid figure i { height:20px; background:var(--blue); justify-self:end; }
+.dn-pyramid figure i:last-of-type { background:#bb2440; justify-self:start; }
+.dn-pyramid figure button:is(:hover,:focus-visible,[aria-pressed=true]) { background:#edf3f9; text-decoration:none; }
+.dn-pyramid figure button[aria-pressed=true] span { font-weight:bold; }
+.dn-pyramid figure b { position:absolute; left:0; padding:1px 4px; background:white; color:var(--blue); }
+.dn-pyramid figure b:last-child { left:auto; right:0; color:#a41b35; }
+@media(max-width:480px) {
+  .dn-pyramid,.dn-pyramid table { font-size:13px; }
+}
+.dn-home .dn-age-link { margin:-12px 0 10px; text-align:left; font-size:15px; }

@@ -48,6 +48,7 @@ export function writeProfileTables(dir, profiles, observations, members, dataset
   }
 
   fs.mkdirSync(dir, { recursive: true });
+  const pyramids = {};
   for (const [place, tables] of byPlace) {
     const result = Array.from(tables.values(), ({ cells, ...table }) => {
       const rows = [...cells.values()].sort((a, b) => a.order - b.order);
@@ -59,6 +60,21 @@ export function writeProfileTables(dir, profiles, observations, members, dataset
     });
     if (new Set(result.map((t) => t.id)).size !== 22)
       throw new Error("Check indicator coverage in " + place);
+    // The age chart uses the census, never the later projection.
+    const census = result.find(t => t.id === "population" && t.dataset === "nso-nphc-2021");
+    const [total, ...bands] = census.rows;
+    const cells = Array.from({ length: 17 }, (_, i) => {
+      const age = i === 16 ? "80+" : (5 * i) + "-" + (5 * i + 4);
+      const row = bands.find(b => b.member === "age_band=" + age);
+      if (!row || ![row.male, row.female].every(n => Number.isSafeInteger(n) && n >= 0) ||
+          row.male + row.female !== row.all) throw new Error("Invalid age band " + place + "/" + age);
+      return [row.male, row.female];
+    });
+    if (bands.length !== 17 || cells.reduce((sum, r) => sum + r[0], 0) !== total.male ||
+        cells.reduce((sum, r) => sum + r[1], 0) !== total.female ||
+        total.male + total.female !== total.all) throw new Error("Invalid age totals " + place);
+    pyramids[place] = cells;
     fs.writeFileSync(path.join(dir, place + ".json"), JSON.stringify(result));
   }
+  fs.writeFileSync(path.join(dir, "../pyramids.json"), JSON.stringify(pyramids));
 }
