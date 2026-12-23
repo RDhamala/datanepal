@@ -126,7 +126,7 @@ const fiscalItems = [
   ],
   [
     "gdp_current_npr",
-    "Gross domestic product",
+    "GDP (current NPR)",
     "Economy",
     "Output at current prices, in Nepalese rupees.",
   ],

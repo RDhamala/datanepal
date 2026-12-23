@@ -72,6 +72,45 @@ async function capture(page, name, width) {
   fs.writeFileSync(path.join(screenshots, name + "-" + width + ".jpg"), Buffer.from(data, "base64"));
 }
 
+// Keep public comparison captures separate from the required local export checks.
+// A slow or unavailable production origin must not prevent a fix from shipping.
+async function capturePublished(page) {
+  for (const width of [375, 1440]) {
+    await page.send("Emulation.setDeviceMetricsOverride", {
+      width, height: 900, deviceScaleFactor: 1, mobile: width < 768,
+    });
+    const loaded = page.once("Page.loadEventFired");
+    const result = await page.send("Page.navigate", { url: "https://datanepal.org/" });
+    if (result.errorText) throw new Error(result.errorText);
+    await loaded;
+    const { result: info } = await page.send("Runtime.evaluate", {
+      expression: `(async () => {
+        await document.fonts.ready;
+        for (let n = 0; n < 60; n++) {
+          if (document.querySelector(".dn-viewport") && document.querySelector("#dn-indicator")) break;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        const visible = selector => !!document.querySelector(selector)?.getClientRects().length;
+        const bounds = selector => document.querySelector(selector)?.getBoundingClientRect();
+        return {
+          revision: document.querySelector('meta[name="datanepal-revision"]')?.content,
+          width: innerWidth,
+          overflow: document.documentElement.scrollWidth > innerWidth + 1,
+          summary: visible(".dn-summary"),
+          controlsRight: bounds(".dn-controls")?.left > bounds(".dn-all")?.right,
+          picker: visible("#dn-indicator"),
+          list: visible(".dn-list"),
+          tabs: [...document.querySelectorAll(".dn-tabs > button")].filter(b => b.offsetWidth).map(b => b.textContent),
+          dots: document.querySelectorAll('.dn-viewport g[fill="url(#grain)"] > path').length
+        };
+      })()`,
+      awaitPromise: true, returnByValue: true,
+    });
+    console.log("Published homepage", JSON.stringify(info.value));
+    if (info.value?.revision) await capture(page, "published-home", width);
+  }
+}
+
 // The server below answers a missing file with the 404 page, so a page here
 // that was renamed or stopped being built would be measured as the 404 page
 // and pass. Every page but the deliberate one must exist before anything is
@@ -317,7 +356,7 @@ async function exerciseExplorer() {
       find('a[href="/indicators/literacy-rate/"]'), "coverage mismatch");
     return;
   }
-  await wait(() => find(".dn-reader .dn-party"), "Missing national seats");
+  await wait(() => find(".dn-reader h3")?.textContent === "Population", "Default population");
   const viewport = find(".dn-viewport");
   const frame = viewport.getBoundingClientRect();
   if (viewport.scrollHeight > viewport.clientHeight + 1) {
@@ -325,6 +364,20 @@ async function exerciseExplorer() {
   }
   const censusTab = () => [...document.querySelectorAll(".dn-tabs > button")].find(b => b.textContent === "Census");
   const switcher = () => find("#dn-indicator");
+  const checkOrder = (ids) => {
+    const options = [...switcher().options];
+    const buttons = [...document.querySelectorAll(".dn-list button")];
+    if (ids.some((id, i) => options[i]?.value !== id ||
+        buttons[i]?.firstChild?.textContent !== options[i]?.textContent)) {
+      throw new Error("Wrong indicator order: " + options.map(o => o.value).join(", "));
+    }
+  };
+  checkOrder(["population", "literacy_rate", "gdp_current_npr", "cpi_inflation_fiscal_year"]);
+  for (const label of ["GDP (current NPR)", "Inflation", "Constituency seats", "Population"]) {
+    choose(switcher(), s => s === label);
+    await wait(() => label === "Constituency seats" ? find(".dn-reader .dn-party") :
+      find(".dn-reader h3")?.textContent === label && find(".dn-figure")?.textContent, "Select " + label);
+  }
   if (!censusTab()?.offsetWidth) throw new Error("Missing Census tab");
   if (innerWidth >= 375 && !find(".dn-tabs > button:nth-child(4)").offsetWidth)
     throw new Error("Education should be visible at this width");
@@ -369,8 +422,14 @@ async function exerciseExplorer() {
   find('a[aria-label="Kathmandu district"]').dispatchEvent(
     new MouseEvent("click", { bubbles: true, cancelable: true })
   );
-  await wait(() => find(".dn-figure")?.textContent === "89.2%", "Kathmandu literacy");
+  await wait(() => find(".dn-summary h2").textContent === "Kathmandu" && find(".dn-local-map") &&
+    find(".dn-reader h3").textContent === "Population", "Kathmandu population");
+  checkOrder(["population", "literacy_rate", "households", "absent_population_abroad"]);
   censusTab().click();
+  await wait(() => switcher().options.length === 16, "Census measures");
+  checkOrder(["population", "literacy_rate"]);
+  choose(switcher(), s => s === "Literacy rate");
+  await wait(() => find(".dn-figure")?.textContent === "89.2%", "Kathmandu literacy");
   await wait(() => switcher().options.length === 16 && find(".dn-literacy"), "Kathmandu census");
   const verifyHistory = async (place) => {
     await wait(() => find(".dn-change")?.textContent.includes("percentage points"), place + " change");
@@ -537,6 +596,12 @@ try {
         const reader = await page.send("Runtime.evaluate", {
           expression: `(async () => {
             for (let n = 0; n < 100; n++) {
+              if (document.querySelector(".dn-local-map path") &&
+                  document.querySelector(".dn-reader h3")?.textContent === "Population") {
+                const picker = document.querySelector("#dn-indicator");
+                picker.value = "literacy_rate";
+                picker.dispatchEvent(new Event("change", { bubbles: true }));
+              }
               if (document.querySelector(".dn-local-map path") && document.querySelector(".dn-literacy")) {
                 return document.querySelector(".dn-summary h2").textContent;
               }
@@ -609,6 +674,21 @@ try {
         failures++;
         console.error(`  ${width}px ${p}  <${f.tag}> "${f.text}" ${f.size}`);
       }
+    }
+  }
+  if (screenshots && process.env.GITHUB_ACTIONS) {
+    let timer;
+    try {
+      await Promise.race([
+        capturePublished(page),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Timed out")), 30000);
+        }),
+      ]);
+    } catch (error) {
+      console.warn("Published comparison unavailable:", error.message);
+    } finally {
+      clearTimeout(timer);
     }
   }
   page.close();
