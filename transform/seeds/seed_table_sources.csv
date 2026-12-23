@@ -12,6 +12,7 @@ observation_dimensions,ecn-hor-2026
 observation_dimensions,mof-intergovernmental-transfers
 observation_dimensions,fcgo-consolidated-financial-statements
 observation_dimensions,nrb-cpi
+observation_dimensions,nrb-foreign-trade
 observation_dimensions,bipad-incidents
 observation_dimensions,wfp-rainfall-npl
 observation_intervals,nso-poverty-2023
@@ -23,6 +24,7 @@ observations,mof-intergovernmental-transfers
 observations,fcgo-consolidated-financial-statements
 observations,nrb-provincial-gdp
 observations,nrb-cpi
+observations,nrb-foreign-trade
 observations,nso-poverty-2023
 observations,bipad-incidents
 observations,wfp-rainfall-npl

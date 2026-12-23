@@ -42,6 +42,11 @@ for all seven overlapping years, and `assert_adb_kidb_is_total` holds the
 connector's list, the `adb_kidb_series` seed and the published rows to each
 other.
 
+Since 2026-12-23 the three merchandise trade series are fetched for checking
+only as well. NRB's own customs-based workbooks replaced them
+(`nrb-foreign-trade`): a year fresher, and split by partner and kind of goods.
+`assert_nrb_trade_agrees_with_adb` holds the two copies to each other.
+
 Changes from the scope below, all found while building:
 
 - **FCGO is out.** ADB's methodology field says *central* government, though

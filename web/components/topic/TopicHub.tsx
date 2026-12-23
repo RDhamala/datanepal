@@ -36,6 +36,7 @@ import { PovertySection } from "@/components/economy/PovertySection";
 import { DisasterSection } from "@/components/environment/DisasterSection";
 import { RainfallSection } from "@/components/environment/RainfallSection";
 import { FiscalSeriesSection } from "@/components/economy/FiscalSeries";
+import { TradeSection } from "@/components/economy/Trade";
 import { ElectionDashboard } from "@/components/topic/ElectionDashboard";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
 import { PopulationPyramid } from "@/components/PopulationPyramid";
@@ -81,6 +82,8 @@ type View = {
   poverty?: boolean;
   /** Recorded disasters, from disastersFor. */
   disasters?: boolean;
+  /** Exports and imports by kind of goods, from tradeSplitFor. */
+  trade?: boolean;
   /** Rainfall by district and year, from rainfallFor. */
   rainfall?: boolean;
   /** National fiscal-year series drawn beside each other, from fiscalSeriesFor.
@@ -126,6 +129,7 @@ const VIEW: Record<string, View> = {
     headline: "gdp_per_capita_usd",
     gdp: true,
     poverty: true,
+    trade: true,
     fiscal: {
       charts: [
         { id: "gdp_growth_real", title: "Real GDP growth" },
@@ -296,6 +300,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
     ...(view.disasters ? [{ id: "disasters", label: "Disasters" }] : []),
     ...(view.rainfall ? [{ id: "rainfall", label: "Rainfall" }] : []),
     ...(view.fiscal ? [{ id: "fiscal", label: "Growth" }] : []),
+    ...(view.trade ? [{ id: "trade", label: "Trade" }] : []),
     ...(seriesLead ? [{ id: "trend", label: "Over time" }] : []),
     ...(pop && pop.bands.length > 0 ? [{ id: "age", label: "Age and sex" }] : []),
     ...(literacyGap.length > 0 ? [{ id: "women-men", label: "Women and men" }] : []),
@@ -389,6 +394,8 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       {view.rainfall && <RainfallSection />}
 
       {view.fiscal && <FiscalSeriesSection {...view.fiscal} />}
+
+      {view.trade && <TradeSection />}
 
       {/* ---------------------------------------------- lead: national line */}
       {seriesLead && (

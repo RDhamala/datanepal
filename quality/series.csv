@@ -42,9 +42,9 @@ exports_goods_services_pct_gdp,exports_goods_services_pct_gdp,adb-kidb-nso,perce
 imports_goods_services_pct_gdp,imports_goods_services_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
 gross_domestic_saving_pct_gdp,gross_domestic_saving_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
 gross_national_saving_pct_gdp,gross_national_saving_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
-merchandise_exports_npr,merchandise_exports_npr,adb-kidb-nrb,npr_current,fiscal_year,none,0,0,national,1
-merchandise_imports_npr,merchandise_imports_npr,adb-kidb-nrb,npr_current,fiscal_year,none,0,0,national,1
-merchandise_trade_balance_npr,merchandise_trade_balance_npr,adb-kidb-nrb,npr_current,fiscal_year,none,0,0,national,1
+merchandise_exports_npr,merchandise_exports_npr,nrb-foreign-trade,npr_current,fiscal_year,goods_group=all|trade_partner=all,0,0,national,1
+merchandise_imports_npr,merchandise_imports_npr,nrb-foreign-trade,npr_current,fiscal_year,goods_group=all|trade_partner=all,0,0,national,1
+merchandise_trade_balance_npr,merchandise_trade_balance_npr,nrb-foreign-trade,npr_current,fiscal_year,trade_partner=all,0,0,national,1
 current_account_balance_usd,current_account_balance_usd,adb-kidb-nrb,usd_current,fiscal_year,none,0,0,national,1
 current_account_balance_pct_gdp,current_account_balance_pct_gdp,adb-kidb-nrb,percent_gdp,fiscal_year,none,0,0,national,1
 secondary_income_credit_usd,secondary_income_credit_usd,adb-kidb-nrb,usd_current,fiscal_year,none,0,0,national,1

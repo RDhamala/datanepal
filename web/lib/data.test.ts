@@ -37,6 +37,7 @@ import {
   fiscalSeriesIndicators,
   producerOf,
   nationalFiscalSeries,
+  tradeSplitFor,
   AGE_BANDS,
   allPlaces,
   asPercentValue,
@@ -795,13 +796,19 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // provinces and Nepal) x 8 years, of which the newest year's 8 are
     // provisional. NRB national CPI: Nepal x 3 groups x the 8 years the
     // fiscal-year seed can date. ADB's KIDB (NSO national accounts, NRB
-    // trade and current account): Nepal x 21 series x the 7 dateable years
-    // ADB reaches (2075/76-2081/82). In the export, each with its status.
+    // current account): Nepal x 18 series x the 7 dateable years ADB reaches
+    // (2075/76-2081/82). NRB's trade: 92 rows a year (exports and imports for
+    // 4 partners x 11 goods rows, and 4 balances) x 8 years, less the 10 kinds
+    // of goods missing for exports to China in 2075/76; the newest year is
+    // provisional. In the export, each with its status.
+    const trade = 92 * 8 - 10;
     const count = (status: string) => fiscal.filter((o) => o.status === status).length;
     expect(count("allocation")).toBe(838 * 7 * 4);
-    expect(count("actual")).toBe(838 * 2 + 838 * 3 + 56 + 24 + 21 * 7);
-    expect(count("provisional")).toBe(8);
-    expect(fiscal.length).toBe(838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24 + 21 * 7);
+    expect(count("actual")).toBe(838 * 2 + 838 * 3 + 56 + 24 + 18 * 7 + trade - 92);
+    expect(count("provisional")).toBe(8 + 92);
+    expect(fiscal.length).toBe(
+      838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24 + 18 * 7 + trade,
+    );
 
     // NSO's poverty estimates: a rate for 838 places, and a count of people for
     // the 830 modelled ones. Held because no generic chart shows a range.
@@ -1029,7 +1036,8 @@ describe("fiscal years and allocations (ADR-0011)", () => {
 
   it("finds exactly the national fiscal-year series, and fails closed", async () => {
     const ids = await fiscalSeriesIndicators();
-    // NRB's fiscal-year CPI and the 21 series ADB's KIDB compiles. GDP and the
+    // NRB's fiscal-year CPI and the 18 series ADB's KIDB compiles, and
+    // NRB's exports, imports and trade balance. GDP and the
     // budget have renderers of their own and are not among them.
     expect(ids.size).toBe(22);
     expect(ids.has("cpi_inflation_fiscal_year")).toBe(true);
@@ -1116,6 +1124,36 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const trade = (await headlineOf("merchandise_trade_balance_npr"))!;
     expect(trade.value).toBeLessThan(0);
     expect(trade.unit?.symbol).toBe("Rs ");
+  });
+
+  it("splits merchandise trade by partner and kind of goods", async () => {
+    const exports = (await tradeSplitFor("merchandise_exports_npr"))!;
+    const imports = (await tradeSplitFor("merchandise_imports_npr"))!;
+    for (const t of [exports, imports]) {
+      expect(t.partners.map((p) => p.memberId)).toEqual([
+        "india",
+        "china",
+        "other_countries",
+      ]);
+      expect(t.partners.every((p) => p.years.length === 8)).toBe(true);
+      expect(t.goods).toHaveLength(10);
+      expect(t.latest.label).toBe("FY 2082/83");
+      expect(t.latest.status).toBe("provisional");
+      const partners = t.partners.reduce((n, p) => n + p.years.at(-1)!.value, 0);
+      expect(Math.abs(partners - t.latest.value)).toBeLessThan(1e6);
+    }
+    // NRB's workbook: Rs 2,096,379.07 million in, Rs 315,290.47 million out,
+    // led by machinery and by vegetable oils.
+    expect(imports.latest.value / 1e6).toBeCloseTo(2_096_379.07, 1);
+    expect(exports.latest.value / 1e6).toBeCloseTo(315_290.47, 1);
+    expect(imports.goods[0].memberId).toBe("machinery_transport");
+    expect(exports.goods[0].memberId).toBe("oils_fats");
+    // A balance has partners and no kinds of goods; other series have neither.
+    const balance = (await tradeSplitFor("merchandise_trade_balance_npr"))!;
+    expect(balance.goods).toEqual([]);
+    expect(balance.partners[0].years.at(-1)!.value).toBeLessThan(0);
+    expect(await tradeSplitFor("cpi_inflation_fiscal_year")).toBeNull();
+    expect(await tradeSplitFor("gdp_growth_real")).toBeNull();
   });
 
   it("lists every fiscal series in the search index", async () => {
