@@ -8,16 +8,17 @@ import {
   fiscalObservations,
   gdpObservations,
   povertyObservations,
+  foodPriceObservations,
   indicators,
   observations,
   placeBySlug,
-  places,
+  allPlaces,
 } from "./data";
 
 const load = async () => {
-  const [obs, allPlaces, inds] = await Promise.all([
+  const [obs, everywhere, inds] = await Promise.all([
     observations(),
-    places(),
+    allPlaces(),
     indicators(),
   ]);
   // As the indicators index does: the budget's, provincial GDP's and the
@@ -27,19 +28,20 @@ const load = async () => {
     ...(await budgetObservations()),
     ...(await gdpObservations()),
     ...(await povertyObservations()),
+    ...(await foodPriceObservations()),
     ...(await fiscalObservations()),
   ];
-  return { coverage: coverageByIndicator(all, allPlaces), inds };
+  return { coverage: coverageByIndicator(all, everywhere), inds };
 };
 
 describe("coverageByIndicator", () => {
-  it("matches the known split: 29 sub-national, 53 national-only", async () => {
+  it("matches the known split: 30 sub-national, 53 national-only", async () => {
     const { coverage, inds } = await load();
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
-    expect(inds.length).toBe(82);
-    expect(subNational.length).toBe(29);
+    expect(inds.length).toBe(83);
+    expect(subNational.length).toBe(30);
     const local = inds
       .map((i) => i.indicator_id)
       .filter((id) => coverage.get(id)?.level === "local");
@@ -47,6 +49,8 @@ describe("coverageByIndicator", () => {
       // Poverty has a section of its own, where its ranges are drawn.
       [...directory.map((item) => item.id), "poverty_rate"].sort(),
     );
+    // Prices belong to 25 towns, never to the places the towns lie in.
+    expect(coverage.get("retail_food_price")?.level).toBe("market");
     for (const id of [
       "local_government_expenditure",
       "households_by_facility",

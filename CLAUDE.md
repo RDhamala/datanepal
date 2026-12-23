@@ -181,6 +181,13 @@ not `observations`, which every build worker loads whole
 leaves them out of `places()` until a page shows them. Every ward figure must
 sum to its local government's; `assert_wards_reconcile_to_local_units` checks.
 
+**Food prices belong to market towns, never to the place around them.** The 25
+WFP markets are `market` places whose parent is the local unit containing them,
+matched by coordinates into `transform/seeds/wfp_market_crosswalk.csv`
+([ADR-0018](docs/adr/0018-a-market-is-a-place-inside-a-local-unit.md)).
+`places()` leaves them out. A place with no priced town shows no price, and the
+median across towns is "the middle price", never a national average.
+
 **The Devanagari face is committed, not fetched.** `web/public/fonts/` holds
 three WOFF2 subsets of Noto Sans Devanagari with their OFL licence and a
 provenance note, declared as `@font-face` in `app/globals.css`. This used to be
@@ -200,7 +207,7 @@ a blue-on-blue pair that landed on the Bagmati/Gandaki border.
 output.** 838 place pages have almost no inbound links -- a rural municipality
 in Humla is four clicks from the homepage and nowhere else on the web -- so
 discovery by crawl alone reaches the long tail slowly or never. `app/sitemap.ts`
-lists all 936 URLs with a `lastmod` taken from the revision history rather than
+lists all 938 URLs with a `lastmod` taken from the revision history rather than
 the build clock, because stamping every page as changed on every deploy is a
 claim crawlers learn to ignore. `scripts/check-sitemap.mjs` asserts the sitemap
 and the emitted HTML are the *same set*, in both directions: a sitemap that

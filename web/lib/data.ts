@@ -220,7 +220,7 @@ async function readParquet<T>(file: string): Promise<T[]> {
 // the value lets several callers each start their own read.
 const cache = new Map<string, Promise<unknown[]>>();
 
-function table<T>(file: string): Promise<T[]> {
+export function table<T>(file: string): Promise<T[]> {
   if (!cache.has(file)) cache.set(file, readParquet<T>(file));
   return cache.get(file) as Promise<T[]>;
 }
@@ -340,14 +340,16 @@ export const allPlaces = () => table<Place>("places.parquet");
  *
  * Wards are left out too, for the same reason: 6,743 of them share this table
  * and no page shows them yet. Their figures are in ward_observations.parquet
- * (docs/adr/0015); a page that wants wards should ask for them by name.
+ * (docs/adr/0015); a page that wants wards should ask for them by name. So are
+ * the 25 market towns, which are points with a price list and no page of their
+ * own (docs/adr/0018); lib/food-prices.ts reads them.
  *
  * Filtered once, cached separately, so the cost is a single pass per build.
  */
 let currentPlacesCache: Promise<Place[]> | undefined;
 export const places = (): Promise<Place[]> => {
   currentPlacesCache ??= allPlaces().then((rows) =>
-    rows.filter((p) => p.is_current && p.place_type !== "ward"),
+    rows.filter((p) => p.is_current && !["ward", "market"].includes(p.place_type)),
   );
   return currentPlacesCache;
 };
@@ -364,12 +366,15 @@ export const places = (): Promise<Place[]> => {
   multi_year is held for the same reason: the poverty survey ran from July 2022
   to June 2023, and its figures carry a margin of error no generic chart shows
   (ADR-0017). They reach a page only through povertyFor().
+  month is held because a town's food price is not a figure for a place that
+  has a page, and "2026" is not its period. See lib/food-prices.ts.
   Remove an entry, and the same entry in scripts/build-compare-index.mjs and
   scripts/build-search-index.mjs, only once every generic path does the same.
   data.test.ts keeps the three in step.
 */
 export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set([
   "fiscal_year",
+  "month",
   "multi_year",
 ]);
 
@@ -390,6 +395,7 @@ export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   "gdp_current_npr",
   "local_government_expenditure",
   "poverty_rate",
+  "retail_food_price",
 ]);
 
 /*
@@ -794,6 +800,16 @@ export const povertyObservations = async (): Promise<Observation[]> =>
 export async function povertyFor(placeId: string): Promise<Poverty | null> {
   return (await povertyRows()).get(placeId) ?? null;
 }
+
+/* -------------------------------------------------------- food prices */
+
+export const FOOD_PRICE_INDICATOR = "retail_food_price";
+
+/** Every monthly food price, held period types included. */
+export const foodPriceObservations = async (): Promise<Observation[]> =>
+  (await table<Observation>("observations.parquet")).filter(
+    (o) => o.indicator_id === FOOD_PRICE_INDICATOR,
+  );
 
 /* ----------------------------------------------- national fiscal series */
 

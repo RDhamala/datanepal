@@ -234,7 +234,7 @@ function checkCommon(
   if (!html.includes("Household members living abroad, by sex")) fail(page, "missing household members abroad");
   if ((html.match(/class="place-facts"/g) ?? []).length !== 1) fail(page, "expected one overview");
   for (const [, body] of html.matchAll(/<summary class="profile-summary">([\s\S]*?)<\/summary>/g)) {
-    if (!/^(More on [A-Z][^<]+|Show sources and coverage)$/.test(body.trim())) fail(page, `unrecognised topic disclosure "${body}"`);
+    if (!/^(More on [A-Z][^<]+|Show sources and coverage|Show the other \d+ foods)$/.test(body.trim())) fail(page, `unrecognised topic disclosure "${body}"`);
   }
   // One disclosure vocabulary. Five labels for the same control was the defect.
   // "Change place" and "About this place" are the place header's two: the

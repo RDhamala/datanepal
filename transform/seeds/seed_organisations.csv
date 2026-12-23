@@ -24,3 +24,4 @@ opendatanepal,Open Data Nepal,,civil_society,nepal,https://opendatanepal.com,C,u
 hdx,Humanitarian Data Exchange,,platform,global,https://data.humdata.org,C,unknown,active,"CKAN platform operated by OCHA. An acquisition source; the publisher is whoever deposited the dataset."
 wikidata,Wikidata,,open_knowledge_base,global,https://www.wikidata.org,D,cc0-1.0,active,Community-maintained. Useful for bilingual names and identifier crosswalks; not authoritative.
 datanepal,DataNepal,तथ्याङ्क नेपाल,platform,nepal,https://datanepal.org,A,cc0-1.0,active,This platform. Publisher of derived reference tables such as crosswalks and canonical geography.
+wfp,World Food Programme,,international_organisation,global,https://www.wfp.org,B,cc-by-igo-3.0,active,"Collects monthly market prices in Nepal with government agencies and traders, and publishes them through HDX."

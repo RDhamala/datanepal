@@ -1,4 +1,6 @@
+import { townsIn } from "./food-prices";
 import {
+  allPlaces,
   OWN_VIEW_INDICATORS,
   PARTITION_INDICATORS,
   type CompositionData,
@@ -20,6 +22,7 @@ import {
   distributionsFor,
   gdpObservations,
   povertyObservations,
+  foodPriceObservations,
   fiscalObservations,
   indicators,
   liveTopics,
@@ -260,9 +263,11 @@ export async function geographyScale(): Promise<GeographyScale> {
       ...(await budgetObservations()),
       ...(await gdpObservations()),
       ...(await povertyObservations()),
+      ...(await foodPriceObservations()),
       ...(await fiscalObservations()),
     ],
-    all,
+    // Market towns are not in places().
+    await allPlaces(),
   );
   const sub = inds.filter((i) => {
     const level = coverage.get(i.indicator_id)?.level;
@@ -1138,6 +1143,8 @@ export async function editorialPlace(
     used.add("mof-intergovernmental-transfers");
     used.add("fcgo-consolidated-financial-statements");
   }
+
+  if ((await townsIn(place)).length) used.add("wfp-food-prices");
 
   // Poverty reads through povertyFor, for the same reason.
   if (await povertyFor(place.place_id)) used.add("nso-poverty-2023");

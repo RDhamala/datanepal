@@ -42,6 +42,8 @@ import { LocalOverview, ProfileBody } from "./LocalOverview";
 import { BudgetSection } from "./BudgetSection";
 import { EconomySection } from "./EconomySection";
 import { PlacePoverty } from "@/components/economy/PovertySection";
+import { PlaceFoodPrices } from "@/components/economy/FoodPriceSection";
+import { townsIn } from "@/lib/food-prices";
 import { budgetFor, gdpFor } from "@/lib/data";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
@@ -121,6 +123,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
   const hasGdp =
     place.place_type === "province" && (await gdpFor(place.place_id)) != null;
   const hasPoverty = (await povertyFor(place.place_id)) != null;
+  const hasPrices = (await townsIn(place)).length > 0;
   const all = await places();
   const byId = new Map(all.map((p) => [p.place_id, p]));
   const href = (p: Place): string =>
@@ -306,6 +309,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       label: "Abroad",
     },
     hasPoverty && { id: "poverty", label: "Poverty" },
+    hasPrices && { id: "prices", label: "Food prices" },
     hasGdp && { id: "economy", label: "Economy" },
     hasBudget && { id: "budget", label: "Budget" },
     explorer?.map && {
@@ -653,6 +657,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           period={literacy?.period ?? "2021"}
         />
         {hasPoverty && <PlacePoverty place={place} ancestors={ancestors} />}
+        {hasPrices && <PlaceFoodPrices place={place} />}
         {hasGdp && <EconomySection place={place} />}
         {hasBudget && (
           <BudgetSection

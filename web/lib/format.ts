@@ -197,6 +197,12 @@ export function formatPeriod(o: { period_start: string; period_type: string }): 
     const y = Number(o.period_start.slice(0, 4));
     return `${y}/${String((y + 1) % 100).padStart(2, "0")}`;
   }
+  if (o.period_type === "month")
+    return new Date(o.period_start).toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
   return o.period_start.slice(0, 4);
 }
 

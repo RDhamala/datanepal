@@ -148,10 +148,10 @@ per-capita figure across places.
 | Election candidate results | yes | constituency places, `candidate`/`party` dimensions, `value_text` for a winning party |
 | School counts by type | yes | `level`/`management` dimensions |
 | Health facility counts | yes | `facility_type`/`ownership` dimensions |
-| Commodity prices over time | yes | market places, `commodity`/`variety` dimensions, `npr_current`, weekly periods |
+| Commodity prices over time | loaded | `market` places, a `food` dimension, one unit per food, monthly periods ([ADR-0018](adr/0018-a-market-is-a-place-inside-a-local-unit.md)) |
 
 Two of these need work beyond the schema, and the schema does not block either:
-electoral constituencies and market points are place *types* not yet loaded, and
+electoral constituencies are a place *type* not yet loaded, and
 hierarchical dimension members are supported (`parent_member_id`) but unused.
 
 ---
@@ -165,7 +165,7 @@ places
   place_id                DataNepal surrogate, 'pl_' + hash
   place_type              country | province | district | metropolitan
                           | sub_metropolitan | municipality | rural_municipality
-                          | ward | protected_area | electoral_constituency
+                          | ward | protected_area | electoral_constituency | market
   admin_level             0-3, null for non-administrative types
   name_en · name_ne       primary names; NULL means no verified name
   slug                    unique within a parent, for URLs
@@ -364,7 +364,7 @@ Architectural invariants enforced:
 - **District Nepali names are absent.** Provinces are hand-verified; local units
   are 64% covered from Wikidata; districts have none. OSM has all 77, but ODbL.
 - **No maps.** The COD GeoJSON is in the HDX package, not ingested.
-- **No electoral constituencies or market points.** Place types are modelled;
+- **No electoral constituencies.** The place type is modelled;
   the data is not loaded.
 - **Historical geography is unpopulated.** Columns exist; no crosswalk.
 - **No search.** Google is the discovery path; Pagefind is the intended answer.

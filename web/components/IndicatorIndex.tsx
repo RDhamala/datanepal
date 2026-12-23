@@ -65,6 +65,7 @@ const COVERAGE_FILTERS = [
   { value: "district", label: "District" },
   { value: "local", label: "Local government" },
   { value: "constituency", label: "Constituency" },
+  { value: "market", label: "Market town" },
   { value: "sub", label: "Below national" },
 ];
 
@@ -466,7 +467,9 @@ export function IndicatorIndex({
                         <span className="text-ink-faint text-[12px]">
                           {r.coverageLevel === "constituency"
                             ? "per constituency, no national figure"
-                            : "no national figure"}
+                            : r.coverageLevel === "market"
+                              ? "per town, no national figure"
+                              : "no national figure"}
                         </span>
                       )}
                     </div>

@@ -42,7 +42,7 @@ async function read(file) {
 // Held from reader pages until every displayed period goes through
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts. An
 // indicator whose every observation is held has no page, so no entry either.
-const HELD_PERIOD_TYPES = new Set(["fiscal_year", "multi_year"]);
+const HELD_PERIOD_TYPES = new Set(["fiscal_year", "month", "multi_year"]);
 // Held indicators that do have a page, drawn by a renderer of their own (the
 // budget from budgetFor, provincial GDP from gdpFor). Kept in step with
 // OWN_VIEW_INDICATORS in lib/data.ts by data.test.ts.
@@ -51,6 +51,7 @@ const OWN_VIEW_INDICATORS = new Set([
   "gdp_current_npr",
   "local_government_expenditure",
   "poverty_rate",
+  "retail_food_price",
 ]);
 
 const LOCAL_TYPES = new Set([

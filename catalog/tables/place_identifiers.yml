@@ -4,7 +4,7 @@ description: >
   Maps external identifiers to DataNepal place_ids. This is the crosswalk layer
   that lets a source keyed on its own codes join the canonical geography without
   name matching.
-sources: [cod-ab-npl, wikidata-np-places, ecn-hor-2026, mof-intergovernmental-transfers]
+sources: [cod-ab-npl, wikidata-np-places, ecn-hor-2026, mof-intergovernmental-transfers, wfp-food-prices]
 grain: One row per (place, identifier system, identifier value).
 geography_level: mixed
 caveats:

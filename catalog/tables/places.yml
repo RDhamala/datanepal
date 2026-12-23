@@ -4,12 +4,16 @@ title_ne: नेपालका स्थानहरू
 description: >
   Every place DataNepal can attach an observation to, across all types:
   country, provinces, districts, local units, the 6,743 wards, protected
-  areas and the 165 House of Representatives constituencies. Keyed by a stable internal place_id with
-  explicit parent relationships.
-sources: [cod-ab-npl, wikidata-np-places, datanepal-internal, ecn-hor-2026, nso-nphc-2021]
+  areas, the 165 House of Representatives constituencies and 25 market towns.
+  Keyed by a stable internal place_id with explicit parent relationships.
+sources: [cod-ab-npl, wikidata-np-places, datanepal-internal, ecn-hor-2026, nso-nphc-2021, wfp-food-prices]
 grain: One row per place.
 geography_level: mixed
 caveats:
+  - >
+    Markets (place_type market) are the 25 towns whose food prices the World
+    Food Programme collects, each a child of the local unit its point falls in.
+    They are points, not areas, and have no admin_level.
   - >
     Wards (place_type ward, admin_level 4) are the 6,743 the 2021 census
     enumerated, each a child of its local unit. No source publishes a national

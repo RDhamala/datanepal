@@ -25,6 +25,7 @@ import {
   SPENDING_INDICATOR,
   GDP_INDICATOR,
   POVERTY_INDICATOR,
+  FOOD_PRICE_INDICATOR,
   povertyFor,
   gdpFor,
   fiscalSeriesFor,
@@ -120,7 +121,13 @@ describe("places", () => {
     expect(wards.length).toBe(6743);
     expect(current.some((p) => p.place_type === "ward")).toBe(false);
 
-    expect(everything.length).toBe(current.length + historical.length + wards.length);
+    // So are the 25 market towns; lib/food-prices.ts reads them.
+    const markets = everything.filter((p) => p.place_type === "market");
+    expect(markets.length).toBe(25);
+
+    expect(everything.length).toBe(
+      current.length + historical.length + wards.length + markets.length,
+    );
     // A historical place must be closed and must not be reachable as current.
     expect(historical.every((p) => p.valid_to !== null)).toBe(true);
     const currentIds = new Set(current.map((p) => p.place_id));
@@ -795,10 +802,16 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const survey = raw.filter((o) => o.period_type === "multi_year");
     expect(survey.length).toBe(838 + 830);
 
+    // Market prices, which grow by about 600 a month. 43,633 on 23 December 2026.
+    const monthly = raw.filter((o) => o.period_type === "month");
+    expect(monthly.length).toBeGreaterThanOrEqual(43_633);
+
     const shown = await observations();
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
     // UNFPA's 2023 projection (4,590 rows, 85 places) is held too (F1).
-    expect(shown.length).toBe(raw.length - fiscal.length - 4590 - survey.length);
+    expect(shown.length).toBe(
+      raw.length - fiscal.length - 4590 - survey.length - monthly.length,
+    );
     // The budget indicator is held from the generic accessors, but it has a
     // renderer of its own, so it is listed and gets a page.
     const ids = new Set((await indicators()).map((i) => i.indicator_id));
@@ -808,6 +821,7 @@ describe("fiscal years and allocations (ADR-0011)", () => {
       GDP_INDICATOR,
       SPENDING_INDICATOR,
       POVERTY_INDICATOR,
+      FOOD_PRICE_INDICATOR,
     ]);
     // The counts are drawn beside the rate and have no page of their own.
     expect(ids.has(POVERTY_INDICATOR)).toBe(true);
