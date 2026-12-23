@@ -16,6 +16,7 @@ import {
 import { TYPE_LABEL, TYPE_NAME, type EditorialPlace } from "@/lib/editorial";
 import {
   householdSizeOf,
+  LOCAL_TYPES,
   literacyBySex,
   locatorFor,
   peerNoun,
@@ -42,6 +43,7 @@ import {
   WorkSection,
 } from "./CensusSections";
 import { LocalOverview, ProfileBody } from "./LocalOverview";
+import { WardsSection } from "./WardsSection";
 import { BudgetSection } from "./BudgetSection";
 import { EconomySection } from "./EconomySection";
 import { PlacePoverty } from "@/components/economy/PovertySection";
@@ -127,6 +129,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
   // provinces, and Nepal's page covers the economy in its national topics.
   const hasGdp =
     place.place_type === "province" && (await gdpFor(place.place_id)) != null;
+  const hasWards = LOCAL_TYPES.includes(place.place_type);
   const hasPoverty = (await povertyFor(place.place_id)) != null;
   const hasHealth = (await healthFor(place.place_id)) != null;
   // Down to districts: WFP publishes no rainfall for local governments.
@@ -316,6 +319,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       label: "Abroad",
     },
     hasHealth && { id: "health", label: "Health" },
+    hasWards && { id: "wards", label: "Wards" },
     hasPoverty && { id: "poverty", label: "Poverty" },
     { id: "disasters", label: "Disasters" },
     hasGdp && { id: "economy", label: "Economy" },
@@ -668,6 +672,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           period={literacy?.period ?? "2021"}
         />
         {hasHealth && <PlaceHealth place={place} ancestors={ancestors} />}
+        {hasWards && <WardsSection place={place} />}
         {hasPoverty && <PlacePoverty place={place} ancestors={ancestors} />}
         <PlaceDisasters place={place} ancestors={ancestors} />
         {hasGdp && <EconomySection place={place} />}

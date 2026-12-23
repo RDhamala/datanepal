@@ -13,8 +13,25 @@ const NAV = [
 ];
 
 function Wordmark({ onClick }: { onClick?: () => void }) {
+  const path = usePathname();
   return (
-    <Link href="/" className="wordmark" onClick={onClick}>
+    <Link
+      href="/"
+      className="wordmark"
+      onClick={(e) => {
+        onClick?.();
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        // A mouse click leaves focus here, and the next key pressed would draw
+        // the keyboard outline round the name.
+        if (e.detail) e.currentTarget.blur();
+        // Already on the homepage, the link changes the address and nothing
+        // else, so the explorer is told to start again.
+        if (path === "/") {
+          e.preventDefault();
+          window.dispatchEvent(new Event("dn-home"));
+        }
+      }}
+    >
       <span style={ROLE.masthead}>DataNepal</span>
       <span lang="ne" className="ne">
         तथ्याङ्क नेपाल

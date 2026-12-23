@@ -25,6 +25,7 @@ import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { publishedAliases } from "../lib/search-normalize.mjs";
 import { writeBreakdowns } from "./build-breakdowns.mjs";
+import { writeWards } from "./build-wards.mjs";
 import { writeExplorer } from "./build-explorer.mjs";
 import { profileMeasures } from "./profile-measures.mjs";
 import { writeProfileTables } from "./profile-tables.mjs";
@@ -384,7 +385,9 @@ const breakdowns = writeBreakdowns(
 );
 
 writeExplorer(path.dirname(OUT), profiles, byId, pathOf, out, measureIndex, allObservations,
-  await read("datasets.parquet"), breakdowns);
+  await read("datasets.parquet"), breakdowns, await read("observation_intervals.parquet"));
+writeWards(path.join(path.dirname(OUT), "wards"), places, allObservations,
+  await read("ward_observations.parquet"));
 
 // The approved map paths contain no measures. Validate their geographic join
 // before rendering so a slug change cannot silently drop or mislabel a region.

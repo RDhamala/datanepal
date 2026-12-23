@@ -178,7 +178,8 @@ are in the `places` table, coded `<local P-code>:ward:<number>` because no
 national ward code is published, and their figures are in `ward_observations`,
 not `observations`, which every build worker loads whole
 ([ADR-0015](docs/adr/0015-ward-identity-and-storage.md)). `web/lib/data.ts`
-leaves them out of `places()` until a page shows them. Every ward figure must
+leaves them out of `places()`; local government pages read them from the
+per-district files `web/scripts/build-wards.mjs` writes. Every ward figure must
 sum to its local government's; `assert_wards_reconcile_to_local_units` checks.
 
 **The Devanagari face is committed, not fetched.** `web/public/fonts/` holds

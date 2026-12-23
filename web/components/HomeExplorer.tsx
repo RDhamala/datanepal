@@ -15,12 +15,13 @@ import {
   display,
   fiscalStories,
   number,
+  povertyStory,
   type Place,
   type Story,
 } from "@/lib/place-stories";
 import { groupTopics } from "@/lib/group-topics";
 import places from "@/generated/home.json";
-import { MobileFigures, MobileNav, PlaceSheet } from "./MobileExplorer";
+import { MobileFigures, MobileNav } from "./MobileExplorer";
 
 type Props = {
   initial?: Place;
@@ -35,6 +36,7 @@ const RankedGroups = dynamic(() =>
 const LocalMap = dynamic(() => import("./LocalMap").then((m) => m.LocalMap), {
   loading: () => <p>Loading local boundaries…</p>,
 });
+const PlaceSheet = dynamic(() => import("./PlaceSheet").then((m) => m.PlaceSheet));
 const levels = ["National", "Province", "District", "Local government"];
 const nepal = places.find((p) => p.level === 0)!;
 const alphabetical = (a: Place, b: Place) => a.name.localeCompare(b.name, "en");
@@ -219,6 +221,7 @@ const overview = [
   "life_expectancy_at_birth",
   "households",
   "absent_population_abroad",
+  "poverty_rate",
   "remittances_percent_gdp",
   "hor_fptp_seats_won",
   "age_sex",
@@ -266,7 +269,7 @@ function available(place: Place, series: Story[], election: Distribution) {
     text: number.format(place.education),
     points: [],
   });
-  const fiscal = fiscalStories(place);
+  const fiscal = [povertyStory(place), ...fiscalStories(place)];
   // Constituencies do not follow municipal boundaries, so results stop here.
   const seats: Story[] =
     place.seats && place.level > 0
@@ -379,7 +382,8 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   }
   function pick(p: Place) {
     request.current++;
-    const keep = isCensus(story) || story.topic === "Budget";
+    const keep =
+      isCensus(story) || story.topic === "Budget" || story.id === "poverty_rate";
     select(p, keep ? keyOf(story) : "", topic);
   }
   useEffect(() => {
@@ -448,6 +452,16 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     document.getElementById("atlas")?.scrollIntoView();
     return true;
   }
+  useEffect(() => {
+    function restart() {
+      request.current++;
+      select(nepal);
+      window.history.replaceState(null, "", "/");
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("dn-home", restart);
+    return () => window.removeEventListener("dn-home", restart);
+  });
   function choose(group: string) {
     const first = options(group)[0];
     setTopic(group);
@@ -568,6 +582,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           ) : (
             <CountryMap
               districts={districts}
+              chosen={place.level ? place : example}
               preview={preview}
               pick={inspect}
               hover={setHover}

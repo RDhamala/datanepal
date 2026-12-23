@@ -187,6 +187,32 @@ export function fiscalStories(p: Place): Story[] {
   });
 }
 
+export type Range = { value: number; low: number; high: number };
+export const povertyOf = (p: Place): Range => {
+  const [value, low, high] = p.poverty;
+  return { value, low, high };
+};
+export const rangeText = (r: Range) =>
+  Math.round(r.low) + "% to " + Math.round(r.high) + "%";
+
+/** The likely range is part of the period line, so no view or citation drops it. */
+export function povertyStory(p: Place): Story {
+  const rate = povertyOf(p);
+  const [source, url] = (sources as Record<string, string[]>)["nso-poverty-2023"];
+  return {
+    id: "poverty_rate",
+    title: "Poverty rate",
+    topic: "Economy",
+    note: "People in households that consume less than Rs 72,908 per person a year, the national poverty line.",
+    period: "2022/23 · likely range " + rangeText(rate),
+    status: p.level < 2 ? "Survey estimate" : "Modelled estimate",
+    source,
+    url,
+    text: rate.value.toFixed(1) + "%",
+    points: [],
+  };
+}
+
 export function censusStory(p: Place, i: number): Story {
   const [id, title, topic, note] = census[i];
   const text = display(p.values[i], i);
