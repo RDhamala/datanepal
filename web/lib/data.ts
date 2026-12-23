@@ -339,8 +339,9 @@ export const allPlaces = () => table<Place>("places.parquet");
  * or statically generate a page for a district abolished in 2015.
  *
  * Wards are left out too, for the same reason: 6,743 of them share this table
- * and no page shows them yet. Their figures are in ward_observations.parquet
- * (docs/adr/0015); a page that wants wards should ask for them by name.
+ * and are shown inside their local government, not on pages of their own.
+ * scripts/build-wards.mjs reads their figures from ward_observations.parquet
+ * (docs/adr/0015).
  *
  * Filtered once, cached separately, so the cost is a single pass per build.
  */

@@ -32,17 +32,30 @@ function previousCensus() {
   return old;
 }
 
-export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, observations, datasets, breakdowns) {
+export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, observations, datasets, breakdowns, intervals) {
   const old = previousCensus();
   const fiscal = new Map();
   const sources = {};
   for (const d of datasets) {
     if (["mof-intergovernmental-transfers", "fcgo-consolidated-financial-statements",
-      "nrb-cpi", "nrb-provincial-gdp"].includes(d.dataset_id)) {
+      "nrb-cpi", "nrb-provincial-gdp", "nso-poverty-2023"].includes(d.dataset_id)) {
       sources[d.dataset_id] = [d.publisher_name_en, d.url || d.publisher_homepage];
     }
   }
   fs.writeFileSync(path.join(dir, "home-sources.json"), JSON.stringify(sources));
+  // A poverty rate travels with its likely range or not at all (ADR-0017).
+  const ranges = new Map(intervals.map((i) => [i.observation_id, i]));
+  const poverty = new Map();
+  const cents = (n) => Math.round(100 * n) / 100;
+  for (const o of observations) {
+    if (o.indicator_id !== "poverty_rate") continue;
+    const range = ranges.get(o.observation_id);
+    const cells = [o.value_numeric, range?.lower_95, range?.upper_95].map(cents);
+    if (poverty.has(o.place_id) || !cells.every(Number.isFinite) ||
+        !o.period_start.startsWith("2022-") || o.status !== "estimate")
+      throw new Error("Invalid poverty estimate for " + o.place_id);
+    poverty.set(o.place_id, cells);
+  }
   for (const row of observations) {
     if (row.period_type !== "fiscal_year" || !Number.isFinite(row.value_numeric)) continue;
     const id = row.indicator_id;
@@ -63,6 +76,7 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
   const current = new Map(compare.map((r) => [r[0], r[5]]));
   const rows = profiles.map((profile) => {
     const p = byId.get(profile.id);
+    if (!poverty.has(p.place_id)) throw new Error("No poverty estimate for " + p.slug);
     const prior = old.get(p.ocha_pcode);
     if (!prior || prior.name !== p.name_en) throw new Error("Unmapped " + p.place_id);
     const route = pathOf(p);
@@ -81,7 +95,7 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
     return {
       id: p.place_id, name: p.name_en, path: route, level: p.admin_level,
       finance: (fiscal.get(p.place_id) ?? []).sort((a,b) => a.year - b.year),
-      parent: p.parent_place_id, values,
+      parent: p.parent_place_id, values, poverty: poverty.get(p.place_id),
       prior: [...prior.values, prior.population],
       // Headline totals for the two tables outside the positional census list.
       education: breakdowns[p.place_id].education.reduce((n, [all]) => n + all, 0),

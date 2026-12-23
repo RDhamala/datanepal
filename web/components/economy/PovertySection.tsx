@@ -11,6 +11,7 @@ import {
   type Poverty,
 } from "@/lib/data";
 import { hrefOf } from "@/lib/editorial";
+import { againstNepal } from "@/lib/estimate";
 import { formatNumber } from "@/lib/format";
 import { LOCAL_TYPES } from "@/lib/place";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
@@ -50,16 +51,6 @@ const rowsOf = async (list: Place[]): Promise<PovertyRow[]> =>
 
 const highestFirst = (rows: PovertyRow[]) =>
   [...rows].sort((a, b) => b.poverty.rate.value - a.poverty.rate.value);
-
-/** Above or below Nepal only where the two ranges do not overlap. */
-export function againstNepal(
-  rate: Estimate,
-  nepal: Estimate,
-): "above" | "below" | "unclear" {
-  if (rate.low > nepal.high) return "above";
-  if (rate.high < nepal.low) return "below";
-  return "unclear";
-}
 
 /** One line per place: the likely range as a bar, the estimate as a dot. */
 function Ranges({

@@ -13,7 +13,14 @@ import {
   type Breakdown,
   type Context,
 } from "../components/reader/views";
-import { census, censusStory, fiscalStories, type Place } from "./place-stories";
+import {
+  census,
+  censusStory,
+  fiscalStories,
+  povertyStory,
+  type Place,
+} from "./place-stories";
+import { wardFigures, wardMeasures, type WardRow } from "./wards";
 
 const dir = path.join(process.cwd(), "generated", "breakdowns");
 const parts: Record<string, Breakdown> = Object.assign(
@@ -107,7 +114,7 @@ describe("chart views", () => {
           bad.push(place.path + " options " + c.story.title);
         for (const o of options) {
           const view = o.view?.() ?? o.parts!(parts[place.id]);
-          if (o.id === "age") continue;
+          if (o.id === "age" || o.id === "wards") continue;
           const { head, rows } = view;
           if (
             !rows?.length ||
@@ -123,6 +130,44 @@ describe("chart views", () => {
     }
     expect(bad).toEqual([]);
   }, 60_000);
+
+  it("never states a poverty rate without its likely range", () => {
+    for (const p of all) {
+      const [rate, low, high] = p.poverty;
+      expect(low).toBeLessThan(rate);
+      expect(high).toBeGreaterThan(rate);
+      expect(povertyStory(p).period).toMatch(/likely range \d+% to \d+%$/);
+      // One drawing serves every view, and it has no way to leave the range out.
+      const views = optionsFor(context(p, povertyStory(p), -1));
+      expect(views).toHaveLength(p.level === 1 ? 3 : p.level ? 2 : 1);
+    }
+    expect(nepal.poverty[0]).toBe(20.27);
+  });
+
+  it("offers wards on local governments only, and they match the headline", () => {
+    const dir = path.join(process.cwd(), "generated", "wards");
+    const wards: Record<string, WardRow[]> = Object.assign(
+      {},
+      ...fs
+        .readdirSync(dir)
+        .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"))),
+    );
+    expect(Object.keys(wards)).toHaveLength(753);
+    expect(sum(Object.values(wards).map((w) => w.length))).toBe(6743);
+    for (const p of all)
+      for (const i of census.keys()) {
+        const offered = optionsFor(context(p, censusStory(p, i), i)).some(
+          (o) => o.id === "wards",
+        );
+        expect(offered).toBe(p.level === 3 && Boolean(wardMeasures[i]));
+        if (!offered) continue;
+        const rows = wardFigures(wards[p.id], i);
+        const whole = wardMeasures[i]!.of
+          ? sum(rows.map((w) => w.value * w.base)) / sum(rows.map((w) => w.base))
+          : sum(rows.map((w) => w.value));
+        expect(whole).toBeCloseTo(p.values[i], 6);
+      }
+  });
 
   it("derives men from everyone less women", () => {
     const cells = groups.reasons.members.map(() => [10, 4]);

@@ -207,6 +207,7 @@ function checkCommon(
   // list of sentences and no data.
   const topics = ["population", "education", "households", "work", "abroad", "poverty", "budget", "sources"];
   if (province) topics.push("economy");
+  if (districtSize) topics.push("wards");
   for (const id of topics) {
     // Local profiles link straight to the dataset list, with no second disclosure.
     if (localProfile && id === "sources") {
