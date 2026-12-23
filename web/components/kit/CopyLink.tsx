@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from "react";
  * `href` is a path or a hash; it is resolved against the page's own address
  * when clicked, so the same markup works on any host the site is served from.
  * Leave it out to copy the address as it is now, query string included -- a
- * comparison's `?p=` selection is the view.
+ * comparison's `?p=` selection is the view. `text` copies a sentence instead,
+ * written when clicked so it can carry the day's date.
  *
  * When the clipboard is refused (an insecure origin, a browser setting, an
  * embedded frame) the link is shown in a selected text field instead, so it
@@ -17,10 +18,12 @@ import { useEffect, useRef, useState } from "react";
  */
 export function CopyLink({
   href,
+  text,
   label = "Copy link",
   className = "",
 }: {
   href?: string;
+  text?: () => string;
   label?: string;
   className?: string;
 }) {
@@ -40,7 +43,9 @@ export function CopyLink({
   if (!ready) return null;
 
   const copy = async () => {
-    const full = href ? new URL(href, window.location.href).href : window.location.href;
+    const full =
+      text?.() ??
+      (href ? new URL(href, window.location.href).href : window.location.href);
     setUrl(full);
     try {
       if (!navigator.clipboard) throw new Error("no clipboard");
@@ -65,7 +70,7 @@ export function CopyLink({
       </span>
       {state === "manual" && (
         <label className="text-ink-faint block w-full text-[12px]">
-          {"Copying was blocked. Select the link and copy it:"}
+          {`Copying was blocked. Select the ${text ? "citation" : "link"} and copy it:`}
           <input
             ref={field}
             readOnly

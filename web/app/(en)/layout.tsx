@@ -3,6 +3,7 @@ import "../globals.css";
 import "../site.css";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { siteRevision } from "@/lib/revision";
+import { SITE_PICTURE } from "@/lib/share";
 import { SITE_ORIGIN } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -24,8 +25,8 @@ export const metadata: Metadata = {
     "Open, documented public data for Nepal. Population, economy and geography for every province and district, with every figure traceable to its publisher.",
   /*
     No title, description or url here. A page's Open Graph block replaces its
-    parent's whole, and no page sets one, so whatever is written here is what
-    all 910 pages claim to be. It said url: SITE_ORIGIN and title "DataNepal",
+    parent's whole, and only place pages set one (lib/share.ts, for their own
+    picture), so whatever is written here is what every other page claims to be. It said url: SITE_ORIGIN and title "DataNepal",
     so a link to Simkot shared on Facebook or WhatsApp previewed as the
     homepage, and Facebook, which treats og:url as the page's identity,
     counted it as a share of the homepage. Left out, Next fills og:title and
@@ -36,6 +37,7 @@ export const metadata: Metadata = {
     url: "./",
     siteName: "DataNepal",
     type: "website",
+    images: [SITE_PICTURE],
   },
 };
 

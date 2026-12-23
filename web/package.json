@@ -24,6 +24,8 @@
     "budget": "node scripts/check-budget.mjs"
   },
   "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "harfbuzzjs": "1.6.4",
     "hyparquet": "^1.29.1",
     "next": "15.5.31",
     "react": "19.0.0",

@@ -21,3 +21,6 @@ https://www.datanepal.org/* https://datanepal.org/:splat 301
 /data/* /datasets/ 301
 /strips/* /datasets/ 301
 /compare-index.json /compare/ 301
+
+# The general link picture before 23 December 2026. Posts already shared point here.
+/opengraph-image /share/datanepal.png 301
