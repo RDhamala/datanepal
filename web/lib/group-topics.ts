@@ -20,6 +20,8 @@ export type GroupTopic = {
   note: string;
   /** Published alongside the table wherever a group is withheld. */
   withheld: string;
+  /** Name of a row that is a remainder rather than a group, so never ranked. */
+  residual?: string;
   load: () => Promise<GroupData>;
 };
 
@@ -45,7 +47,12 @@ export type GroupRow = {
 };
 
 /** A place's rows, checked against its census population. */
-export function groupRows(data: GroupData, place: string, population: number) {
+export function groupRows(
+  data: GroupData,
+  place: string,
+  population: number,
+  residual?: string,
+) {
   const flat = data.places[place];
   if (!flat) return null;
   const rows: GroupRow[] = [];
@@ -59,8 +66,10 @@ export function groupRows(data: GroupData, place: string, population: number) {
   }
   const total = rows.reduce((sum, r) => sum + (r.people ?? 0), 0);
   if (total !== population) return null;
-  // Largest first, with the combined row and then the groups inside it last.
-  const rank = (r: GroupRow) => (r.people === null ? 2 : r.combined ? 1 : 0);
+  // Largest first, then what is not one group: a remainder, or the combined
+  // row followed by the groups inside it.
+  const rank = (r: GroupRow) =>
+    r.people === null ? 2 : r.combined || r.name === residual ? 1 : 0;
   return rows.sort((a, b) => rank(a) - rank(b));
 }
 

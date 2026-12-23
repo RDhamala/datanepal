@@ -638,11 +638,26 @@ try {
         });
         if (!pyramid.result.value) throw new Error("Pyramid layout at " + p + " " + width);
         await capture(page, p.split("/").filter(Boolean).pop() + "-pyramid", width);
+        const religion = await page.send("Runtime.evaluate", {
+          expression: `(async () => {
+            const picker = document.querySelector("#dn-indicator");
+            picker.value = "population_by_religion";
+            picker.dispatchEvent(new Event("change", { bubbles: true }));
+            for (let n = 0; n < 100; n++) {
+              if (document.querySelector(".dn-groups li")) {
+                return document.documentElement.scrollWidth <= innerWidth + 1;
+              }
+              await new Promise(r => setTimeout(r, 50));
+            }
+          })()`, awaitPromise: true,
+        });
+        if (!religion.result.value) throw new Error("Religion layout at " + p + " " + width);
+        await capture(page, p.split("/").filter(Boolean).pop() + "-religion", width);
         const reader = await page.send("Runtime.evaluate", {
           expression: `(async () => {
             for (let n = 0; n < 100; n++) {
               if (document.querySelector(".dn-local-map path") &&
-                  document.querySelector(".dn-reader h3")?.textContent === "Age and sex") {
+                  document.querySelector(".dn-reader h3")?.textContent === "Religion") {
                 const picker = document.querySelector("#dn-indicator");
                 picker.value = "literacy_rate";
                 picker.dispatchEvent(new Event("change", { bubbles: true }));

@@ -24,7 +24,7 @@ export function RankedGroups({ topic, place, table }: Props) {
   }, [topic]);
   if (!data && !failed) return <p>Loading {topic.plural}…</p>;
   const total = place.values[5];
-  const rows = data && groupRows(data, place.id, total);
+  const rows = data && groupRows(data, place.id, total, topic.residual);
   if (!rows) {
     return (
       <p>
@@ -33,9 +33,12 @@ export function RankedGroups({ topic, place, table }: Props) {
     );
   }
   const withheld = rows.some((r) => r.people === null);
-  const named = rows.filter((r) => r.people !== null && !r.combined);
-  const largest = named.slice(0, SHOWN);
-  const max = largest[0]?.people ?? 1;
+  const residual = rows.filter((r) => r.name === topic.residual);
+  const named = rows.filter(
+    (r) => r.people !== null && !r.combined && !residual.includes(r),
+  );
+  const drawn = [...named.slice(0, SHOWN), ...residual];
+  const max = Math.max(1, ...drawn.map((r) => r.people ?? 0));
   const term = compact(query);
   const matches = rows.filter((r) => compact(r.name).includes(term));
   return (
@@ -83,7 +86,7 @@ export function RankedGroups({ topic, place, table }: Props) {
         </div>
       ) : (
         <ul aria-label={"Largest groups in " + place.name}>
-          {largest.map((r) => (
+          {drawn.map((r) => (
             <li key={r.name}>
               <span>{r.name}</span>
               <strong>{number.format(r.people!)}</strong>
@@ -97,7 +100,7 @@ export function RankedGroups({ topic, place, table }: Props) {
       )}
       <p className="dn-caption">
         {!table &&
-          (rows.length > largest.length
+          (rows.length > drawn.length
             ? "Largest groups as a share of all residents. The table lists every group recorded here. "
             : "Groups as a share of all residents. ")}
         {withheld && topic.withheld}
