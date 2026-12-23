@@ -1,0 +1,8 @@
+{
+  "source": "wfp_rainfall",
+  "retrieved_at": "2026-12-23T15:06:24.923830+00:00",
+  "fingerprint": "39b20f9ddb08aacf7455139afd6fb90260749ad5c7f7bf47e6cd8723998cb881",
+  "tables": {
+    "rainfall": 138936
+  }
+}

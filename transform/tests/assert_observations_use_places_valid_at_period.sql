@@ -19,6 +19,11 @@
 
   Country-level observations always pass: the country has an open start, which
   is why it has one.
+
+  One dataset is exempt (ADR-0019). wfp-rainfall-npl averages a satellite grid
+  over today's boundaries for every year since 1981: no count is moved between
+  geographies and nothing is apportioned, so the 1985 figure for a district
+  drawn in 2015 is a measurement of that land in 1985.
 */
 
 select
@@ -36,4 +41,5 @@ select
 from {{ ref('int_observations') }} o
 join {{ ref('int_places') }} p on p.place_id = o.place_id
 where o.place_id is not null
+  and o.dataset_id not in ('wfp-rainfall-npl')
   and not ({{ place_overlaps_period('p', 'o.period_start', 'o.period_end') }})
