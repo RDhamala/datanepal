@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Place } from "@/lib/place-stories";
+import { SHORT_NAMES } from "@/lib/maplabels";
 import outlines from "@/lib/atlas/districts.json";
 
 type Shape = { d: string; x: number; y: number; r: number; b: number };
@@ -21,6 +22,32 @@ const pins: [string, number, number, number, number][] = [
   ["Jhapa", 805, 454, 775, 515],
 ];
 
+/**
+ * District names on the enlarged map. One that would cover another moves up or
+ * down a line, and if that fails waits for the next zoom step. The reviewed
+ * short names go first: they mark the valley, where space is tightest.
+ */
+function placeNames(districts: Place[], size: number) {
+  const taken: number[][] = [];
+  return districts
+    .map((p) => ({ p, name: SHORT_NAMES[p.name] ?? p.name }))
+    .sort((a, b) => Number(b.name !== b.p.name) - Number(a.name !== a.p.name))
+    .map(({ p, name }) => {
+      const s = shapes[p.path];
+      const x = (s.x + s.r) / 2;
+      const half = name.length * size * 0.31;
+      const y = [0, 1, -1, 1.6, -1.6]
+        .map((n) => (s.y + s.b) / 2 + n * size)
+        .find((y) =>
+          taken.every(
+            ([a, b, c]) => Math.abs(a - x) > half + c || Math.abs(b - y) > size * 1.15,
+          ),
+        );
+      if (y !== undefined) taken.push([x, y, half]);
+      return { id: p.id, name, x, y };
+    });
+}
+
 export function useWidth(ready = true) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1030);
@@ -37,12 +64,15 @@ export function useWidth(ready = true) {
 
 export function CountryMap({
   districts,
+  chosen,
   preview,
   pick,
   hover,
   zoom,
 }: {
   districts: Place[];
+  /** Filled crimson. The one under the pointer is outlined instead. */
+  chosen: Place;
   preview: Place;
   pick: Pick;
   hover: (p?: Place) => void;
@@ -52,6 +82,7 @@ export function CountryMap({
   const mobile = width < 720;
   const unit = 1040 / width;
   const font = (mobile ? 10.7 : 14) * unit;
+  const size = Math.min(12, (13 * unit) / zoom);
   const [tip, setTip] = useState<{ name: string; x: number; y: number }>();
   useEffect(() => {
     const el = ref.current;
@@ -90,7 +121,7 @@ export function CountryMap({
               key={p.id}
               href={"/np/" + p.path + "/"}
               aria-label={p.name + " district"}
-              data-active={p.id === preview.id}
+              data-active={p.id === chosen.id}
               onPointerEnter={(e) => {
                 if (e.pointerType !== "touch") hover(p);
               }}
@@ -120,26 +151,28 @@ export function CountryMap({
             <path key={p.id} d={shapes[p.path].d} />
           ))}
         </g>
+        {preview !== chosen && shapes[preview.path] && (
+          <path className="dn-ring" d={shapes[preview.path].d} />
+        )}
         <g
           data-tier="full"
+          strokeWidth={(4 * unit) / zoom}
           pointerEvents="none"
           style={{ display: zoom > 1 ? "block" : "none" }}
         >
           <g>
-            {districts.map((p) => {
-              const s = shapes[p.path];
-              return (
-                <text
-                  key={p.id}
-                  x={(s.x + s.r) / 2}
-                  y={(s.y + s.b) / 2}
-                  fontSize={Math.min(12, (13 * unit) / zoom)}
-                  textAnchor="middle"
-                >
-                  {p.name}
-                </text>
-              );
-            })}
+            {placeNames(districts, size).map(({ id, name, x, y }) => (
+              <text
+                key={id}
+                x={x}
+                y={y}
+                fontSize={size}
+                textAnchor="middle"
+                visibility={y === undefined ? "hidden" : undefined}
+              >
+                {name}
+              </text>
+            ))}
           </g>
         </g>
         {zoom === 1 && (
@@ -164,7 +197,7 @@ export function CountryMap({
                 (name === "Darchula" && !mobile);
               const start = name === "Gorkha" || name === "Humla";
               const anchor = end ? "end" : start ? "start" : "middle";
-              const active = p.id === preview.id;
+              const active = p.id === chosen.id;
               return (
                 <g
                   key={name}
@@ -181,7 +214,7 @@ export function CountryMap({
                   />
                   <circle cx={x} cy={y} r={unit * (active ? 5 : 3)} />
                   <text x={X} y={Y + font * 0.34} textAnchor={anchor} fontSize={font}>
-                    {name}
+                    {SHORT_NAMES[name] ?? name}
                   </text>
                 </g>
               );
