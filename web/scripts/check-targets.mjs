@@ -358,7 +358,6 @@ async function exerciseExplorer() {
   }
   await wait(() => find(".dn-reader h3")?.textContent === "Population", "Default population");
   const viewport = find(".dn-viewport");
-  const frame = viewport.getBoundingClientRect();
   if (viewport.scrollHeight > viewport.clientHeight + 1) {
     throw new Error("Unzoomed country map needs vertical scrolling");
   }
@@ -393,7 +392,7 @@ async function exerciseExplorer() {
   if (innerWidth < 720) {
     const controls = find(".dn-controls").getBoundingClientRect();
     const all = find(".dn-all").getBoundingClientRect();
-    if (find(".dn-summary").offsetHeight || controls.left < all.right || controls.top < frame.bottom - 1)
+    if (find(".dn-summary").offsetHeight || controls.left < all.right || controls.top < viewport.getBoundingClientRect().bottom - 1)
       throw new Error("Mobile map control overlap or default preview");
     await wait(() => find(".dn-choose")?.offsetHeight >= 44, "Mobile indicator picker");
     const cards = [...document.querySelectorAll(".dn-facts button")];
@@ -421,6 +420,9 @@ async function exerciseExplorer() {
   } else if (find(".dn-phone") || find(".dn-bottom")) {
     throw new Error("Mobile content on wide layout");
   }
+  // Opening and closing the full map changes its position in the viewport.
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const frame = viewport.getBoundingClientRect();
   const labels = [...viewport.querySelectorAll(".dn-labels text")];
   if (labels.length !== 9 || !find("#grain") || !find(".dn-viewport [data-active=true][aria-label='Kathmandu district']") ||
       find(".dn-summary h2").textContent !== "Kathmandu" || find(".dn-heading h2").textContent !== "National indicators") {
@@ -739,5 +741,5 @@ if (failures) {
   process.exit(1);
 }
 console.log(
-  `check-targets ok — ${checked} page views (${PAGES.length} pages at 375/1440 px, ${core.length} at 360/768 px), every target at least 24 px or clear of its neighbours`,
+  `check-targets ok — ${checked} page views (${PAGES.length} pages at 375/1440 px, ${core.length} at 360/768 px and home at 390/430 px), every target at least 24 px or clear of its neighbours`,
 );

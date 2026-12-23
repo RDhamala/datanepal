@@ -327,3 +327,12 @@
   .dn-home .dn-controls button:last-child { padding:0 7px; }
   .dn-home .dn-expand { right:148px; }
 }
+
+.dn-home .dn-share { display:none; }
+@media(max-width:719px) {
+  .dn-home .dn-share { display:inline-flex; }
+  .dn-home .dn-facts small { font-size:11px; }
+  .dn-home .dn-rail button { padding-inline:12px; }
+  .dn-home .dn-sheet .dn-kicker { font-size:11px; }
+  .dn-home .dn-sheet .dn-sheet-actions button { color:white; }
+}

@@ -393,7 +393,7 @@ function Reader({
   const [table, setTable] = useState(false);
   const [message, setMessage] = useState("");
   const seats = story.id === election.indicatorId;
-  async function copy(cite: boolean) {
+  async function copy(cite: boolean, share = false) {
     try {
       const url = window.location.href.split("#")[0] + "#indicators";
       const citation = [
@@ -410,9 +410,14 @@ function Reader({
         "via DataNepal",
         url,
       ].join(" · ");
+      if (share && navigator.share) {
+        await navigator.share({ title: story.title, text: citation });
+        return;
+      }
       await navigator.clipboard.writeText(cite ? citation : url);
       setMessage(cite ? "Citation copied" : "Link copied");
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
       setMessage("Copy the address from your browser to share this view.");
     }
   }
@@ -452,6 +457,9 @@ function Reader({
       <div className="dn-tools">
         <button onClick={() => copy(false)}>Copy link</button>
         <button onClick={() => copy(true)}>Copy citation</button>
+        <button className="dn-share" onClick={() => copy(true, true)}>
+          Share
+        </button>
         <span role="status">{message}</span>
       </div>
     </article>
@@ -678,6 +686,9 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+        setExpanded(false);
+      }
       if (
         e.key !== "/" ||
         e.altKey ||
@@ -805,9 +816,13 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             )}
             <div className="dn-tools">
               <a
-                href={phone ? "#mobile-reader" : "#indicators"}
-                onClick={() => {
+                href="#indicators"
+                onClick={(e) => {
                   if (preview !== place) pick(preview);
+                  if (phone) {
+                    e.preventDefault();
+                    document.getElementById("mobile-reader")?.scrollIntoView();
+                  }
                 }}
               >
                 See all data ↓
@@ -827,7 +842,18 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
                   aria-pressed={expanded}
                   onClick={() => setExpanded(!expanded)}
                 >
-                  {expanded ? "✕" : "⛶"}
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      d={
+                        expanded
+                          ? "M5 5l14 14M19 5L5 19"
+                          : "M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6"
+                      }
+                    />
+                  </svg>
                 </button>
               )}
               <div className="dn-controls">
