@@ -18,27 +18,35 @@ update_frequency: monthly
 revises_published_values: true
 ingestion_difficulty: easy
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Prices are published for 25 towns and nowhere else. A town's price is not
+#   its district's or its province's, and the towns are not a sample of the
+#   country, so an average of them is not a national price.
+# - Prices are as WFP reports them, one figure per market, food and month. A
+#   few jump for a single month and return, such as cabbage in Bhairahawa at
+#   Rs 555 in April 2026 between two months at Rs 55. They may be recording
+#   errors. They are kept as published.
+# - July and December 2024 are missing for every market, and Manthali is
+#   missing for most months between 2020 and 2026. Several foods were not
+#   priced in some markets during the 2020 lockdown. Gaps are left as gaps.
+# - Salt, sugar and mustard leaves are priced only from January 2026.
+# - Rupees at the prices of the time, not adjusted for inflation.
+# - WFP's file also holds rice and wheat flour prices from 2001 for a changing
+#   set of districts, and fuel for part of 2014 and 2015. Those are a
+#   different survey and are not published here.
 caveats:
-  - >
-    Prices are published for 25 towns and nowhere else. A town's price is not
-    its district's or its province's, and the towns are not a sample of the
-    country, so an average of them is not a national price.
-  - >
-    Prices are as WFP reports them, one figure per market, food and month. A few
-    jump for a single month and return, such as cabbage in Bhairahawa at Rs 555
-    in April 2026 between two months at Rs 55. They may be recording errors.
-    They are kept as published.
-  - >
-    July and December 2024 are missing for every market, and Manthali is missing
-    for most months between 2020 and 2026. Several foods were not priced in some
-    markets during the 2020 lockdown. Gaps are left as gaps.
-  - >
+  - >-
+    Prices are for 25 towns only. They are not district, province or
+    national prices.
+  - >-
+    A few prices jump for one month and return. They may be recording
+    errors and are kept as published.
+  - >-
+    July and December 2024 are missing for every market, and Manthali is
+    missing for most months from 2020 to 2026.
+  - >-
     Salt, sugar and mustard leaves are priced only from January 2026.
-  - >
-    Rupees at the prices of the time, not adjusted for inflation.
-  - >
-    WFP's file also holds rice and wheat flour prices from 2001 for a changing
-    set of districts, and fuel for part of 2014 and 2015. Those are a different
-    survey and are not published here.
+  - >-
+    Not adjusted for inflation.
 raw_schemas: [raw_wfp_food_prices]
 feeds: [observation_dimensions, observations, place_identifiers, place_names, places]

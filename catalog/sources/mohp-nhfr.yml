@@ -18,28 +18,37 @@ update_frequency: irregular
 revises_published_values: true
 ingestion_difficulty: moderate
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - The registry states no reuse terms. It says its list "can be used by the
+#   Government and the public", and its public search page offers the export
+#   read here without an account. Recording it as reusable with attribution is
+#   a DataNepal decision, as for other government publications.
+# - Only counts are kept. Facility names, and the contact details the registry
+#   shows on its pages, are never stored or published.
+# - It is a live list with no dated releases, so each figure is as of the day
+#   the list was read. It is read again by hand, not every month.
+# - The list held 11,833 facilities on 23 December 2026. The Department of
+#   Health Services counted 14,313 in 2022/23, so some smaller public units
+#   and private facilities are likely missing. Every local government has at
+#   least one public primary care facility on it.
+# - About 1% of facilities are marked closed or not working in the registry.
+#   The export does not say which, so they are counted here.
+# - The registry now files most health posts as basic health service centres,
+#   so the two are published together as primary care.
 caveats:
-  - >
-    The registry states no reuse terms. It says its list "can be used by the
-    Government and the public", and its public search page offers the export
-    read here without an account. Recording it as reusable with attribution is
-    a DataNepal decision, as for other government publications.
-  - >
-    Only counts are kept. Facility names, and the contact details the registry
-    shows on its pages, are never stored or published.
-  - >
-    It is a live list with no dated releases, so each figure is as of the day
-    the list was read. It is read again by hand, not every month.
-  - >
-    The list held 11,833 facilities on 23 December 2026. The Department of
-    Health Services counted 14,313 in 2022/23, so some smaller public units and
-    private facilities are likely missing. Every local government has at least
-    one public primary care facility on it.
-  - >
-    About 1% of facilities are marked closed or not working in the registry.
-    The export does not say which, so they are counted here.
-  - >
-    The registry now files most health posts as basic health service centres,
-    so the two are published together as primary care.
+  - >-
+    The register states no reuse terms. Reuse with attribution is
+    DataNepal's decision.
+  - >-
+    It is a live list, so figures are as of the day it was read.
+  - >-
+    It held 11,833 facilities on 23 December 2026. The Department of
+    Health Services counted 14,313 in 2022/23, so some are likely missing.
+  - >-
+    About 1% are marked closed or not working. The file does not say
+    which, so they are counted.
+  - >-
+    Health posts and basic health service centres are shown together as
+    primary care.
 raw_schemas: [raw_mohp_facilities]
 feeds: [observation_dimensions, observations]

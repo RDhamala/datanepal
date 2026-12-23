@@ -1,5 +1,5 @@
 topic_id,name_en,name_ne,slug,description,sort_order,status
-population,Population & Demographics,जनसंख्या र जनसांख्यिकी,population,"How many people live in Nepal, where, and how the population is structured by age and sex.",1,live
+population,Population & Demographics,जनसंख्या र जनसांख्यिकी,population,"How many people live in Nepal, and where.",1,live
 economy,Economy,अर्थतन्त्र,economy,"Prices, output, remittances and the wider economy.",2,live
 government,Government & Budgets,सरकार र बजेट,government,"Public budgets, revenue and actual spending.",3,live
 elections,Elections,निर्वाचन,elections,"House results by party and constituency. ECN publishes no turnout.",4,live
@@ -10,4 +10,4 @@ infrastructure,Infrastructure,पूर्वाधार,infrastructure,"Roads,
 environment,Environment & Climate,वातावरण र जलवायु,environment,"Climate observations, hydrology and protected areas.",9,live
 tourism,Tourism,पर्यटन,tourism,"Visitor arrivals and tourism activity.",10,planned
 labour,Labour & Migration,श्रम र आप्रवासन,labour,"Employment, foreign employment and migration.",11,live
-geography,Geography,भूगोल,geography,"Nepal's administrative structure: provinces, districts, local units and protected areas.",12,live
+geography,Geography,भूगोल,geography,"Provinces, districts, local governments and protected areas.",12,live
