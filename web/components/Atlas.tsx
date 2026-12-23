@@ -72,7 +72,13 @@ export function CountryMap({
         style={{ width: zoom * 100 + "%" }}
       >
         <defs>
-          <pattern id="grain" patternUnits="userSpaceOnUse" width="5" height="5">
+          <pattern
+            id="grain"
+            patternUnits="userSpaceOnUse"
+            width="5"
+            height="5"
+            patternTransform={`scale(${width > 0 ? Math.max(1, (0.8 * unit) / zoom) : 1})`}
+          >
             <circle cx="2.5" cy="2.5" r=".85" fill="#234f8c" opacity=".48" />
           </pattern>
         </defs>
@@ -104,10 +110,15 @@ export function CountryMap({
               }}
             >
               <path id={"outline-" + p.id} d={s.d} className="dn-shape" />
-              <use href={"#outline-" + p.id} fill="url(#grain)" pointerEvents="none" />
             </a>
           );
         })}
+        {/* Keep the pattern independent of the solid fill on .dn-shape. */}
+        <g fill="url(#grain)" pointerEvents="none" aria-hidden="true">
+          {districts.map((p) => (
+            <path key={p.id} d={shapes[p.path].d} />
+          ))}
+        </g>
         <g
           data-tier="full"
           pointerEvents="none"
