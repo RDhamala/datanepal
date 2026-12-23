@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "snapshots" / "nso"
 POVERTY = "poverty_2023"
+SURVEY = "poverty_survey_2022_23"
 FARMS = "agriculture_2021_22"
 LOCAL = "agriculture_local_2021_22"
 HEADERS = {
@@ -21,6 +22,7 @@ HEADERS = {
         "pcode level serial province district area headcount_pct gap_pct severity_pct "
         "estimated_poor headcount_mse gap_mse severity_mse reference_population"
     ),
+    SURVEY: "pcode area headcount_pct low_95 high_95 sample_households",
     LOCAL: (
         "pcode serial district area farm_population people_se people_low people_high people_rse "
         "area_ha area_se area_low area_high area_rse"
@@ -29,8 +31,8 @@ HEADERS = {
 }
 TEXT = {"pcode", "area", "district", "province", "level"}
 INTEGERS = {"serial", "estimated_poor", "reference_population", "holdings", "parcels",
-            "farm_population"}
-COUNTS = {POVERTY: {6: 77, 9: 753}, LOCAL: {9: 753}, FARMS: {2: 1, 4: 7, 6: 77}}
+            "farm_population", "sample_households"}
+COUNTS = {POVERTY: {6: 77, 9: 753}, SURVEY: {2: 1, 4: 7}, LOCAL: {9: 753}, FARMS: {2: 1, 4: 7, 6: 77}}
 
 
 def read_table(name: str, root: Path) -> dict[str, dict]:
@@ -73,6 +75,18 @@ def validate_poverty(row: dict) -> None:
         raise ValueError(f"{code}: headcount and population disagree")
 
 
+def validate_survey(rows: dict[str, dict]) -> None:
+    """Table 1: the survey's own rates, for Nepal and the seven provinces."""
+    for code, row in rows.items():
+        rate, low, high = (row[k] for k in ("headcount_pct", "low_95", "high_95"))
+        # The interval is symmetric and each figure is rounded to 0.01.
+        if not low < rate < high or abs((low + high) / 2 - rate) > 0.0101:
+            raise ValueError(f"{code}: check survey interval")
+    sampled = sum(r["sample_households"] for c, r in rows.items() if len(c) == 4)
+    if sampled != rows["NP"]["sample_households"]:
+        raise ValueError("Survey households do not sum to the national sample")
+
+
 def validate_interval(row: dict, value: str, prefix: str) -> None:
     v = row[value]
     se, low, high, rse = (row[f"{prefix}_{s}"] for s in ("se", "low", "high", "rse"))
@@ -90,6 +104,7 @@ def validate_interval(row: dict, value: str, prefix: str) -> None:
 
 def validate_batch(batch: dict[str, dict]) -> None:
     poverty, farms, local = (batch[k] for k in (POVERTY, FARMS, LOCAL))
+    validate_survey(batch[SURVEY])
     districts = {p for p in farms if len(p) == 6}
     if set(poverty) != districts | set(local) or {p[:6] for p in local} != districts:
         raise ValueError("Poverty and agriculture geography sets differ")

@@ -1,0 +1,16 @@
+table: observation_intervals
+title: Margins of error
+description: >
+  The standard error and 95% interval of each estimate that has one. Join to
+  observations on observation_id.
+sources: [nso-poverty-2023]
+grain: One row per observation with a stated uncertainty.
+geography_level: mixed
+caveats:
+  - >
+    interval_basis says where the interval comes from. 'published' is the
+    source's own. 'normal_approximation' is the estimate plus or minus 1.96
+    standard errors, computed here and held within the possible range.
+  - >
+    An observation with no row here has no published uncertainty. That does not
+    make it exact.

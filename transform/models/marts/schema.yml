@@ -91,6 +91,23 @@ models:
       - dbt_utils.unique_combination_of_columns:
           combination_of_columns: [observation_id, dimension_id, member_id]
 
+  - name: observation_intervals
+    description: Standard error and 95% interval of an estimated observation (docs/adr/0017).
+    columns:
+      - name: observation_id
+        tests:
+          - unique
+          - not_null
+          - relationships: {to: ref('observations'), field: observation_id}
+      - name: lower_95
+        tests: [not_null]
+      - name: upper_95
+        tests: [not_null]
+      - name: interval_basis
+        tests:
+          - not_null
+          - accepted_values: {values: [published, normal_approximation]}
+
   # ------------------------------------------------------------- geography
 
   - name: ward_observations

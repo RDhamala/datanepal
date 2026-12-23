@@ -20,3 +20,4 @@ routine choices belong in code comments, not here.
 | [0013](0013-per-topic-accent-colour.md) | Each topic has one accent colour, held as a second channel to the palette gate | Accepted |
 | [0014](0014-english-only.md) | The site is English, with Nepali names; the Nepali edition is withdrawn | Accepted |
 | [0015](0015-ward-identity-and-storage.md) | A ward is its local unit and a number; ward figures live in their own table | Accepted |
+| [0017](0017-uncertainty-beside-the-observation.md) | An estimate's uncertainty is a side table, and is always shown with it | Accepted |
