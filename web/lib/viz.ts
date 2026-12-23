@@ -125,22 +125,15 @@ export const GRID = { maxTicks: 4 } as const;
   common dichromacies and sequential ramps for lightness monotonicity. Charts
   reference roles, never hex, so dark mode and CVD validation happen in one place.
 
-  Topic accents live beside these roles, not among them (ADR-0013). Each topic
-  has one --color-topic-<slug>, read through components/kit/topic.ts, used for
-  exactly three things: a section or figure's marker bar, the focal series of
-  that topic's charts, and that topic's map ramp. A topic's name is always
-  printed beside its accent -- colour is a second channel, never the only one --
-  and check-palette.mjs holds every accent to 3:1 on both surfaces and every
-  pair to 18 dE. Within a chart, series identity still belongs to series /
-  seriesAlt below.
+  A chart's main series and every map take readerBlue and readerRamp from
+  components/kit/topic.ts, whatever the topic (ADR-0015).
 */
 export const COLOR = {
   /** The default single series. Most charts show one thing. */
   series: "var(--color-series-1)",
   /** The second series, when a comparison genuinely needs two. */
   seriesAlt: "var(--color-series-2)",
-  /** Women and men, in any chart split by sex. Never series/seriesAlt, which
-      sit too close to the population and education accents (ADR-0013). */
+  /** Women and men, in any chart split by sex. */
   women: "var(--color-women)",
   men: "var(--color-men)",
 

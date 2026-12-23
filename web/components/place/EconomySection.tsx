@@ -12,7 +12,7 @@ import {
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
 import { QuickStat, QuickStatRow } from "@/components/kit/Stats";
-import { topicColor } from "@/components/kit/topic";
+import { readerBlue } from "@/components/kit/topic";
 import { rupees } from "@/components/place/BudgetSection";
 
 /*
@@ -33,7 +33,7 @@ import { rupees } from "@/components/place/BudgetSection";
   share is the one across-year movement this section allows itself.
 */
 
-const ACCENT = topicColor("economy");
+const ACCENT = readerBlue;
 
 const PCT_OF_GDP: Unit = {
   unit_id: "percent_of_national_gdp",
@@ -103,7 +103,6 @@ export async function EconomySection({ place }: { place: Place }) {
     <Section
       id="economy"
       preview={{
-        topic: "economy",
         text: `Provincial GDP was ${rupees(latest.value)} in ${latest.label}${latest.status === "provisional" ? " (provisional)" : ""}.`,
       }}
       title="Economy"

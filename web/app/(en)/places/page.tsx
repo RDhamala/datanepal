@@ -8,7 +8,7 @@ import { sourcesOfIndicator } from "@/lib/indicator";
 import { Search } from "@/components/Search";
 import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
-import { topicColor, topicRamp } from "@/components/kit/topic";
+import { fiveShades, readerBlue } from "@/components/kit/topic";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
 import { ScrollHint } from "@/components/kit/ScrollHint";
 import { SourceNote } from "@/components/ui";
@@ -196,19 +196,16 @@ export default async function PlacesIndex() {
             bins="quantile"
             styles={{
               population: {
-                accent: topicColor("population"),
-                ramp: topicRamp(),
-                topic: "population",
+                accent: readerBlue,
+                ramp: fiveShades,
               },
               households: {
-                accent: topicColor("population"),
-                ramp: topicRamp(),
-                topic: "population",
+                accent: readerBlue,
+                ramp: fiveShades,
               },
               literacy_rate: {
-                accent: topicColor("education"),
-                ramp: topicRamp("education"),
-                topic: "education",
+                accent: readerBlue,
+                ramp: fiveShades,
               },
             }}
           />
@@ -278,7 +275,7 @@ export default async function PlacesIndex() {
                         <Bar
                           text={formatNumber(v)}
                           share={v / maxPop}
-                          color={topicColor("population")}
+                          color={readerBlue}
                         />
                       )}
                     </td>
@@ -287,7 +284,7 @@ export default async function PlacesIndex() {
                         <Bar
                           text={`${l.toFixed(1)}%`}
                           share={l / 100}
-                          color={topicColor("education")}
+                          color={readerBlue}
                         />
                       )}
                     </td>

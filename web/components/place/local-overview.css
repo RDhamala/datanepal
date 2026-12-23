@@ -2,11 +2,11 @@
   --lp-teal: var(--color-brand);
   --lp-land: #cfdce1;
   --lp-tint: var(--color-surface-sunken);
-  --lp-home: var(--color-topic-infrastructure);
-  --lp-school: var(--color-topic-education);
-  --lp-work: var(--color-topic-labour);
-  --lp-abroad: var(--color-topic-labour);
-  --lp-people: var(--color-topic-population);
+  --lp-home: var(--color-chart);
+  --lp-school: var(--color-chart);
+  --lp-work: var(--color-chart);
+  --lp-abroad: var(--color-chart);
+  --lp-people: var(--color-chart);
   font-size: .9375rem;
   line-height: 1.45;
   /* break-word, not anywhere: a name breaks only if it cannot fit on a line

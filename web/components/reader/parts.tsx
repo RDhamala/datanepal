@@ -168,7 +168,8 @@ export function Ribbon({ rows, noun }: { rows: Part[]; noun: string }) {
   );
 }
 
-export function ShareRing({
+/** A count as part of a larger one, drawn at its true share of the bar. */
+export function ShareBar({
   value,
   whole,
   children,
@@ -178,31 +179,15 @@ export function ShareRing({
   children: React.ReactNode;
 }) {
   const fraction = whole ? value / whole : 0;
-  const text = (100 * fraction).toFixed(fraction < 0.01 ? 2 : 1) + "%";
-  const around = 2 * Math.PI * 71;
   return (
-    <div className="dn-ring">
-      <svg viewBox="0 0 180 180" role="img" aria-label={text}>
-        <circle cx="90" cy="90" r="71" fill="none" stroke={rule} strokeWidth="18" />
-        <circle
-          cx="90"
-          cy="90"
-          r="71"
-          fill="none"
-          stroke={blue}
-          strokeWidth="18"
-          strokeDasharray={fraction * around + " " + around}
-          transform="rotate(-90 90 90)"
-        />
-        <text x="90" y="98" textAnchor="middle" fontSize="24" fill={blue}>
-          {text}
-        </text>
-      </svg>
-      <span>
-        <b>{number.format(value)}</b> of {number.format(whole)}
-        <br />
-        {children}
-      </span>
+    <div className="dn-portion">
+      <strong>{(100 * fraction).toFixed(fraction < 0.01 ? 2 : 1)}%</strong>
+      <div aria-hidden="true">
+        <i style={{ width: 100 * fraction + "%" }} />
+      </div>
+      <p>
+        <b>{number.format(value)}</b> of {number.format(whole)}. {children}
+      </p>
     </div>
   );
 }

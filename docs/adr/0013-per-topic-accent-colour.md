@@ -1,6 +1,6 @@
 # ADR-0013: Each topic has one accent colour, held as a second channel to the palette gate
 
-**Status:** Accepted · 2026-12-16
+**Status:** Superseded by [ADR-0015](0015-one-chart-blue.md) · 2026-12-16
 
 ## Context
 

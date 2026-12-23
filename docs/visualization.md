@@ -17,12 +17,10 @@ where a pie shows one, it stays legible below 120px where a pie does not, and it
 stacks in a list. A pie of one district's literacy tells a reader less than a
 stacked bar of all seventy-seven.
 
-The map reader on the homepage and place pages is the one exception. On
-23 December 2026 the owner approved a set of indicator drawings for it that
-includes a share ring, a benchmark arc and grouped house symbols, forms this
-document otherwise rules out. They stay in `components/reader/`, always beside
-the exact figures and behind the same "Show as table" control, and they are
-never the only view of a measure. New pages still follow the rule above.
+The map reader first carried a share ring, a benchmark arc and grouped house
+symbols from the drawings the owner approved on 23 December 2026. The owner
+then asked for a better chart wherever there was one, and those three gave way
+the same day to a share bar and the history line.
 
 ## Grammar
 
@@ -39,7 +37,10 @@ never the only view of a measure. New pages still follow the rule above.
 | Where does it sit among peers? | Dot plot with median | `Distribution` |
 | How do two groups compare? | Paired bars | `PairedBars` |
 | Compare several peers on several measures, at whatever level you've drilled to | Sortable table, one bar per cell | `ComparePanel` |
-| Age and sex | Population pyramid | `AgePyramid` |
+| Age and sex | Population pyramid, with Nepal's pattern marked | `PopulationPyramid` |
+| How do two sexes differ across places? | Two dots per place on one scale | `SexRows`, `Dumbbell` |
+| How do a few related series move? | Lines on one scale, named at their ends | `Lines` |
+| How much of the area above is here? | One bar at its true share | `ShareBar` |
 | Exact value | Table | `FigureTable` |
 
 ### The map reader
@@ -132,16 +133,13 @@ for lightness monotonicity.
   not "bad data".
 - **missing**, **track**, **gridline**, **boundary**, **selected**.
 
-**Topic accents are a second channel, never the only one.** Each topic has one
-accent (`--color-topic-<slug>`, via `components/kit/topic.ts`), used for
-exactly three things: the marker bar of a section or figure, the focal series
-of that topic's charts, and that topic's map ramp — never a background, badge
-or tint, and text never wears it. A topic's name is always printed beside its
-accent, which is what makes ten colours defensible. `npm run palette` holds
-every accent to 3:1 on both surfaces and every pair to 18 ΔE. This reverses an
-earlier rule against per-topic colour; the argument, the alternatives and the
-reversal cost are in [ADR-0013](adr/0013-per-topic-accent-colour.md). Within a
-chart, series identity still belongs to `series`/`seriesAlt`.
+**One blue carries every topic.** The main series, the marker beside a chart's
+title and the seven map shades are the same on every page: `readerBlue` and
+`readerRamp` in `components/kit/topic.ts`, `--color-chart` in CSS. The heading
+says which topic a reader is in. Topics had an accent each until
+[ADR-0015](adr/0015-one-chart-blue.md), which gives the argument. Women and men
+are `--color-women` and `--color-men`, teal and that same blue, wherever a
+chart splits by sex.
 
 ## Maps
 

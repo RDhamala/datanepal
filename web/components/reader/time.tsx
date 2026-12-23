@@ -15,8 +15,11 @@ export const one = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
-export const signed = (n: number) =>
-  (n > 0 ? "+" : n < 0 ? "−" : "") + one.format(Math.abs(n));
+export const signed = (n: number) => {
+  // The sign follows the printed figure, so a tiny fall does not read as −0.0.
+  const text = one.format(Math.abs(n));
+  return (text === "0.0" ? "" : n > 0 ? "+" : "−") + text;
+};
 export const title = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
 export const when = (p: Point) => p.label ?? String(p.year);
 const isRate = (points: Point[]) => points.every((p) => p.text.includes("%"));

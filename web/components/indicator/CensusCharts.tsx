@@ -10,7 +10,7 @@ import {
   observations,
   type Place,
 } from "@/lib/data";
-import { shareText, censusShare } from "@/lib/breakdowns";
+import { censusShare } from "@/lib/breakdowns";
 import { formatNumber } from "@/lib/format";
 import type { nationalContext } from "@/lib/indicator";
 

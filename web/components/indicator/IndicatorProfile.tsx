@@ -44,7 +44,7 @@ import { PageHead } from "@/components/kit/PageHead";
 import { RankList } from "@/components/kit/RankList";
 import { Section } from "@/components/kit/Section";
 import { QuickStat } from "@/components/kit/Stats";
-import { readerBlue, readerRamp } from "@/components/kit/topic";
+import { fiveShades, readerBlue } from "@/components/kit/topic";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
 import { Seats } from "@/components/reader/Seats";
 import { SourceNote } from "@/components/ui";
@@ -93,8 +93,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   const unit = us.find((u) => u.unit_id === ind.default_unit_id);
   const topic = allTopics.find((t) => t.topic_id === ind.topic_id);
   const accent = readerBlue;
-  // ProvinceExplorer uses five quantile bins. Retain both ends of the scale.
-  const quantileRamp = [0, 2, 3, 4, 6].map((i) => readerRamp[i]);
   const id = ind.indicator_id;
 
   const [[fig], headline, provinces, districtsData, { sources }] = await Promise.all([
@@ -506,8 +504,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
               height: map.height,
             }}
             unit={districtCmp.unit}
-            ramp={quantileRamp}
-            topic={topic?.slug ?? ""}
+            ramp={fiveShades}
           />
         </>
       )}
@@ -545,10 +542,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             bins="quantile"
             source={`${districtSource}, ${censusWhen}`}
             styles={Object.fromEntries(
-              mapMetrics.map((m) => [
-                m.id,
-                { accent, ramp: quantileRamp, topic: topic?.slug ?? "" },
-              ]),
+              mapMetrics.map((m) => [m.id, { accent, ramp: fiveShades }]),
             )}
           />
           {id === "population" && country && (

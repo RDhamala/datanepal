@@ -4,7 +4,7 @@ import { formatNumber } from "@/lib/format";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
 import { QuickStat, QuickStatRow } from "@/components/kit/Stats";
-import { topicColor } from "@/components/kit/topic";
+import { readerBlue } from "@/components/kit/topic";
 import { Timeline } from "@/components/reader/time";
 import "@/app/(en)/charts.css";
 import { rupees } from "@/components/place/BudgetSection";
@@ -26,7 +26,7 @@ import { rupees } from "@/components/place/BudgetSection";
   drifting apart applies here too.
 */
 
-const ACCENT = `var(--story-accent, ${topicColor("economy")})`;
+const ACCENT = readerBlue;
 const NSO = "National Statistics Office";
 export const GDP_SOURCE = "National Statistics Office, via Nepal Rastra Bank";
 

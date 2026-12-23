@@ -42,11 +42,12 @@
 .dn-pyramid figure button[aria-pressed=true] span { font-weight:bold; }
 .dn-pyramid figure b { position:absolute; left:0; padding:1px 4px; background:white; color:var(--blue); }
 .dn-pyramid figure b:last-child { left:auto; right:0; color:#0d6b60; }
+.dn-pyramid figure s { position:absolute; top:3px; width:2px; height:22px; margin-left:-1px; background:var(--ink); box-shadow:0 0 0 1px white; left:calc((50% - 27px)*(1 - var(--at))); }
+.dn-pyramid figure s+s { left:calc(50% + 27px + (50% - 27px)*var(--at)); }
 
 .dn-chart svg text { font-family:inherit; }
 .dn-chart svg.dn-tall { max-height:370px; }
 .dn-chart svg.dn-circles { max-height:400px; }
-.dn-chart svg.dn-homes { max-height:none; max-width:460px; display:block; }
 .dn-circles g,.dn-tall g { cursor:pointer; }
 .dn-chart .dn-note { font-size:14px; margin:10px 0 14px; }
 .dn-chart .dn-read { margin:10px 0; color:var(--ink); font-size:15px; }
@@ -84,8 +85,10 @@
 .dn-ribbon small { font-size:13px; }
 .dn-chart button[aria-pressed=true]:not(.dn-party,.dn-pyramid button) { color:#a41b35; font-weight:600; }
 
-.dn-ring { display:flex; align-items:center; gap:20px; font-size:15px; }
-.dn-chart .dn-ring svg { margin:12px 0; max-width:180px; width:40%; flex:none; }
+.dn-portion { margin:14px 0; font-size:15px; }
+.dn-portion strong { color:var(--blue); font:400 34px Georgia,serif; }
+.dn-portion div { height:28px; margin:10px 0 12px; background:#e3edf6; }
+.dn-portion i { display:block; height:100%; min-width:2px; background:var(--blue); }
 
 .dn-chain { font-size:15px; margin-top:10px; }
 .dn-chain>div>.dn-between { font-size:15px; color:var(--ink); min-height:44px; }
@@ -102,6 +105,11 @@
 .dn-chart .dn-peers strong small { display:inline-block; min-width:78px; margin-left:8px; font-size:13px; font-weight:400; }
 .dn-peers [data-track] { grid-column:1/-1; margin:6px 7px 8px; }
 .dn-peers button[aria-pressed=true] [data-track] b { background:#bb2440; box-shadow:0 0 0 5px #bb24401a; }
+
+.dn-sexes>p { display:flex; gap:18px; margin:6px 0; font-size:14px; }
+.dn-sexes p i { display:inline-block; width:11px; height:11px; margin-right:4px; border-radius:50%; }
+.dn-sexes button[aria-current] span:first-child { font-weight:600; }
+.dn-sexes>.dn-between { margin:0 7px; font-size:13px; }
 
 .dn-deviation { margin-top:10px; }
 .dn-deviation>* { display:grid !important; grid-template-columns:112px 1fr 56px; gap:16px; align-items:center; width:100%; min-height:47px; font-size:15px; color:var(--ink); text-align:left; }
@@ -146,7 +154,6 @@
   .dn-numbers { grid-template-columns:repeat(2,1fr); }
   .dn-chart .dn-peers strong small { display:block; margin:0; }
   .dn-parts { font-size:14px; }
-  .dn-ring span { font-size:14px; }
 }
 
 /* Ranked census groups. One bar per row under its name, count and share. */
@@ -176,8 +183,8 @@
 .dn-shades select { flex:1 1 150px; min-width:0; background:white; font-size:15px; }
 .dn-shades b { font-size:20px; font-weight:500; color:var(--blue); }
 
-/* On an indicator page a chart sits alone in a wide column. */
-.indicator-story .dn-chart,.dn-hub { max-width:46rem; font:15px/1.45 "Helvetica Neue",Arial,sans-serif; color:var(--ink); font-variant-numeric:tabular-nums; }
+/* Outside the map reader a chart sits alone in a wide column. */
+:is(.indicator-story,.topic-hub,.place-profile) .dn-chart { max-width:46rem; font:15px/1.45 "Helvetica Neue",Arial,sans-serif; color:var(--ink); font-variant-numeric:tabular-nums; }
 @media(min-width:761px) {
-  .indicator-story .dn-chart .dn-time svg { max-height:none; font-size:11px; }
+  :is(.indicator-story,.topic-hub,.place-profile) .dn-chart .dn-time svg { max-height:none; font-size:11px; }
 }

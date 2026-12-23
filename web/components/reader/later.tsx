@@ -3,7 +3,7 @@
 import { useState } from "react";
 import outlines from "@/lib/atlas/districts.json";
 import { niceAxis } from "@/lib/chart-scale";
-import { number, type Place, type Point } from "@/lib/place-stories";
+import { type Place, type Point } from "@/lib/place-stories";
 import { readerRamp } from "../kit/topic";
 import { hues, share, total, type Part, type Peer } from "./parts";
 import { accent, blue, land, muted, one, rule, signed, when } from "./time";
@@ -27,10 +27,13 @@ function ProvinceKeys({
   rows,
   at,
   setAt,
+  counts,
 }: {
   rows: Peer[];
   at: number;
   setAt: (i: number) => void;
+  /** Print each figure, where the drawing alone cannot be read to a number. */
+  counts?: boolean;
 }) {
   return (
     <div className="dn-numbers">
@@ -42,7 +45,10 @@ function ProvinceKeys({
           onClick={() => setAt(i)}
         >
           <b>{i + 1}</b>
-          {r.place.name}
+          <span>
+            {r.place.name}
+            {counts && <small>{r.text}</small>}
+          </span>
         </button>
       ))}
     </div>
@@ -96,7 +102,7 @@ export function ProvinceCircles({ rows, whole }: { rows: Peer[]; whole: number }
       <p className="dn-read" aria-live="polite">
         <b>{own.place.name}</b> {own.text} people, {share(own.value, whole)} of Nepal.
       </p>
-      <ProvinceKeys rows={rows} at={at} setAt={setAt} />
+      <ProvinceKeys rows={rows} at={at} setAt={setAt} counts />
     </>
   );
 }
@@ -264,56 +270,6 @@ export function DistrictMap({
   );
 }
 
-const home = "M1 13L15 1L29 13V30H18V19H12V30H1Z";
-/** Choose a round number of households per symbol that keeps 50 or fewer. */
-export function homeUnit(count: number) {
-  const power = 10 ** Math.floor(Math.log10(Math.max(1, count)));
-  return (
-    [0.1, 0.2, 0.5, 1].map((n) => n * power).find((n) => n >= 1 && count / n <= 50) ??
-    power
-  );
-}
-export function Homes({ count }: { count: number }) {
-  const unit = homeUnit(count);
-  const n = count / unit;
-  return (
-    <>
-      <svg
-        className="dn-homes"
-        viewBox={"0 0 370 " + (Math.ceil(n / 10) * 37 + 4)}
-        role="img"
-        aria-label={
-          number.format(count) + " households, one symbol for " + number.format(unit)
-        }
-      >
-        {Array.from({ length: Math.ceil(n) }, (_, i) => {
-          const part = Math.min(1, n - i);
-          return (
-            <g
-              key={i}
-              transform={`translate(${(i % 10) * 37 + 5} ${Math.floor(i / 10) * 37 + 4})`}
-            >
-              <path d={home} fill={part < 1 ? "#d5e1ec" : blue} />
-              {part < 1 && (
-                <>
-                  <clipPath id="dn-last-home">
-                    <rect width={1 + 28 * part} height="32" />
-                  </clipPath>
-                  <path d={home} fill={blue} clipPath="url(#dn-last-home)" />
-                </>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-      <p className="dn-read">
-        One full symbol is <b>{number.format(unit)}</b> households.
-        {n % 1 > 0 && " The last symbol is partly filled."}
-      </p>
-    </>
-  );
-}
-
 export type YearParts = { year: string; text: string; parts: Part[] };
 /** Yearly totals split into the same parts, with one part or year picked out. */
 export function YearStacks({
@@ -326,11 +282,24 @@ export function YearStacks({
   format: (n: number) => string;
 }) {
   const [part, setPart] = useState(-1);
+  const [shares, setShares] = useState(false);
   const max = Math.max(1, ...years.map((y) => total(y.parts)));
   const latest = years.at(-1)!;
   const sum = total(latest.parts);
   return (
     <>
+      <div className="dn-tools" role="group" aria-label="Bars show">
+        {["Amount", "Share"].map((name, i) => (
+          <button
+            type="button"
+            key={name}
+            aria-pressed={shares === Boolean(i)}
+            onClick={() => setShares(Boolean(i))}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
       {years.map((y) => (
         <div className="dn-year" key={y.year}>
           <span>{y.year}</span>
@@ -340,7 +309,7 @@ export function YearStacks({
               <i
                 key={p.name}
                 style={{
-                  width: (100 * p.value) / max + "%",
+                  width: (100 * p.value) / (shares ? total(y.parts) || 1 : max) + "%",
                   background: hues[i],
                   opacity: part < 0 || part === i ? 1 : 0.18,
                 }}
@@ -378,6 +347,161 @@ export function YearStacks({
           <span>{share(p.value, sum)}</span>
         </button>
       ))}
+    </>
+  );
+}
+
+export type SexRow = { place: Place; women: number; men: number };
+/** Two rates per place on one scale, so level and gap are both visible. */
+export function SexRows({
+  rows,
+  own,
+  pick,
+}: {
+  rows: SexRow[];
+  own: Place;
+  pick: (p: Place) => void;
+}) {
+  const values = rows.flatMap((r) => [r.women, r.men]);
+  const axis = niceAxis(Math.min(...values), Math.max(...values), 6);
+  const x = (v: number) => (100 * (v - axis.lo)) / (axis.hi - axis.lo || 1) + "%";
+  return (
+    <div className="dn-peers dn-sexes">
+      <p>
+        <span>
+          <i style={{ background: "#148578" }} /> Women
+        </span>
+        <span>
+          <i style={{ background: blue }} /> Men
+        </span>
+      </p>
+      {rows.map((r) => (
+        <button
+          type="button"
+          key={r.place.id}
+          aria-current={r.place.id === own.id ? "true" : undefined}
+          onClick={() => pick(r.place)}
+        >
+          <span>{r.place.name}</span>
+          <strong>{Math.abs(r.men - r.women).toFixed(1)} points</strong>
+          <span className="sr-only">
+            Women {r.women.toFixed(1)}%, men {r.men.toFixed(1)}%
+          </span>
+          <span data-track aria-hidden="true">
+            <i
+              style={{
+                left: x(Math.min(r.women, r.men)),
+                width: `calc(${x(Math.max(r.women, r.men))} - ${x(Math.min(r.women, r.men))})`,
+              }}
+            />
+            <b style={{ left: x(r.women), background: "#148578" }} />
+            <b style={{ left: x(r.men) }} />
+          </span>
+        </button>
+      ))}
+      <div className="dn-between" aria-hidden="true">
+        <span>{axis.lo}%</span>
+        <span>{axis.hi}%</span>
+      </div>
+    </div>
+  );
+}
+
+export type Line = { name: string; color: string; values: number[] };
+/** A few series on one scale, each named at the end of its own line. */
+export function Lines({ years, lines }: { years: string[]; lines: Line[] }) {
+  const last = years.length - 1;
+  const [at, setAt] = useState(last);
+  const all = lines.flatMap((l) => l.values);
+  const axis = niceAxis(Math.min(0, ...all), Math.max(...all), 6);
+  const x = (i: number) => 52 + (258 * i) / (last || 1);
+  const y = (v: number) => 196 - (172 * (v - axis.lo)) / (axis.hi - axis.lo || 1);
+  // Names sit level with their lines, pushed apart where two would touch.
+  const ends = lines
+    .map((l) => ({ ...l, at: y(l.values[last]) }))
+    .sort((a, b) => a.at - b.at);
+  ends.forEach((e, i) => {
+    if (i) e.at = Math.max(e.at, ends[i - 1].at + 20);
+  });
+  return (
+    <>
+      <svg
+        viewBox="0 0 440 232"
+        role="img"
+        aria-label={
+          lines.map((l) => l.name).join(", ") + ", " + years[0] + " to " + years[last]
+        }
+      >
+        {axis.ticks.map((t) => (
+          <g key={t}>
+            <line x1="48" x2="314" y1={y(t)} y2={y(t)} stroke={t ? rule : muted} />
+            <text x="42" y={y(t) + 5} textAnchor="end">
+              {t}%
+            </text>
+          </g>
+        ))}
+        <line
+          x1={x(at)}
+          x2={x(at)}
+          y1="18"
+          y2="196"
+          stroke={accent}
+          strokeDasharray="3 4"
+        />
+        {lines.map((l) => (
+          <g key={l.name}>
+            <path
+              d={"M" + l.values.map((v, i) => x(i) + " " + y(v)).join("L")}
+              fill="none"
+              stroke={l.color}
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            <circle
+              cx={x(at)}
+              cy={y(l.values[at])}
+              r="5.5"
+              fill={l.color}
+              stroke="white"
+              strokeWidth="2"
+            />
+          </g>
+        ))}
+        {ends.map((e) => (
+          <text key={e.name} x="322" y={e.at + 5} fill={e.color}>
+            {e.name}
+          </text>
+        ))}
+        {[0, last].map((i) => (
+          <text key={i} x={x(i)} y="222" textAnchor={i ? "end" : "start"}>
+            {years[i]}
+          </text>
+        ))}
+      </svg>
+      <div className="dn-scrub">
+        <button
+          type="button"
+          aria-label="Previous period"
+          disabled={at === 0}
+          onClick={() => setAt(at - 1)}
+        >
+          ←
+        </button>
+        <div aria-live="polite">
+          {years[at]}
+          <small>
+            {lines.map((l) => l.name + " " + l.values[at].toFixed(2) + "%").join(" · ")}
+          </small>
+        </div>
+        <button
+          type="button"
+          aria-label="Next period"
+          disabled={at === last}
+          onClick={() => setAt(at + 1)}
+        >
+          →
+        </button>
+      </div>
     </>
   );
 }
@@ -488,59 +612,6 @@ export function Endpoints({ points }: { points: Point[] }) {
           </text>
         </g>
       ))}
-    </svg>
-  );
-}
-
-/** A flow set against GDP. The arc is a benchmark, never a part of a whole. */
-export function BenchmarkArc({
-  value,
-  perHundred,
-}: {
-  value: number;
-  perHundred: boolean;
-}) {
-  const point = (t: number, r: number) =>
-    [
-      215 - r * Math.cos((Math.PI * t) / 100),
-      206 - r * Math.sin((Math.PI * t) / 100),
-    ].join(" ");
-  const arc = (t: number, stroke: string) => (
-    <path
-      d={"M45 206A170 170 0 0 1 " + point(t, 170)}
-      stroke={stroke}
-      strokeWidth="27"
-      fill="none"
-    />
-  );
-  const text = perHundred ? "NPR " + value.toFixed(2) : value.toFixed(1) + "%";
-  return (
-    <svg
-      viewBox="0 0 430 245"
-      role="img"
-      aria-label={text + (perHundred ? " per NPR 100 of GDP" : " relative to GDP")}
-    >
-      {arc(100, rule)}
-      {arc(Math.min(100, value), blue)}
-      {Array.from({ length: 51 }, (_, i) => (
-        <path
-          key={i}
-          d={"M" + point(i * 2, 188) + "L" + point(i * 2, i % 5 ? 193 : 199)}
-          stroke={muted}
-        />
-      ))}
-      <text x="215" y="156" textAnchor="middle" fontSize="34" fill={blue}>
-        {text}
-      </text>
-      <text x="215" y="184" textAnchor="middle">
-        {perHundred ? "per NPR 100 of GDP" : "relative to GDP"}
-      </text>
-      <text x="45" y="238" textAnchor="middle">
-        0
-      </text>
-      <text x="385" y="238" textAnchor="middle">
-        {perHundred ? "NPR 100" : "100%"}
-      </text>
     </svg>
   );
 }

@@ -23,12 +23,12 @@ const ProvinceScatter = lazy(() =>
   drawings().then((m) => ({ default: m.ProvinceScatter })),
 );
 const DistrictMap = lazy(() => drawings().then((m) => ({ default: m.DistrictMap })));
-const Homes = lazy(() => drawings().then((m) => ({ default: m.Homes })));
+const SexRows = lazy(() => drawings().then((m) => ({ default: m.SexRows })));
+const Lines = lazy(() => drawings().then((m) => ({ default: m.Lines })));
 const YearStacks = lazy(() => drawings().then((m) => ({ default: m.YearStacks })));
 const GrantPairs = lazy(() => drawings().then((m) => ({ default: m.GrantPairs })));
 const SeatSquares = lazy(() => drawings().then((m) => ({ default: m.SeatSquares })));
 const Endpoints = lazy(() => drawings().then((m) => ({ default: m.Endpoints })));
-const BenchmarkArc = lazy(() => drawings().then((m) => ({ default: m.BenchmarkArc })));
 const later = (chart: ReactNode) => (
   <Suspense fallback={<p role="status">Loading the chart…</p>}>{chart}</Suspense>
 );
@@ -44,6 +44,8 @@ export type Breakdown = {
   destinations: number[][];
   grants: { year: number; types: number[]; actual: number | null }[];
   ages: Bands;
+  /** Nepal counted on the same basis, for the outline behind another place. */
+  nepal?: Bands;
   projection?: Bands;
   seats?: string[][];
   prices?: { all: number[]; food: number[]; services: number[] };
@@ -353,7 +355,7 @@ function rateLevels(c: Context, i: number): Option[] {
 }
 
 /** A count as a share of the area above it, or of a wider group. */
-function ring(
+function within(
   id: string,
   label: string,
   value: number,
@@ -372,9 +374,9 @@ function ring(
         [basis, number.format(whole), "100%"],
       ],
       chart: (
-        <P.ShareRing value={value} whole={whole}>
+        <P.ShareBar value={value} whole={whole}>
           {basis}
-        </P.ShareRing>
+        </P.ShareBar>
       ),
       foot,
     }),
@@ -524,26 +526,57 @@ function Slope({
   );
 }
 
+/** The place's own gap, then the same gap in each place beside or below it. */
 function bySex(c: Context): Option {
-  const [all, women, men] = [0, 6, 7].map((i) => c.place.values[i]);
-  const gap = men - women;
+  const { place } = c;
+  const rates = (p: Place) => ({ place: p, women: p.values[6], men: p.values[7] });
+  const all = place.values[0];
+  const { women, men } = rates(place);
+  const others = (place.level ? c.siblings : c.provinces)
+    .map(rates)
+    .sort((a, b) => b.men - b.women - (a.men - a.women));
+  // Seven rows around the chosen place, as in the ranking. The table has all.
+  const at = others.findIndex((r) => r.place.id === place.id);
+  const start = Math.max(0, Math.min(at - 3, others.length - 7));
+  const gap = (w: number, m: number) => T.signed(m - w) + " pp";
   return {
     id: "sex",
     name: "By sex",
     view: () => ({
-      label: "Gap: " + Math.abs(gap).toFixed(1) + " percentage points",
-      head: ["Group", "Literacy", "Against all"],
-      rows: [
-        ["Men", men],
-        ["All", all],
-        ["Women", women],
-      ].map(([name, v]) => [
-        name,
-        Number(v).toFixed(1) + "%",
-        name === "All" ? "—" : T.signed(Number(v) - all) + " pp",
-      ]),
-      chart: <P.SexGap women={women} all={all} men={men} />,
-      note: "People aged five and over.",
+      label: "Gap: " + Math.abs(men - women).toFixed(1) + " percentage points",
+      head: ["Place", "All", "Women", "Men", "Men less women"],
+      rows: [rates(place), ...others.filter((r) => r.place.id !== place.id)].map(
+        (r) => [
+          placeLink(c, r.place),
+          ...[r.place.values[0], r.women, r.men].map((v) => v.toFixed(1) + "%"),
+          gap(r.women, r.men),
+        ],
+      ),
+      chart: (
+        <>
+          <P.SexGap women={women} all={all} men={men} />
+          {others.length > 1 && (
+            <>
+              <p className="dn-read">
+                {place.level
+                  ? levels[place.level] + " in " + c.parent!.name
+                  : "The seven provinces"}
+                , widest gap first
+              </p>
+              {later(
+                <SexRows
+                  rows={others.slice(start, start + 7)}
+                  own={place}
+                  pick={c.pick}
+                />,
+              )}
+            </>
+          )}
+        </>
+      ),
+      note:
+        "People aged five and over." +
+        (others.length > 7 ? " The table lists every place." : ""),
     }),
   };
 }
@@ -560,6 +593,7 @@ function pyramid(c: Context): Option {
           table={c.table}
           census={d.ages}
           projection={d.projection}
+          nepal={d.nepal}
         />
       ),
     }),
@@ -687,13 +721,19 @@ const abroadBySex: Option = {
   parts: (d) => {
     const rows = (["Men", "Women"] as const).map((sex) => ({
       name: sex,
+      color: sex === "Men" ? T.blue : "#148578",
       value: P.total(partsOf("destinations", d.destinations, sex)),
     }));
     return {
-      label: "Width shows the number abroad",
+      label: "People abroad by sex",
       head: ["Sex", "People", "Share"],
       rows: shareRows(rows),
-      chart: <P.Ribbon rows={rows} noun="people reported abroad" />,
+      chart: (
+        <>
+          <P.StackRail rows={rows} />
+          <P.PartList look="keys" rows={rows} whole={P.total(rows)} />
+        </>
+      ),
     };
   },
 };
@@ -716,9 +756,9 @@ function censusOptions(c: Context): Option[] {
           value: p.values[i],
           text: display(p.values[i], i),
         }));
-  const within = (label: string) =>
+  const ofParent = (label: string) =>
     parent
-      ? [ring("now", label, v[i], parent.values[i], "Total for " + parent.name)]
+      ? [within("now", label, v[i], parent.values[i], "Total for " + parent.name)]
       : [];
   switch (i) {
     case 0:
@@ -728,20 +768,7 @@ function censusOptions(c: Context): Option[] {
     case 1:
       return [
         ...past,
-        {
-          id: "now",
-          name: "Overview",
-          view: () => ({
-            label: "Households in " + place.name,
-            head: ["Place", "Households"],
-            rows: [place, ...(parent ? [parent] : [])].map((p) => [
-              p.name,
-              number.format(p.values[1]),
-            ]),
-            chart: later(<Homes count={v[1]} />),
-            note: "Symbols stand for households, not buildings.",
-          }),
-        },
+        ...ofParent("Share of households in " + parent?.name),
         ...(top ? [provinces()] : among),
       ];
     case 2:
@@ -751,13 +778,13 @@ function censusOptions(c: Context): Option[] {
         abroadBySex,
         ...(top
           ? [provinces()]
-          : within("Share of people abroad from " + parent?.name)),
+          : ofParent("Share of people abroad from " + parent?.name)),
         ...among,
       ];
     case 3:
       return [
         ...past,
-        ring(
+        within(
           "now",
           "Share aged five and over",
           v[3],
@@ -840,7 +867,7 @@ function censusOptions(c: Context): Option[] {
         pyramid(c),
         ...(whole
           ? [
-              ring(
+              within(
                 "now",
                 "Share of " + up.name + (place.level === 3 ? " district" : ""),
                 v[5],
@@ -1041,25 +1068,32 @@ function fiscalOptions(c: Context): Option[] | undefined {
         ...(top ? [provinceBars(c, latest)] : among),
       ];
     case "cpi_inflation_fiscal_year": {
-      const group = (id: "food" | "services", name: string, long: string): Option => ({
-        id,
-        name,
-        parts: (d) =>
-          seriesView(
-            story,
-            "stems",
-            "Annual average change in prices.",
-            story.points.map((p, i) => {
-              const value = d.prices![id][i];
-              return { ...p, value, text: value.toFixed(2) + "%" };
-            }),
-            long,
-          ),
-      });
       return [
         { id: "history", name: "All items", view: () => seriesView(story, "area") },
-        group("food", "Food", "Food and beverage inflation"),
-        group("services", "Non-food & services", "Non-food and service inflation"),
+        {
+          id: "groups",
+          name: "Food and non-food",
+          parts: (d) => {
+            const prices = d.prices!;
+            const lines = [
+              { name: "Food", color: "#aa5c37", values: prices.food },
+              { name: "All items", color: T.blue, values: prices.all },
+              { name: "Non-food", color: "#148578", values: prices.services },
+            ];
+            return {
+              label: "Annual average change in prices",
+              head: ["Fiscal year", ...lines.map((l) => l.name)],
+              rows: story.points.map((p, i) => [
+                T.when(p),
+                ...lines.map((l) => l.values[i].toFixed(2) + "%"),
+              ]),
+              chart: later(
+                <Lines years={story.points.map((p) => short(p.label))} lines={lines} />,
+              ),
+              note: "Food includes beverages. Non-food includes services.",
+            };
+          },
+        },
       ];
     }
   }
@@ -1096,25 +1130,6 @@ function seriesOptions(c: Context): Option[] {
         note: "The bar marks the difference between two estimates, not the years between them.",
       }),
     });
-  if (story.id === "remittances_percent_gdp")
-    for (const perHundred of [false, true])
-      out.push({
-        id: perHundred ? "hundred" : "arc",
-        name: perHundred ? "Per NPR 100" : "Against GDP",
-        view: () => ({
-          label: "GDP is the benchmark, " + last.year,
-          head: ["Measure", "Equivalent"],
-          rows: [
-            ["GDP benchmark", perHundred ? "NPR 100" : "100%"],
-            [
-              "Remittances",
-              perHundred ? "NPR " + last.value.toFixed(2) : last.value.toFixed(1) + "%",
-            ],
-          ],
-          chart: later(<BenchmarkArc value={last.value} perHundred={perHundred} />),
-          note: "This compares the size of two flows. Remittances are not a component of GDP.",
-        }),
-      });
   return out;
 }
 

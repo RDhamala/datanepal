@@ -5,7 +5,6 @@ import locals from "../generated/home-local.json";
 import places from "../generated/home.json";
 import groups from "./breakdown-groups.json";
 import { change, timeRows } from "../components/reader/time";
-import { homeUnit } from "../components/reader/later";
 import { share } from "../components/reader/parts";
 import {
   optionsFor,
@@ -144,12 +143,11 @@ describe("chart views", () => {
     expect(share(1, 0)).toBe("—");
   });
 
-  it("keeps household symbols to 50 or fewer", () => {
+  it("sets each pyramid against Nepal on the place's own basis", () => {
     for (const p of all) {
-      const unit = homeUnit(p.values[1]);
-      expect(Number.isInteger(unit)).toBe(true);
-      expect(p.values[1] / unit).toBeLessThanOrEqual(50);
-      expect(p.values[1] / unit).toBeGreaterThan(5);
+      const bands = parts[p.id].nepal;
+      if (!p.level) expect(bands).toBeUndefined();
+      else expect(sum(bands!.flat())).toBe(p.level === 3 ? 28925480 : 29164578);
     }
   });
 

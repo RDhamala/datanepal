@@ -1,15 +1,7 @@
 import { type GraphicRow } from "./ShareChart";
 
-export function ValueBars({
-  rows,
-  accent,
-  ceiling,
-}: {
-  rows: GraphicRow[];
-  accent: string;
-  ceiling?: number;
-}) {
-  const max = ceiling ?? Math.max(1, ...rows.map((r) => r.value));
+export function ValueBars({ rows, accent }: { rows: GraphicRow[]; accent: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <ol className="value-bars">
       {rows.map((r) => (

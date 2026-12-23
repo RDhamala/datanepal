@@ -163,7 +163,6 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
                 <div className="mt-2">
                   <SeatGrid
                     caption={`Seats won by party in ${b.name}`}
-                    color={accent}
                     showTop={3}
                     parties={b.parties.map((p) => ({
                       id: p.id,

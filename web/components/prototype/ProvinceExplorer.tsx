@@ -12,7 +12,7 @@ import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
 import { COLOR, STROKE } from "@/lib/viz";
 
-export type MeasureStyle = { accent: string; ramp: string[]; topic: string };
+export type MeasureStyle = { accent: string; ramp: string[] };
 
 type Row = { placeId: string; name: string; nameNe: string | null; href: string };
 

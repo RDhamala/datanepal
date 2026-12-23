@@ -14,7 +14,7 @@ import { requiredCredit } from "@/lib/licence";
 import type { Unit } from "@/lib/types";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
-import { topicColor } from "@/components/kit/topic";
+import { readerBlue } from "@/components/kit/topic";
 import { Timeline } from "@/components/reader/time";
 import "@/app/(en)/charts.css";
 
@@ -38,7 +38,7 @@ import "@/app/(en)/charts.css";
 */
 
 // An indicator page sets its own accent; the Economy hub keeps the topic's.
-const ACCENT = `var(--story-accent, ${topicColor("economy")})`;
+const ACCENT = readerBlue;
 const MINUS = "\u2212";
 
 /** A figure as the page writes it, with a real minus sign before the symbol:

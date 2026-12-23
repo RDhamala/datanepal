@@ -989,7 +989,7 @@
 }
 .place-benchmark {
   background: var(--color-surface-raised);
-  border-left: 3px solid var(--color-topic-education);
+  border-left: 3px solid var(--color-chart);
   padding: 1rem 1.25rem;
 }
 .place-benchmark h2 {
@@ -1027,7 +1027,7 @@
   background: var(--color-ink-faint);
 }
 .place-benchmark li:first-child span span {
-  background: var(--color-topic-education);
+  background: var(--color-chart);
 }
 .place-profile .place-actions {
   margin-block: 0.6rem;
@@ -1062,7 +1062,7 @@
 }
 .profile-head h2 {
   margin: 0;
-  border-left: 0.22rem solid var(--topic);
+  border-left: 0.22rem solid var(--color-chart);
   padding-left: 0.7rem;
   font-size: clamp(1.18rem, 1.65vw, 1.4rem);
   line-height: 1.2;
@@ -1101,7 +1101,7 @@
 }
 .profile-more[open] > .profile-summary::after { content: "−"; }
 .profile-summary:hover, .profile-more[open] > .profile-summary {
-  background: color-mix(in srgb, var(--topic) 7%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-chart) 7%, var(--color-surface));
 }
 .profile-body { padding: 2rem 0 0.5rem; }
 .profile-rest > * { margin-block: 0; }
@@ -1115,7 +1115,7 @@
 .profile-link { display: inline-block; margin-top: 1.6rem; }
 #main .place-content > .sec { margin-bottom: 2rem; margin-top: 1rem; }
 .place-profile .cf-tab { min-height: 2.75rem; padding-inline: 0.75rem; }
-.place-profile .cf-tab-on { border-bottom: 2px solid var(--topic, var(--color-brand)); }
+.place-profile .cf-tab-on { border-bottom: 2px solid var(--color-chart); }
 @media not all and (min-width: 68rem) {
   .place-profile nav[aria-label="Sections"] > div { display: none; }
   .profile-jump {
