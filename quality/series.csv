@@ -67,3 +67,17 @@ people_in_poverty,people_in_poverty,nso-poverty-2023,persons,multi_year,none,2,3
 health_facilities,health_facilities,mohp-nhfr,count,instant,facility_type=all|operator=all,0,3,registered_facilities,1
 public_primary_care_facilities,health_facilities,mohp-nhfr,count,instant,facility_type=primary_care|operator=government,0,3,registered_facilities,1
 public_hospitals,health_facilities,mohp-nhfr,count,instant,facility_type=hospital|operator=government,0,3,registered_facilities,1
+rainfall_annual,rainfall_annual,wfp-rainfall-npl,millimetres,year,none,0,2,area_average,1
+rainfall_monsoon,rainfall_monsoon,wfp-rainfall-npl,millimetres,season,none,0,2,area_average,1
+rainfall_normal:01,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=01,0,2,area_average,1
+rainfall_normal:02,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=02,0,2,area_average,1
+rainfall_normal:03,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=03,0,2,area_average,1
+rainfall_normal:04,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=04,0,2,area_average,1
+rainfall_normal:05,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=05,0,2,area_average,1
+rainfall_normal:06,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=06,0,2,area_average,1
+rainfall_normal:07,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=07,0,2,area_average,1
+rainfall_normal:08,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=08,0,2,area_average,1
+rainfall_normal:09,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=09,0,2,area_average,1
+rainfall_normal:10,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=10,0,2,area_average,1
+rainfall_normal:11,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=11,0,2,area_average,1
+rainfall_normal:12,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=12,0,2,area_average,1

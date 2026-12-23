@@ -11,6 +11,7 @@ import {
   gdpObservations,
   povertyObservations,
   healthObservations,
+  rainfallObservations,
   fiscalObservations,
   indicatorSlug,
   indicators,
@@ -73,7 +74,7 @@ export default async function IndicatorsIndex() {
   // GDP each bring their own.
   const budget = np ? await budgetFor(np.place_id) : null;
   const gdp = np ? await gdpFor(np.place_id) : null;
-  const { fiscal, health, poverty } = await nationalContext();
+  const { fiscal, health, poverty, rainfall } = await nationalContext();
 
   /*
     Coverage comes from lib/coverage now, not from a scan written here.
@@ -95,6 +96,7 @@ export default async function IndicatorsIndex() {
     ...(await gdpObservations()),
     ...(await povertyObservations()),
     ...(await healthObservations()),
+    ...(await rainfallObservations()),
     ...(await fiscalObservations()),
   ];
   const coverage = coverageByIndicator(records, all);
@@ -124,6 +126,7 @@ export default async function IndicatorsIndex() {
       fiscal,
       health,
       poverty,
+      rainfall,
     });
     const c = coverage.get(i.indicator_id);
     const part =

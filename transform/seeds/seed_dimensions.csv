@@ -29,3 +29,4 @@ employment_status,Employment status,,"Whether a person worked as an employee, em
 female_property,Women's ownership of house or land,,"Whether a female member of the household owns the house, land, both or neither. Exhaustive and disjoint; 'all' is the private-household total.",false
 facility_type,Type of health facility,,"DataNepal's grouping of the registry's facility levels: primary care, hospital, Ayurveda and other traditional medicine, clinic, laboratory or imaging, and not stated. Exhaustive and disjoint; 'all' is every registered facility.",false
 operator,Who runs it,,"Whether the registry lists a facility under government, federal to local, or not. Exhaustive and disjoint; 'all' is their sum.",false
+calendar_month,Calendar month,महिना,"Month of the Gregorian calendar, 01 to 12. Used for averages over many years, which belong to a month but to no single year.",false

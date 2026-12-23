@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T15:19:30.994861+00:00",
-  "code_fingerprint": "5aba54de4e437a7ebeb5a6d83ffc200fae33d1318f7e7146b865446a55f7b6e3",
+  "generated_at": "2026-12-23T15:51:36.705649+00:00",
+  "code_fingerprint": "534c6ae28ea720a7ab83b2bcf37372b265baf66b64ad8ad59974c0f44b4018b7",
   "table_count": 20,
   "tables": [
     {
@@ -20,10 +20,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 15,
+      "row_count": 16,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 9641
+      "bytes": 9873
     },
     {
       "table": "dimension_members",
@@ -42,10 +42,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 572,
+      "row_count": 584,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 20379
+      "bytes": 20553
     },
     {
       "table": "dimensions",
@@ -64,10 +64,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 30,
+      "row_count": 31,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 5681
+      "bytes": 5822
     },
     {
       "table": "geography",
@@ -116,10 +116,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 87,
+      "row_count": 90,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 20051
+      "bytes": 20909
     },
     {
       "table": "licences",
@@ -157,11 +157,13 @@
         "mof-intergovernmental-transfers",
         "fcgo-consolidated-financial-statements",
         "nrb-cpi",
-        "mohp-nhfr"
+        "mohp-nhfr",
+        "wfp-rainfall-npl"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
       "contributing_licences": [
+        "cc-by-4.0",
         "cc-by-igo-3.0",
         "gov-open",
         "nso-official-statistics"
@@ -173,15 +175,16 @@
         "Ministry of Finance",
         "Financial Comptroller General Office",
         "Nepal Rastra Bank",
-        "Ministry of Health and Food Safety"
+        "Ministry of Health and Food Safety",
+        "World Food Programme"
       ],
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 1073127,
+      "row_count": 1074147,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 11317982
+      "bytes": 11335912
     },
     {
       "table": "observation_intervals",
@@ -228,6 +231,7 @@
         "nrb-cpi",
         "nso-poverty-2023",
         "mohp-nhfr",
+        "wfp-rainfall-npl",
         "adb-kidb-nso",
         "adb-kidb-nrb"
       ],
@@ -249,6 +253,7 @@
         "Financial Comptroller General Office",
         "Nepal Rastra Bank",
         "Ministry of Health and Food Safety",
+        "World Food Programme",
         "Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)"
       ],
       "caveats": [
@@ -257,10 +262,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 563684,
+      "row_count": 572439,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 11687845
+      "bytes": 11899716
     },
     {
       "table": "organisations",
@@ -282,10 +287,10 @@
         "source_tier records provenance authority, not data quality. A Tier A ministry publishing a badly-formatted PDF is more authoritative than a Tier C aggregator's clean CSV of the same numbers.\n",
         "The National Statistics Office was called the Central Bureau of Statistics until 2022. Aggregator records still use the old name; both resolve to nso.\n"
       ],
-      "row_count": 26,
+      "row_count": 27,
       "parquet": "organisations.parquet",
       "json": "organisations.json",
-      "bytes": 5816
+      "bytes": 5957
     },
     {
       "table": "place_boundaries",
@@ -507,10 +512,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 49,
+      "row_count": 51,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 1029
+      "bytes": 1058
     },
     {
       "table": "topics",
@@ -534,7 +539,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3124
+      "bytes": 3127
     },
     {
       "table": "units",
@@ -553,10 +558,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 21,
+      "row_count": 22,
       "parquet": "units.parquet",
       "json": "units.json",
-      "bytes": 3911
+      "bytes": 3999
     },
     {
       "table": "ward_observations",
@@ -592,9 +597,9 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 564259,
+    "row_count": 573014,
     "parquet": "observation_history.parquet",
-    "bytes": 11769525
+    "bytes": 11963211
   },
   "sources": [
     {
@@ -1024,6 +1029,38 @@
         "Nepal and province rates are survey results with NSO's own 95% intervals. District and local rates are model results, for which NSO prints a mean squared error. The standard error is its square root and the 95% interval is our normal approximation from it, held between 0 and 100%.\n",
         "Districts and local governments were modelled separately. The local counts sum to 6,238,661 people and the district counts to 6,236,145, about 21.6% of the population covered, against the survey's 20.27%. Use the survey rate for Nepal and the provinces.\n",
         "Two copies of the report disagree on five local values, in the poverty gap or mean squared error columns (Shadananda, Harinas, Kushma, Chandrakot and Thakurbaba). The rates agree. The gap and severity are not published, and the margin of error for those five may change slightly once NSO's workbook can be checked.\n"
+      ]
+    },
+    {
+      "dataset_id": "wfp-rainfall-npl",
+      "title": "Nepal — Rainfall Indicators at Subnational Level",
+      "publisher": "World Food Programme",
+      "publisher_org_id": "wfp",
+      "publisher_name_ne": null,
+      "publisher_homepage": "https://www.wfp.org",
+      "source_tier": "B",
+      "acquired_from": "Humanitarian Data Exchange",
+      "acquired_from_org_id": "hdx",
+      "acquisition_method": "aggregator_download",
+      "acquisition_url": null,
+      "acquired_indirectly": true,
+      "url": "https://data.humdata.org/dataset/npl-rainfall-subnational",
+      "licence": "cc-by-4.0",
+      "licence_statement_url": "https://data.humdata.org/dataset/npl-rainfall-subnational",
+      "commercial_reuse": "permitted_with_attribution",
+      "rights_review_status": "reviewed_ok",
+      "retrieved": "2026-12-23",
+      "vintage": "1981-2026",
+      "time_coverage": "1981-2026",
+      "geographic_granularity": "district",
+      "methodology_url": "https://www.chc.ucsb.edu/data/chirps",
+      "update_frequency": "monthly",
+      "revises_published_values": true,
+      "caveats": [
+        "These are estimates from satellite images corrected with rain gauges on a grid of about 5 km, not gauge readings. Nepal's own gauges are run by the Department of Hydrology and Meteorology, whose figures for one station can differ widely from the average over a district.\n",
+        "Each figure is an average over the whole area of a province or district. Small districts rest on few grid cells: Bhaktapur has 4 and Lalitpur 15. There is no figure for local governments.\n",
+        "Only figures the source marks final are published. Forecasts and preliminary figures are dropped, so the latest weeks are missing by design and a year or a monsoon appears once all of it is final.\n",
+        "WFP publishes no national figure. Nepal's is worked out by DataNepal from the seven provinces, weighted by their grid cells.\n"
       ]
     },
     {

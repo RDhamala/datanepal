@@ -15,6 +15,7 @@ import { againstNepal } from "@/components/economy/PovertySection";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { describe, expect, it } from "vitest";
 import { exactValue } from "./findings";
+import { againstAverage } from "./rainfall";
 import { headlineOf } from "./indicator";
 import { fiscalYearLabel, formatDensity, formatPeriod } from "./format";
 import {
@@ -29,6 +30,8 @@ import {
   GDP_INDICATOR,
   POVERTY_INDICATOR,
   povertyFor,
+  RAINFALL_INDICATOR,
+  rainfallFor,
   gdpFor,
   fiscalSeriesFor,
   fiscalSeriesIndicators,
@@ -776,9 +779,10 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const dist = path.join(__dirname, "..", "..", "publish", "dist");
     const raw = (await parquetReadObjects({
       file: await asyncBufferFromFile(path.join(dist, "observations.parquet")),
-      columns: ["indicator_id", "period_type", "status", "period_start"],
+      columns: ["indicator_id", "dataset_id", "period_type", "status", "period_start"],
     })) as {
       indicator_id: string;
+      dataset_id: string;
       period_type: string;
       status: string;
       period_start: string | Date;
@@ -800,7 +804,10 @@ describe("fiscal years and allocations (ADR-0011)", () => {
 
     // NSO's poverty estimates: a rate for 838 places, and a count of people for
     // the 830 modelled ones. Held because no generic chart shows a range.
-    const survey = raw.filter((o) => o.period_type === "multi_year");
+    const rain = raw.filter((o) => o.dataset_id === "wfp-rainfall-npl");
+    const survey = raw.filter(
+      (o) => o.period_type === "multi_year" && o.dataset_id !== "wfp-rainfall-npl",
+    );
     expect(survey.length).toBe(838 + 830);
 
     // The health facility register: 838 places x 7 types x 3 operators, a reading.
@@ -812,8 +819,9 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect(shown.some((o) => HELD_INDICATORS.has(o.indicator_id))).toBe(false);
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
     // UNFPA's 2023 projection (4,590 rows, 85 places) is held too (F1).
+    // So is rainfall, which rainfallFor() draws against its average.
     expect(shown.length).toBe(
-      raw.length - fiscal.length - 4590 - survey.length - register.length,
+      raw.length - fiscal.length - 4590 - survey.length - rain.length - register.length,
     );
     // The budget indicator is held from the generic accessors, but it has a
     // renderer of its own, so it is listed and gets a page.
@@ -825,6 +833,7 @@ describe("fiscal years and allocations (ADR-0011)", () => {
       HEALTH_INDICATOR,
       SPENDING_INDICATOR,
       POVERTY_INDICATOR,
+      RAINFALL_INDICATOR,
     ]);
     // The counts are drawn beside the rate and have no page of their own.
     expect(ids.has(POVERTY_INDICATOR)).toBe(true);
@@ -1290,6 +1299,50 @@ describe("health facility register", () => {
     const nepal = (await healthFor((await country())!.place_id))!;
     expect(locals).toBe(nepal.all);
     expect(nepal.label).toMatch(/^[A-Z][a-z]+ 20\d\d$/);
+  });
+});
+
+describe("rainfall", () => {
+  it("reaches every province and district, and no local government", async () => {
+    const measured = (await places()).filter((p) =>
+      ["country", "province", "district"].includes(p.place_type),
+    );
+    expect(measured.length).toBe(85);
+    for (const p of measured) {
+      const r = (await rainfallFor(p.place_id))!;
+      expect(r, p.name_en).not.toBeNull();
+      // No gap: a missing year would close up on the axis unnoticed.
+      for (const series of [r.annual, r.monsoon]) {
+        expect(series[0].year).toBe(1981);
+        expect(series.at(-1)!.year - 1980, p.name_en).toBe(series.length);
+      }
+    }
+    const local = (await places()).find((p) => p.place_type === "metropolitan")!;
+    expect(await rainfallFor(local.place_id)).toBeNull();
+  });
+
+  it("holds each average to the mean of its own 1989 to 2018 totals", async () => {
+    const r = (await rainfallFor((await country())!.place_id))!;
+    const mean = (rows: { year: number; mm: number }[]) => {
+      const base = rows.filter((y) => y.year >= 1989 && y.year <= 2018);
+      expect(base.length).toBe(30);
+      return base.reduce((s, y) => s + y.mm, 0) / 30;
+    };
+    // Twelve months, each rounded to 0.1 mm.
+    expect(Math.abs(mean(r.annual) - r.averageYear)).toBeLessThan(0.7);
+    expect(Math.abs(mean(r.monsoon) - r.averageMonsoon)).toBeLessThan(0.3);
+  });
+
+  it("is cited, and its headline carries its unit", async () => {
+    expect(await datasetsOf([RAINFALL_INDICATOR])).toEqual(["wfp-rainfall-npl"]);
+    const mm = (await units()).find((u) => u.unit_id === "millimetres")!;
+    expect(exactValue(1445.5, mm)).toBe("1,446 mm");
+  });
+
+  it("says about average where the difference rounds to nothing", () => {
+    expect(againstAverage(1004, 1000)).toBe("about average");
+    expect(againstAverage(1120, 1000)).toBe("12% above average");
+    expect(againstAverage(790, 1000)).toBe("21% below average");
   });
 });
 

@@ -795,9 +795,14 @@ export function LocalChart({
               <div className="lp-links">
                 {regional.topics
                   .filter((t) =>
-                    ["health", "poverty", "economy", "budget", "domains"].includes(
-                      t.id,
-                    ),
+                    [
+                      "health",
+                      "poverty",
+                      "economy",
+                      "budget",
+                      "rainfall",
+                      "domains",
+                    ].includes(t.id),
                   )
                   .map((t) => (
                     <a key={t.id} href={`#${t.id}`}>
