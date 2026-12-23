@@ -335,6 +335,16 @@ async function exerciseExplorer() {
     await wait(() => find("#compare-add:not(:disabled)"), "comparison index");
     const tab = (label) => [...document.querySelectorAll(".cmp-tabs button")]
       .find((el) => el.textContent === label);
+    const topic = (label) => [...document.querySelectorAll(".comparison .dn-levels button")]
+      .find((el) => el.textContent === label).click();
+    topic("Communities");
+    await wait(() => find(".cmp-groups"), "religion side by side");
+    assertWidth();
+    topic("Economy");
+    await wait(() => document.querySelectorAll("#cmp-poverty_rate .cmp-span").length === 2, "poverty ranges");
+    topic("Environment");
+    await wait(() => find("#cmp-disaster_deaths .cmp-track") && find("#cmp-rainfall_annual .cmp-track"), "disasters and rainfall");
+    assertWidth();
     find(".cmp-choices summary").click();
     choose(find("#cmp-measure"), (s) => s === "Literacy rate");
     await wait(() => tab("Figures") && find(".cmp-chart h2").textContent.startsWith("Literacy rate"), "literacy");

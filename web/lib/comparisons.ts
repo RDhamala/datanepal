@@ -11,6 +11,8 @@ import {
 export type Comparison = {
   id: string;
   story: Story;
+  /** What the figure is a share of, where the title does not say. */
+  note?: string;
   periods: { year: number; label: string; cells: Point[] }[];
 };
 
