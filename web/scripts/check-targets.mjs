@@ -462,11 +462,11 @@ async function exerciseExplorer() {
   checkOrder(["population", "literacy_rate", "households", "absent_population_abroad"]);
   await wait(() => find(".dn-change")?.textContent.includes("297,347"), "Kathmandu district growth");
   censusTab().click();
-  await wait(() => switcher().options.length === 17, "Census measures");
+  await wait(() => switcher().options.length === 18, "Census measures");
   checkOrder(["population", "literacy_rate"]);
   choose(switcher(), s => s === "Literacy rate");
   await wait(() => find(".dn-figure")?.textContent === "89.2%", "Kathmandu literacy");
-  await wait(() => switcher().options.length === 17 && find(".dn-literacy"), "Kathmandu census");
+  await wait(() => switcher().options.length === 18 && find(".dn-literacy"), "Kathmandu census");
   const verifyHistory = async (place) => {
     await wait(() => find(".dn-change")?.textContent.includes("percentage points"), place + " change");
     if (!find(".dn-reader a[href*='population-2011']") || !find(".dn-reader a[href*='censusresults']"))
@@ -640,10 +640,15 @@ try {
         await capture(page, p.split("/").filter(Boolean).pop() + "-pyramid", width);
         const religion = await page.send("Runtime.evaluate", {
           expression: `(async () => {
-            const picker = document.querySelector("#dn-indicator");
-            picker.value = "population_by_religion";
-            picker.dispatchEvent(new Event("change", { bubbles: true }));
+            // Religion is listed under Census, not in the opening Overview.
+            [...document.querySelectorAll(".dn-tabs > button")].find(b => b.textContent === "Census").click();
             for (let n = 0; n < 100; n++) {
+              const picker = document.querySelector("#dn-indicator");
+              if (picker.value !== "population_by_religion" &&
+                  picker.querySelector('[value="population_by_religion"]')) {
+                picker.value = "population_by_religion";
+                picker.dispatchEvent(new Event("change", { bubbles: true }));
+              }
               if (document.querySelector(".dn-groups li")) {
                 return document.documentElement.scrollWidth <= innerWidth + 1;
               }
