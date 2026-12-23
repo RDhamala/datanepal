@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import type { Distribution } from "@/lib/data";
 import Link from "@/components/kit/Link";
+import { PopulationPyramid } from "./PopulationPyramid";
 import { Search } from "@/components/Search";
 import { CountryMap, LocalMap } from "@/components/Atlas";
 import {
@@ -412,11 +413,13 @@ function Reader({
   place,
   index,
   election,
+  showAge,
 }: {
   story: Story;
   place: Place;
   index: number;
   election: Distribution;
+  showAge: () => void;
 }) {
   const [table, setTable] = useState(false);
   const [message, setMessage] = useState("");
@@ -464,6 +467,11 @@ function Reader({
         {story.period} · {story.status}
       </small>
       {!seats && <p>{story.note}</p>}
+      {story.id === "population" && place.level >= 2 && (
+        <button className="dn-age-link" onClick={showAge}>
+          Age and sex · Population pyramid →
+        </button>
+      )}
       <div className="dn-between dn-rule">
         <span>{seats ? "Direct seats by party" : story.title}</span>
         <button onClick={() => setTable(!table)}>
@@ -472,6 +480,8 @@ function Reader({
       </div>
       {seats ? (
         <Seats e={election} table={table} />
+      ) : story.id === "age_sex" ? (
+        <PopulationPyramid place={place} table={table} />
       ) : (
         <Trend story={story} table={table} index={index} place={place} />
       )}
@@ -483,7 +493,9 @@ function Reader({
       )}
       <div className="dn-between dn-rule">
         <a href={story.url}>{story.source} ↗</a>
-        <a href={indicator(story.id)}>Explore indicator →</a>
+        <a href={indicator(story.id === "age_sex" ? "population" : story.id)}>
+          Explore indicator →
+        </a>
       </div>
       <div className="dn-tools">
         <button onClick={() => copy(false)}>Copy link</button>
@@ -517,9 +529,10 @@ const overview = [
   "absent_population_abroad",
   "remittances_percent_gdp",
   "hor_fptp_seats_won",
+  "age_sex",
 ];
 const isCensus = (s: Story) =>
-  census.some(([id, title]) => id === s.id && title === s.title);
+  s.id === "age_sex" || census.some(([id, title]) => id === s.id && title === s.title);
 const keyOf = (s: Story) =>
   s.id === "literate_population" ? s.id + "-" + s.title : s.id;
 function available(place: Place, series: Story[], election: Distribution) {
@@ -527,6 +540,17 @@ function available(place: Place, series: Story[], election: Distribution) {
   const base = census.map((_, i) => censusStory(place, i));
   const population = base.find((s) => s.id === "population")!;
   const ordered = [population, ...base.filter((s) => s !== population)];
+  if (place.level >= 2) {
+    ordered.splice(4, 0, {
+      ...population,
+      id: "age_sex",
+      title: "Age and sex",
+      note:
+        "Population by five-year age group, with ages 80 and over grouped together." +
+        (place.level === 3 ? " Local counts exclude institutions." : ""),
+      points: population.points.slice(-1),
+    });
+  }
   const fiscal = fiscalStories(place);
   return place.level
     ? [...ordered, ...fiscal]
@@ -621,7 +645,8 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   }
   function pick(p: Place) {
     request.current++;
-    select(p, index >= 0 || story.topic === "Budget" ? keyOf(story) : "", topic);
+    const keep = isCensus(story) || story.topic === "Budget";
+    select(p, keep ? keyOf(story) : "", topic);
   }
   useEffect(() => {
     if (place.level < 2 || locals.length) return;
@@ -1103,6 +1128,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             place={place}
             index={index}
             election={election}
+            showAge={() => setKey("age_sex")}
           />
         </div>
         <div className="dn-between dn-rule">
