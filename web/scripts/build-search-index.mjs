@@ -46,9 +46,11 @@ const HELD_PERIOD_TYPES = new Set(["fiscal_year", "multi_year"]);
 // Held indicators that do have a page, drawn by a renderer of their own (the
 // budget from budgetFor, provincial GDP from gdpFor). Kept in step with
 // OWN_VIEW_INDICATORS in lib/data.ts by data.test.ts.
+const HELD_INDICATORS = new Set(["health_facilities"]);
 const OWN_VIEW_INDICATORS = new Set([
   "federal_transfers_to_local_governments",
   "gdp_current_npr",
+  "health_facilities",
   "local_government_expenditure",
   "poverty_rate",
 ]);
@@ -81,6 +83,7 @@ const SECTION_IDS = [
   "economy",
   "budget",
   "poverty",
+  "health",
 ];
 const AMENITY_INDICATORS = new Set([
   "households_by_drinking_water",
@@ -104,6 +107,8 @@ function sectionTurnedOnBy(o, placeType) {
     case "gdp_current_npr":
       // Provinces only: Nepal's page covers the economy in its national topics.
       return placeType === "province" ? "economy" : null;
+    case "health_facilities":
+      return "health";
     case "poverty_rate":
       return "poverty";
     case "federal_transfers_to_local_governments":
@@ -140,6 +145,7 @@ const INDICATOR_SECTION = {
   population_by_employment_status: "work",
   absent_population_abroad: "abroad",
   gdp_current_npr: "economy",
+  health_facilities: "health",
   poverty_rate: "poverty",
   federal_transfers_to_local_governments: "budget",
   local_government_expenditure: "budget",
@@ -177,7 +183,9 @@ const [places, topics, allIndicators, observations, placeNames, manifest] =
 const heldOnly = new Set();
 const shownIds = new Set();
 for (const o of observations) {
-  (HELD_PERIOD_TYPES.has(o.period_type) ? heldOnly : shownIds).add(o.indicator_id);
+  const held =
+    HELD_PERIOD_TYPES.has(o.period_type) || HELD_INDICATORS.has(o.indicator_id);
+  (held ? heldOnly : shownIds).add(o.indicator_id);
 }
 /*
   National fiscal-year series, found by the rule nationalFiscalSeries in

@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T06:49:19.587048+00:00",
-  "code_fingerprint": "1cd701e0361401f356e233df0c60c75c75e78b1ffb959a8d8ad8827948171eb4",
+  "generated_at": "2026-12-23T15:19:30.994861+00:00",
+  "code_fingerprint": "5aba54de4e437a7ebeb5a6d83ffc200fae33d1318f7e7146b865446a55f7b6e3",
   "table_count": 20,
   "tables": [
     {
@@ -20,10 +20,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 14,
+      "row_count": 15,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 9322
+      "bytes": 9641
     },
     {
       "table": "dimension_members",
@@ -42,10 +42,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 562,
+      "row_count": 572,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 20113
+      "bytes": 20379
     },
     {
       "table": "dimensions",
@@ -64,10 +64,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 28,
+      "row_count": 30,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 5611
+      "bytes": 5681
     },
     {
       "table": "geography",
@@ -116,10 +116,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 86,
+      "row_count": 87,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 19677
+      "bytes": 20051
     },
     {
       "table": "licences",
@@ -156,7 +156,8 @@
         "ecn-hor-2026",
         "mof-intergovernmental-transfers",
         "fcgo-consolidated-financial-statements",
-        "nrb-cpi"
+        "nrb-cpi",
+        "mohp-nhfr"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -171,15 +172,16 @@
         "Election Commission Nepal",
         "Ministry of Finance",
         "Financial Comptroller General Office",
-        "Nepal Rastra Bank"
+        "Nepal Rastra Bank",
+        "Ministry of Health and Food Safety"
       ],
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 1037931,
+      "row_count": 1073127,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 10954975
+      "bytes": 11317982
     },
     {
       "table": "observation_intervals",
@@ -225,6 +227,7 @@
         "nrb-provincial-gdp",
         "nrb-cpi",
         "nso-poverty-2023",
+        "mohp-nhfr",
         "adb-kidb-nso",
         "adb-kidb-nrb"
       ],
@@ -245,6 +248,7 @@
         "Ministry of Finance",
         "Financial Comptroller General Office",
         "Nepal Rastra Bank",
+        "Ministry of Health and Food Safety",
         "Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)"
       ],
       "caveats": [
@@ -253,10 +257,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 546086,
+      "row_count": 563684,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 11326322
+      "bytes": 11687845
     },
     {
       "table": "organisations",
@@ -278,10 +282,10 @@
         "source_tier records provenance authority, not data quality. A Tier A ministry publishing a badly-formatted PDF is more authoritative than a Tier C aggregator's clean CSV of the same numbers.\n",
         "The National Statistics Office was called the Central Bureau of Statistics until 2022. Aggregator records still use the old name; both resolve to nso.\n"
       ],
-      "row_count": 25,
+      "row_count": 26,
       "parquet": "organisations.parquet",
       "json": "organisations.json",
-      "bytes": 5637
+      "bytes": 5816
     },
     {
       "table": "place_boundaries",
@@ -503,10 +507,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 47,
+      "row_count": 49,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 1018
+      "bytes": 1029
     },
     {
       "table": "topics",
@@ -530,7 +534,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3123
+      "bytes": 3124
     },
     {
       "table": "units",
@@ -588,9 +592,9 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 546661,
+    "row_count": 564259,
     "parquet": "observation_history.parquet",
-    "bytes": 11451546
+    "bytes": 11769525
   },
   "sources": [
     {
@@ -836,6 +840,40 @@
         "Federal grants to the seven provincial governments themselves, also in the book, are not ingested. A province's figure here is the sum of its local governments' grants.\n",
         "The 2083/84 book (published 2026-05-29) is a PDF whose font carries no text mapping, so it cannot be read; it is not ingested.\n",
         "MoF states no reuse licence. `gov-open` and attribution are the standing project decision already recorded against the `mof` organisation in transform/seeds/seed_organisations.csv: official budget allocations, republished as aggregates with attribution, not a term MoF has offered.\n"
+      ]
+    },
+    {
+      "dataset_id": "mohp-nhfr",
+      "title": "Nepal — National Health Facility Registry",
+      "publisher": "Ministry of Health and Food Safety",
+      "publisher_org_id": "moh",
+      "publisher_name_ne": null,
+      "publisher_homepage": "https://mohp.gov.np",
+      "source_tier": "A",
+      "acquired_from": "Ministry of Health and Food Safety",
+      "acquired_from_org_id": "moh",
+      "acquisition_method": "official_download",
+      "acquisition_url": null,
+      "acquired_indirectly": false,
+      "url": "https://nhfr.mohp.gov.np/search",
+      "licence": "gov-open",
+      "licence_statement_url": null,
+      "commercial_reuse": "permitted_with_attribution",
+      "rights_review_status": "reviewed_ok",
+      "retrieved": "2026-12-23",
+      "vintage": "2026",
+      "time_coverage": "2026",
+      "geographic_granularity": "municipality",
+      "methodology_url": null,
+      "update_frequency": "irregular",
+      "revises_published_values": true,
+      "caveats": [
+        "The registry states no reuse terms. It says its list \"can be used by the Government and the public\", and its public search page offers the export read here without an account. Recording it as reusable with attribution is a DataNepal decision, as for other government publications.\n",
+        "Only counts are kept. Facility names, and the contact details the registry shows on its pages, are never stored or published.\n",
+        "It is a live list with no dated releases, so each figure is as of the day the list was read. It is read again by hand, not every month.\n",
+        "The list held 11,833 facilities on 23 December 2026. The Department of Health Services counted 14,313 in 2022/23, so some smaller public units and private facilities are likely missing. Every local government has at least one public primary care facility on it.\n",
+        "About 1% of facilities are marked closed or not working in the registry. The export does not say which, so they are counted here.\n",
+        "The registry now files most health posts as basic health service centres, so the two are published together as primary care.\n"
       ]
     },
     {

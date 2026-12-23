@@ -1,0 +1,8 @@
+{
+  "source": "mohp_facilities",
+  "retrieved_at": "2026-12-23T15:18:12.775529+00:00",
+  "fingerprint": "b7647909b246c7deb18f5801b7e7364e90783ce3d19060386e6fae5e3c4cc154",
+  "tables": {
+    "facility_counts": 2611
+  }
+}

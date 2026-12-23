@@ -12,6 +12,7 @@ import {
   benchmarksFor,
   budgetFor,
   povertyFor,
+  healthFor,
   budgetObservations,
   compositionFor,
   facilitiesFor,
@@ -20,6 +21,7 @@ import {
   distributionsFor,
   gdpObservations,
   povertyObservations,
+  healthObservations,
   fiscalObservations,
   indicators,
   liveTopics,
@@ -260,6 +262,7 @@ export async function geographyScale(): Promise<GeographyScale> {
       ...(await budgetObservations()),
       ...(await gdpObservations()),
       ...(await povertyObservations()),
+      ...(await healthObservations()),
       ...(await fiscalObservations()),
     ],
     all,
@@ -1146,6 +1149,7 @@ export async function editorialPlace(
 
   // Poverty reads through povertyFor, for the same reason.
   if (await povertyFor(place.place_id)) used.add("nso-poverty-2023");
+  if (await healthFor(place.place_id)) used.add("mohp-nhfr");
 
   /* ---- Nepal only: the other eight domains ---- */
   const isCountry = place.place_type === "country";

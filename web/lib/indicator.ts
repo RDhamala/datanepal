@@ -20,6 +20,7 @@ import {
   places,
   populationOf,
   povertyFor,
+  healthFor,
   seriesFor,
   sourcesFor,
   tablesFor,
@@ -34,7 +35,7 @@ let ctx: ReturnType<typeof build> | null = null;
 
 async function build() {
   const np = await country();
-  const [pop, series, profile, us, distributions, budget, gdp, poverty] =
+  const [pop, series, profile, us, distributions, budget, gdp, poverty, health] =
     await Promise.all([
       np ? populationOf(np) : null,
       np ? seriesFor(np) : [],
@@ -44,6 +45,7 @@ async function build() {
       np ? budgetFor(np.place_id) : null,
       np ? gdpFor(np.place_id) : null,
       np ? povertyFor(np.place_id) : null,
+      np ? healthFor(np.place_id) : null,
     ]);
   const fiscal = new Map<string, FiscalSeries>();
   for (const id of await fiscalSeriesIndicators()) {
@@ -60,6 +62,7 @@ async function build() {
     budget,
     gdp,
     poverty,
+    health,
     fiscal,
   };
 }

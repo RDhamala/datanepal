@@ -27,3 +27,5 @@ caste_ethnicity,Caste and ethnicity,जात/जाति,"Caste or ethnic grou
 industry,Industry,,"The industry of a person's work, in the census's 21 sections. Exhaustive and disjoint; 'all' is everyone aged 10 and over who worked in the year before the census.",false
 employment_status,Employment status,,"Whether a person worked as an employee, employer, on their own account or for their family. Exhaustive and disjoint; 'all' is everyone aged 10 and over who worked in the year before the census.",false
 female_property,Women's ownership of house or land,,"Whether a female member of the household owns the house, land, both or neither. Exhaustive and disjoint; 'all' is the private-household total.",false
+facility_type,Type of health facility,,"DataNepal's grouping of the registry's facility levels: primary care, hospital, Ayurveda and other traditional medicine, clinic, laboratory or imaging, and not stated. Exhaustive and disjoint; 'all' is every registered facility.",false
+operator,Who runs it,,"Whether the registry lists a facility under government, federal to local, or not. Exhaustive and disjoint; 'all' is their sum.",false

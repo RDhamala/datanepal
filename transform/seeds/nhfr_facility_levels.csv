@@ -1,0 +1,58 @@
+facility_level,facility_type
+Clinic (Dental/Eye/Medical????.),clinic
+Dental Clinic,clinic
+Dialysis Centre,clinic
+District Clinic (Including Institutional),clinic
+Eye Treatment Centre,clinic
+Geriatric Care Centre,clinic
+Geriatric Counseling Centre,clinic
+Health Clinic,clinic
+Medical Centre,clinic
+Physiotherapy Centre,clinic
+Poly Clinic,clinic
+Rehabilitation Centre (Physical),clinic
+Rehabilitation Centre (Psycho Social),clinic
+Rehabilitation centre,clinic
+Specialist Clinic,clinic
+Diagnostic Center (Radiology/Laboratory/X-ray etc.),diagnostic
+"Laboratory ""A""",diagnostic
+"Laboratory ""B""",diagnostic
+"Laboratory ""C""",diagnostic
+"Laboratory ""D""",diagnostic
+"Laboratory ""E""",diagnostic
+Radio Imaging Centre B class,diagnostic
+Academy of Health Science/ Teaching hospital/ Institute of Health Sciences,hospital
+Basic Hospital (5 to 15 beds),hospital
+Central Hospital,hospital
+Children's Hospital,hospital
+District Hospital,hospital
+General Hospital,hospital
+Nursing Home,hospital
+Primary Hospital,hospital
+Regional Hospital,hospital
+Specialist Hospital,hospital
+Specialized Hospital,hospital
+Super Specialized Hospital,hospital
+Teaching Hospital,hospital
+Zonal Hospital,hospital
+(blank),not_stated
+--,not_stated
+Basic Health Service Centre,primary_care
+Community Health Unit,primary_care
+Health Post,primary_care
+Primary Health Center,primary_care
+Urban Health Center,primary_care
+Acupuncture Centre,traditional
+Ayurveda Aushadhalaya,traditional
+Ayurveda Clinic,traditional
+Ayurveda Health Center (General Ayurveda Hospital),traditional
+Ayurveda Hospital,traditional
+Basic Ayurveda Service Centre,traditional
+District Ayurveda Health center,traditional
+Homeopathy Clinic,traditional
+Homeopathy Hospital,traditional
+Naturopathy Treatment Centre,traditional
+Specialist Ayurveda Hospital,traditional
+Traditional Service Centre,traditional
+Yoga and Physical Centre,traditional
+Zonal Ayurveda Aushadhalaya,traditional

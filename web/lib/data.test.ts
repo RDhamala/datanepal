@@ -19,7 +19,10 @@ import { headlineOf } from "./indicator";
 import { fiscalYearLabel, formatDensity, formatPeriod } from "./format";
 import {
   HELD_DATASETS,
+  HELD_INDICATORS,
   HELD_PERIOD_TYPES,
+  HEALTH_INDICATOR,
+  healthFor,
   OWN_VIEW_INDICATORS,
   BUDGET_INDICATOR,
   SPENDING_INDICATOR,
@@ -773,8 +776,13 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const dist = path.join(__dirname, "..", "..", "publish", "dist");
     const raw = (await parquetReadObjects({
       file: await asyncBufferFromFile(path.join(dist, "observations.parquet")),
-      columns: ["indicator_id", "period_type", "status"],
-    })) as { indicator_id: string; period_type: string; status: string }[];
+      columns: ["indicator_id", "period_type", "status", "period_start"],
+    })) as {
+      indicator_id: string;
+      period_type: string;
+      status: string;
+      period_start: string | Date;
+    }[];
     const fiscal = raw.filter((o) => o.period_type === "fiscal_year");
     // Allocations: 838 places x 7 figures x 4 years. Releases (FCGO): 838
     // places x 1 total x 2 years (2080/81's ledger is a scanned image). Local governments' own expenditure (FCGO
@@ -795,10 +803,18 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const survey = raw.filter((o) => o.period_type === "multi_year");
     expect(survey.length).toBe(838 + 830);
 
+    // The health facility register: 838 places x 7 types x 3 operators, a reading.
+    const register = raw.filter((o) => HELD_INDICATORS.has(o.indicator_id));
+    const readings = new Set(register.map((o) => String(o.period_start))).size;
+    expect(register.length).toBe(838 * 21 * readings);
+
     const shown = await observations();
+    expect(shown.some((o) => HELD_INDICATORS.has(o.indicator_id))).toBe(false);
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
     // UNFPA's 2023 projection (4,590 rows, 85 places) is held too (F1).
-    expect(shown.length).toBe(raw.length - fiscal.length - 4590 - survey.length);
+    expect(shown.length).toBe(
+      raw.length - fiscal.length - 4590 - survey.length - register.length,
+    );
     // The budget indicator is held from the generic accessors, but it has a
     // renderer of its own, so it is listed and gets a page.
     const ids = new Set((await indicators()).map((i) => i.indicator_id));
@@ -806,6 +822,7 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect([...OWN_VIEW_INDICATORS].sort()).toEqual([
       BUDGET_INDICATOR,
       GDP_INDICATOR,
+      HEALTH_INDICATOR,
       SPENDING_INDICATOR,
       POVERTY_INDICATOR,
     ]);
@@ -1106,6 +1123,11 @@ describe("fiscal years and allocations (ADR-0011)", () => {
       )![1];
       const types = [...block.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort();
       expect(types, file).toEqual([...HELD_PERIOD_TYPES].sort());
+      const ids = script.match(/const HELD_INDICATORS = new Set\(\[([^\]]*)\]\)/)![1];
+      expect(
+        [...ids.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]),
+        file,
+      ).toEqual([...HELD_INDICATORS]);
     }
     const search = fs.readFileSync(
       path.join(__dirname, "..", "scripts", "build-search-index.mjs"),
@@ -1245,6 +1267,29 @@ describe("metricMapFor, group outlines", () => {
     const locals = all.filter((p) => p.parent_place_id === humla.place_id);
     const local = await metricMapFor(locals, ["population"], frame);
     expect(local!.groups).toHaveLength(0);
+  });
+});
+
+describe("health facility register", () => {
+  it("gives every place each type, public and private, adding up", async () => {
+    const measured = (await places()).filter(
+      (p) => !["protected_area", "electoral_constituency"].includes(p.place_type),
+    );
+    let locals = 0;
+    for (const p of measured) {
+      const h = (await healthFor(p.place_id))!;
+      expect(h, p.name_en).not.toBeNull();
+      expect(
+        h.types.reduce((n, t) => n + t.all, 0),
+        p.name_en,
+      ).toBe(h.all);
+      for (const t of h.types) expect(t.government + t.other).toBe(t.all);
+      expect(h.primaryCare, p.name_en).toBeGreaterThan(0);
+      if (p.admin_level === 3) locals += h.all;
+    }
+    const nepal = (await healthFor((await country())!.place_id))!;
+    expect(locals).toBe(nepal.all);
+    expect(nepal.label).toMatch(/^[A-Z][a-z]+ 20\d\d$/);
   });
 });
 

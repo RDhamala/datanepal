@@ -560,5 +560,15 @@
 	{"dimension_id":"female_property","member_id":"land_only","name_en":"Land only","name_ne":null,"sort_order":2,"parent_member_id":null},
 	{"dimension_id":"female_property","member_id":"house_and_land","name_en":"House and land","name_ne":null,"sort_order":3,"parent_member_id":null},
 	{"dimension_id":"female_property","member_id":"none","name_en":"Neither","name_ne":null,"sort_order":4,"parent_member_id":null},
-	{"dimension_id":"female_property","member_id":"not_stated","name_en":"Not stated","name_ne":"उल्लेख नभएको","sort_order":5,"parent_member_id":null}
+	{"dimension_id":"female_property","member_id":"not_stated","name_en":"Not stated","name_ne":"उल्लेख नभएको","sort_order":5,"parent_member_id":null},
+	{"dimension_id":"facility_type","member_id":"all","name_en":"All","name_ne":"सबै","sort_order":0,"parent_member_id":null},
+	{"dimension_id":"facility_type","member_id":"primary_care","name_en":"Health posts and basic health centres","name_ne":null,"sort_order":1,"parent_member_id":null},
+	{"dimension_id":"facility_type","member_id":"hospital","name_en":"Hospitals","name_ne":null,"sort_order":2,"parent_member_id":null},
+	{"dimension_id":"facility_type","member_id":"traditional","name_en":"Ayurveda and other traditional medicine","name_ne":null,"sort_order":3,"parent_member_id":null},
+	{"dimension_id":"facility_type","member_id":"clinic","name_en":"Clinics and medical centres","name_ne":null,"sort_order":4,"parent_member_id":null},
+	{"dimension_id":"facility_type","member_id":"diagnostic","name_en":"Laboratories and imaging","name_ne":null,"sort_order":5,"parent_member_id":null},
+	{"dimension_id":"facility_type","member_id":"not_stated","name_en":"Not stated","name_ne":"उल्लेख नभएको","sort_order":6,"parent_member_id":null},
+	{"dimension_id":"operator","member_id":"all","name_en":"All","name_ne":"सबै","sort_order":0,"parent_member_id":null},
+	{"dimension_id":"operator","member_id":"government","name_en":"Government","name_ne":null,"sort_order":1,"parent_member_id":null},
+	{"dimension_id":"operator","member_id":"non_government","name_en":"Private and non-government","name_ne":null,"sort_order":2,"parent_member_id":null}
 ]
