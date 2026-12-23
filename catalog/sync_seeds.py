@@ -88,7 +88,7 @@ INTERNAL_DATASET = {
     "acquired_from_org_id": "datanepal",
     "acquisition_method": "manual_entry",
     "source_tier": "A",
-    "url": "https://github.com/RDhamala/datanepal",
+    "url": "https://datanepal.org",
     "acquisition_url": "",
     "licence_id": "cc0-1.0",
     "licence_statement_url": "",

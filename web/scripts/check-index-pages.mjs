@@ -87,6 +87,10 @@ if (!home) {
   for (const anchor of ["maps", "privacy", "corrections"]) {
     if (!about.includes(`id="${anchor}"`)) fail("about", `missing #${anchor}`);
   }
+  // A wrong figure can be reported without an account anywhere.
+  if (!/id="corrections"[^>]*>(?:<!--.*?-->)?<a href="mailto:/.test(about)) {
+    fail("about", "#corrections is not an email link");
+  }
 }
 
 /* ----------------------------------------------------------- /indicators/ */

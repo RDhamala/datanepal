@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "@/components/kit/Link";
-import { CORRECTIONS_URL } from "@/lib/site";
 import { Pilot } from "@/components/Pilot";
 
 const CONTACT = "info@datanepal.org";
@@ -31,14 +30,11 @@ export default function About() {
         <Pilot />
       </nav>
       <p id="sources">
-        <Link href="/datasets/">Browse the data catalogue</Link>,{" "}
-        <a id="corrections" href={CORRECTIONS_URL}>
-          report an error on GitHub
-        </a>{" "}
-        or email{" "}
+        <Link href="/datasets/">Browse the data catalogue</Link>, or report an error to{" "}
         {/* Cloudflare rewrites addresses in HTML unless told not to, and React
             would then find a page it did not write. */}
         <span
+          id="corrections"
           dangerouslySetInnerHTML={{
             __html: `<!--email_off--><a href="mailto:${CONTACT}">${CONTACT}</a><!--/email_off-->`,
           }}
