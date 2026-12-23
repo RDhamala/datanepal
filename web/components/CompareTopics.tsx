@@ -296,7 +296,9 @@ function groups(
       (lines.length > shown.length ? " The table lists every group." : "") +
       (spec.residual === "Others"
         ? " Others is not the same people in each place, so it is not drawn."
-        : ""),
+        : spec.caution
+          ? " " + spec.caution
+          : ""),
     chart: (
       <ul className="cmp-groups">
         {shown.map((line) => (

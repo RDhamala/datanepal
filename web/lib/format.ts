@@ -113,8 +113,13 @@ export function formatWithUnit(value: number, unit: Unit | undefined): string {
   if (!unit) return formatNumber(value);
   const symbol = unit.symbol ?? "";
   // Nothing before a symbol that opens with % or /; a space before a word.
-  // That gives 76.2%, 26.0% of GDP, 25.1/1000 live births and 3,344.3 kg/ha
+  // That gives 76.2%, 26.0% of GDP and 3,344.3 kg/ha
   // from one rule.
+  // A denominator is spelled out: 142 per 100,000 live births, not
+  // 142.0/100000 live births.
+  const per = symbol.match(/^\/(\d+)( .*)$/);
+  if (per)
+    return `${value.toFixed(per[1] === "100000" ? 0 : 1)} per ${formatNumber(Number(per[1]))}${per[2]}`;
   const join = (n: string) =>
     !symbol ? n : /^[%/]/.test(symbol) ? `${n}${symbol}` : `${n} ${symbol}`;
 

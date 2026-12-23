@@ -58,7 +58,7 @@ export function ReaderCharts({ tab, setTab, ...context }: Props) {
         </div>
       )}
       <div className="dn-between dn-rule">
-        <span>{view?.label ?? story.title}</span>
+        <span>{view?.label ?? active.name}</span>
         <button type="button" onClick={() => setTable(!table)}>
           Show as {table ? "chart" : "table"}
         </button>

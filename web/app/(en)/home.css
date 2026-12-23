@@ -173,6 +173,7 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
 .dn-reader { padding:32px 0 14px 48px; border-left:1px solid var(--rule); min-width:0; }
 .dn-reader h3 { margin:10px 0; }
 .dn-reader .dn-figure { font-size:clamp(36px,4.8vw,62px); display:block; color:var(--blue); margin-bottom:6px; }
+.dn-reader .dn-figure small { display:inline; font:400 17px "Helvetica Neue",Arial,sans-serif; letter-spacing:0; }
 .dn-reader p { color:var(--soft); margin:12px 0 20px; }
 .dn-rule { border-top:1px solid var(--rule); margin:18px 0 8px; }
 .dn-reader svg { width:100%; max-height:292px; margin:12px auto; }

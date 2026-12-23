@@ -1,6 +1,7 @@
 import { country, distributionsFor, indicators, topics } from "@/lib/data";
 import { nationalFigures } from "@/lib/editorial";
 import { exactValue } from "@/lib/findings";
+import { introductionOf } from "@/lib/introductions";
 import { cache } from "react";
 
 /**
@@ -37,7 +38,7 @@ export const readerData = cache(async () => {
       id: f.indicatorId,
       title: f.label,
       topic: (topic && (short[topic.topic_id] ?? topic.name_en)) ?? "Economy",
-      note: f.definition ?? "",
+      note: (indicator && introductionOf(indicator)) ?? "",
       period: f.period,
       status: f.status ?? "Reported",
       source: f.source?.publisher ?? "World Bank",

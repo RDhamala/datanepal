@@ -5,7 +5,10 @@ export type GroupTopic = {
   group: string;
   /** What the search box looks for. */
   plural: string;
+  /** One short line under the title. */
   note: string;
+  /** What keeps a chart from being misread, printed under it. */
+  caution?: string;
   /** Name of a row that is a remainder rather than a group, so never ranked. */
   residual?: string;
   /** Who the shares are of, where that is not every resident. */
@@ -26,8 +29,7 @@ export const peopleIn = (
 
 // The census office's own rule in these two tables. A missing group is therefore
 // not a zero, and "Others" is not the same people from one place to the next.
-const others =
-  "Groups with fewer than ten people in a place are counted there under Others.";
+const others = "Others includes groups with fewer than ten people here.";
 
 export const groupTopics: GroupTopic[] = [
   {
@@ -35,16 +37,15 @@ export const groupTopics: GroupTopic[] = [
     title: "Religion",
     group: "Religion",
     plural: "religions",
-    note: "Residents by religion, using the census’s own categories and spellings.",
+    note: "Residents by religion.",
   },
   {
     id: "population_by_mother_tongue",
     title: "Mother tongue",
     group: "Mother tongue",
     plural: "mother tongues",
-    note:
-      "Residents by mother tongue, using the census’s own categories and spellings. " +
-      others,
+    note: "Residents by first language.",
+    caution: others,
     residual: "Others",
   },
   {
@@ -52,9 +53,8 @@ export const groupTopics: GroupTopic[] = [
     title: "Caste and ethnicity",
     group: "Caste or ethnic group",
     plural: "caste and ethnic groups",
-    note:
-      "Residents by caste or ethnic group, using the census’s own categories and spellings. " +
-      others,
+    note: "Residents by caste or ethnic group.",
+    caution: others,
     residual: "Others",
   },
   {
@@ -62,7 +62,8 @@ export const groupTopics: GroupTopic[] = [
     title: "Work by industry",
     group: "Industry",
     plural: "industries",
-    note: "People aged 10 and over who did any work in the year before the census, seasonal work included.",
+    note: "People aged 10+ who worked in the past year.",
+    caution: "Includes seasonal work.",
     residual: "Not stated",
     base: "people who worked",
     total: "workers",
@@ -73,7 +74,8 @@ export const groupTopics: GroupTopic[] = [
     title: "School attendance",
     group: "Attendance",
     plural: "answers",
-    note: "Children aged 5 to 14. Attending includes early childhood classes.",
+    note: "Children aged 5 to 14, in school or not.",
+    caution: "Attending includes early childhood classes.",
     residual: "Not stated",
     base: "children aged 5 to 14",
     total: "children",

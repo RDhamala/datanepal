@@ -59,15 +59,7 @@ function electionStory(e: Distribution): Story {
     source: "Election Commission Nepal",
     url: "https://result.election.gov.np/",
     points: [],
-    note:
-      e.members[0].name +
-      " won " +
-      e.members[0].value +
-      " of " +
-      total +
-      " directly elected seats (" +
-      ((100 * e.members[0].value) / total).toFixed(1) +
-      "%). The chamber below shows only the first-past-the-post results.",
+    note: e.members[0].name + " won " + e.members[0].value + " of " + total + ".",
   };
 }
 
@@ -96,6 +88,8 @@ function Reader({
   const [message, setMessage] = useState("");
   const seats = story.id === election.indicatorId && place.level === 0;
   const groups = groupTopics.find((t) => t.id === story.id);
+  // "142 per 100,000 live births": the number is the figure, the unit is not.
+  const [, amount, unit] = story.text.match(/^([\d.,]+)(?: (.+))?$/) ?? [, story.text];
   async function copy(cite: boolean, share = false) {
     try {
       const url = window.location.href.split("#")[0] + "#indicators";
@@ -105,6 +99,7 @@ function Reader({
         story.text,
         story.period,
         story.status,
+        story.basis,
         story.source,
         story.url,
         ...(story.id === "population" && index >= 0 && story.points.length === 2
@@ -139,13 +134,19 @@ function Reader({
           ? "Who won the constituency seats?"
           : story.title}
       </h3>
-      {!seats && <strong className="dn-figure">{story.text}</strong>}
+      {!seats && (
+        <strong className="dn-figure">
+          {amount}
+          {unit && <small> {unit}</small>}
+        </strong>
+      )}
       {seats && <p>{story.note}</p>}
       <small>
         {story.period}
         {/* A census count or rate says so itself. Estimates, provisional
             figures and allocations have to be told apart. */}
         {!["Count", "Rate"].includes(story.status) && " · " + story.status}
+        {story.basis && " · " + story.basis}
       </small>
       {!seats && story.note && <p>{story.note}</p>}
       {seats ? (
@@ -158,12 +159,13 @@ function Reader({
           </div>
           <div className="dn-chart">
             <Seats e={election} table={table} />
+            <p className="dn-note">Proportional seats are not included.</p>
           </div>
         </>
       ) : groups ? (
         <>
           <div className="dn-between dn-rule">
-            <span>{story.title}</span>
+            <span>Largest first</span>
             <button onClick={() => setTable(!table)}>
               Show as {table ? "chart" : "table"}
             </button>
@@ -243,9 +245,7 @@ function available(place: Place, series: Story[], election: Distribution) {
     ...population,
     id: "age_sex",
     title: "Age and sex",
-    note:
-      "Population by five-year age group, with ages 80 and over grouped together." +
-      (place.level === 3 ? " Local counts exclude institutions." : ""),
+    note: "Residents by sex and five-year age group.",
     points: population.points.slice(-1),
   });
   // After the headline census figures, before the housing measures.
@@ -259,7 +259,7 @@ function available(place: Place, series: Story[], election: Distribution) {
       ...(t.topic && { topic: t.topic }),
       text:
         number.format(peopleIn(t, place)) + (t.total === "children" ? " children" : ""),
-      note: t.note + (place.level === 3 ? " Local counts exclude institutions." : ""),
+      note: t.note,
       points: population.points.slice(-1),
     })),
   );
@@ -268,7 +268,8 @@ function available(place: Place, series: Story[], election: Distribution) {
     id: "population_by_education_level",
     title: "Education level",
     topic: "Education",
-    note: "People in the census table on the highest level of education completed.",
+    note: "The highest level people have completed.",
+    basis: undefined,
     text: number.format(place.education),
     points: [],
   });
@@ -280,8 +281,7 @@ function available(place: Place, series: Story[], election: Distribution) {
           {
             ...electionStory(election),
             text: place.seats + (place.seats === 1 ? " seat" : " seats"),
-            note:
-              "Directly elected House of Representatives seats in " + place.name + ".",
+            note: "Direct seats in " + place.name + ".",
           },
         ]
       : [];

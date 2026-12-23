@@ -227,7 +227,7 @@ function districtMap(c: Context, i: number): Option[] {
       id: "map",
       name: "District map",
       view: () => ({
-        label: c.story.title + " by district",
+        label: "By district",
         head: ["Rank", "District", c.story.title, "Against Nepal"],
         rows: rows.map((r) => [
           P.rankOf(rows, r.value),
@@ -303,7 +303,7 @@ function provinceBars(
     id: "provinces",
     name: "By province",
     view: () => ({
-      label: c.story.title + " by province",
+      label: "By province",
       head: ["Province", c.story.title, "Share"],
       rows: rows.map((r) => [r.name, r.text, P.share(r.value, whole)]),
       chart: (
@@ -333,7 +333,7 @@ function rateLevels(c: Context, i: number): Option[] {
       id: "now",
       name: "Overview",
       view: () => ({
-        label: c.story.title,
+        label: "Compared with Nepal",
         head: ["Place", c.story.title, "Against Nepal"],
         rows: chain.map((p) => [
           placeLink(c, p),
@@ -396,7 +396,7 @@ function history(c: Context): Option {
     id: "history",
     name: "History",
     view: () => ({
-      label: story.title + " at two censuses",
+      label: "2011 and 2021 censuses",
       head: ["Year", story.title, ...(paired ? ["Nepal"] : [])],
       rows: story.points.map((p, i) => [
         p.year,
@@ -825,7 +825,7 @@ const seriesView = (
   points = story.points,
   name = story.title,
 ): View => ({
-  label: name,
+  label: points[0]?.label?.startsWith("FY") ? "By fiscal year" : "By year",
   head: ["Period", "Value", "Status", "Change"],
   rows: T.timeRows(points, story.status),
   chart: (
@@ -1114,7 +1114,7 @@ export function optionsFor(c: Context): Option[] {
         id: "wards",
         name: "Wards",
         view: () => ({
-          label: story.title + " by ward",
+          label: "By ward",
           chart: (
             <Wards
               place={c.place}
