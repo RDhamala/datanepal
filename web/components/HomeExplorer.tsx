@@ -16,6 +16,7 @@ import {
   type Story,
 } from "@/lib/place-stories";
 import places from "@/generated/home.json";
+import { MobileFigures, MobileNav, PlaceSheet } from "./MobileExplorer";
 
 type Props = {
   initial?: Place;
@@ -378,32 +379,7 @@ function Trend({
 
 const archive = "https://www.nsonepal.gov.np/content/7695/7695-population-2011/";
 
-function downloadCensus(place: Place, story: Story) {
-  const rows = [
-    ["Place", "Level", "Path", "Indicator", "Year", "Value", "Unit", "Note", "Source"],
-    ...story.points.map((point) => [
-      place.name,
-      levels[place.level],
-      place.path,
-      story.title,
-      point.year,
-      point.value,
-      story.status === "Rate" ? "Percent" : "Count",
-      story.note + (point.year === 2011 ? " Uses later geographic boundaries." : ""),
-      point.year === 2011 ? archive : story.url,
-    ]),
-  ];
-  const quote = (v: string | number) => '"' + String(v).replaceAll('"', '""') + '"';
-  const csv = rows.map((row) => row.map(quote).join(",")).join("\r\n");
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  link.download = place.path.replaceAll("/", "-") + "-" + keyOf(story) + ".csv";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
-
 function Reader({
-  censusView,
   story,
   place,
   index,
@@ -413,12 +389,11 @@ function Reader({
   place: Place;
   index: number;
   election: Distribution;
-  censusView: boolean;
 }) {
   const [table, setTable] = useState(false);
   const [message, setMessage] = useState("");
   const seats = story.id === election.indicatorId;
-  async function copy(cite: boolean) {
+  async function copy(cite: boolean, share = false) {
     try {
       const url = window.location.href.split("#")[0] + "#indicators";
       const citation = [
@@ -435,9 +410,14 @@ function Reader({
         "via DataNepal",
         url,
       ].join(" · ");
+      if (share && navigator.share) {
+        await navigator.share({ title: story.title, text: citation });
+        return;
+      }
       await navigator.clipboard.writeText(cite ? citation : url);
       setMessage(cite ? "Citation copied" : "Link copied");
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
       setMessage("Copy the address from your browser to share this view.");
     }
   }
@@ -477,9 +457,9 @@ function Reader({
       <div className="dn-tools">
         <button onClick={() => copy(false)}>Copy link</button>
         <button onClick={() => copy(true)}>Copy citation</button>
-        {censusView && index >= 0 && (
-          <button onClick={() => downloadCensus(place, story)}>Download CSV</button>
-        )}
+        <button className="dn-share" onClick={() => copy(true, true)}>
+          Share
+        </button>
         <span role="status">{message}</span>
       </div>
     </article>
@@ -524,6 +504,20 @@ function available(place: Place, series: Story[], election: Distribution) {
 
 export function HomeExplorer({ election, series, initial = nepal }: Props) {
   const [place, setPlace] = useState(initial);
+  const [phone, setPhone] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [candidate, setCandidate] = useState<Place>();
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 719px)");
+    function resize() {
+      setPhone(media.matches);
+      setCandidate(undefined);
+      setExpanded(false);
+    }
+    resize();
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
   const [locals, setLocals] = useState<Place[]>([]);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState<Place>();
@@ -574,10 +568,25 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     else setTopic(next && !useOverview ? next.topic : "Overview");
     setKey(next ? keyOf(next) : "");
     setPlace(p);
+    setExpanded(false);
+    setCandidate(undefined);
     setRestored(true);
     setZoom(1);
     setHover(undefined);
     setMore(false);
+  }
+  function inspect(p: Place) {
+    if (phone) setCandidate(p);
+    else pick(p);
+  }
+  function showFigure(s: Story) {
+    const group = highlights.includes(s) ? "Overview" : s.topic;
+    setTopic(group);
+    setKey(keyOf(s));
+    setMore(false);
+    requestAnimationFrame(() => {
+      document.getElementById("mobile-reader")?.scrollIntoView();
+    });
   }
   function pick(p: Place) {
     request.current++;
@@ -632,7 +641,8 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
       );
       if (!item) return false;
       select(stories.some((s) => s.id === item.id) ? place : nepal, item.id);
-      document.getElementById("indicators")?.scrollIntoView();
+      const section = phone ? "mobile-reader" : "indicators";
+      document.getElementById(section)?.scrollIntoView();
       return true;
     }
     if (!path.startsWith("/np/")) return false;
@@ -676,12 +686,15 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+        setExpanded(false);
+      }
       if (
         e.key !== "/" ||
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
-        directory.current?.open ||
+        document.querySelector("dialog[open]") ||
         document.activeElement?.matches("input,select,textarea,[contenteditable]")
       )
         return;
@@ -694,7 +707,11 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   return (
     <>
       <div className="dn-search">
-        <p>Explore Nepal’s people, economy and places through official statistics.</p>
+        <p>
+          {phone
+            ? "Explore Nepal’s people, economy and places."
+            : "Explore Nepal’s people, economy and places through official statistics."}
+        </p>
         <Search
           size="home"
           placeholder="Find a place or a figure"
@@ -702,19 +719,41 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
         />
         <div className="dn-suggest">
           <span>Try</span>
-          <button onClick={() => goTo(example)}>Kathmandu</button>
-          <button onClick={() => navigate("/np/gandaki/gorkha/chumanubri/")}>
-            Chumanubri
-          </button>
-          <button onClick={() => navigate(indicator("cpi_inflation_fiscal_year"))}>
-            Inflation
-          </button>
-          <button onClick={() => navigate(indicator("absent_population_abroad"))}>
-            Migration
-          </button>
+          {phone ? (
+            <>
+              <button onClick={() => inspect(example)}>Kathmandu</button>
+              <button onClick={() => navigate("/np/karnali/humla/simkot/")}>
+                Simkot
+              </button>
+              <button onClick={() => navigate(indicator("literacy_rate"))}>
+                Literacy
+              </button>
+              <button onClick={() => navigate(indicator("cpi_inflation_fiscal_year"))}>
+                Inflation
+              </button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => goTo(example)}>Kathmandu</button>
+              <button onClick={() => navigate("/np/gandaki/gorkha/chumanubri/")}>
+                Chumanubri
+              </button>
+              <button onClick={() => navigate(indicator("cpi_inflation_fiscal_year"))}>
+                Inflation
+              </button>
+              <button onClick={() => navigate(indicator("absent_population_abroad"))}>
+                Migration
+              </button>
+            </>
+          )}
         </div>
       </div>
-      <section id="atlas" aria-label="Explore places" data-drilled={!!district}>
+      <section
+        id="atlas"
+        aria-label="Explore places"
+        data-drilled={!!district}
+        data-expanded={expanded}
+      >
         <div className="dn-map">
           <button className="dn-skip" onClick={openDirectory}>
             Skip map and choose a place
@@ -728,14 +767,14 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
               {failed ? (
                 <a href={href(place)}>Open place page →</a>
               ) : (
-                <LocalMap choices={choices} place={place} pick={pick} />
+                <LocalMap choices={choices} place={place} pick={inspect} />
               )}
             </div>
           ) : (
             <CountryMap
               districts={districts}
               preview={preview}
-              pick={pick}
+              pick={inspect}
               hover={setHover}
               zoom={zoom}
             />
@@ -778,8 +817,12 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             <div className="dn-tools">
               <a
                 href="#indicators"
-                onClick={() => {
+                onClick={(e) => {
                   if (preview !== place) pick(preview);
+                  if (phone) {
+                    e.preventDefault();
+                    document.getElementById("mobile-reader")?.scrollIntoView();
+                  }
                 }}
               >
                 See all data ↓
@@ -792,6 +835,27 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
               <button className="dn-all" onClick={openDirectory}>
                 All districts →
               </button>
+              {phone && (
+                <button
+                  className="dn-expand"
+                  aria-label={expanded ? "Close full map" : "Expand map"}
+                  aria-pressed={expanded}
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      d={
+                        expanded
+                          ? "M5 5l14 14M19 5L5 19"
+                          : "M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6"
+                      }
+                    />
+                  </svg>
+                </button>
+              )}
               <div className="dn-controls">
                 <button
                   aria-label="Zoom in"
@@ -813,6 +877,17 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           )}
         </div>
       </section>
+      {candidate && (
+        <PlaceSheet
+          place={candidate}
+          parent={byId.get(candidate.parent ?? "")?.name}
+          close={() => setCandidate(undefined)}
+          explore={() => goTo(candidate)}
+        />
+      )}
+      {phone && (
+        <MobileNav place={place} explore={openDirectory} home={() => goTo(nepal)} />
+      )}
       <dialog className="dn-directory" ref={directory} aria-label="Change place">
         <div className="dn-between">
           <h2>Change place</h2>
@@ -859,6 +934,16 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
         ))}
         {!matches.length && <p>No matching place. Try a shorter name.</p>}
       </dialog>
+      {phone && (
+        <MobileFigures
+          place={place}
+          stories={stories}
+          highlights={highlights}
+          story={story}
+          select={showFigure}
+          storyKey={keyOf}
+        />
+      )}
       <section id="indicators">
         <nav aria-label="Selected place" className="dn-trail">
           <div>
@@ -982,7 +1067,6 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             </select>
           </div>
           <Reader
-            censusView={topic === "Census"}
             key={place.id + keyOf(story)}
             story={story}
             place={place}
