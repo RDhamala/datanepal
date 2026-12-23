@@ -230,7 +230,7 @@ Everything is a Make target; `make help` lists them.
 
 ```
 make catalog    catalog/ YAML projected into dbt seeds (build does this for you)
-make ingest     every connector into the warehouse -- network, usually unnecessary
+make ingest     every connector into the warehouse, and its fallback copy -- network, usually unnecessary
 make snapshots  re-record CI's copies of the census and budget PDFs -- after editing those connectors
 make build      dbt seed + run + test against the warehouse already on disk
 make revisions  fold this build into append-only history
