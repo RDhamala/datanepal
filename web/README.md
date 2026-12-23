@@ -30,7 +30,8 @@ a parent.
 
 ## Data access
 
-`lib/data.ts` reads Parquet from `publish/dist` at build time. Keep the
+`lib/data.ts` reads Parquet from `publish/dist` at build time. Run `make data`
+in the repository root first: the export is built, not stored in git. Keep the
 warehouse, raw exports and revision files outside the public directory.
 The site links to publisher pages through `/datasets/`. The static build
 checks for data files and download links before deployment.

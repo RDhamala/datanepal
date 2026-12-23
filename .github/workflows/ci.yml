@@ -28,7 +28,7 @@ permissions:
 jobs:
   # Check the files used by the static site independently of the live rebuild.
   release-index:
-    needs: scope
+    needs: [scope, data]
     if: needs.scope.outputs.frontend != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -45,7 +45,13 @@ jobs:
       - name: Install the locked environment
         run: uv sync --locked --extra dev --python 3.12
 
-      - name: Reconcile committed Parquet without running connectors
+      - name: Take the data this run built
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: site-data
+          path: publish/dist
+
+      - name: Reconcile the site's Parquet without running connectors
         run: .venv/bin/python -m pytest -q --noconftest tests/test_release_index.py tests/test_series.py
 
       - name: Exercise the census preview on mobile and desktop
@@ -254,12 +260,19 @@ jobs:
           retention-days: 7
 
   site:
+    needs: data
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Take the data this run built
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: site-data
+          path: publish/dist
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -278,8 +291,7 @@ jobs:
         working-directory: web
         run: npm audit --omit=dev --audit-level=high
 
-      # publish/dist is committed, so the frontend checks run against the same
-      # data the deployed site uses -- no need to re-run the Python pipeline.
+      # The same files the live branch will carry, from the `data` job.
       - name: Typecheck
         working-directory: web
         run: npm run typecheck
@@ -352,6 +364,7 @@ jobs:
   # that is about a minute, and the 530 MB export is slower to pass between
   # jobs. Pull requests only, as before; main has already been through this.
   places:
+    needs: data
     if: github.event_name == 'pull_request'
     strategy:
       fail-fast: false
@@ -363,6 +376,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Take the data this run built
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: site-data
+          path: publish/dist
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -434,19 +453,22 @@ jobs:
              [[ -n "$(git diff --no-renames --name-only "$BASE" HEAD -- web/)" ]] &&
              git diff --quiet --no-renames "$BASE" HEAD -- . ':(top,exclude)web/**'; then
             echo "frontend=true" >> "$GITHUB_OUTPUT"
-            echo "Web-only PR: validate publish/dist without fetching upstream data."
+            echo "Web-only PR: use the data built from committed copies, without fetching upstream data."
           else
             echo "Running the full data pipeline."
           fi
 
-  # Put what this run checked on the `live` branch. A separate job because it
+  # Put what this run checked on the `live` branch. Also when dispatched on
+  # main: the refresh's pull request is merged by GITHUB_TOKEN, whose merges
+  # start no push run, so refresh-data.yml dispatches one.
+  # A separate job because it
   # holds a token that can push: it runs git and one script, and nothing from
   # PyPI, npm or a government server.
   publish-live:
     # Results are named because `places` is skipped on main; see
     # verify-production.
     if: >-
-      !cancelled() && github.event_name == 'push' &&
+      !cancelled() && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) &&
       github.repository == 'RDhamala/datanepal' && github.ref == 'refs/heads/main' &&
       needs.build.result == 'success' && needs.web.result == 'success' &&
       needs.data.result == 'success' && needs.release-index.result == 'success'
@@ -465,9 +487,6 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-
-      - name: Clear the committed export
-        run: rm -rf publish/dist
 
       - name: Take the data this run checked
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
@@ -488,7 +507,7 @@ jobs:
     # job anywhere upstream would otherwise skip this one too.
     if: >-
       !cancelled() && needs.web.result == 'success' &&
-      github.event_name == 'push' && github.repository == 'RDhamala/datanepal' &&
+      contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && github.repository == 'RDhamala/datanepal' &&
       github.ref == 'refs/heads/main'
     # publish-live is waited for, not required: production is worth checking
     # even when nothing new reached it.
@@ -512,18 +531,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-      # Pages builds only when a push changes a file the site is built from
-      # (Settings > Build > Build watch paths; docs/production-release.md).
-      # After a push that changes none, production rightly stays on the last
-      # commit that did, and asking for this push's own SHA would fail every
-      # time. So accept that commit or any later one: between them no path
-      # below changed, and they all build the same site. The paths must match
-      # the ones in the Pages settings.
+      # scripts/publish_live.sh leaves the live branch alone after a push that
+      # changes nothing the site is made from, and production then rightly
+      # stays on the last commit that did. So accept that commit or any later
+      # one. The paths must match INPUTS in that script; test_ci_scope checks.
       - name: List the revisions production may be serving
         id: revisions
         run: |
           built=$(git log -1 --first-parent --format=%H -- \
-            web publish/dist quality ingestion/snapshots)
+            web publish transform ingestion catalog history quality functions)
           test -n "$built" || { echo "::error::No commit changes the site"; exit 1; }
           later=$(git rev-list --first-parent "$built..HEAD" | xargs)
           echo "list=$built $later" >> "$GITHUB_OUTPUT"

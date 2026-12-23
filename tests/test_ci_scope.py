@@ -1,6 +1,7 @@
 """Exercise the workflow's actual classifier against Git merge trees, without a network."""
 
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -35,6 +36,14 @@ class TestCiScope(unittest.TestCase):
             "Upload published data",
         ):
             self.assertEqual(steps[name]["if"], "needs.scope.outputs.frontend != 'true'")
+
+    def test_release_check_and_live_script_watch_the_same_paths(self):
+        root = Path(__file__).resolve().parents[1]
+        inputs = re.search(r"INPUTS=\((.*)\)", (root / "scripts/publish_live.sh").read_text())
+        step = next(
+            s["run"] for s in JOBS["verify-production"]["steps"] if s.get("id") == "revisions"
+        )
+        self.assertIn(f"            {inputs[1]})".strip(), " ".join(step.split()))
 
     def test_web_gate(self):
         script = JOBS["web"]["steps"][0]["run"]
@@ -147,12 +156,14 @@ class TestCiScope(unittest.TestCase):
             self.assertEqual(revisions(), {root_commit, docs})
             for path in (
                 "web/page.tsx",
-                "publish/dist/observations.parquet",
+                "transform/models/model.sql",
+                "history/a/b.parquet",
+                "catalog/tables/a.yml",
                 "quality/series.csv",
                 "ingestion/snapshots/margins.json",
             ):
                 site = commit(path)
                 self.assertEqual(revisions(), {site})
-            first = commit("transform/model.sql")
-            second = commit("ingestion/run.py")
+            first = commit("README.md")
+            second = commit("tests/test_a.py")
             self.assertEqual(revisions(), {site, first, second})

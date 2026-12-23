@@ -7,8 +7,9 @@ the repository root with the project venv.
 
 ```bash
 gh pr checkout <n> --repo RDhamala/datanepal --detach   # or fetch the branch
-mkdir -p "$SCRATCH/base"
-for f in publish/dist/*.parquet; do git show main:$f > "$SCRATCH/base/$(basename $f)"; done
+make data                                               # the refresh's side
+git fetch origin live && mkdir -p "$SCRATCH/base"
+for f in publish/dist/*.parquet publish/dist/manifest.json; do git show origin/live:$f > "$SCRATCH/base/$(basename $f)"; done
 ```
 
 `$SCRATCH` is a scratch directory outside the repo, not `/tmp` shared with
@@ -70,7 +71,7 @@ a partial load.
 ## 5. Provenance moved with it
 
 ```bash
-git diff main -- publish/dist/manifest.json | grep -E '^[-+].*"(retrieved|vintage|time_coverage)"'
+diff -u "$SCRATCH/base/manifest.json" publish/dist/manifest.json | grep -E '^[-+].*"(retrieved|vintage|time_coverage)"'
 ```
 
 `retrieved` should be the refresh date for every source, and coverage should

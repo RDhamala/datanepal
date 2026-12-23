@@ -2,7 +2,7 @@
 
 A source that is down is loaded from its committed copy (ingestion/fallback.py).
 That copy is normally the very load the site was published from. It is not when
-someone refreshed by hand and committed publish/dist without
+someone published a newer load without committing its
 ingestion/snapshots/raw: the copy is then older than what is published, and
 falling back to it would quietly undo the newer figures and record the undoing
 in history as a revision by the publisher.
@@ -10,7 +10,7 @@ in history as a revision by the publisher.
 Every table carries the date its source was retrieved, so this is checkable
 without knowing which source fell back: no dataset's date may move backwards.
 
-    python -m publish.retrieval    # after publish.export, before the commit
+    python -m publish.retrieval origin/live    # after publish.export
 """
 
 from __future__ import annotations
@@ -37,8 +37,10 @@ def gone_backwards(published: dict, exported: dict) -> list[str]:
 
 
 def main() -> int:
+    # The live branch holds the export the site was built from.
+    live = sys.argv[1] if len(sys.argv) > 1 else "origin/live"
     committed = subprocess.run(
-        ["git", "show", f"HEAD:{MANIFEST}"], cwd=ROOT, check=True, capture_output=True
+        ["git", "show", f"{live}:{MANIFEST}"], cwd=ROOT, check=True, capture_output=True
     ).stdout
     problems = gone_backwards(json.loads(committed), json.loads((ROOT / MANIFEST).read_text()))
     for p in problems:
