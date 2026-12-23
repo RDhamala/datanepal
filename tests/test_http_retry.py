@@ -18,7 +18,7 @@ import zipfile
 import httpx
 import pytest
 
-from ingestion import http
+from ingestion import http, run
 
 
 def _response(status: int) -> httpx.Response:
@@ -207,3 +207,17 @@ def test_an_archive_that_never_opens_still_fails(
     monkeypatch.setattr(http.httpx, "get", fake_get)
     with pytest.raises(zipfile.BadZipFile):
         http.get_archive("https://x", what="test")
+
+
+def test_pipeline_gives_the_site_as_its_address(monkeypatch):
+    """What is sent, not what is declared: run.py replaces http.py's default."""
+    assert run.http is http
+    sent = {}
+
+    def fake_get(url, **kwargs):
+        sent.update(kwargs["headers"])
+        return httpx.Response(200, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(http.httpx, "get", fake_get)
+    http.get("https://x", what="x")
+    assert sent["User-Agent"] == "datanepal-bot/0.1 (+https://datanepal.org)"

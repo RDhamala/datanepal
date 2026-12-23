@@ -48,7 +48,7 @@ LIVE = "https://raw.githubusercontent.com/{repo}/live/"
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "RDhamala/datanepal")
 SITE = "https://datanepal.org"
-USER_AGENT = "datanepal-watchdog/0.1 (+https://github.com/RDhamala/datanepal)"
+USER_AGENT = "datanepal-watchdog/0.1 (+https://datanepal.org)"
 
 #: Externally known: every local government has a page. Checked exactly on
 #: the deployed sitemap, as CI checks it on the build.
