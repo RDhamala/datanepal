@@ -63,7 +63,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -c 'if ((.tool_input.file_path // \"\") | test(\"/(transform|ingestion|catalog)/\")) then {hookSpecificOutput:{hookEventName:\"PostToolUse\",additionalContext:\"Warehouse input changed. publish/dist is now stale relative to this edit. web/lib/data.ts reads publish/dist directly, so vitest and next build are both still seeing the PREVIOUS build -- a passing test here proves nothing about this change. Rebuild with: make build && make publish. See the datanepal-build-publish skill.\"}} else empty end'"
+            "command": "jq -c 'if ((.tool_input.file_path // \"\") | test(\"/(transform|ingestion|catalog)/\")) then {hookSpecificOutput:{hookEventName:\"PostToolUse\",additionalContext:\"Warehouse input changed. publish/dist is now stale relative to this edit. web/lib/data.ts reads publish/dist directly, so vitest and next build are both still seeing the PREVIOUS build -- a passing test here proves nothing about this change. Rebuild with: make build && make publish (or make data from the committed copies). See the datanepal-build-publish skill.\"}} else empty end'"
           }
         ]
       }

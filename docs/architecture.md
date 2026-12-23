@@ -32,12 +32,13 @@ PUBLISH        publish/dist/*.parquet + *.json + manifest.json
                                   │
 SITE           Next.js static export, reads Parquet at build time
                                   │
-DEPLOY         Cloudflare Pages builds web/ on push → datanepal.org
+DEPLOY         Cloudflare Pages builds web/ from the live branch → datanepal.org
 ```
 
 The warehouse is a build artefact, rebuilt from scratch every run. The two
-pieces of persistent state are both committed to git: `publish/dist/` (the
-published data) and `history/observation_history.parquet` (revision history).
+pieces of persistent state are both committed to git:
+`ingestion/snapshots/raw/` (a copy of each source) and `history/` (revision
+history). `publish/dist/` is built from them and the code.
 That is what gives the data a version history without operating a database.
 
 ---
@@ -263,8 +264,8 @@ See [ADR-0004](adr/0004-revision-history.md).
 Sources restate figures. The World Bank revises national accounts; UNFPA
 reprojects populations; budgets move from provisional to final.
 
-History is an append-only Parquet file committed to git:
-`history/observation_history.parquet`. One row per `(observation_id, revision)`.
+History is append-only Parquet committed to git, one file per indicator:
+`history/<dataset_id>/<indicator_id>.parquet`. It is published as one table. One row per `(observation_id, revision)`.
 
 ```
 revision        1 on first sighting, incremented when value or status changes
@@ -297,9 +298,9 @@ Snappy compression, not zstd. Zstd is smaller, but several readers — including
 this project's own `hyparquet` — need a plugin. For published data, readable
 everywhere beats 20% smaller.
 
-`publish/dist/` is committed. That gives the published data a version history
-and lets Cloudflare Pages build the site with Node alone rather than running the
-Python pipeline in its build image.
+`publish/dist/` is not committed to main. CI builds it with `make data` and
+puts it on the `live` branch, which lets Cloudflare Pages build the site with
+Node alone. [ADR-0021](adr/0021-published-data-is-built-after-merging.md).
 
 ---
 
@@ -389,7 +390,7 @@ zero infrastructure · no attack surface · no per-request cost.
 | Pages | 86 | ~10,000 | build time; still minutes |
 | Pages | | **20,000 files per deployment** | **hard Cloudflare Pages limit** |
 | Observations | 4,781 | ~2–5 million | `hyparquet` loads whole files into memory at build |
-| Published size | 3.7 MB | ~100 MB | git repository weight, since `publish/dist` is committed |
+| Published size | 3.7 MB | ~100 MB | weight of the `live` branch, one commit deep |
 | Search | none | ~10,000 pages | Pagefind index size |
 
 Adding wards (6,743) plus palika statistics is the next real step: roughly 7,600
@@ -407,7 +408,7 @@ Introduce it when — and only when — one of these is actually true:
 3. **Users need queries we cannot precompute** — arbitrary filtering, custom
    exports, cross-dataset joins on demand. First answer is DuckDB-WASM in the
    browser; only if that is insufficient does a query service become justified.
-4. **Committed data exceeds ~100 MB.** Move `publish/dist` to R2 with a
+4. **The export exceeds ~100 MB, or one file does.** Move `publish/dist` to R2 with a
    content-addressed manifest, keeping the manifest in git for provenance.
 5. **A paid API needs metering, auth, or rate limiting.** That is a service, and
    static hosting cannot provide it. See [docs/product.md](product.md).

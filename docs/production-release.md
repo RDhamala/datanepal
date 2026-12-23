@@ -4,7 +4,7 @@
 
 - Review the web, scope and build jobs for the current PR commit. Check data warnings and confirm the affected series are withheld or documented.
 - Inspect the responsive-qa artifact from the PR run. It contains the first 2,400 CSS pixels at most of each page at 375 and 1440 px, kept for seven days. The build also measures the main readers and two place profiles at 360 and 768 px.
-- For a local run use Node 22 in web/ with the repository's committed publish/dist and quality inputs. Leave DESIGN_LAB and CF_PAGES_BRANCH unset.
+- For a local run use Node 22 in web/ after `make data`. Leave DESIGN_LAB and CF_PAGES_BRANCH unset.
 
 ```sh
 npm ci
@@ -18,14 +18,14 @@ On a phone and with keyboard only, check search, skip-map navigation, the Kathma
 
 ## Release and smoke test
 
-Cloudflare Pages should track main, with root web, Node 22, lockfile installation, build command npm run build and output out. Keep DESIGN_LAB unset. Branch previews include experimental pages and are unsuitable for promotion. Keep the generated _headers and _redirects.
+Cloudflare Pages should track `live`, the branch CI writes after a merge passes its checks, with root web, Node 22, lockfile installation, build command npm run build and output out. Keep DESIGN_LAB unset. Branch previews include experimental pages and are unsuitable for promotion. Keep the generated _headers and _redirects.
 
-The free Pages plan allows 500 builds a month, and a build that fails or shows nothing new still uses one. Two settings on the Pages project, under Settings > Build, keep builds for changes readers can see:
+The free Pages plan allows 500 builds a month, and a build that fails or shows nothing new still uses one. Settings on the Pages project, under Settings > Build, keep builds for changes readers can see:
 
-- **Build watch paths**: include `web/*`, `publish/dist/*`, `quality/*` and `ingestion/snapshots/*`. The site is built from these and nothing else. The verify-production job in ci.yml lists the same four, so change both together.
+- **Build watch paths**: include `*`. Every commit on `live` is one to deploy: scripts/publish_live.sh writes none when a merge changes nothing the site is made from. The verify-production job in ci.yml reads the same list of paths, and a test holds the two together.
 - **Branch control > Preview branch**: Custom branches, include `preview/*`. A branch gets a preview only when its name asks for one. Pull requests from forks never had previews.
 
-Merging can deploy automatically. Check the Pages build against the **merge commit**, then run from web/ with the full deployed SHA. Pages supplies CF_PAGES_COMMIT_SHA at build time.
+A merge deploys itself once its checks on main pass. The Pages build shows a generated commit named "Site built from" and the main commit; check the site against that **main commit**, then run from web/ with the full deployed SHA. The site reads it from web/source-revision.txt.
 
 ```sh
 node scripts/check-live.mjs https://datanepal.org "$(git rev-parse origin/main)"

@@ -1,4 +1,4 @@
-"""publish/dist/manifest.json must describe the files committed beside it.
+"""publish/dist/manifest.json must describe the files beside it.
 
 Re-exporting reorders rows in the two largest tables without changing them,
 and a change that commits a fresh manifest but keeps the old Parquet (to keep
@@ -34,12 +34,12 @@ def test_manifest_sizes_match_the_committed_files() -> None:
 def test_the_export_comes_from_the_code_beside_it() -> None:
     """A model, seed, catalog or connector change must arrive re-exported.
 
-    The web job reads the committed publish/dist, so without this a change
-    that skipped `make publish` passes CI against the previous export. See
+    CI builds the export from the change it tests. On a laptop it is whatever
+    was last built, and vitest would pass against that. See
     publish/fingerprint.py for what counts as an input.
     """
     recorded = json.loads((DIST / "manifest.json").read_text()).get("code_fingerprint")
     assert recorded == fingerprint(), (
         "publish/dist was exported from different code than this tree holds. "
-        "Run `make build && make publish` and commit publish/dist with the change."
+        "Run `make data`."
     )
