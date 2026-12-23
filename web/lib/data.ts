@@ -2584,6 +2584,7 @@ export const PARTITION_INDICATORS: ReadonlySet<string> = new Set([
   // national value is only the household total, not a count of anything owned.
   "households_by_facility",
   "population_by_disability",
+  "population_by_religion",
   "population_by_education_level",
   "population_by_economic_activity",
   "absent_population_by_country",

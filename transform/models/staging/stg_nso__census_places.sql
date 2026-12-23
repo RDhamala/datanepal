@@ -54,6 +54,10 @@ areas as (
     select distinct level, province_name, district_name, base_name, unit_type
     from {{ ref('stg_nso__census_person_characteristics') }}
     where level <> 'institutional'
+    union
+    select distinct level, province_name, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_religion') }}
+    where level <> 'institutional'
 ),
 
 -- Apply the committed name corrections before matching.

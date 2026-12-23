@@ -192,7 +192,7 @@ a blue-on-blue pair that landed on the Bagmati/Gandaki border.
 output.** 838 place pages have almost no inbound links -- a rural municipality
 in Humla is four clicks from the homepage and nowhere else on the web -- so
 discovery by crawl alone reaches the long tail slowly or never. `app/sitemap.ts`
-lists all 932 URLs with a `lastmod` taken from the revision history rather than
+lists all 934 URLs with a `lastmod` taken from the revision history rather than
 the build clock, because stamping every page as changed on every deploy is a
 claim crawlers learn to ignore. `scripts/check-sitemap.mjs` asserts the sitemap
 and the emitted HTML are the *same set*, in both directions: a sitemap that

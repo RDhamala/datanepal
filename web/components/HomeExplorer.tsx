@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import type { Distribution } from "@/lib/data";
+import dynamic from "next/dynamic";
 import Link from "@/components/kit/Link";
 import { ReaderCharts } from "./reader/ReaderCharts";
 import { populationChange } from "./reader/views";
@@ -16,6 +17,7 @@ import {
   type Place,
   type Story,
 } from "@/lib/place-stories";
+import { groupTopics } from "@/lib/group-topics";
 import places from "@/generated/home.json";
 import { MobileFigures, MobileNav, PlaceSheet } from "./MobileExplorer";
 
@@ -25,6 +27,10 @@ type Props = {
   series: Story[];
 };
 
+// Loaded when opened: the homepage has little JavaScript budget left.
+const RankedGroups = dynamic(() =>
+  import("./RankedGroups").then((m) => m.RankedGroups),
+);
 const levels = ["National", "Province", "District", "Local government"];
 const nepal = places.find((p) => p.level === 0)!;
 const alphabetical = (a: Place, b: Place) => a.name.localeCompare(b.name, "en");
@@ -169,6 +175,7 @@ function Reader({
   const [table, setTable] = useState(false);
   const [message, setMessage] = useState("");
   const seats = story.id === election.indicatorId && place.level === 0;
+  const groups = groupTopics.find((t) => t.id === story.id);
   async function copy(cite: boolean, share = false) {
     try {
       const url = window.location.href.split("#")[0] + "#indicators";
@@ -225,6 +232,16 @@ function Reader({
             </button>
           </div>
           <Seats e={election} table={table} />
+        </>
+      ) : groups ? (
+        <>
+          <div className="dn-between dn-rule">
+            <span>{story.title}</span>
+            <button onClick={() => setTable(!table)}>
+              Show as {table ? "chart" : "table"}
+            </button>
+          </div>
+          <RankedGroups topic={groups} place={place} table={table} />
         </>
       ) : (
         <ReaderCharts
@@ -283,6 +300,7 @@ const overview = [
 ];
 const isCensus = (s: Story) =>
   s.id === "age_sex" ||
+  groupTopics.some((t) => t.id === s.id) ||
   s.id === "population_by_education_level" ||
   census.some(([id, title]) => id === s.id && title === s.title);
 const keyOf = (s: Story) =>
@@ -301,6 +319,18 @@ function available(place: Place, series: Story[], election: Distribution) {
       (place.level === 3 ? " Local counts exclude institutions." : ""),
     points: population.points.slice(-1),
   });
+  // After the headline census figures, before the housing measures.
+  ordered.splice(
+    ordered.findIndex((s) => s.id === "households_by_drinking_water"),
+    0,
+    ...groupTopics.map((t) => ({
+      ...population,
+      id: t.id,
+      title: t.title,
+      note: t.note + (place.level === 3 ? " Local counts exclude institutions." : ""),
+      points: population.points.slice(-1),
+    })),
+  );
   ordered.push({
     ...population,
     id: "population_by_education_level",
