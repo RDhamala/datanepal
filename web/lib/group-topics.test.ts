@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import groups from "../generated/groups/religion.json";
 import castes from "../generated/groups/caste-ethnicity.json";
+import industries from "../generated/groups/industry.json";
 import tongues from "../generated/groups/mother-tongue.json";
 import home from "../generated/home.json";
 import locals from "../generated/home-local.json";
-import { groupRows, groupShare, groupTopics, type GroupData } from "./group-topics";
+import { groupLoaders, groupRows, groupShare, type GroupData } from "./group-data";
+import { groupTopics } from "./group-topics";
 
 const religion = groups as GroupData;
 const places = [...home, ...locals];
@@ -140,5 +142,36 @@ describe.each([
     }
     const simkot = at(places.find((p) => p.path === "karnali/humla/simkot")!)!;
     expect(simkot.map((r) => r.name)).toContain(inSimkot);
+  });
+});
+
+it("has a data file for every topic offered", () => {
+  expect(Object.keys(groupLoaders)).toEqual(groupTopics.map((t) => t.id));
+});
+
+describe("work by industry", () => {
+  const data = industries as GroupData;
+  const topic = groupTopics.find((t) => t.id === "population_by_industry")!;
+  it("sums to the people who worked in all 838 places, women and men included", () => {
+    for (const p of places) {
+      const sum = (sex: "All" | "Women" | "Men") =>
+        groupRows(data, p.id, p.workers, sex, topic.residual)?.reduce(
+          (n, r) => n + r.people,
+          0,
+        );
+      expect(sum("All"), p.path).toBe(p.workers);
+      expect(sum("Women")! + sum("Men")!, p.path).toBe(p.workers);
+      expect(p.workers).toBeLessThan(p.values[5]);
+    }
+  });
+  it("carries NSO's national figures, with unstated answers last", () => {
+    const nepal = home.find((p) => p.level === 0)!;
+    const rows = groupRows(data, nepal.id, 14983310, "All", topic.residual)!;
+    expect(rows).toHaveLength(22);
+    expect(rows[0]).toEqual({
+      name: "Agriculture, forestry and fishing",
+      people: 8586563,
+    });
+    expect(rows.at(-1)).toEqual({ name: "Not stated", people: 10093 });
   });
 });

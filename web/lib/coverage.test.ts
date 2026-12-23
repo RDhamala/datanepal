@@ -33,13 +33,13 @@ const load = async () => {
 };
 
 describe("coverageByIndicator", () => {
-  it("matches the known split: 29 sub-national, 53 national-only", async () => {
+  it("matches the known split: 32 sub-national, 53 national-only", async () => {
     const { coverage, inds } = await load();
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
-    expect(inds.length).toBe(82);
-    expect(subNational.length).toBe(29);
+    expect(inds.length).toBe(85);
+    expect(subNational.length).toBe(32);
     const local = inds
       .map((i) => i.indicator_id)
       .filter((id) => coverage.get(id)?.level === "local");
