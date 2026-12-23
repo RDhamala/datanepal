@@ -119,6 +119,8 @@ const INDICATOR_SECTION = {
   population: "population",
   population_by_disability: "population",
   population_by_religion: "population",
+  population_by_mother_tongue: "population",
+  population_by_caste_ethnicity: "population",
   households: "households",
   households_by_drinking_water: "households",
   households_by_cooking_fuel: "households",

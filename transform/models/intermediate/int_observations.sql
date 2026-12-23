@@ -882,6 +882,40 @@ census_religion as (
     where a.level <> 'institutional'
 ),
 
+/*
+  Population by mother tongue and by caste/ethnicity. dimension_members.name_en
+  is NSO's own name for each group, so the group resolves on it. A group that
+  failed to resolve would leave its place's members short of 'all', which
+  assert_population_groups_reconcile refuses.
+*/
+census_population_groups as (
+    select
+        'nso-nphc-2021'                              as dataset_id,
+        'population_by_' || a.dimension_id           as indicator_id,
+        pl.place_id,
+        date '2021-11-25'                            as period_start,
+        date '2021-11-25'                            as period_end,
+        'instant'                                    as period_type,
+        cast(a.persons as double)                    as value_numeric,
+        cast(null as varchar)                        as value_text,
+        'persons'                                    as unit_id,
+        'actual'                                     as status,
+        [
+            struct_pack(dimension_id := a.dimension_id, member_id := m.member_id),
+            struct_pack(dimension_id := 'sex', member_id := a.sex)
+        ]                                            as dimensions
+    from {{ ref('stg_nso__census_population_groups') }} a
+    inner join {{ ref('seed_dimension_members') }} m
+        on m.dimension_id = a.dimension_id
+       and {{ nso_norm('m.name_en') }} = {{ nso_norm('a.group_name') }}
+    inner join {{ ref('stg_nso__census_places') }} pl
+        on pl.level = a.level
+       and coalesce(pl.district_name, '~') = coalesce(a.district_name, '~')
+       and coalesce(pl.base_name, '~') = coalesce(a.base_name, '~')
+       and coalesce(pl.unit_type, '~') = coalesce(a.unit_type, '~')
+    where a.level <> 'institutional'
+),
+
 /* ---------------------------------------------------- public finance */
 
 /*
@@ -1202,6 +1236,8 @@ unioned as (
     select * from census_person_characteristics
     union all by name
     select * from census_religion
+    union all by name
+    select * from census_population_groups
     union all by name
     select * from mof_transfers
     union all by name

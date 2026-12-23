@@ -10,6 +10,14 @@ const topics = [
     file: "religion", indicator: "population_by_religion", dimension: "religion",
     split: true, national: 29164578,
   },
+  {
+    file: "mother-tongue", indicator: "population_by_mother_tongue",
+    dimension: "mother_tongue", split: true, national: 29164578,
+  },
+  {
+    file: "caste-ethnicity", indicator: "population_by_caste_ethnicity",
+    dimension: "caste_ethnicity", split: true, national: 29164578,
+  },
 ];
 const PLACES = 838;
 

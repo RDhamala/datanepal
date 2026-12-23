@@ -30,6 +30,10 @@ export function ValueBars({
   );
 }
 
+/* Language and caste have well over a hundred categories. Past this many the
+   chart keeps the largest and the table keeps them all. */
+const MOST_BARS = 20;
+
 export function CategoryBars({
   rows,
   title,
@@ -60,6 +64,8 @@ export function CategoryBars({
         finding={
           <span aria-live="polite">
             {top.label} is the largest category ({top.text}).
+            {bars.length > MOST_BARS &&
+              ` The ${MOST_BARS} largest are shown. The table lists all ${bars.length}.`}
           </span>
         }
         controls={
@@ -91,7 +97,11 @@ export function CategoryBars({
           />
         }
       >
-        <ValueBars rows={bars} accent={accent} ceiling={counts ? total : 100} />
+        <ValueBars
+          rows={bars.slice(0, MOST_BARS)}
+          accent={accent}
+          ceiling={counts ? total : 100}
+        />
       </ChartFrame>
       <ShareChart />
     </>
