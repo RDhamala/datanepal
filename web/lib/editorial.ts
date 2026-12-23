@@ -23,6 +23,8 @@ import {
   gdpObservations,
   povertyObservations,
   foodPriceObservations,
+  rainfallFor,
+  rainfallObservations,
   fiscalObservations,
   indicators,
   liveTopics,
@@ -264,6 +266,7 @@ export async function geographyScale(): Promise<GeographyScale> {
       ...(await gdpObservations()),
       ...(await povertyObservations()),
       ...(await foodPriceObservations()),
+      ...(await rainfallObservations()),
       ...(await fiscalObservations()),
     ],
     // Market towns are not in places().
@@ -1151,8 +1154,9 @@ export async function editorialPlace(
 
   if ((await townsIn(place)).length) used.add("wfp-food-prices");
 
-  // Poverty reads through povertyFor, for the same reason.
+  // Poverty and rainfall read through their own accessors, for the same reason.
   if (await povertyFor(place.place_id)) used.add("nso-poverty-2023");
+  if (await rainfallFor(place.place_id)) used.add("wfp-rainfall-npl");
 
   /* ---- Nepal only: the other eight domains ---- */
   const isCountry = place.place_type === "country";

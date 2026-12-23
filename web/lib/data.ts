@@ -368,6 +368,8 @@ export const places = (): Promise<Place[]> => {
   (ADR-0017). They reach a page only through povertyFor().
   month is held because a town's food price is not a figure for a place that
   has a page, and "2026" is not its period. See lib/food-prices.ts.
+  season is the monsoon, four months of a year, which a generic chart would
+  label as the whole year. It reaches a page only through rainfallFor().
   Remove an entry, and the same entry in scripts/build-compare-index.mjs and
   scripts/build-search-index.mjs, only once every generic path does the same.
   data.test.ts keeps the three in step.
@@ -376,6 +378,7 @@ export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set([
   "fiscal_year",
   "month",
   "multi_year",
+  "season",
 ]);
 
 /*
@@ -395,6 +398,7 @@ export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   "gdp_current_npr",
   "local_government_expenditure",
   "poverty_rate",
+  "rainfall_annual",
   "retail_food_price",
 ]);
 
@@ -410,8 +414,15 @@ export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   newer, better figure. The census carries population and age bands for all
   838 places, so nothing on a page depends on it. Return it only once
   assert_projection_growth_is_plausible passes against a new vintage.
+
+  wfp-rainfall-npl is held for a different reason: a year's rain means little
+  without its long-run average, which no generic chart draws. rainfallFor()
+  reads it.
 */
-export const HELD_DATASETS: ReadonlySet<string> = new Set(["cod-ps-npl"]);
+export const HELD_DATASETS: ReadonlySet<string> = new Set([
+  "cod-ps-npl",
+  "wfp-rainfall-npl",
+]);
 
 /*
   National fiscal-year series: indicators every one of whose observations is
@@ -799,6 +810,69 @@ export const povertyObservations = async (): Promise<Observation[]> =>
 
 export async function povertyFor(placeId: string): Promise<Poverty | null> {
   return (await povertyRows()).get(placeId) ?? null;
+}
+
+/* ----------------------------------------------------------- rainfall */
+
+export const RAINFALL_INDICATOR = "rainfall_annual";
+
+export type Rainfall = {
+  /** Complete calendar years, oldest first. */
+  annual: { year: number; mm: number }[];
+  /** June to September, complete seasons, oldest first. */
+  monsoon: { year: number; mm: number }[];
+  /** The 1989-2018 average of each month, January first. */
+  months: number[];
+  averageYear: number;
+  averageMonsoon: number;
+};
+
+let rainfallIndex: Promise<Map<string, Rainfall>> | undefined;
+const rainfallRows = () =>
+  (rainfallIndex ??= table<Observation>("observations.parquet").then((rows) => {
+    const out = new Map<string, Rainfall>();
+    for (const o of rows) {
+      if (o.dataset_id !== "wfp-rainfall-npl" || !o.place_id) continue;
+      if (o.value_numeric == null)
+        throw new Error(`Rainfall without a value: ${o.observation_id}`);
+      const r = out.get(o.place_id) ?? {
+        annual: [],
+        monsoon: [],
+        months: [],
+        averageYear: 0,
+        averageMonsoon: 0,
+      };
+      out.set(o.place_id, r);
+      const year = Number(o.period_start.slice(0, 4));
+      if (o.indicator_id === RAINFALL_INDICATOR)
+        r.annual.push({ year, mm: o.value_numeric });
+      else if (o.indicator_id === "rainfall_monsoon")
+        r.monsoon.push({ year, mm: o.value_numeric });
+      else if (o.indicator_id === "rainfall_normal")
+        r.months[Number(o.dimension_key.split("=")[1]) - 1] = o.value_numeric;
+    }
+    for (const [id, r] of out) {
+      // A missing month would lower the average every year is held against.
+      if (r.months.length !== 12 || Object.keys(r.months).length !== 12)
+        throw new Error(`Rainfall average short of twelve months: ${id}`);
+      r.annual.sort((a, b) => a.year - b.year);
+      r.monsoon.sort((a, b) => a.year - b.year);
+      const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
+      r.averageYear = sum(r.months);
+      r.averageMonsoon = sum(r.months.slice(5, 9));
+    }
+    return out;
+  }));
+
+/** Every yearly rainfall total, held from the generic accessors. */
+export const rainfallObservations = async (): Promise<Observation[]> =>
+  (await table<Observation>("observations.parquet")).filter(
+    (o) => o.indicator_id === RAINFALL_INDICATOR,
+  );
+
+/** Nepal, provinces and districts; null for a local government. */
+export async function rainfallFor(placeId: string): Promise<Rainfall | null> {
+  return (await rainfallRows()).get(placeId) ?? null;
 }
 
 /* -------------------------------------------------------- food prices */
@@ -1546,8 +1620,10 @@ export async function datasetsOf(indicatorIds: Iterable<string>): Promise<string
   const wanted = new Set(indicatorIds);
   const ids = new Set<string>();
   for (const o of await table<Observation>("observations.parquet")) {
-    if (wanted.has(o.indicator_id) && !HELD_DATASETS.has(o.dataset_id))
-      ids.add(o.dataset_id);
+    // The population projection is on no page. Rainfall is, through rainfallFor.
+    const drawn =
+      !HELD_DATASETS.has(o.dataset_id) || OWN_VIEW_INDICATORS.has(o.indicator_id);
+    if (wanted.has(o.indicator_id) && drawn) ids.add(o.dataset_id);
   }
   return [...ids];
 }
@@ -2129,6 +2205,8 @@ export function nationalHeadline(
     gdp?: Gdp | null;
     /** Nepal's povertyFor(), an estimate held for its margin of error. */
     poverty?: Poverty | null;
+    /** Nepal's rainfallFor(), held so no chart draws it without its average. */
+    rainfall?: Rainfall | null;
     /** fiscalSeriesFor() of every national fiscal-year series, by indicator. */
     fiscal?: Map<string, FiscalSeries>;
   },
@@ -2194,6 +2272,23 @@ export function nationalHeadline(
           status: statusLabel("estimate"),
           datasetId: "nso-poverty-2023",
           points: [],
+        }
+      : null;
+  }
+  if (indicatorId === RAINFALL_INDICATOR) {
+    const latest = ctx.rainfall?.annual.at(-1);
+    return latest
+      ? {
+          value: latest.mm,
+          unit: englishUnit(ctx.units.find((u) => u.unit_id === "millimetres")),
+          period: String(latest.year),
+          status: statusLabel("estimate"),
+          datasetId: "wfp-rainfall-npl",
+          points: ctx.rainfall!.annual.map((y) => ({
+            year: y.year,
+            value: y.mm,
+            status: "estimate",
+          })),
         }
       : null;
   }

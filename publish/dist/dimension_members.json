@@ -584,5 +584,17 @@
 	{"dimension_id":"food","member_id":"bananas","name_en":"Bananas","name_ne":null,"sort_order":21,"parent_member_id":null},
 	{"dimension_id":"food","member_id":"oranges","name_en":"Oranges","name_ne":null,"sort_order":22,"parent_member_id":null},
 	{"dimension_id":"food","member_id":"salt","name_en":"Salt","name_ne":null,"sort_order":23,"parent_member_id":null},
-	{"dimension_id":"food","member_id":"sugar","name_en":"Sugar","name_ne":null,"sort_order":24,"parent_member_id":null}
+	{"dimension_id":"food","member_id":"sugar","name_en":"Sugar","name_ne":null,"sort_order":24,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"01","name_en":"January","name_ne":null,"sort_order":1,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"02","name_en":"February","name_ne":null,"sort_order":2,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"03","name_en":"March","name_ne":null,"sort_order":3,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"04","name_en":"April","name_ne":null,"sort_order":4,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"05","name_en":"May","name_ne":null,"sort_order":5,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"06","name_en":"June","name_ne":null,"sort_order":6,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"07","name_en":"July","name_ne":null,"sort_order":7,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"08","name_en":"August","name_ne":null,"sort_order":8,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"09","name_en":"September","name_ne":null,"sort_order":9,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"10","name_en":"October","name_ne":null,"sort_order":10,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"11","name_en":"November","name_ne":null,"sort_order":11,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"12","name_en":"December","name_ne":null,"sort_order":12,"parent_member_id":null}
 ]

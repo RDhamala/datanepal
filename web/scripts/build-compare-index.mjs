@@ -94,7 +94,7 @@ async function read(file) {
 
 // Held from reader pages until every displayed period goes through
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts.
-const HELD_PERIOD_TYPES = new Set(["fiscal_year", "month", "multi_year"]);
+const HELD_PERIOD_TYPES = new Set(["fiscal_year", "month", "multi_year", "season"]);
 
 const [places, allObservations, indicators, units, placeNames] = await Promise.all([
   read("places.parquet"),
@@ -104,7 +104,9 @@ const [places, allObservations, indicators, units, placeNames] = await Promise.a
   read("place_names.parquet"),
 ]);
 const observations = allObservations.filter(
-  (o) => !HELD_PERIOD_TYPES.has(o.period_type),
+  // Rainfall is drawn against its own long-run average, never beside another
+  // measure here (HELD_DATASETS in lib/data.ts).
+  (o) => !HELD_PERIOD_TYPES.has(o.period_type) && o.dataset_id !== "wfp-rainfall-npl",
 );
 
 const byId = new Map(places.map((p) => [p.place_id, p]));
@@ -294,7 +296,11 @@ for (const place of places) {
     const level = place.place_type === "district" ? "district" : "local";
     const value = (id) => values[measureIndex.get(id)];
     peers[level].push([
-      place.place_id, place.name_en, value("population"), value("households"), value("literacy_rate"),
+      place.place_id,
+      place.name_en,
+      value("population"),
+      value("households"),
+      value("literacy_rate"),
     ]);
   }
 }
@@ -340,8 +346,10 @@ if (out.filter((r) => r[3] === "province").length !== 7) {
 
 // Shared chart inputs, bundled on demand. No public JSON endpoints.
 for (const [level, rows] of Object.entries(peers)) {
-  if (rows.length !== (level === "district" ? 77 : 753) ||
-      rows.some((r) => !r.slice(2).every(Number.isFinite) || r[3] <= 0)) {
+  if (
+    rows.length !== (level === "district" ? 77 : 753) ||
+    rows.some((r) => !r.slice(2).every(Number.isFinite) || r[3] <= 0)
+  ) {
     throw new Error("Incomplete peer chart data for " + level);
   }
   fs.writeFileSync(path.join(path.dirname(OUT), level + ".json"), JSON.stringify(rows));
@@ -354,7 +362,10 @@ const profiles = profileMeasures(
   aliasesById,
 );
 if (profiles.length !== 838) throw new Error("Incomplete profile comparisons");
-fs.writeFileSync(path.join(path.dirname(OUT), "profile-measures.json"), JSON.stringify(profiles));
+fs.writeFileSync(
+  path.join(path.dirname(OUT), "profile-measures.json"),
+  JSON.stringify(profiles),
+);
 writeProfileTables(
   path.join(path.dirname(OUT), "profiles"),
   profiles.filter((p) => p.level >= 2),
@@ -377,16 +388,33 @@ const breakdowns = writeBreakdowns(
   allObservations,
 );
 
-writeExplorer(path.dirname(OUT), profiles, byId, pathOf, out, measureIndex, allObservations,
-  await read("datasets.parquet"), breakdowns);
+writeExplorer(
+  path.dirname(OUT),
+  profiles,
+  byId,
+  pathOf,
+  out,
+  measureIndex,
+  allObservations,
+  await read("datasets.parquet"),
+  breakdowns,
+);
 
 // The approved map paths contain no measures. Validate their geographic join
 // before rendering so a slug change cannot silently drop or mislabel a region.
-for (const [level, name] of [[2, "districts"], [3, "locals"]]) {
+for (const [level, name] of [
+  [2, "districts"],
+  [3, "locals"],
+]) {
   const file = path.join(process.cwd(), "lib", "atlas", name + ".json");
   const shapes = JSON.parse(fs.readFileSync(file, "utf8"));
-  const paths = places.filter(p => p.is_current && COMPARABLE.has(p.place_type) && Number(p.admin_level) === level).map(pathOf);
-  if (paths.length !== Object.keys(shapes).length || paths.some(p => !shapes[p]?.d)) {
+  const paths = places
+    .filter(
+      (p) =>
+        p.is_current && COMPARABLE.has(p.place_type) && Number(p.admin_level) === level,
+    )
+    .map(pathOf);
+  if (paths.length !== Object.keys(shapes).length || paths.some((p) => !shapes[p]?.d)) {
     throw new Error("Atlas boundaries no longer match " + name);
   }
 }

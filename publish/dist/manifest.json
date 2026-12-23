@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T15:25:32.320880+00:00",
-  "code_fingerprint": "99a0acb9c8ae7ee3d2fea729be0d3b79faecb29b3aff46848bbc7b44b18e1a88",
+  "generated_at": "2026-12-23T15:56:03.018068+00:00",
+  "code_fingerprint": "76792644b8a7d34636ed4907a5be2f89f35a493e5140044b6223660e504626fb",
   "table_count": 20,
   "tables": [
     {
@@ -20,10 +20,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 15,
+      "row_count": 16,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 9671
+      "bytes": 9857
     },
     {
       "table": "dimension_members",
@@ -42,10 +42,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 586,
+      "row_count": 598,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 20645
+      "bytes": 20822
     },
     {
       "table": "dimensions",
@@ -64,10 +64,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 29,
+      "row_count": 30,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 5715
+      "bytes": 5855
     },
     {
       "table": "geography",
@@ -116,10 +116,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 87,
+      "row_count": 90,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 19883
+      "bytes": 20717
     },
     {
       "table": "licences",
@@ -157,11 +157,13 @@
         "mof-intergovernmental-transfers",
         "fcgo-consolidated-financial-statements",
         "nrb-cpi",
+        "wfp-rainfall-npl",
         "wfp-food-prices"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
       "contributing_licences": [
+        "cc-by-4.0",
         "cc-by-igo-3.0",
         "gov-open",
         "nso-official-statistics"
@@ -178,10 +180,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 1081564,
+      "row_count": 1082584,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 11710658
+      "bytes": 11728355
     },
     {
       "table": "observation_intervals",
@@ -227,6 +229,7 @@
         "nrb-provincial-gdp",
         "nrb-cpi",
         "nso-poverty-2023",
+        "wfp-rainfall-npl",
         "adb-kidb-nso",
         "adb-kidb-nrb",
         "wfp-food-prices"
@@ -248,8 +251,8 @@
         "Ministry of Finance",
         "Financial Comptroller General Office",
         "Nepal Rastra Bank",
-        "Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)",
-        "World Food Programme"
+        "World Food Programme",
+        "Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)"
       ],
       "caveats": [
         "Dimensions are not columns. They live in observation_dimensions, keyed by dimension_key, so a new dataset introduces dimension members rather than schema changes.\n",
@@ -257,10 +260,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 589719,
+      "row_count": 598474,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 12165359
+      "bytes": 12388816
     },
     {
       "table": "organisations",
@@ -285,7 +288,7 @@
       "row_count": 26,
       "parquet": "organisations.parquet",
       "json": "organisations.json",
-      "bytes": 5748
+      "bytes": 5822
     },
     {
       "table": "place_boundaries",
@@ -514,10 +517,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 52,
+      "row_count": 54,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 1048
+      "bytes": 1067
     },
     {
       "table": "topics",
@@ -541,7 +544,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3123
+      "bytes": 3126
     },
     {
       "table": "units",
@@ -560,10 +563,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 25,
+      "row_count": 26,
       "parquet": "units.parquet",
       "json": "units.json",
-      "bytes": 4134
+      "bytes": 4229
     },
     {
       "table": "ward_observations",
@@ -599,9 +602,9 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 590294,
+    "row_count": 599049,
     "parquet": "observation_history.parquet",
-    "bytes": 12289026
+    "bytes": 12532019
   },
   "sources": [
     {
@@ -1031,6 +1034,38 @@
         "Salt, sugar and mustard leaves are priced only from January 2026.\n",
         "Rupees at the prices of the time, not adjusted for inflation.\n",
         "WFP's file also holds rice and wheat flour prices from 2001 for a changing set of districts, and fuel for part of 2014 and 2015. Those are a different survey and are not published here.\n"
+      ]
+    },
+    {
+      "dataset_id": "wfp-rainfall-npl",
+      "title": "Nepal — Rainfall Indicators at Subnational Level",
+      "publisher": "World Food Programme",
+      "publisher_org_id": "wfp",
+      "publisher_name_ne": null,
+      "publisher_homepage": "https://www.wfp.org",
+      "source_tier": "B",
+      "acquired_from": "Humanitarian Data Exchange",
+      "acquired_from_org_id": "hdx",
+      "acquisition_method": "aggregator_download",
+      "acquisition_url": null,
+      "acquired_indirectly": true,
+      "url": "https://data.humdata.org/dataset/npl-rainfall-subnational",
+      "licence": "cc-by-4.0",
+      "licence_statement_url": "https://data.humdata.org/dataset/npl-rainfall-subnational",
+      "commercial_reuse": "permitted_with_attribution",
+      "rights_review_status": "reviewed_ok",
+      "retrieved": "2026-12-23",
+      "vintage": "1981-2026",
+      "time_coverage": "1981-2026",
+      "geographic_granularity": "district",
+      "methodology_url": "https://www.chc.ucsb.edu/data/chirps",
+      "update_frequency": "monthly",
+      "revises_published_values": true,
+      "caveats": [
+        "These are estimates from satellite images corrected with rain gauges on a grid of about 5 km, not gauge readings. Nepal's own gauges are run by the Department of Hydrology and Meteorology, whose figures for one station can differ widely from the average over a district.\n",
+        "Each figure is an average over the whole area of a province or district. Small districts rest on few grid cells: Bhaktapur has 4 and Lalitpur 15. There is no figure for local governments.\n",
+        "Only figures the source marks final are published. Forecasts and preliminary figures are dropped, so the latest weeks are missing by design and a year or a monsoon appears once all of it is final.\n",
+        "WFP publishes no national figure. Nepal's is worked out by DataNepal from the seven provinces, weighted by their grid cells.\n"
       ]
     },
     {

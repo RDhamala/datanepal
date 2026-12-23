@@ -12,6 +12,7 @@ import {
   povertyObservations,
   foodPriceObservations,
   allPlaces,
+  rainfallObservations,
   fiscalObservations,
   indicatorSlug,
   indicators,
@@ -96,6 +97,7 @@ export default async function IndicatorsIndex() {
     ...(await gdpObservations()),
     ...(await povertyObservations()),
     ...(await foodPriceObservations()),
+    ...(await rainfallObservations()),
     ...(await fiscalObservations()),
   ];
   const coverage = coverageByIndicator(records, everywhere);
