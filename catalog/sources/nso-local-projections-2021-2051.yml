@@ -1,0 +1,49 @@
+dataset_id: nso-local-projections-2021-2051
+title: Nepal — Population Projections for Local Governments
+description: >
+  The National Statistics Office's projections for the 753 local governments,
+  from the 2021 census, in the medium scenario. Published here for 2026, 2031
+  and 2036.
+publisher_org_id: nso
+acquired_from_org_id: nso
+acquisition_method: undocumented_endpoint
+source_tier: A
+url: https://censusresults.nsonepal.gov.np/
+licence_id: gov-open
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+vintage: '2025'
+geographic_granularity: municipality
+update_frequency: irregular
+revises_published_values: false
+ingestion_difficulty: moderate
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Read from censusapi.cbs.gov.np/api/v1/population-projection/, the service
+#   behind the projection pages of NSO's census website. It is not documented.
+#   The host has no robots.txt (404 on 23 December 2026).
+# - Same work as nso-projections-2021-2051: the service's figures for Nepal,
+#   Koshi and Taplejung match the report's. The report prints no local figure
+#   and says local ones need cautious interpretation, more so further ahead,
+#   because the census could not give local rates of leaving.
+# - NSO serves every year to 2051. By then 145 places lose over 40% of their
+#   people from 2021, against 29 by 2036, as recent migration is carried forward
+#   unchanged. DataNepal publishes to 2036 only.
+# - The 753 sum to 238,818 fewer people in 2021 than the national projection.
+#   The census counted 239,098 in institutions and gives them to no local unit.
+# - No reuse terms are stated. Recording it as reusable with attribution is a
+#   DataNepal decision, as for NSO's other publications.
+caveats:
+  - >-
+    Projections, not counts. The office asks for caution with local figures: they
+    assume that recent migration continues.
+  - >-
+    The office's figures run to 2051. Only those to 2036 are shown here, because
+    small places become too uncertain after that.
+  - >-
+    People in barracks, hostels, prisons and hospitals are left out, as in the
+    census's local figures.
+  - >-
+    No reuse terms are stated. Reuse with attribution is DataNepal's decision.
+raw_schemas: [raw_nso_local_projections]
+feeds: [observation_dimensions, observations]

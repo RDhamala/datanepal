@@ -14,8 +14,10 @@ import {
   changeClass,
   projectionsFor,
   signed,
+  type Outlook,
   type Projections,
 } from "@/lib/projections";
+import { localOutlookFor } from "@/lib/local-projections";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import Link from "@/components/kit/Link";
 import { Section } from "@/components/kit/Section";
@@ -36,17 +38,23 @@ const STATUS = "Projections, medium scenario";
 const ABOUT =
   "The office's medium scenario, published in 2025: what the population would be each November if births, deaths and migration follow its assumptions. It starts from the 2021 census adjusted for young children the census missed, so it begins slightly above the count. The further ahead, the less certain.";
 
-type Row = { place: Place; ahead: Projections };
+const LOCAL_ABOUT =
+  "The office's medium scenario for local governments, from its census website. It leaves out people in barracks, hostels, prisons and hospitals, as the census's local counts do. It assumes recent migration continues, and the office asks for caution with local figures. Its figures run to 2051; those after 2036 are too uncertain to show here.";
 
-const rowsOf = async (list: Place[]): Promise<Row[]> =>
+const LOCAL_CAUTION =
+  "Less certain than district figures: a small place’s future depends on who moves.";
+
+type Row<A extends Outlook = Projections> = { place: Place; ahead: A };
+
+const rowsOf = async <A extends Outlook>(
+  list: Place[],
+  aheadOf: (placeId: string) => Promise<A | null>,
+): Promise<Row<A>[]> =>
   (
     await Promise.all(
-      list.map(async (place) => ({
-        place,
-        ahead: await projectionsFor(place.place_id),
-      })),
+      list.map(async (place) => ({ place, ahead: await aheadOf(place.place_id) })),
     )
-  ).filter((r): r is Row => r.ahead !== null);
+  ).filter((r): r is Row<A> => r.ahead !== null);
 
 const nameOf = (p: Place) =>
   p.place_type === "district"
@@ -56,15 +64,22 @@ const nameOf = (p: Place) =>
       : p.name_en;
 const millions = (n: number) => `${(n / 1e6).toFixed(1)} million`;
 const pct = (part: number, whole: number) => (100 * part) / whole;
-const most = (rows: Row[]) => [...rows].sort((a, b) => b.ahead.change - a.ahead.change);
+const most = <A extends Outlook>(rows: Row<A>[]) =>
+  [...rows].sort((a, b) => b.ahead.change - a.ahead.change);
 
-const expected = ({ change, first, last }: Projections) =>
+const expected = ({ change, first, last }: Outlook) =>
   Math.abs(change) < 1
     ? `About the same in ${last.year} as in ${first.year}.`
     : `Expected to ${change > 0 ? "grow" : "fall"} by ${Math.abs(change).toFixed(1)}% between ${first.year} and ${last.year}.`;
 
 /** The 2021 count, then each fifth year ahead, on one scale from zero. */
-async function Ahead({ place, ahead, stated = false }: Row & { stated?: boolean }) {
+async function Ahead({
+  place,
+  ahead,
+  stated = false,
+  caution,
+  about = ABOUT,
+}: Row<Outlook> & { stated?: boolean; caution?: string; about?: string }) {
   const census = await populationOf(place);
   const counted = census?.status === "actual" ? census.total : null;
   const max = Math.max(counted ?? 0, ...ahead.years.map((y) => y.people));
@@ -80,6 +95,7 @@ async function Ahead({ place, ahead, stated = false }: Row & { stated?: boolean 
           !stated && expected(ahead),
           scenarios &&
             `The low scenario has ${millions(scenarios.low)} people in ${ahead.last.year} and the high one ${millions(scenarios.high)}.`,
+          caution,
         ]
           .filter(Boolean)
           .join(" ") || undefined
@@ -87,7 +103,7 @@ async function Ahead({ place, ahead, stated = false }: Row & { stated?: boolean 
       accent={readerBlue}
       source={SOURCE}
       status={STATUS}
-      about={ABOUT}
+      about={about}
       table={
         <KitTable
           caption={title}
@@ -235,12 +251,14 @@ function Changes({
   rows,
   byId,
   wide = false,
+  about = ABOUT,
 }: {
   title: string;
   finding?: string;
-  rows: Row[];
+  rows: Row<Outlook>[];
   byId: Map<string, Place>;
   wide?: boolean;
+  about?: string;
 }) {
   const sorted = most(rows);
   const { first, last } = sorted[0].ahead;
@@ -249,7 +267,7 @@ function Changes({
   const at = (v: number) => (100 * (v - lo)) / (hi - lo || 1);
   const list = (
     <div className="dn-chart">
-      <div className={wide ? "dn-groups dn-columns" : "dn-groups"}>
+      <div className={wide ? "dn-groups dn-signed dn-columns" : "dn-groups dn-signed"}>
         <ul aria-label={title}>
           {sorted.map(({ place, ahead }) => (
             <li key={place.place_id}>
@@ -281,7 +299,7 @@ function Changes({
       accent={readerBlue}
       source={SOURCE}
       status={STATUS}
-      about={ABOUT}
+      about={about}
       table={
         <KitTable
           caption={title}
@@ -384,11 +402,13 @@ export async function PlaceProjections({ place }: { place: Place }) {
   const ahead = await projectionsFor(place.place_id);
   if (!ahead) return null;
   const own = { place, ahead };
-  const [all, children] = await Promise.all([
-    places(),
-    childrenOf(place.place_id).then((list) =>
-      rowsOf(list.filter((p) => ["province", "district"].includes(p.place_type))),
+  const [all, within] = await Promise.all([places(), childrenOf(place.place_id)]);
+  const [children, locals] = await Promise.all([
+    rowsOf(
+      within.filter((p) => ["province", "district"].includes(p.place_type)),
+      projectionsFor,
     ),
+    rowsOf(within, localOutlookFor),
   ]);
   const byId = new Map(all.map((p) => [p.place_id, p]));
   const noun = place.place_type === "country" ? "province" : "district";
@@ -411,6 +431,40 @@ export async function PlaceProjections({ place }: { place: Place }) {
           byId={byId}
         />
       )}
+      {locals.length > 1 && (
+        <Changes
+          title={`Expected change by local government, ${locals[0].ahead.first.year} to ${locals[0].ahead.last.year}`}
+          finding={LOCAL_CAUTION}
+          rows={locals}
+          byId={byId}
+          about={LOCAL_ABOUT}
+        />
+      )}
+    </Section>
+  );
+}
+
+/** The place-page section for one of the 753 local governments. */
+export async function LocalProjections({ place }: { place: Place }) {
+  const ahead = await localOutlookFor(place.place_id);
+  if (!ahead) return null;
+  return (
+    <Section
+      id="to-2036"
+      title={`Population to ${ahead.last.year}`}
+      preview={{ text: expected(ahead) }}
+      link={{
+        href: "/indicators/projected-population/",
+        label: "Projections across Nepal",
+      }}
+    >
+      <Ahead
+        place={place}
+        ahead={ahead}
+        stated
+        caution={LOCAL_CAUTION}
+        about={LOCAL_ABOUT}
+      />
     </Section>
   );
 }
@@ -425,8 +479,11 @@ export async function ProjectionSection({
   const own = { place: np, ahead };
   const byId = new Map(all.map((p) => [p.place_id, p]));
   const [provinceRows, districtRows] = await Promise.all([
-    rowsOf(provs),
-    rowsOf(all.filter((p) => p.place_type === "district")),
+    rowsOf(provs, projectionsFor),
+    rowsOf(
+      all.filter((p) => p.place_type === "district"),
+      projectionsFor,
+    ),
   ]);
   const ranked = most(districtRows);
   const [top, low] = [ranked[0], ranked.at(-1)!];

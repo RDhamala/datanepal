@@ -17,16 +17,20 @@ export type Projection = {
   working: number;
   older: number;
 };
-export type Projections = {
-  /** Every fifth year from 2026 to 2051, medium scenario. */
-  years: Projection[];
-  first: Projection;
-  last: Projection;
+/** People by year in the medium scenario, for any place that has them. */
+export type Outlook<
+  Y extends { year: number; people: number } = { year: number; people: number },
+> = {
+  /** Every fifth year from 2026. */
+  years: Y[];
+  first: Y;
+  last: Y;
   /** Percent change in people from `first` to `last`. */
   change: number;
   /** Nepal only: people in the last year in each scenario. */
   scenarios: Record<Scenario, number> | null;
 };
+export type Projections = Outlook<Projection>;
 
 export const PROJECTION_YEARS = [2026, 2031, 2036, 2041, 2046, 2051];
 
