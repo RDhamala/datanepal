@@ -61,7 +61,8 @@ export function writeProfileTables(dir, profiles, observations, members, dataset
     if (new Set(result.map((t) => t.id)).size !== 22)
       throw new Error("Check indicator coverage in " + place);
     // The age chart uses the census, never the later projection.
-    const census = result.find(t => t.id === "population" && t.dataset === "nso-nphc-2021");
+    const census = result.find(t => t.id === "population" && t.status === "actual" && t.start.startsWith("2021-"));
+    if (!census) throw new Error("Missing 2021 population for " + place);
     const [total, ...bands] = census.rows;
     const cells = Array.from({ length: 17 }, (_, i) => {
       const age = i === 16 ? "80+" : (5 * i) + "-" + (5 * i + 4);

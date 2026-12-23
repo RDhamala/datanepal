@@ -186,7 +186,7 @@ export async function checkCensus(page, origin, width) {
     throw new Error("Incomplete census places");
   const failed = [];
   for (const [i, p] of places.entries()) {
-    const census = read("profiles/" + p.id).find(t => t.id === "population" && t.dataset === "nso-nphc-2021");
+    const census = read("profiles/" + p.id).find(t => t.id === "population" && t.status === "actual" && t.start.startsWith("2021-"));
     const bands = census.rows.slice(1).sort((a,b) => parseInt(a.member.slice(9)) - parseInt(b.member.slice(9)))
       .map(r => [r.male, r.female]);
     const parent = parents.find(x => x.id === p.parent);
