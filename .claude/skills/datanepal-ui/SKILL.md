@@ -38,8 +38,10 @@ red-because-the-flag-is-red.
 - **No long runs of visually identical text-heavy sections.** Interrupt with a
   metric, chart, or map at least every 2–3 modules.
 - **One short line under a title, then the data.** The owner asked for less text
-  on 2026-12-23. The line under a page title is at most 20 words
-  (`lib/introductions.ts`, tested); the line under a chart title says something the
+  on 2026-12-23. The line under a heading, on a page or beside
+  the map, is at most 45 characters so it fits a phone without wrapping
+  (`lib/introductions.ts`, tested). A chart caption never repeats the heading.
+  What must be known to read a chart goes under it. The line under a chart title says something the
   drawing does not, or is left out. Method, compilers and base years go in "About
   this data" or "Sources and methodology". What stops a figure being misread
   (provisional, likely range, "none reported") stays in view, shortened.

@@ -75,7 +75,7 @@ async function exercise(p, titles) {
       Math.abs(pct - expected) <= (expected < 0.1 ? 0.00501 : 0.05001), "growth");
     check(one('.dn-reader a[href*="population-2011"]') &&
       one('.dn-reader a[href*="censusresults"]'), "population sources");
-    if (p.level === 3) check(text(".dn-reader").includes("exclude institutions"), "local count basis");
+    if (p.level === 3) check(/excludes? institutions/i.test(text(".dn-reader")), "local count basis");
     one(".dn-reader .dn-rule button").click();
     await wait(() => one(".dn-reader tbody"), "population table");
     check(all(".dn-reader tbody tr").length === 2 && all(".dn-reader tbody tr").every((row, i) =>

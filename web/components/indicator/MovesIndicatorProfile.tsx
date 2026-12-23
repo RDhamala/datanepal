@@ -14,6 +14,7 @@ import { Section } from "@/components/kit/Section";
 import { readerBlue } from "@/components/kit/topic";
 import { MovesSection } from "@/components/migration/MovesSection";
 import { SourceNote } from "@/components/ui";
+import { introductionOf } from "@/lib/introductions";
 
 /*
   The indicator page for moves within Nepal. Its own template because the
@@ -72,7 +73,7 @@ export async function MovesIndicatorProfile({
         }
         title={ind.name_en}
         titleNe={ind.name_ne}
-        lede="The share of residents whose last home was in another local government of Nepal, with where they came from, why they moved and when."
+        lede={introductionOf(ind)}
       />
 
       <MovesSection title="Across Nepal" />

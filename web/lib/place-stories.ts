@@ -16,6 +16,8 @@ export type Story = {
   note: string;
   period: string;
   status: string;
+  /** Who a count leaves out, printed beside its year. */
+  basis?: string;
   source: string;
   url: string;
   text: string;
@@ -28,14 +30,14 @@ export const census = [
     "literacy_rate",
     "Literacy rate",
     "Education",
-    "People aged five and over who can read and write.",
+    "People aged 5+ who can read and write.",
   ],
   ["households", "Households", "Population", ""],
   [
     "absent_population_abroad",
     "Living abroad",
     "Migration",
-    "People abroad on census night, as reported by their households.",
+    "Reported by their households in Nepal.",
   ],
   [
     "population_5plus",
@@ -47,26 +49,26 @@ export const census = [
     "literate_population",
     "Literate population",
     "Education",
-    "People aged five and over who can read and write.",
+    "People aged 5+ who can read and write.",
   ],
   ["population", "Population", "Population", ""],
   [
     "literate_population",
     "Women’s literacy",
     "Education",
-    "Literacy among women and girls aged five and over.",
+    "Share of women and girls aged 5+.",
   ],
   [
     "literate_population",
     "Men’s literacy",
     "Education",
-    "Literacy among men and boys aged five and over.",
+    "Share of men and boys aged 5+.",
   ],
   [
     "households_by_drinking_water",
     "Piped water",
     "Housing",
-    "Households with piped water on their premises.",
+    "Households with piped water at home.",
   ],
   [
     "households_by_facility",
@@ -85,25 +87,25 @@ export const census = [
     "households_by_cooking_fuel",
     "Firewood for cooking",
     "Housing",
-    "Households using firewood as their main cooking fuel.",
+    "Households that cook mainly with firewood.",
   ],
   [
     "population_by_disability",
     "Reported disability",
     "Health",
-    "Share of the population reporting a disability.",
+    "People who reported a disability.",
   ],
   [
     "population_by_economic_activity",
     "Employment",
     "Labour",
-    "People usually employed, as a share of everyone aged ten and over.",
+    "People aged 10+ who are usually employed.",
   ],
   [
     "absent_population_by_reason",
     "Abroad for paid work",
     "Migration",
-    "People away for a wage or salary, as a share of all those abroad.",
+    "People abroad who left for a wage or salary.",
   ],
 ];
 
@@ -117,19 +119,19 @@ const fiscalItems = [
     "federal_transfers_to_local_governments",
     "Federal grants",
     "Budget",
-    "Funds allocated, which can differ from spending.",
+    "Money set aside, not money spent.",
   ],
   [
     "local_government_expenditure",
     "Local government spending",
     "Budget",
-    "Total expenditure across all funding sources.",
+    "Spent by local governments, from any source.",
   ],
   [
     "gdp_current_npr",
     "GDP (current NPR)",
     "Economy",
-    "Output at current prices, in Nepalese rupees.",
+    "Goods and services, at current prices.",
   ],
   [
     "cpi_inflation_fiscal_year",
@@ -175,7 +177,7 @@ export function fiscalStories(p: Place): Story[] {
         id,
         title,
         topic,
-        note: description + " Fiscal years run from mid-July to mid-July.",
+        note: description,
         period: latest.label,
         status: latest.status,
         source,
@@ -203,7 +205,7 @@ export function povertyStory(p: Place): Story {
     id: "poverty_rate",
     title: "Poverty rate",
     topic: "Economy",
-    note: "People in households that consume less than Rs 72,908 per person a year, the national poverty line.",
+    note: "People consuming under Rs 72,908 a year.",
     period: "2022/23 · likely range " + rangeText(rate),
     status: p.level < 2 ? "Survey estimate" : "Modelled estimate",
     source,
@@ -212,6 +214,9 @@ export function povertyStory(p: Place): Story {
     points: [],
   };
 }
+
+/** Local counts leave out hostels, barracks, prisons and hospitals. */
+const householdsOnly = "Excludes institutions";
 
 export function censusStory(p: Place, i: number): Story {
   const [id, title, topic, note] = census[i];
@@ -227,12 +232,8 @@ export function censusStory(p: Place, i: number): Story {
     points,
     period: "2021 Census",
     status: percent(i) ? "Rate" : "Count",
-    note: (
-      note +
-      (p.level === 3 && [1, 3, 4, 5].includes(i)
-        ? " Local counts exclude institutions."
-        : "")
-    ).trim(),
+    basis: p.level === 3 && [1, 3, 4, 5].includes(i) ? householdsOnly : undefined,
+    note,
     source: "National Statistics Office",
     url: "https://censusresults.nsonepal.gov.np/",
   };
