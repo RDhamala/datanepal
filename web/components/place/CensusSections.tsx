@@ -15,7 +15,9 @@ import {
   groupParts,
   NOT_DISABLED,
   pct,
+  PROPERTY_GROUPS,
   SIZE_GROUPS,
+  STATUS_GROUPS,
   topParts,
 } from "@/lib/census";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
@@ -231,11 +233,20 @@ export function HouseholdsSection({
       )}
       {amenities.map((a) => {
         const top = [...a.data.slices].sort((x, y) => y.value - x.value)[0];
+        const women =
+          a.id === "property" ? groupParts(a.data, PROPERTY_GROUPS) : undefined;
+        const owned = women?.parts.slice(0, 3).reduce((sum, p) => sum + p.value, 0);
         return (
           <ChartFrame
             key={a.id}
             title={a.title}
-            finding={top ? `${top.label}: ${pct(top.value, a.data.total)}.` : undefined}
+            finding={
+              owned !== undefined
+                ? `In ${pct(owned, a.data.total)} of private households, a woman owned the house, land or both.`
+                : top
+                  ? `${top.label}: ${pct(top.value, a.data.total)}.`
+                  : undefined
+            }
             accent={readerBlue}
             source={SOURCE}
             status={when(period)}
@@ -256,7 +267,7 @@ export function HouseholdsSection({
           >
             <PartsBar
               label={`${a.title}, ${formatNumber(a.data.total)} private households`}
-              parts={topParts(a.data.slices, 3)}
+              parts={women?.parts ?? topParts(a.data.slices, 3)}
               total={a.data.total}
               ramp={fiveShades}
             />
@@ -451,20 +462,30 @@ export async function AbroadSection({
   );
 }
 
-/** What people aged 10 and over usually did, women and men. */
+const WORKED =
+  "Covers everyone aged 10 and over who did any economic work in the year before the census, including seasonal work. It is a larger group than the usually employed above, who worked for six months or more.";
+
+/** What people aged 10 and over usually did, and the work they did. */
 export function WorkSection({
   place,
   economicActivity,
+  industry,
+  employmentStatus,
   period,
 }: {
   place: Place;
   economicActivity: BySex;
+  industry: BySex | null;
+  employmentStatus: BySex | null;
   period: string;
 }) {
   const female = groupParts(economicActivity.female, ACTIVITY_GROUPS);
   const male = groupParts(economicActivity.male, ACTIVITY_GROUPS);
   const all = groupParts(economicActivity.all, ACTIVITY_GROUPS);
   if (all.total <= 0) return null;
+  const top = industry && [...industry.all.slices].sort((x, y) => y.value - x.value)[0];
+  const share = (d: CompositionData, id: string) =>
+    pct(d.slices.find((s) => s.id === id)?.value ?? 0, d.total);
   return (
     <Section
       id="work"
@@ -474,6 +495,7 @@ export function WorkSection({
       title="Work"
       sub="Usual activity in the year before the census, ages 10 and over."
       link={{ href: "/topics/labour/", label: "Labour nationally" }}
+      restClassName="profile-rest profile-grid"
     >
       <div className="max-w-3xl">
         <ChartFrame
@@ -516,6 +538,50 @@ export function WorkSection({
           </div>
         </ChartFrame>
       </div>
+      {industry && top && (
+        <ChartFrame
+          title="Work by industry"
+          finding={`${top.label}: ${share(industry.all, top.id)} of people who worked, ${share(industry.female, top.id)} of women and ${share(industry.male, top.id)} of men.`}
+          accent={readerBlue}
+          source={SOURCE}
+          status={when(period)}
+          about={WORKED}
+          table={bySexTable(
+            `People who worked, by industry and sex, ${place.name_en}, ${period}`,
+            "Industry",
+            industry,
+          )}
+        >
+          <PartsBar
+            label={`Work by industry, ${formatNumber(industry.all.total)} people`}
+            parts={topParts(industry.all.slices, 3)}
+            total={industry.all.total}
+            ramp={fiveShades}
+          />
+        </ChartFrame>
+      )}
+      {employmentStatus && (
+        <ChartFrame
+          title="Employment status"
+          finding={`${share(employmentStatus.all, "employee")} of people who worked were employees: ${share(employmentStatus.female, "employee")} of women and ${share(employmentStatus.male, "employee")} of men.`}
+          accent={readerBlue}
+          source={SOURCE}
+          status={when(period)}
+          about={`${WORKED} Own-account workers work for themselves without hiring regular employees.`}
+          table={bySexTable(
+            `People who worked, by employment status and sex, ${place.name_en}, ${period}`,
+            "Status",
+            employmentStatus,
+          )}
+        >
+          <PartsBar
+            label={`Employment status, ${formatNumber(employmentStatus.all.total)} people`}
+            parts={groupParts(employmentStatus.all, STATUS_GROUPS).parts}
+            total={employmentStatus.all.total}
+            ramp={fiveShades}
+          />
+        </ChartFrame>
+      )}
     </Section>
   );
 }

@@ -34,6 +34,11 @@ export const labels: Record<Measure, [string, string, string]> = {
     "Age 10+",
     "people aged 10 and over were usually economically active and employed",
   ],
+  farm: [
+    "Farming work",
+    "Of people who worked",
+    "people aged 10 and over who worked in the year before the census did so in farming, forestry or fishing",
+  ],
   abroad: [
     "Paid work abroad",
     "Of members abroad",
@@ -68,6 +73,11 @@ export const labels: Record<Measure, [string, string, string]> = {
     "Firewood for cooking",
     "Private households",
     "private households mainly cooked with firewood",
+  ],
+  property: [
+    "Women own property",
+    "Private households",
+    "private households had a woman who owned the house or land",
   ],
 };
 
@@ -199,6 +209,13 @@ export const directory: Indicator[] = [
   },
   {
     topic: "Households",
+    id: "households_by_female_property",
+    title: "Women’s property ownership",
+    subtitle: "A woman owns house or land",
+    measure: "property",
+  },
+  {
+    topic: "Households",
     id: "households_by_roof_material",
     title: "Roof material",
     subtitle: "Galvanized sheet",
@@ -217,6 +234,20 @@ export const directory: Indicator[] = [
     title: "Economic activity",
     subtitle: "Employed, age 10+",
     measure: "work",
+  },
+  {
+    topic: "Employment",
+    id: "population_by_industry",
+    title: "Work by industry",
+    subtitle: "Farming, forestry or fishing",
+    measure: "farm",
+  },
+  {
+    topic: "Employment",
+    id: "population_by_employment_status",
+    title: "Employment status",
+    subtitle: "Employees",
+    member: "employment_status=employee",
   },
   {
     topic: "Migration",

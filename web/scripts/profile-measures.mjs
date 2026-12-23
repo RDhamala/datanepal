@@ -18,6 +18,9 @@ const fields = {
   internet: share("households_by_facility", "household_facility", "internet"),
   lighting: share("households_by_lighting", "lighting_source", "electricity"),
   work: share("population_by_economic_activity", "economic_activity", "employed", "|sex=all"),
+  farm: share("population_by_industry", "industry", "agriculture", "|sex=all"),
+  noProperty: share("households_by_female_property", "female_property", "none"),
+  noAnswer: share("households_by_female_property", "female_property", "not_stated"),
   abroad: share("absent_population_by_reason", "absence_reason", "salary_wage_job", "|sex=all"),
 };
 
@@ -50,6 +53,12 @@ export function profileMeasures(observations, places, byId, aliases) {
     if (reported < 0) throw new Error("Check disability in " + p.place_id);
     values.disability = [reported, total];
     values.toilet = [values.noToilet[1] - values.noToilet[0], values.noToilet[1]];
+    const [without, homes] = values.noProperty;
+    const owned = homes - without - values.noAnswer[0];
+    if (owned < 0) throw new Error("Check women's property in " + p.place_id);
+    values.property = [owned, homes];
+    delete values.noProperty;
+    delete values.noAnswer;
     delete values.noToilet;
     delete values.unstated;
     delete values.noDisability;

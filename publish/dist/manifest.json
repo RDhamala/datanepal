@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T06:30:39.770252+00:00",
-  "code_fingerprint": "dcc5d20dc2ffb89c1524e082f201bdd67595159dfa23d8dee3ddf42b1a458f7e",
+  "generated_at": "2026-12-23T06:49:19.587048+00:00",
+  "code_fingerprint": "1cd701e0361401f356e233df0c60c75c75e78b1ffb959a8d8ad8827948171eb4",
   "table_count": 20,
   "tables": [
     {
@@ -42,10 +42,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 527,
+      "row_count": 562,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 19147
+      "bytes": 20113
     },
     {
       "table": "dimensions",
@@ -64,10 +64,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 25,
+      "row_count": 28,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 5295
+      "bytes": 5611
     },
     {
       "table": "geography",
@@ -116,10 +116,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 83,
+      "row_count": 86,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 19102
+      "bytes": 19677
     },
     {
       "table": "licences",
@@ -176,10 +176,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 887091,
+      "row_count": 1037931,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 9359557
+      "bytes": 10954975
     },
     {
       "table": "observation_intervals",
@@ -253,10 +253,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 468152,
+      "row_count": 546086,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 9767683
+      "bytes": 11326322
     },
     {
       "table": "organisations",
@@ -588,9 +588,9 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 468727,
+    "row_count": 546661,
     "parquet": "observation_history.parquet",
-    "bytes": 9875391
+    "bytes": 11451546
   },
   "sources": [
     {
@@ -947,6 +947,8 @@
         "The person tables (Indv16, Indv18, Indv53) report people in barracks, hostels, prisons and hospitals as one INSTITUTIONAL row per district. They are counted in their district, province and Nepal but in no local unit, so a district's local units sum to less than the district by exactly that row -- an identity the build asserts for every sex and category.\n",
         "Educational attainment (Indv18) totals 20,408,124. NSO titles the table \"population aged 5 years and above\", but that total is neither the 5-plus population (26,725,295) nor the literate population (20,377,980); NSO's results site presents it as the literate population. Its shares are of its own total and must not be divided by any other population.\n",
         "Economic activity (Indv53) is usual activity over the 12 months before the census: \"usually active\" means economically active for six months or more. NSO publishes it for males and females only; the both-sexes figure is their sum. No unemployment rate is derived from it, because a census usual-activity rate is not the labour-force-survey rate published elsewhere and would invite exactly that comparison.\n",
+        "Industry (Indv56) and employment status (Indv60) are titled \"economically active population\", but their total, 14,983,310, is not the usually active population of Indv53. It is everyone aged 10 and over who did any economic work in the 12 months before the census: 9,820,732 for six months or more, 2,732,151 for three to five and 2,430,427 for one or two (Indv49), which sum to it exactly. Seasonal farm work is therefore included. Shares are of that total and must not be combined with the usual-activity table. Several of NSO's industry and status names are shortened here for readers; the categories are unchanged.\n",
+        "Women's ownership of property (Hhld11) counts households in which a female member owns the house, land or both, not women who own property. It records ownership as the household reported it, not a title document.\n",
         "The age table (Indv04) publishes five-year groups up to 95+. The four oldest (80-84, 85-89, 90-94, 95+) are folded into one '80+' band at ingest, conforming to the age vocabulary the UNFPA projections already use; the fold is asserted against NSO's published sum of those groups (287,523 people). District rows include institutional residents, so a district's bands sum to its total population while a local unit's sum to its household population.\n",
         "Religion uses the ten categories and spellings of NSO's workbook, such as Bouddha and Sikha, for both sexes at every level. The Nepali names are the ones NSO's results site uses. As in the person tables, people in institutions are counted in their district but in no local unit.\n",
         "Mother tongue and caste/ethnicity use NSO's own categories and spellings: 126 and 145 for Nepal, including Others and Not stated. NSO lists a group only where at least ten of a place's residents belong to it and counts the rest in \"Others\". The workbooks do not say so; it holds without exception in every area and the connector asserts it. A group missing from a place therefore has fewer than ten people there, possibly none. \"Others\" differs in make-up between places and is not comparable: in Narpa Bhumi, Manang, it is 385 of 396 residents by caste/ethnicity. A group's local figures can sum to less than its district's. The floor applies to a group's total, so the count of women or men within one can be lower, or zero.\n",

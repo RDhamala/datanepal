@@ -105,6 +105,8 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     absentByReason,
     educationLevels,
     economicActivity,
+    industry,
+    employmentStatus,
     disability,
     density,
     shareOfParent,
@@ -646,6 +648,8 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           <WorkSection
             place={place}
             economicActivity={economicActivity}
+            industry={industry}
+            employmentStatus={employmentStatus}
             period={literacy?.period ?? "2021"}
           />
         )}

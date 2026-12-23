@@ -97,8 +97,9 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
       finance: (fiscal.get(p.place_id) ?? []).sort((a,b) => a.year - b.year),
       parent: p.parent_place_id, values, poverty: poverty.get(p.place_id),
       prior: [...prior.values, prior.population],
-      // Headline totals for the two tables outside the positional census list.
+      // Headline totals for the tables outside the positional census list.
       education: breakdowns[p.place_id].education.reduce((n, [all]) => n + all, 0),
+      workers: v.farm[1],
       seats: breakdowns[p.place_id].seats?.length ?? 0,
     };
   });

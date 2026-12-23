@@ -793,6 +793,8 @@ export type EditorialPlace = {
    */
   educationLevels: BySex | null;
   economicActivity: BySex | null;
+  industry: BySex | null;
+  employmentStatus: BySex | null;
   disability: BySex | null;
   areaSqKm: number | null;
   density: number | null;
@@ -1012,11 +1014,14 @@ export async function editorialPlace(
     );
     return all && female && male ? { all, female, male } : null;
   };
-  const [educationLevels, economicActivity, disability] = await Promise.all([
-    bySex("population_by_education_level", "education_level"),
-    bySex("population_by_economic_activity", "economic_activity"),
-    bySex("population_by_disability", "disability"),
-  ]);
+  const [educationLevels, economicActivity, disability, industry, employmentStatus] =
+    await Promise.all([
+      bySex("population_by_education_level", "education_level"),
+      bySex("population_by_economic_activity", "economic_activity"),
+      bySex("population_by_disability", "disability"),
+      bySex("population_by_industry", "industry"),
+      bySex("population_by_employment_status", "employment_status"),
+    ]);
 
   /* ---- household size, facilities owned, and members abroad ---- */
   const [householdSize, facilities, absentByCountry, absentByReason] =
@@ -1194,6 +1199,8 @@ export async function editorialPlace(
     absentByReason,
     educationLevels,
     economicActivity,
+    industry,
+    employmentStatus,
     disability,
     areaSqKm,
     density,
@@ -1247,6 +1254,13 @@ const AMENITIES = [
     dimensionId: "house_ownership",
     title: "Ownership of housing unit",
     titleNe: "स्वामित्व",
+  },
+  {
+    id: "property",
+    indicatorId: "households_by_female_property",
+    dimensionId: "female_property",
+    title: "Women’s ownership of house or land",
+    titleNe: "",
   },
   {
     id: "wall",
