@@ -21,6 +21,13 @@ export type GroupTopic = {
   note: string;
   /** Name of a row that is a remainder rather than a group, so never ranked. */
   residual?: string;
+  /**
+   * What a full bar means. The approved chart stretches the largest group to
+   * full width. "whole" draws every bar out of 100% instead, for a topic
+   * where one group is most of the population: at full width 80.5% reads as
+   * everyone. Remove the setting to return a topic to the approved scale.
+   */
+  scale?: "largest" | "whole";
   load: () => Promise<GroupData>;
 };
 
@@ -31,6 +38,7 @@ export const groupTopics: GroupTopic[] = [
     group: "Religion",
     plural: "religions",
     note: "Residents by religion, using the census’s own categories and spellings.",
+    scale: "whole",
     load: () =>
       import("../generated/groups/religion.json").then((m) => m.default as GroupData),
   },
@@ -68,7 +76,10 @@ export function groupRows(
   );
 }
 
-export function groupShare(people: number, total: number) {
-  const share = total ? (100 * people) / total : 0;
+export function shareLabel(share: number) {
   return share > 0 && share < 0.05 ? "<0.1%" : share.toFixed(1) + "%";
+}
+
+export function groupShare(people: number, total: number) {
+  return shareLabel(total ? (100 * people) / total : 0);
 }

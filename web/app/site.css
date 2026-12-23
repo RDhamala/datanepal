@@ -679,6 +679,23 @@
   grid-template-columns: repeat(3, minmax(0,1fr));
   gap: 1rem;
 }
+.group-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  margin-block: 2rem 1rem;
+}
+.group-pick label {
+  font-weight: 600;
+}
+.group-pick select {
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  font-size: 1rem;
+}
 .headline-share {
   display: flex;
   align-items: center;

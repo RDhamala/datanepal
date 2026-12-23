@@ -146,7 +146,8 @@ async function exercise(p, titles) {
       item.querySelector("span").textContent === largest[i].name &&
       item.querySelector("strong").textContent === count(largest[i].people) &&
       item.querySelector("small").textContent === groupShare(largest[i].people) &&
-      Math.abs(parseFloat(item.querySelector("i").style.width) - 100 * largest[i].people / largest[0].people) < 0.001), "religion bars");
+      Math.abs(parseFloat(item.querySelector("i").style.width) - 100 * largest[i].people / after) < 0.001 &&
+      Math.abs(parseFloat(item.querySelector("b").style.left) - largest[i].nepal) < 0.001), "religion bars");
     checkWidth("religion");
     one(".dn-reader .dn-rule button").click();
     await wait(() => one(".dn-groups tbody tr"), "religion table");
@@ -228,6 +229,10 @@ export async function checkCensus(page, origin, width) {
   if (districts.length !== 77 || locals.length !== 753 || new Set(places.map(p => p.path)).size !== 830)
     throw new Error("Incomplete census places");
   const groups = read("groups/religion");
+  const national = groups.places[read("home").find(p => p.level === 0).id];
+  const countryPeople = national.filter((_, i) => i % 3 === 1).reduce((n, v) => n + v, 0);
+  if (countryPeople !== 29164578) throw new Error("National religion total " + countryPeople);
+  const inNepal = new Map(national.flatMap((g, i) => i % 3 ? [] : [[g, 100 * national[i + 1] / countryPeople]]));
   const failed = [];
   for (const [i, p] of places.entries()) {
     const census = read("profiles/" + p.id).find(t => t.id === "population" && t.status === "actual" && t.start.startsWith("2021-"));
@@ -235,7 +240,7 @@ export async function checkCensus(page, origin, width) {
       .map(r => [r.male, r.female]);
     const flat = groups.places[p.id];
     const religion = flat.filter((_, i) => i % 3 === 0)
-      .map((g, i) => ({ name: groups.names[g], people: flat[3 * i + 1], women: flat[3 * i + 2] }));
+      .map((g, i) => ({ name: groups.names[g], people: flat[3 * i + 1], women: flat[3 * i + 2], nepal: inNepal.get(g) }));
     const parent = parents.find(x => x.id === p.parent);
     const parentName = parent.name, parentPopulation = parent.values[5];
     // Local counts leave out institutions, so their whole is the same group.
