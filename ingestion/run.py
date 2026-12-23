@@ -26,13 +26,19 @@ from typing import Any
 
 import dlt
 
-from ingestion import fallback, snapshot
+from ingestion import fallback, http, snapshot
 from ingestion import sources as connectors
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
 WAREHOUSE = Path(__file__).resolve().parent.parent / "warehouse" / "datanepal.duckdb"
+
+# Who a source sees asking, and where it can reach us: the site, which carries
+# the contact address. Set here because every snapshot's fingerprint covers
+# http.py, so changing the default there means downloading every source again.
+# Move it there the next time that file changes anyway.
+http.USER_AGENT = "datanepal-bot/0.1 (+https://datanepal.org)"
 
 
 def discover() -> dict[str, Callable[..., Any]]:
