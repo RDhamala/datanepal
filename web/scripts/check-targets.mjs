@@ -328,6 +328,19 @@ async function exerciseExplorer() {
       find(".dn-summary h2").textContent !== "Kathmandu" || find(".dn-heading h2").textContent !== "National indicators") {
     throw new Error("Missing classic atlas preview or national reader");
   }
+  // A pattern definition can exist while a solid fill hides every dot.
+  const shapes = [...viewport.querySelectorAll("path.dn-shape")];
+  const dots = [...viewport.querySelectorAll('g[fill="url(#grain)"] > path')];
+  if (shapes.length !== 77 || dots.length !== shapes.length ||
+      dots.some((dot, i) => dot.getAttribute("d") !== shapes[i].getAttribute("d") ||
+        !getComputedStyle(dot).fill.includes("#grain") ||
+        getComputedStyle(dot).pointerEvents !== "none")) {
+    throw new Error("Expected an independent dot overlay on all 77 districts");
+  }
+  const grain = find("#grain");
+  const pitch = grain.width.baseVal.value * grain.patternTransform.baseVal.getItem(0).matrix.a *
+    viewport.querySelector("svg").getScreenCTM().a;
+  if (pitch < 3.9) throw new Error("Map dots too small at this viewport: " + pitch);
   for (const el of labels) {
     const r = el.getBoundingClientRect();
     if (!r.width) throw new Error("Hidden district label: " + el.textContent);
