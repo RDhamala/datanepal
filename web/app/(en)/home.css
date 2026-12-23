@@ -150,11 +150,17 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
 .dn-heading { border-bottom:1px solid var(--ink); padding-bottom:12px; color:var(--ink); }
 .dn-tabs { position:relative; border-bottom:1px solid var(--rule); gap:24px; }
 .dn-tabs button { min-height:52px; font-size:16px; }
+/* As many topics as fit on one line. The rest wrap below it, out of sight, and
+   are listed under More. */
+.dn-tools.dn-tabs { flex-wrap:nowrap; }
+.dn-row { display:flex; flex-wrap:wrap; column-gap:inherit; flex:1; min-width:0; height:52px; overflow:hidden; }
+.dn-row button { flex-direction:column; align-items:flex-start; justify-content:center; white-space:nowrap; outline-offset:-3px; }
+/* Holds the bold width, so choosing a topic never pushes another off the line. */
+.dn-row button::after { content:attr(data-name); height:0; overflow:hidden; visibility:hidden; font-weight:bold; }
 .dn-tools button { color:var(--soft); }
 .dn-tools button[aria-pressed=true] { color:var(--blue); font-weight:bold; box-shadow:inset 0 -2px #b42040; }
 .dn-popup { position:absolute; z-index:5; right:0; top:100%; width:min(300px,100%); max-height:60vh; overflow:auto; border:1px solid var(--rule); background:white; padding:4px 18px; box-shadow:0 6px 15px #10294212; }
 .dn-popup :is(a,button) { display:flex; min-height:44px; width:100%; }
-.dn-popup [data-extra=false] { display:none; }
 .dn-more { margin-left:auto; gap:8px; }
 .dn-split { display:grid; grid-template-columns:minmax(0,42fr) minmax(0,58fr); }
 .dn-list { padding:22px 40px 0 0; }
@@ -180,10 +186,8 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
   .dn-reader { padding-left:22px; }
 }
 @media(max-width:760px){
-  .dn-list,.dn-tabs>button:nth-child(n+4):not(.dn-more) { display:none; }
+  .dn-list { display:none; }
   .dn-home select { width:100%; max-width:none; font-size:16px; }
-  .dn-popup [data-extra=false] { display:flex; }
-
   .dn-heading { gap:4px; }
   .dn-heading h2 { font-size:clamp(23px,6.8vw,32px); max-width:80%; }
   .dn-split,.dn-switch { display:block; }
@@ -211,10 +215,6 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
 .dn-tools.dn-tabs { gap:0 clamp(12px,1.8vw,26px); }
 .dn-tabs .dn-more { gap:6px; }
 .dn-tabs .dn-popup { z-index:18; }
-@media(min-width:761px) and (max-width:849px){
- .dn-tabs>button:nth-child(n+5):not(.dn-more) { display:none; }
- .dn-popup [data-extra=false]:nth-child(n+2) { display:flex; }
-}
 @media(max-width:760px){
  .dn-heading h2 { font-size:clamp(23px,6.8vw,30px); }
  .dn-tools.dn-tabs { gap:0 10px; }
@@ -243,14 +243,6 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
 .dn-literacy span+span::before { border-top:2px dashed #52677a; }
 
 .dn-reader .dn-tools { flex-wrap:wrap; gap:0 18px; }
-@media(min-width:375px) and (max-width:760px) {
- .dn-tabs>button:nth-child(4):not(.dn-more) { display:inline-flex; }
- .dn-popup [data-extra=false]:first-child { display:none; }
-}
-@media(min-width:520px) and (max-width:760px) {
- .dn-tabs>button:nth-child(5):not(.dn-more) { display:inline-flex; }
- .dn-popup [data-extra=false]:nth-child(2) { display:none; }
-}
 @media(max-width:359px) {
  .dn-tabs button { font-size:13px; }
  .dn-tools.dn-tabs { gap:0 6px; }
@@ -258,7 +250,7 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
 
 @media(min-width:375px) and (max-width:409px) {
  .dn-tools.dn-tabs { column-gap:8px; }
- .dn-tabs>button { font-size:13.5px; }
+ .dn-tabs button { font-size:13.5px; }
 }
 
 /* Phone reader. Keep the existing wide layout and its shared URLs. */

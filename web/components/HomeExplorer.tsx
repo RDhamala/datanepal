@@ -8,7 +8,7 @@ import { colors, Seats } from "./reader/Seats";
 import { ReaderCharts } from "./reader/ReaderCharts";
 import { populationChange } from "./reader/views";
 import { Search } from "@/components/Search";
-import { CountryMap } from "@/components/Atlas";
+import { CountryMap, useFit } from "@/components/Atlas";
 import {
   census,
   censusStory,
@@ -485,6 +485,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     window.addEventListener("dn-home", restart);
     return () => window.removeEventListener("dn-home", restart);
   });
+  const { row, fit } = useFit(tabs.join());
   function choose(group: string) {
     const first = options(group)[0];
     setTopic(group);
@@ -817,13 +818,24 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             if (!e.currentTarget.contains(e.relatedTarget)) setMore(false);
           }}
         >
-          {tabs.slice(0, 6).map((t) => (
-            <button aria-pressed={topic === t} onClick={() => choose(t)} key={t}>
-              {t}
-            </button>
-          ))}
+          <div className="dn-row" ref={row}>
+            {tabs.map((t, i) => (
+              <button
+                key={t}
+                data-name={t}
+                aria-pressed={topic === t}
+                style={
+                  fit !== undefined && i >= fit ? { visibility: "hidden" } : undefined
+                }
+                onClick={() => choose(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
           <button
             className="dn-more"
+            style={{ visibility: fit === tabs.length ? "hidden" : undefined }}
             aria-expanded={more}
             onClick={() => setMore(!more)}
           >
@@ -831,10 +843,9 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           </button>
           {more && (
             <div className="dn-popup">
-              {tabs.slice(3).map((t, i) => (
+              {tabs.slice(fit).map((t) => (
                 <button
                   key={t}
-                  data-extra={i >= 3}
                   aria-pressed={topic === t}
                   onClick={() => {
                     choose(t);

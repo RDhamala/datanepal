@@ -62,6 +62,24 @@ export function useWidth(ready = true) {
   return { ref, width };
 }
 
+/**
+ * How many of a wrapping row's children share its first line. The stylesheet
+ * clips the lines below, so the row is already right before this is known.
+ */
+export function useFit(names: string) {
+  const row = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<number>();
+  useEffect(() => {
+    const items = [...row.current!.children] as HTMLElement[];
+    const observer = new ResizeObserver(() =>
+      setFit(items.filter((b) => b.offsetTop === items[0].offsetTop).length),
+    );
+    [row.current!, ...items].forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [names]);
+  return { row, fit };
+}
+
 export function CountryMap({
   districts,
   chosen,
