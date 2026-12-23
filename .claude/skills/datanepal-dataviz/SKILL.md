@@ -92,7 +92,10 @@ by eye.
 - **One blue carries every topic** (ADR-0016, which withdrew per-topic accents).
   The main series, the marker beside a chart's title and the map shades are
   `readerBlue` and `readerRamp` from `components/kit/topic.ts`. Crimson marks
-  what the reader selected. Political parties keep their own colours, from
+  the chosen place and nothing else. Marigold (`gold` in
+  `components/kit/topic.ts`) marks the one thing a chart is about: the year
+  being read, a gain, the selected province. Groups that are not a ranking take
+  `hues` in the same file. Political parties keep their own colours, from
   `components/reader/Seats.tsx`.
 
 ## Maps

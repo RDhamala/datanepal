@@ -141,10 +141,10 @@
 .dn-pairs { font-size:14px; }
 .dn-pairs>div:first-child { display:flex; gap:20px; margin:8px 0 12px; }
 .dn-pairs>div:first-child span::before { content:""; display:inline-block; width:14px; height:8px; margin-right:6px; background:var(--blue); }
-.dn-pairs>div:first-child span+span::before { background:#bb2440; }
+.dn-pairs>div:first-child span+span::before { background:#cc7a0a; }
 .dn-pairs>div+div { display:grid; grid-template-columns:62px 1fr auto; gap:8px; align-items:center; border-top:1px solid var(--rule); padding:10px 0; }
-.dn-pairs :is(i,b) { display:block; height:9px; background:var(--blue); }
-.dn-pairs b { margin-top:5px; background:#bb2440; }
+.dn-pairs :is(i,b) { display:block; height:9px; border-radius:3px; background:var(--blue); }
+.dn-pairs b { margin-top:5px; background:#cc7a0a; }
 .dn-pairs span:last-child { min-width:118px; text-align:right; }
 
 .dn-squares>div { display:grid; grid-template-columns:1fr auto; gap:10px; margin:12px 0 20px; }

@@ -1,22 +1,10 @@
 "use client";
 
 import { number, type Place } from "@/lib/place-stories";
+import { hues } from "../kit/topic";
 import { blue, land, signed } from "./time";
 
 export type Part = { name: string; value: number; color?: string };
-/** Different groups, never a ranking. Neighbours stay apart without full colour
- *  vision (npm run palette), and every use prints the names. */
-export const hues = [
-  "#205c9f",
-  "#cc7a0a",
-  "#2d9a7f",
-  "#8f7db3",
-  "#864427",
-  "#37525c",
-  "#5a97c4",
-  "#7d7a35",
-  "#8a919e",
-];
 export const share = (n: number, total: number) => {
   if (!total) return "—";
   const p = (100 * n) / total;

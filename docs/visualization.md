@@ -135,7 +135,9 @@ for lightness monotonicity.
 
 **One blue carries every topic.** The main series, the marker beside a chart's
 title and the seven map shades are the same on every page: `readerBlue` and
-`readerRamp` in `components/kit/topic.ts`, `--color-chart` in CSS. The heading
+`readerRamp` in `components/kit/topic.ts`, `--color-chart` in CSS. Marigold
+(`gold` in the same file) marks the one thing a chart is about,
+such as the year being read. Unranked groups take its `hues`. Crimson is only ever the chosen place. The heading
 says which topic a reader is in. Topics had an accent each until
 [ADR-0016](adr/0016-one-chart-blue.md), which gives the argument. Women and men
 are `--color-women` and `--color-men`, teal and that same blue, wherever a

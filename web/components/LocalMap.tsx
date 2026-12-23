@@ -74,6 +74,16 @@ export function LocalMap({
             />
           </a>
         ))}
+        {/* The district's own hills and plains, over the fills as on the Nepal map. */}
+        <image
+          className="dn-relief"
+          href={`/relief/${choices[0].path.split("/")[1]}.avif`}
+          width={Math.max(...choices.map((p) => data[p.path].r))}
+          height={Math.max(...choices.map((p) => data[p.path].b))}
+          preserveAspectRatio="none"
+          pointerEvents="none"
+          aria-hidden="true"
+        />
         {focus && data[focus.path] && (
           <path className="dn-ring" d={data[focus.path].d} />
         )}

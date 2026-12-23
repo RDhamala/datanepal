@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import locals from "@/generated/home-local.json";
 import outlines from "@/lib/atlas/locals.json";
@@ -13,6 +14,13 @@ for (const p of locals) {
   const key = p.path.split("/").slice(0, 2).join("/");
   districts.set(key, [...(districts.get(key) ?? []), p]);
 }
+
+it("has the mountains of all 77 districts", () => {
+  const districts = new Set(Object.keys(outlines).map((p) => p.split("/")[1]));
+  expect(districts.size).toBe(77);
+  const missing = [...districts].filter((d) => !existsSync(`public/relief/${d}.avif`));
+  expect(missing).toEqual([]);
+});
 
 describe("names on the local government map", () => {
   // The map's drawn width on small and large phones, a tablet and a desktop.

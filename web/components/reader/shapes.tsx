@@ -3,8 +3,8 @@
 import { useId, useState } from "react";
 import { niceAxis } from "@/lib/chart-scale";
 import { number, type Place, type Story } from "@/lib/place-stories";
-import { against, hues, rankOf, share, total, type Part, type Peer } from "./parts";
-import { fallToRise } from "../kit/topic";
+import { against, rankOf, share, total, type Part, type Peer } from "./parts";
+import { fallToRise, hues } from "../kit/topic";
 import { accent, blue, land, muted, rule } from "./time";
 
 /* Drawings behind a tab, kept out of the first load. Apart from later.tsx,

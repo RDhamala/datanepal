@@ -4,9 +4,9 @@ import { useState } from "react";
 import outlines from "@/lib/atlas/districts.json";
 import { niceAxis } from "@/lib/chart-scale";
 import { type Place, type Point } from "@/lib/place-stories";
-import { readerRamp } from "../kit/topic";
-import { hues, share, total, type Part, type Peer } from "./parts";
-import { blue, gold, muted, one, pale, rule, signed, when } from "./time";
+import { gold, hues, readerRamp } from "../kit/topic";
+import { share, total, type Part, type Peer } from "./parts";
+import { blue, muted, one, pale, rule, signed, when } from "./time";
 
 /* Drawings that wait behind a tab or a data file, so the first load leaves them
    out. The two maps also carry the district outlines. */

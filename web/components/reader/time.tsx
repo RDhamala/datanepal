@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { formatTicks, niceAxis } from "@/lib/chart-scale";
+import { gold } from "../kit/topic";
 import type { Point } from "@/lib/place-stories";
 
 export const blue = "#185596";
@@ -10,8 +11,6 @@ export const land = "#94b5d5";
 export const muted = "#4e6175";
 export const rule = "#dfe3e8";
 export const tint = "#f3f7fc";
-/** The one mark a chart is about: the year or province being read, or a gain. */
-export const gold = "#cc7a0a";
 /** Marks beside the one being read. */
 export const pale = "#a9c6e3";
 

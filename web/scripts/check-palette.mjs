@@ -139,11 +139,11 @@ const LIGHT = {
   reader: ["#e4eff8", "#c3dbef", "#98c1e2", "#659fd0", "#3b7bb9", "#215a9a", "#143c70"],
   // fallToRise in components/kit/topic.ts, for change either side of zero.
   diverging: ["#b3541e", "#efb58c", "#eceef0", "#98c1e2", "#215a9a"],
-  // The one mark a chart is about (gold in components/reader/time.tsx), against
+  // The one mark a chart is about (gold in components/kit/topic.ts), against
   // everything it can sit beside, crimson for the chosen place included.
   key: "#cc7a0a",
   beside: { blue: "#185596", pale: "#a9c6e3", crimson: "#bb2440" },
-  // hues in components/reader/parts.tsx, for groups that are not a ranking.
+  // hues in components/kit/topic.ts, for groups that are not a ranking.
   groups: [
     "#205c9f",
     "#cc7a0a",
