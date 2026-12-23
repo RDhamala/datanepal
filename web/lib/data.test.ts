@@ -28,6 +28,7 @@ import {
   SPENDING_INDICATOR,
   GDP_INDICATOR,
   POVERTY_INDICATOR,
+  FOOD_PRICE_INDICATOR,
   povertyFor,
   disastersFor,
   OWN_VIEW_DATASETS,
@@ -131,7 +132,13 @@ describe("places", () => {
     expect(wards.length).toBe(6743);
     expect(current.some((p) => p.place_type === "ward")).toBe(false);
 
-    expect(everything.length).toBe(current.length + historical.length + wards.length);
+    // So are the 25 market towns; lib/food-prices.ts reads them.
+    const markets = everything.filter((p) => p.place_type === "market");
+    expect(markets.length).toBe(25);
+
+    expect(everything.length).toBe(
+      current.length + historical.length + wards.length + markets.length,
+    );
     // A historical place must be closed and must not be reachable as current.
     expect(historical.every((p) => p.valid_to !== null)).toBe(true);
     const currentIds = new Set(current.map((p) => p.place_id));
@@ -832,6 +839,9 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // of reports would read as a trend (ADR-0018).
     const disasters = raw.filter((o) => o.dataset_id === "bipad-incidents");
     expect(disasters.length).toBe(30_084);
+    // Market prices, which grow by about 600 a month. 43,633 on 23 December 2026.
+    const monthly = raw.filter((o) => o.period_type === "month");
+    expect(monthly.length).toBeGreaterThanOrEqual(43_633);
 
     const shown = await observations();
     expect(shown.some((o) => OWN_VIEW_DATASETS.has(o.dataset_id))).toBe(false);
@@ -844,6 +854,7 @@ describe("fiscal years and allocations (ADR-0011)", () => {
         4590 -
         survey.length -
         disasters.length -
+        monthly.length -
         rain.length -
         register.length,
     );
@@ -859,6 +870,7 @@ describe("fiscal years and allocations (ADR-0011)", () => {
       SPENDING_INDICATOR,
       POVERTY_INDICATOR,
       RAINFALL_INDICATOR,
+      FOOD_PRICE_INDICATOR,
     ]);
     // The counts are drawn beside the rate and have no page of their own.
     expect(ids.has(POVERTY_INDICATOR)).toBe(true);

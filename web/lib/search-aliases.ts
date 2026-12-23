@@ -170,6 +170,18 @@ const TABLE: [string[], string[]][] = [
     ],
     ["/indicators/health-facilities/"],
   ],
+  [
+    [
+      "food prices",
+      "food price",
+      "rice price",
+      "price of rice",
+      "market prices",
+      "vegetable prices",
+      "cooking oil price",
+    ],
+    ["/indicators/retail-food-price/"],
+  ],
   [["poverty", "poor", "poverty line", "poverty rate"], ["/indicators/poverty-rate/"]],
   [
     [

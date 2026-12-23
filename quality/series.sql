@@ -5,13 +5,13 @@ create table series_rule (
     indicator_id varchar not null,
     dataset_id varchar not null,
     unit_id varchar not null,
-    period_type varchar not null check (period_type in ('instant','year','fiscal_year','season','multi_year')),
+    period_type varchar not null check (period_type in ('instant','month','year','fiscal_year','season','multi_year')),
     dimension_key varchar not null,
     min_level integer,
     max_level integer,
     universe varchar not null,
     priority integer not null check (priority > 0),
-    check (case when universe = 'constituency' then min_level is null and max_level is null
+    check (case when universe in ('constituency','market') then min_level is null and max_level is null
                 else min_level is not null and max_level is not null
                      and 0 <= min_level and min_level <= max_level and max_level <= 3 end)
 );
@@ -46,7 +46,12 @@ select * from (values
     ('hor_pr_votes_received','party','count','proportional_votes'),
     ('hor_pr_vote_share_pct','party','percent','proportional_votes'),
     ('hor_fptp_votes_received','party','count','constituency'),
-    ('hor_fptp_elected_member','party','name','constituency')
+    ('hor_fptp_elected_member','party','name','constituency'),
+    -- Foods are separate prices, never parts of a total. The unit goes with the food.
+    ('retail_food_price','food','npr_per_kg','market'),
+    ('retail_food_price','food','npr_per_litre','market'),
+    ('retail_food_price','food','npr_per_dozen','market'),
+    ('retail_food_price','food','npr_each','market')
 ) t(indicator_id, axis, unit_id, universe);
 
 create table series_member as
@@ -55,23 +60,27 @@ with slices as (
            split_part(split_part(l.dimension_key, '|', 1), '=', 2) as member_id
     from point_lineage l
     join breakdown_rule b using (indicator_id, unit_id)
-    where l.period_type = 'instant'
-      and l.dataset_id = case when b.axis = 'party' then 'ecn-hor-2026' else 'nso-nphc-2021' end
+    where l.period_type = case when b.axis = 'food' then 'month' else 'instant' end
+      and l.dataset_id = case b.axis when 'party' then 'ecn-hor-2026'
+                                     when 'food' then 'wfp-food-prices'
+                                     else 'nso-nphc-2021' end
 )
 select indicator_id || ':' || member_id as series_id, *,
        case when member_id = 'all' then 'total'
             when axis = 'household_facility' then 'overlapping'
             when unit_id = 'name' then 'winner'
             when axis = 'party' then 'party'
+            when axis = 'food' then 'item'
             else 'category' end as member_role
 from slices
 where member_id <> '' and dimension_key = axis || '=' || member_id ||
       case when unit_id = 'persons' then '|sex=all' else '' end;
 
 insert into series_rule
-select series_id, indicator_id, dataset_id, unit_id, 'instant', dimension_key,
-       case when universe = 'constituency' then null else 0 end,
-       case when universe = 'constituency' then null when axis = 'party' then 0 else 3 end,
+select series_id, indicator_id, dataset_id, unit_id,
+       case when axis = 'food' then 'month' else 'instant' end, dimension_key,
+       case when universe in ('constituency','market') then null else 0 end,
+       case when universe in ('constituency','market') then null when axis = 'party' then 0 else 3 end,
        universe, 1
 from series_member;
 
@@ -88,6 +97,9 @@ select distinct l.period_type, l.period_start, l.period_end,
     case
         when l.period_type = 'instant' and l.period_start = l.period_end
             then cast(l.period_start as varchar)
+        when l.period_type = 'month' and l.period_start = date_trunc('month', l.period_start)
+             and l.period_end = last_day(l.period_start)
+            then strftime(l.period_start, '%Y-%m')
         when l.period_type = 'year'
              and l.period_start = make_date(year(l.period_start), 1, 1)
              and l.period_end = make_date(year(l.period_start), 12, 31)
@@ -147,6 +159,7 @@ join series_rule r on r.indicator_id = l.indicator_id and r.dataset_id = l.datas
     and r.period_type = l.period_type and (
         p.admin_level between r.min_level and r.max_level
         or (r.universe = 'constituency' and p.place_type = 'electoral_constituency')
+        or (r.universe = 'market' and p.place_type = 'market')
     );
 
 -- Revisions describe corrections to one point. Only distinct observation

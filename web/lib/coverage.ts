@@ -20,7 +20,7 @@
 import type { Observation, Place } from "./data";
 
 export type CoverageLevel =
-  "none" | "national" | "constituency" | "province" | "district" | "local";
+  "none" | "national" | "constituency" | "market" | "province" | "district" | "local";
 
 export type Coverage = {
   level: CoverageLevel;
@@ -45,21 +45,25 @@ const DEPTH: Record<string, CoverageLevel> = {
   // province only so "deepest" has an order; a constituency figure is never
   // read as reaching any administrative level.
   electoral_constituency: "constituency",
+  // 25 towns. A point inside a local government, not a figure for one.
+  market: "market",
 };
 
 const RANK: Record<CoverageLevel, number> = {
   none: 0,
   national: 1,
   constituency: 2,
-  province: 3,
-  district: 4,
-  local: 5,
+  market: 3,
+  province: 4,
+  district: 5,
+  local: 6,
 };
 
 const LABEL: Record<CoverageLevel, string> = {
   none: "No data",
   national: "National",
   constituency: "By constituency",
+  market: "By market town",
   province: "To province",
   district: "To district",
   local: "To local government",
@@ -70,6 +74,8 @@ const NOTE: Record<CoverageLevel, string> = {
   national: "Published for Nepal as a whole. No sub-national breakdown exists yet.",
   constituency:
     "Published for Nepal and each of the 165 House of Representatives constituencies, not for provinces, districts or local governments.",
+  market:
+    "Published for 25 market towns, not for provinces, districts or local governments.",
   province: "Published for Nepal and its 7 provinces.",
   district: "Published for Nepal, its provinces and all 77 districts.",
   local: "Published for every level, down to all 753 local governments.",
@@ -135,6 +141,13 @@ export function coverageAtPlace(
     return {
       available: false,
       note: "Published by electoral constituency, which does not line up with this place's boundaries.",
+    };
+  }
+
+  if (coverage.level === "market") {
+    return {
+      available: false,
+      note: "Published for 25 market towns, none of them here.",
     };
   }
 

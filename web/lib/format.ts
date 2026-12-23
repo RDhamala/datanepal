@@ -206,6 +206,12 @@ export function formatPeriod(o: {
     if (end !== y + 1) return `${y} to ${end}`;
     return `${y}/${String((y + 1) % 100).padStart(2, "0")}`;
   }
+  if (o.period_type === "month")
+    return new Date(o.period_start).toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
   return o.period_start.slice(0, 4);
 }
 

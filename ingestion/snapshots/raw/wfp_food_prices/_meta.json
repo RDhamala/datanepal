@@ -1,0 +1,8 @@
+{
+  "source": "wfp_food_prices",
+  "retrieved_at": "2026-12-23T15:04:17.749730+00:00",
+  "fingerprint": "6061f6ceaad70c561a1794ffb0256bc39041a2faa1ba9f623a9950efac2e8c90",
+  "tables": {
+    "prices": 49114
+  }
+}

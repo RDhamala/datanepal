@@ -113,6 +113,14 @@ ecn as (
     inner join places p on p.place_id = i.place_id
 ),
 
+-- WFP's market names, which are also what the platform displays.
+wfp as (
+    select place_id, 'en' as lang, name_en as name, 'source' as name_kind,
+           'wfp-food-prices' as dataset_id
+    from places
+    where place_type = 'market'
+),
+
 unioned as (
     select * from display
     union all select * from cod_english
@@ -120,6 +128,7 @@ unioned as (
     union all select * from nso_nepali
     union all select * from wikidata
     union all select * from ecn
+    union all select * from wfp
 ),
 
 cleaned as (

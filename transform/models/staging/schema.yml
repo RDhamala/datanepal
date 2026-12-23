@@ -101,3 +101,26 @@ models:
         tests: [not_null]
       - name: gdp_mn_npr
         tests: [not_null]
+
+  - name: stg_wfp__food_prices
+    description: >
+      Retail food prices from WFP's survey of 25 market towns, April 2019 on.
+      The connector asserted currency, price type and each food's unit.
+    columns:
+      - name: wfp_market_id
+        tests: [not_null]
+      - name: food_id
+        tests: [not_null]
+      - name: unit_id
+        tests: [not_null]
+      - name: price_npr
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [wfp_market_id, food_id, month_start]
+
+  - name: stg_wfp__markets
+    description: The 25 markets, with WFP's name and point for each.
+    columns:
+      - name: wfp_market_id
+        tests: [unique, not_null]

@@ -40,7 +40,7 @@ describe("the sitemap", () => {
     ]) {
       expect(paths).toContain(p);
     }
-    expect(paths.filter((p) => /^\/indicators\/.+/.test(p)).length).toBe(88);
+    expect(paths.filter((p) => /^\/indicators\/.+/.test(p)).length).toBe(89);
     expect(paths.filter((p) => /^\/topics\/.+/.test(p)).length).toBe(10);
   });
 

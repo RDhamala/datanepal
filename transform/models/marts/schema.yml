@@ -173,6 +173,7 @@ models:
                 - ward
                 - protected_area
                 - electoral_constituency
+                - market
       - name: name_en
         tests: [not_null]
       - name: slug
@@ -295,6 +296,7 @@ models:
                   datanepal_historical,
                   mof_budget_code,
                   datanepal_ward,
+                  wfp_market,
                 ]
       - name: id_value
         tests: [not_null]

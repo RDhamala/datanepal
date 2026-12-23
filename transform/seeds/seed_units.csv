@@ -20,4 +20,8 @@ per_100_people,ratio,/100 people,Per 100 people,,,"Not additive across places. C
 micrograms_per_m3,ratio,µg/m³,Micrograms per cubic metre,,,Not additive across places or periods.,माइक्रोग्राम प्रति घनमिटर,µg/m³,false
 tonnes_co2_per_capita,ratio,t CO2e,Tonnes of CO2-equivalent per capita,,,Not additive across places.,प्रति व्यक्ति टन कार्बन डाइअक्साइड समतुल्य,टन CO₂e,false
 name,label,,Name,,,"A name rather than a quantity, carried in value_text. Never summed, averaged or compared.",नाम,,false
+npr_per_kg,currency,रू,Nepalese rupees per kilogram (current prices),NPR,current,"A retail price. Never summed.",नेपाली रुपैयाँ प्रति किलोग्राम (चालू मूल्य),रू,false
+npr_per_litre,currency,रू,Nepalese rupees per litre (current prices),NPR,current,"A retail price. Never summed.",नेपाली रुपैयाँ प्रति लिटर (चालू मूल्य),रू,false
+npr_per_dozen,currency,रू,Nepalese rupees per dozen (current prices),NPR,current,"A retail price for twelve. Never summed.",नेपाली रुपैयाँ प्रति दर्जन (चालू मूल्य),रू,false
+npr_each,currency,रू,Nepalese rupees per item (current prices),NPR,current,"A retail price for one. Never summed.",नेपाली रुपैयाँ प्रति गोटा (चालू मूल्य),रू,false
 millimetres,length,mm,Millimetres,,,Depth of rainfall. Not additive across places.,मिलिमिटर,मिमी,false

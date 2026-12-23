@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T17:08:36.838241+00:00",
-  "code_fingerprint": "bd7c758dce75ba455b248687e6cdb0b26f8068d947939ab57afa2aaf4bea1f0c",
+  "generated_at": "2026-12-23T17:29:39.220300+00:00",
+  "code_fingerprint": "f90018246be72ebe14fbf457d1d4eb73192517b53200d6bf0d90755c3962a373",
   "table_count": 20,
   "tables": [
     {
@@ -20,10 +20,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 18,
+      "row_count": 19,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 10130
+      "bytes": 10272
     },
     {
       "table": "dimension_members",
@@ -42,10 +42,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 607,
+      "row_count": 631,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 21344
+      "bytes": 21870
     },
     {
       "table": "dimensions",
@@ -64,10 +64,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 34,
+      "row_count": 35,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 6206
+      "bytes": 6300
     },
     {
       "table": "geography",
@@ -116,10 +116,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 94,
+      "row_count": 95,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 21808
+      "bytes": 21998
     },
     {
       "table": "licences",
@@ -160,7 +160,8 @@
         "nrb-foreign-trade",
         "bipad-incidents",
         "mohp-nhfr",
-        "wfp-rainfall-npl"
+        "wfp-rainfall-npl",
+        "wfp-food-prices"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -184,10 +185,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 1105651,
+      "row_count": 1149284,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 11869900
+      "bytes": 12623872
     },
     {
       "table": "observation_intervals",
@@ -238,7 +239,8 @@
         "mohp-nhfr",
         "wfp-rainfall-npl",
         "adb-kidb-nso",
-        "adb-kidb-nrb"
+        "adb-kidb-nrb",
+        "wfp-food-prices"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -268,10 +270,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 603228,
+      "row_count": 646861,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 12386626
+      "bytes": 13218248
     },
     {
       "table": "organisations",
@@ -296,7 +298,7 @@
       "row_count": 28,
       "parquet": "organisations.parquet",
       "json": "organisations.json",
-      "bytes": 6106
+      "bytes": 6156
     },
     {
       "table": "place_boundaries",
@@ -339,7 +341,8 @@
         "cod-ab-npl",
         "wikidata-np-places",
         "ecn-hor-2026",
-        "mof-intergovernmental-transfers"
+        "mof-intergovernmental-transfers",
+        "wfp-food-prices"
       ],
       "effective_licence": "gov-open",
       "share_alike": false,
@@ -352,17 +355,18 @@
         "UN Office for the Coordination of Humanitarian Affairs",
         "Wikidata",
         "Election Commission Nepal",
-        "Ministry of Finance"
+        "Ministry of Finance",
+        "World Food Programme"
       ],
       "caveats": [
         "Identifier values are unique within their system, not globally. Always qualify a lookup by id_system.\n",
         "ecn_district and ecn_constituency are the Election Commission's own keys: its district numbering (which is not P-code order) and \"{district}-{seat}\" as its result file names use it, e.g. 27-1. Use them to join an ECN file without going through DataNepal's names.\n",
         "mof_budget_code is the Ministry of Finance's eight-digit local-government code (e.g. 80103011, Kathmandu), the key its fiscal-transfer tables use, for all 753 local units. 331 of the 753 pairings rest on a reviewed reading of names MoF's PDFs garble; see the mof-intergovernmental-transfers source.\n"
       ],
-      "row_count": 9170,
+      "row_count": 9195,
       "parquet": "place_identifiers.parquet",
       "json": "place_identifiers.json",
-      "bytes": 152576
+      "bytes": 153121
     },
     {
       "table": "place_names",
@@ -376,7 +380,8 @@
         "wikidata-np-places",
         "nso-nphc-2021",
         "ecn-hor-2026",
-        "datanepal-internal"
+        "datanepal-internal",
+        "wfp-food-prices"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -390,7 +395,8 @@
         "UN Office for the Coordination of Humanitarian Affairs",
         "Wikidata",
         "National Statistics Office",
-        "Election Commission Nepal"
+        "Election Commission Nepal",
+        "World Food Programme"
       ],
       "caveats": [
         "name_kind = 'display' is the one name per language the platform shows, identical to places.name_en and places.name_ne. name_kind = 'source' is a string a source itself uses, exactly as printed -- including suffixes such as जिल्ला (district) where the source writes them. Nothing is generated or romanised; a place with no Nepali display name has none here.\n",
@@ -399,10 +405,10 @@
         "Names are published clean: Unicode NFC, without zero-width characters, and with single spaces. One local unit's Nepali name arrived from NSO with a zero-width joiner (जगन्‍नाथ); it is published as जगन्नाथ, the same letters.\n",
         "Electoral constituencies carry display names only. ECN identifies seats by number, not by name; their names here are composed from the district and the seat number.\n"
       ],
-      "row_count": 5674,
+      "row_count": 5724,
       "parquet": "place_names.parquet",
       "json": "place_names.json",
-      "bytes": 94838
+      "bytes": 96625
     },
     {
       "table": "place_successions",
@@ -434,7 +440,7 @@
       "table": "places",
       "title": "Nepal places",
       "title_ne": "नेपालका स्थानहरू",
-      "description": "Every place DataNepal can attach an observation to, across all types: country, provinces, districts, local units, the 6,743 wards, protected areas and the 165 House of Representatives constituencies. Keyed by a stable internal place_id with explicit parent relationships.",
+      "description": "Every place DataNepal can attach an observation to, across all types: country, provinces, districts, local units, the 6,743 wards, protected areas, the 165 House of Representatives constituencies and 25 market towns. Keyed by a stable internal place_id with explicit parent relationships.",
       "grain": "One row per place.",
       "geography_level": "mixed",
       "sources": [
@@ -442,7 +448,8 @@
         "wikidata-np-places",
         "datanepal-internal",
         "ecn-hor-2026",
-        "nso-nphc-2021"
+        "nso-nphc-2021",
+        "wfp-food-prices"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -456,9 +463,11 @@
         "UN Office for the Coordination of Humanitarian Affairs",
         "Wikidata",
         "Election Commission Nepal",
-        "National Statistics Office"
+        "National Statistics Office",
+        "World Food Programme"
       ],
       "caveats": [
+        "Markets (place_type market) are the 25 towns whose food prices the World Food Programme collects, each a child of the local unit its point falls in. They are points, not areas, and have no admin_level.\n",
         "Wards (place_type ward, admin_level 4) are the 6,743 the 2021 census enumerated, each a child of its local unit. No source publishes a national ward code, so theirs, registered in place_identifiers as datanepal_ward, is composed from the local unit's P-code and the ward number, and so are their names. They have no boundary, area or centre, and no start date: some wards have been redrawn since 2017 and no source held here dates each one.\n",
         "place_id is a DataNepal surrogate, not a source code. Source identifiers (OCHA P-codes, Wikidata QIDs) live in place_identifiers so a place survives a source renumbering its codes.\n",
         "Parent relationships are explicit foreign keys, not derived from P-code substrings. Substring nesting works for the administrative hierarchy and breaks for constituencies and protected areas.\n",
@@ -469,10 +478,10 @@
         "Local units carry valid_from 2017-03-10, the date 744 were gazetted. The count later rose to 753 and the gazette date for the additional nine, all in Madhesh, is not established — so that date is right for 744 of them and possibly early for nine.\n",
         "Pre-federal districts have a NULL parent_place_id. They nested under zones and development regions, which are not modelled, and old Nawalparasi spanned what are now two provinces, so naming one would be false.\n"
       ],
-      "row_count": 7770,
+      "row_count": 7795,
       "parquet": "places.parquet",
       "json": "places.json",
-      "bytes": 321351
+      "bytes": 323005
     },
     {
       "table": "protected_areas",
@@ -518,10 +527,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 55,
+      "row_count": 60,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 1097
+      "bytes": 1130
     },
     {
       "table": "topics",
@@ -545,7 +554,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3126
+      "bytes": 3127
     },
     {
       "table": "units",
@@ -564,10 +573,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 22,
+      "row_count": 26,
       "parquet": "units.parquet",
       "json": "units.json",
-      "bytes": 3999
+      "bytes": 4229
     },
     {
       "table": "ward_observations",
@@ -603,9 +612,9 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 603824,
+    "row_count": 647457,
     "parquet": "observation_history.parquet",
-    "bytes": 12583419
+    "bytes": 13441297
   },
   "sources": [
     {
@@ -1108,6 +1117,40 @@
         "Nepal and province rates are survey results with NSO's own 95% intervals. District and local rates are model results, for which NSO prints a mean squared error. The standard error is its square root and the 95% interval is our normal approximation from it, held between 0 and 100%.\n",
         "Districts and local governments were modelled separately. The local counts sum to 6,238,661 people and the district counts to 6,236,145, about 21.6% of the population covered, against the survey's 20.27%. Use the survey rate for Nepal and the provinces.\n",
         "Two copies of the report disagree on five local values, in the poverty gap or mean squared error columns (Shadananda, Harinas, Kushma, Chandrakot and Thakurbaba). The rates agree. The gap and severity are not published, and the margin of error for those five may change slightly once NSO's workbook can be checked.\n"
+      ]
+    },
+    {
+      "dataset_id": "wfp-food-prices",
+      "title": "Nepal — Food Prices (WFP Price Database)",
+      "publisher": "World Food Programme",
+      "publisher_org_id": "wfp",
+      "publisher_name_ne": null,
+      "publisher_homepage": "https://www.wfp.org",
+      "source_tier": "B",
+      "acquired_from": "Humanitarian Data Exchange",
+      "acquired_from_org_id": "hdx",
+      "acquisition_method": "aggregator_download",
+      "acquisition_url": null,
+      "acquired_indirectly": true,
+      "url": "https://data.humdata.org/dataset/wfp-food-prices-for-nepal",
+      "licence": "cc-by-igo-3.0",
+      "licence_statement_url": "https://data.humdata.org/dataset/wfp-food-prices-for-nepal",
+      "commercial_reuse": "permitted_with_attribution",
+      "rights_review_status": "reviewed_ok",
+      "retrieved": "2026-12-23",
+      "vintage": "2019-2026",
+      "time_coverage": "2019-2026",
+      "geographic_granularity": "point",
+      "methodology_url": null,
+      "update_frequency": "monthly",
+      "revises_published_values": true,
+      "caveats": [
+        "Prices are published for 25 towns and nowhere else. A town's price is not its district's or its province's, and the towns are not a sample of the country, so an average of them is not a national price.\n",
+        "Prices are as WFP reports them, one figure per market, food and month. A few jump for a single month and return, such as cabbage in Bhairahawa at Rs 555 in April 2026 between two months at Rs 55. They may be recording errors. They are kept as published.\n",
+        "July and December 2024 are missing for every market, and Manthali is missing for most months between 2020 and 2026. Several foods were not priced in some markets during the 2020 lockdown. Gaps are left as gaps.\n",
+        "Salt, sugar and mustard leaves are priced only from January 2026.\n",
+        "Rupees at the prices of the time, not adjusted for inflation.\n",
+        "WFP's file also holds rice and wheat flour prices from 2001 for a changing set of districts, and fuel for part of 2014 and 2015. Those are a different survey and are not published here.\n"
       ]
     },
     {

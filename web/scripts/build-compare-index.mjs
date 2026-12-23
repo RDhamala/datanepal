@@ -95,7 +95,7 @@ async function read(file) {
 
 // Held from reader pages until every displayed period goes through
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts.
-const HELD_PERIOD_TYPES = new Set(["fiscal_year", "multi_year", "season"]);
+const HELD_PERIOD_TYPES = new Set(["fiscal_year", "month", "multi_year", "season"]);
 const OWN_VIEW_DATASETS = new Set(["bipad-incidents", "mohp-nhfr"]);
 
 const [places, allObservations, indicators, units, placeNames] = await Promise.all([

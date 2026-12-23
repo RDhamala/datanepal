@@ -15,6 +15,8 @@ import {
   povertyObservations,
   healthObservations,
   rainfallFor,
+  foodPriceObservations,
+  allPlaces,
   rainfallObservations,
   fiscalObservations,
   indicatorSlug,
@@ -22,7 +24,6 @@ import {
   nationalHeadline,
   observations,
   placeProfile,
-  places,
   populationOf,
   producerOf,
   seriesFor,
@@ -58,13 +59,14 @@ export const metadata: Metadata = {
 */
 
 export default async function IndicatorsIndex() {
-  const [inds, allTopics, us, np, obs, all] = await Promise.all([
+  const [inds, allTopics, us, np, obs, everywhere] = await Promise.all([
     indicators(),
     topics(),
     units(),
     country(),
     observations(),
-    places(),
+    // Market towns are places too, but not in places().
+    allPlaces(),
   ]);
   const unitOf = (id: string) => us.find((u) => u.unit_id === id);
   const series = np ? await seriesFor(np) : [];
@@ -101,19 +103,22 @@ export default async function IndicatorsIndex() {
     ...(await povertyObservations()),
     ...(await healthObservations()),
     ...(await disasterObservations()),
+    ...(await foodPriceObservations()),
     ...(await rainfallObservations()),
     ...(await fiscalObservations()),
   ];
-  const coverage = coverageByIndicator(records, all);
+  const coverage = coverageByIndicator(records, everywhere);
   const levels = new Map<string, Set<string>>();
-  const geo = new Map(all.map((p) => [p.place_id, p]));
+  const geo = new Map(everywhere.map((p) => [p.place_id, p]));
   for (const row of records) {
     if (row.value_numeric === null && row.value_text === null) continue;
     const p = row.place_id ? geo.get(row.place_id) : undefined;
     const level =
       p?.place_type === "electoral_constituency"
         ? "constituency"
-        : ["national", "province", "district", "local"][p?.admin_level ?? 0];
+        : p?.place_type === "market"
+          ? "market"
+          : ["national", "province", "district", "local"][p?.admin_level ?? 0];
     const found = levels.get(row.indicator_id) ?? new Set<string>();
     found.add(level);
     levels.set(row.indicator_id, found);
