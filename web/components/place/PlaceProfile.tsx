@@ -7,6 +7,7 @@ import {
   indicatorSlug,
   places,
   povertyFor,
+  healthFor,
   provinces,
   rainfallFor,
   type Place,
@@ -28,6 +29,7 @@ import { Section } from "@/components/kit/Section";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { IndicatorRow } from "@/components/kit/Stats";
 import { readerBlue, readerRamp } from "@/components/kit/topic";
+import { PlaceHealth } from "@/components/health/HealthSection";
 import { PopulationPyramid } from "@/components/PopulationPyramid";
 import { Seats } from "@/components/reader/Seats";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
@@ -129,6 +131,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     place.place_type === "province" && (await gdpFor(place.place_id)) != null;
   const hasWards = LOCAL_TYPES.includes(place.place_type);
   const hasPoverty = (await povertyFor(place.place_id)) != null;
+  const hasHealth = (await healthFor(place.place_id)) != null;
   // Down to districts: WFP publishes no rainfall for local governments.
   const hasRainfall = (await rainfallFor(place.place_id)) != null;
   const all = await places();
@@ -315,6 +318,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       id: "abroad",
       label: "Abroad",
     },
+    hasHealth && { id: "health", label: "Health" },
     hasWards && { id: "wards", label: "Wards" },
     hasPoverty && { id: "poverty", label: "Poverty" },
     { id: "disasters", label: "Disasters" },
@@ -667,6 +671,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           absentByReason={absentByReason}
           period={literacy?.period ?? "2021"}
         />
+        {hasHealth && <PlaceHealth place={place} ancestors={ancestors} />}
         {hasWards && <WardsSection place={place} />}
         {hasPoverty && <PlacePoverty place={place} ancestors={ancestors} />}
         <PlaceDisasters place={place} ancestors={ancestors} />

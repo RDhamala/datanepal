@@ -43,7 +43,7 @@ async function read(file) {
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts. An
 // indicator whose every observation is held has no page, so no entry either.
 const HELD_PERIOD_TYPES = new Set(["fiscal_year", "multi_year", "season"]);
-const OWN_VIEW_DATASETS = new Set(["bipad-incidents"]);
+const OWN_VIEW_DATASETS = new Set(["bipad-incidents", "mohp-nhfr"]);
 const isHeld = (o) =>
   HELD_PERIOD_TYPES.has(o.period_type) || OWN_VIEW_DATASETS.has(o.dataset_id);
 // Held indicators that do have a page, drawn by a renderer of their own (the
@@ -52,6 +52,7 @@ const isHeld = (o) =>
 const OWN_VIEW_INDICATORS = new Set([
   "federal_transfers_to_local_governments",
   "gdp_current_npr",
+  "health_facilities",
   "local_government_expenditure",
   "poverty_rate",
   "disaster_deaths",
@@ -86,6 +87,7 @@ const SECTION_IDS = [
   "economy",
   "budget",
   "poverty",
+  "health",
   "disasters",
   "rainfall",
 ];
@@ -111,6 +113,8 @@ function sectionTurnedOnBy(o, placeType) {
     case "gdp_current_npr":
       // Provinces only: Nepal's page covers the economy in its national topics.
       return placeType === "province" ? "economy" : null;
+    case "health_facilities":
+      return "health";
     case "poverty_rate":
       return "poverty";
     case "rainfall_annual":
@@ -149,6 +153,7 @@ const INDICATOR_SECTION = {
   population_by_employment_status: "work",
   absent_population_abroad: "abroad",
   gdp_current_npr: "economy",
+  health_facilities: "health",
   poverty_rate: "poverty",
   disaster_deaths: "disasters",
   rainfall_annual: "rainfall",

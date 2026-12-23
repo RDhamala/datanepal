@@ -383,10 +383,15 @@ export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set([
   having happened, rank places by how well they report, and set a local
   government's five-year total beside its district's single year. They reach a
   page only through disastersFor(), which carries the period with every count.
+  The health facility register lists private places only once they register, so
+  ranking its total would rank paperwork; healthFor() keeps the two apart.
   The same set is in scripts/build-compare-index.mjs and
   scripts/build-search-index.mjs, kept in step by data.test.ts.
 */
-export const OWN_VIEW_DATASETS: ReadonlySet<string> = new Set(["bipad-incidents"]);
+export const OWN_VIEW_DATASETS: ReadonlySet<string> = new Set([
+  "bipad-incidents",
+  "mohp-nhfr",
+]);
 const isHeld = (o: Pick<Observation, "period_type" | "dataset_id">) =>
   HELD_PERIOD_TYPES.has(o.period_type) || OWN_VIEW_DATASETS.has(o.dataset_id);
 
@@ -405,6 +410,7 @@ const isHeld = (o: Pick<Observation, "period_type" | "dataset_id">) =>
 export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   "federal_transfers_to_local_governments",
   "gdp_current_npr",
+  "health_facilities",
   "local_government_expenditure",
   "poverty_rate",
   "disaster_deaths",
@@ -817,6 +823,82 @@ export const povertyObservations = async (): Promise<Observation[]> =>
 
 export async function povertyFor(placeId: string): Promise<Poverty | null> {
   return (await povertyRows()).get(placeId) ?? null;
+}
+
+/* ------------------------------------------------- health facilities */
+
+export const HEALTH_INDICATOR = "health_facilities";
+
+export type Health = {
+  /** "December 2026": when the register was read. */
+  label: string;
+  all: number;
+  government: number;
+  /** Public health posts, basic health centres and the like. */
+  primaryCare: number;
+  types: { id: string; name: string; all: number; government: number; other: number }[];
+};
+
+let healthIndex: Promise<Map<string, Health>> | undefined;
+const healthRows = () =>
+  (healthIndex ??= Promise.all([healthObservations(), healthTypes()]).then(
+    ([rows, types]) => {
+      // Every reading of the register is published; pages show the newest.
+      const latest = rows.reduce(
+        (d, o) => (o.period_start > d ? o.period_start : d),
+        "",
+      );
+      const label = new Date(`${latest.slice(0, 10)}T00:00:00Z`).toLocaleDateString(
+        "en-GB",
+        { month: "long", year: "numeric", timeZone: "UTC" },
+      );
+      const cells = new Map<string, Map<string, number>>();
+      for (const o of rows) {
+        if (o.period_start !== latest || !o.place_id || o.value_numeric == null)
+          continue;
+        const own = cells.get(o.place_id) ?? new Map<string, number>();
+        own.set(o.dimension_key, o.value_numeric);
+        cells.set(o.place_id, own);
+      }
+      const out = new Map<string, Health>();
+      for (const [id, own] of cells) {
+        const at = (type: string, operator: string) => {
+          const v = own.get(`facility_type=${type}|operator=${operator}`);
+          if (v === undefined)
+            throw new Error(`Health facilities: ${id} lacks ${type}, ${operator}`);
+          return v;
+        };
+        out.set(id, {
+          label,
+          all: at("all", "all"),
+          government: at("all", "government"),
+          primaryCare: at("primary_care", "government"),
+          types: types.map((t) => ({
+            id: t.member_id,
+            name: t.name_en,
+            all: at(t.member_id, "all"),
+            government: at(t.member_id, "government"),
+            other: at(t.member_id, "non_government"),
+          })),
+        });
+      }
+      return out;
+    },
+  ));
+
+const healthTypes = async () =>
+  (await dimensionMembers()).filter(
+    (m) => m.dimension_id === "facility_type" && m.member_id !== "all",
+  );
+
+/** Every registered-facility count, held from the generic accessors. */
+export const healthObservations = async (): Promise<Observation[]> =>
+  (await table<Observation>("observations.parquet")).filter(
+    (o) => o.indicator_id === HEALTH_INDICATOR,
+  );
+
+export async function healthFor(placeId: string): Promise<Health | null> {
+  return (await healthRows()).get(placeId) ?? null;
 }
 
 /* ---------------------------------------------------------- disasters */
@@ -2414,6 +2496,8 @@ export function nationalHeadline(
     gdp?: Gdp | null;
     /** Nepal's povertyFor(), an estimate held for its margin of error. */
     poverty?: Poverty | null;
+    /** Nepal's healthFor(), held so public and private stay apart. */
+    health?: Health | null;
     /** Nepal's disastersFor(). */
     disasters?: Disasters | null;
     /** Nepal's rainfallFor(), held so no chart draws it without its average. */
@@ -2482,6 +2566,18 @@ export function nationalHeadline(
           period: ctx.poverty.label,
           status: statusLabel("estimate"),
           datasetId: "nso-poverty-2023",
+          points: [],
+        }
+      : null;
+  }
+  if (indicatorId === HEALTH_INDICATOR) {
+    return ctx.health
+      ? {
+          value: ctx.health.all,
+          unit: undefined,
+          period: ctx.health.label.slice(-4),
+          status: "registry",
+          datasetId: "mohp-nhfr",
           points: [],
         }
       : null;

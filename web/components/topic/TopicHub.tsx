@@ -32,6 +32,7 @@ import { SectionTabs } from "@/components/kit/PlaceNav";
 import { Section } from "@/components/kit/Section";
 import { fiveShades, readerBlue } from "@/components/kit/topic";
 import { GdpSection } from "@/components/economy/GdpSection";
+import { HealthFacilitiesSection } from "@/components/health/HealthSection";
 import { PovertySection } from "@/components/economy/PovertySection";
 import { DisasterSection } from "@/components/environment/DisasterSection";
 import { RainfallSection } from "@/components/environment/RainfallSection";
@@ -80,6 +81,8 @@ type View = {
   gdp?: boolean;
   /** Poverty estimates with their ranges, from povertyFor. */
   poverty?: boolean;
+  /** Registered health facilities, from healthFor. */
+  facilities?: boolean;
   /** Recorded disasters, from disastersFor. */
   disasters?: boolean;
   /** Exports and imports by kind of goods, from tradeSplitFor. */
@@ -98,7 +101,7 @@ const VIEW: Record<string, View> = {
     pyramid: true,
   },
   education: { headline: "literacy_rate", map: ["literacy_rate"], literacyBySex: true },
-  health: { headline: "life_expectancy_at_birth" },
+  health: { headline: "life_expectancy_at_birth", facilities: true },
   agriculture: { headline: "agriculture_value_added_pct_gdp" },
   infrastructure: {
     headline: "electricity_access_pct",
@@ -297,6 +300,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       : []),
     ...(view.gdp ? [{ id: "gdp", label: "GDP" }] : []),
     ...(view.poverty ? [{ id: "poverty", label: "Poverty" }] : []),
+    ...(view.facilities ? [{ id: "facilities", label: "Facilities" }] : []),
     ...(view.disasters ? [{ id: "disasters", label: "Disasters" }] : []),
     ...(view.rainfall ? [{ id: "rainfall", label: "Rainfall" }] : []),
     ...(view.fiscal ? [{ id: "fiscal", label: "Growth" }] : []),
@@ -390,6 +394,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
 
       {view.poverty && <PovertySection />}
 
+      {view.facilities && <HealthFacilitiesSection />}
       {view.disasters && <DisasterSection />}
       {view.rainfall && <RainfallSection />}
 

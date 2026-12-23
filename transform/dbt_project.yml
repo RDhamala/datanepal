@@ -71,6 +71,13 @@ seeds:
         unit_id: VARCHAR
         publish: BOOLEAN
 
+    # The registry's code is an identifier, not a number.
+    nhfr_local_unit_crosswalk:
+      +column_types:
+        nhfr_code: VARCHAR
+        ocha_pcode: VARCHAR
+        note: VARCHAR
+
     mof_budget_code_crosswalk:
       +column_types:
         budget_code: VARCHAR

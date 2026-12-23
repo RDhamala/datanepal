@@ -1310,6 +1310,30 @@ poverty_estimates as (
 ),
 
 /*
+  Registered health facilities, one set per dated reading of the registry. The
+  period is the day the list was read: it is a standing register, with no
+  reference date of its own.
+*/
+health_facilities as (
+    select
+        'mohp-nhfr'                                  as dataset_id,
+        'health_facilities'                          as indicator_id,
+        place_id,
+        recorded_on                                  as period_start,
+        recorded_on                                  as period_end,
+        'instant'                                    as period_type,
+        cast(facilities as double)                   as value_numeric,
+        cast(null as varchar)                        as value_text,
+        'count'                                      as unit_id,
+        'actual'                                     as status,
+        [
+            struct_pack(dimension_id := 'facility_type', member_id := facility_type),
+            struct_pack(dimension_id := 'operator', member_id := operator)
+        ]                                            as dimensions
+    from {{ ref('int_health_facilities') }}
+),
+
+/*
   Disaster records from the BIPAD portal. Districts and above by year; local
   governments as one total for 2018 to 2022 (ADR-0018).
 */
@@ -1414,6 +1438,8 @@ unioned as (
     select * from fcgo_local_expenditure
     union all by name
     select * from poverty_estimates
+    union all by name
+    select * from health_facilities
     union all by name
     select * from disaster_records
     union all by name

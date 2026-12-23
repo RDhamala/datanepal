@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import {
   BUDGET_INDICATOR,
   GDP_INDICATOR,
+  HEALTH_INDICATOR,
   DISASTER_INDICATOR,
   POVERTY_INDICATOR,
   RAINFALL_INDICATOR,
@@ -17,6 +18,7 @@ import { BudgetIndicatorProfile } from "@/components/indicator/BudgetIndicatorPr
 import { DisasterIndicatorProfile } from "@/components/indicator/DisasterIndicatorProfile";
 import { FiscalSeriesProfile } from "@/components/indicator/FiscalSeriesProfile";
 import { GdpIndicatorProfile } from "@/components/indicator/GdpIndicatorProfile";
+import { HealthIndicatorProfile } from "@/components/indicator/HealthIndicatorProfile";
 import { PovertyIndicatorProfile } from "@/components/indicator/PovertyIndicatorProfile";
 import { RainfallIndicatorProfile } from "@/components/indicator/RainfallIndicatorProfile";
 import { SpendingIndicatorProfile } from "@/components/indicator/SpendingIndicatorProfile";
@@ -60,6 +62,8 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
   if (!ind) notFound();
   if (ind.indicator_id === SPENDING_INDICATOR)
     return <SpendingIndicatorProfile indicator={ind} />;
+  if (ind.indicator_id === HEALTH_INDICATOR)
+    return <HealthIndicatorProfile indicator={ind} />;
   if (ind.indicator_id === POVERTY_INDICATOR)
     return <PovertyIndicatorProfile indicator={ind} />;
   if (ind.indicator_id === DISASTER_INDICATOR)

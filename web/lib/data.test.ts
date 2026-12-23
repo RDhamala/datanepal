@@ -21,6 +21,8 @@ import { fiscalYearLabel, formatDensity, formatPeriod } from "./format";
 import {
   HELD_DATASETS,
   HELD_PERIOD_TYPES,
+  HEALTH_INDICATOR,
+  healthFor,
   OWN_VIEW_INDICATORS,
   BUDGET_INDICATOR,
   SPENDING_INDICATOR,
@@ -782,12 +784,13 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const dist = path.join(__dirname, "..", "..", "publish", "dist");
     const raw = (await parquetReadObjects({
       file: await asyncBufferFromFile(path.join(dist, "observations.parquet")),
-      columns: ["indicator_id", "period_type", "status", "dataset_id"],
+      columns: ["indicator_id", "dataset_id", "period_type", "status", "period_start"],
     })) as {
       dataset_id: string;
       indicator_id: string;
       period_type: string;
       status: string;
+      period_start: string | Date;
     }[];
     const fiscal = raw.filter((o) => o.period_type === "fiscal_year");
     // Allocations: 838 places x 7 figures x 4 years. Releases (FCGO): 838
@@ -820,9 +823,14 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     );
     expect(survey.length).toBe(838 + 830);
 
+    // The health facility register: 838 places x 7 types x 3 operators, a reading.
+    const register = raw.filter((o) => o.dataset_id === "mohp-nhfr");
+    const readings = new Set(register.map((o) => String(o.period_start))).size;
+    expect(register.length).toBe(838 * 21 * readings);
+
     // Disaster records: every place's own counts, held because a yearly total
     // of reports would read as a trend (ADR-0018).
-    const disasters = raw.filter((o) => OWN_VIEW_DATASETS.has(o.dataset_id));
+    const disasters = raw.filter((o) => o.dataset_id === "bipad-incidents");
     expect(disasters.length).toBe(30_084);
 
     const shown = await observations();
@@ -836,7 +844,8 @@ describe("fiscal years and allocations (ADR-0011)", () => {
         4590 -
         survey.length -
         disasters.length -
-        rain.length,
+        rain.length -
+        register.length,
     );
     // The budget indicator is held from the generic accessors, but it has a
     // renderer of its own, so it is listed and gets a page.
@@ -846,6 +855,7 @@ describe("fiscal years and allocations (ADR-0011)", () => {
       DISASTER_INDICATOR,
       BUDGET_INDICATOR,
       GDP_INDICATOR,
+      HEALTH_INDICATOR,
       SPENDING_INDICATOR,
       POVERTY_INDICATOR,
       RAINFALL_INDICATOR,
@@ -1323,6 +1333,29 @@ describe("metricMapFor, group outlines", () => {
     const locals = all.filter((p) => p.parent_place_id === humla.place_id);
     const local = await metricMapFor(locals, ["population"], frame);
     expect(local!.groups).toHaveLength(0);
+  });
+});
+
+describe("health facility register", () => {
+  it("gives every place each type, public and private, adding up", async () => {
+    const measured = (await places()).filter(
+      (p) => !["protected_area", "electoral_constituency"].includes(p.place_type),
+    );
+    let locals = 0;
+    for (const p of measured) {
+      const h = (await healthFor(p.place_id))!;
+      expect(h, p.name_en).not.toBeNull();
+      expect(
+        h.types.reduce((n, t) => n + t.all, 0),
+        p.name_en,
+      ).toBe(h.all);
+      for (const t of h.types) expect(t.government + t.other).toBe(t.all);
+      expect(h.primaryCare, p.name_en).toBeGreaterThan(0);
+      if (p.admin_level === 3) locals += h.all;
+    }
+    const nepal = (await healthFor((await country())!.place_id))!;
+    expect(locals).toBe(nepal.all);
+    expect(nepal.label).toMatch(/^[A-Z][a-z]+ 20\d\d$/);
   });
 });
 

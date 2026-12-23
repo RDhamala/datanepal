@@ -32,6 +32,7 @@
     'raw_hdx_admin':      'cod-ab-npl',
     'raw_hdx_boundaries': 'cod-ab-npl',
     'raw_hdx_population': 'cod-ps-npl',
+    'raw_mohp_facilities': 'mohp-nhfr',
     'raw_mof_transfers':  'mof-intergovernmental-transfers',
     'raw_nrb_cpi':            'nrb-cpi',
     'raw_nrb_foreign_trade':  'nrb-foreign-trade',
@@ -63,7 +64,14 @@ with loads as (
 retrieved as (
     select
         dataset_id,
-        cast(timezone('UTC', min(last_load)) as date) as retrieved
+        -- The health facility registry loads from dated recordings, so a
+        -- monthly load of an old one must not claim a new retrieval.
+        case dataset_id
+            when 'mohp-nhfr' then (
+                select max(recorded_on) from {{ ref('stg_mohp__facility_counts') }}
+            )
+            else cast(timezone('UTC', min(last_load)) as date)
+        end as retrieved
     from loads
     group by dataset_id
 ),

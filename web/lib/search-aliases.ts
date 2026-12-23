@@ -159,6 +159,17 @@ const TABLE: [string[], string[]][] = [
     ],
     BUDGET,
   ],
+  [
+    [
+      "health post",
+      "hospital",
+      "clinic",
+      "health centre",
+      "health center",
+      "health facility",
+    ],
+    ["/indicators/health-facilities/"],
+  ],
   [["poverty", "poor", "poverty line", "poverty rate"], ["/indicators/poverty-rate/"]],
   [
     [

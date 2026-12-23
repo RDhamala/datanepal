@@ -31,6 +31,7 @@ from ingestion.sources.hdx_admin import hdx_admin_source
 from ingestion.sources.hdx_boundaries import hdx_boundaries_source
 from ingestion.sources.hdx_population import hdx_population_source
 from ingestion.sources.mof_transfers import mof_transfers_source
+from ingestion.sources.mohp_facilities import mohp_facilities_source
 from ingestion.sources.nrb_cpi import nrb_cpi_source
 from ingestion.sources.nrb_foreign_trade import nrb_foreign_trade_source
 from ingestion.sources.nrb_provincial_gdp import nrb_provincial_gdp_source
@@ -57,6 +58,7 @@ SOURCES = {
     "hdx_boundaries": hdx_boundaries_source,
     "hdx_population": hdx_population_source,
     "mof_transfers": mof_transfers_source,
+    "mohp_facilities": mohp_facilities_source,
     "fcgo_statements": fcgo_statements_source,
     "nrb_cpi": nrb_cpi_source,
     "nrb_foreign_trade": nrb_foreign_trade_source,

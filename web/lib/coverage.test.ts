@@ -9,6 +9,7 @@ import {
   gdpObservations,
   disasterObservations,
   povertyObservations,
+  healthObservations,
   indicators,
   observations,
   placeBySlug,
@@ -28,6 +29,7 @@ const load = async () => {
     ...(await budgetObservations()),
     ...(await gdpObservations()),
     ...(await povertyObservations()),
+    ...(await healthObservations()),
     ...(await disasterObservations()),
     ...(await fiscalObservations()),
   ];
@@ -35,19 +37,24 @@ const load = async () => {
 };
 
 describe("coverageByIndicator", () => {
-  it("matches the known split: 34 sub-national, 53 national-only", async () => {
+  it("matches the known split: 35 sub-national, 53 national-only", async () => {
     const { coverage, inds } = await load();
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
-    expect(inds.length).toBe(87);
-    expect(subNational.length).toBe(34);
+    expect(inds.length).toBe(88);
+    expect(subNational.length).toBe(35);
     const local = inds
       .map((i) => i.indicator_id)
       .filter((id) => coverage.get(id)?.level === "local");
     expect(local.sort()).toEqual(
-      // Poverty and disasters have sections of their own.
-      [...directory.map((item) => item.id), "poverty_rate", "disaster_deaths"].sort(),
+      // Poverty, disasters and health facilities have sections of their own.
+      [
+        ...directory.map((item) => item.id),
+        "poverty_rate",
+        "disaster_deaths",
+        "health_facilities",
+      ].sort(),
     );
     for (const id of [
       "local_government_expenditure",

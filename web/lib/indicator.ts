@@ -21,6 +21,7 @@ import {
   places,
   populationOf,
   povertyFor,
+  healthFor,
   rainfallFor,
   seriesFor,
   sourcesFor,
@@ -45,6 +46,7 @@ async function build() {
     budget,
     gdp,
     poverty,
+    health,
     disasters,
     rainfall,
   ] = await Promise.all([
@@ -56,6 +58,7 @@ async function build() {
     np ? budgetFor(np.place_id) : null,
     np ? gdpFor(np.place_id) : null,
     np ? povertyFor(np.place_id) : null,
+    np ? healthFor(np.place_id) : null,
     np ? disastersFor(np.place_id) : null,
     np ? rainfallFor(np.place_id) : null,
   ]);
@@ -74,6 +77,7 @@ async function build() {
     budget,
     gdp,
     poverty,
+    health,
     disasters,
     rainfall,
     fiscal,

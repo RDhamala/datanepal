@@ -213,6 +213,13 @@
 /* A long list of wards splits in two where the reader has the width for it. */
 @media (min-width:80rem) { .dn-columns ul { columns:2; column-gap:44px; } .dn-columns li { break-inside:avoid; } .dn-columns .dn-axis { width:calc(50% - 36px); } }
 
+/* Public and private drawn apart: health facilities. */
+.dn-two li>div { display:flex; gap:1px; }
+.dn-two li>div b+b { background:#9dbbd6; }
+.dn-chart .dn-parts a { color:var(--ink); }
+.dn-chart .dn-parts a[aria-current] { font-weight:600; }
+.dn-two-key i { display:inline-block; width:10px; height:10px; margin-right:6px; background:var(--blue); }
+.dn-two-key i+i { margin-left:18px; background:#9dbbd6; }
 /* Merchandise trade: one bar to 100% per fiscal year, split by partner. */
 .dn-trade-key { list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 22px; font-size:15px; }
 .dn-trade-key i { display:inline-block; width:10px; height:10px; margin-right:7px; }

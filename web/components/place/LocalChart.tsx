@@ -796,6 +796,7 @@ export function LocalChart({
                 {regional.topics
                   .filter((t) =>
                     [
+                      "health",
                       "poverty",
                       "disasters",
                       "economy",
