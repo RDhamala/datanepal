@@ -9,9 +9,9 @@ from pathlib import Path
 
 import yaml
 
-JOBS = yaml.safe_load(
-    (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text()
-)["jobs"]
+WORKFLOWS = Path(__file__).resolve().parents[1] / ".github/workflows"
+JOBS = yaml.safe_load((WORKFLOWS / "ci.yml").read_text())["jobs"]
+VERIFY = yaml.safe_load((WORKFLOWS / "verify-production.yml").read_text())["jobs"]
 
 
 class TestCiScope(unittest.TestCase):
@@ -50,9 +50,14 @@ class TestCiScope(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         inputs = re.search(r"INPUTS=\((.*)\)", (root / "scripts/publish_live.sh").read_text())
         step = next(
-            s["run"] for s in JOBS["verify-production"]["steps"] if s.get("id") == "revisions"
+            s["run"] for s in VERIFY["verify-production"]["steps"] if s.get("id") == "revisions"
         )
         self.assertIn(f"            {inputs[1]})".strip(), " ".join(step.split()))
+
+    def test_waiting_for_the_deploy_does_not_hold_back_the_next_merge(self):
+        # Runs on main go one at a time, so nothing in ci.yml may wait for Pages.
+        self.assertFalse(any("check-live" in str(job) for job in JOBS.values()))
+        self.assertIn("check-live", str(VERIFY))
 
     def test_web_gate(self):
         script = JOBS["web"]["steps"][0]["run"]
@@ -126,7 +131,7 @@ class TestCiScope(unittest.TestCase):
             check(False)
 
     def test_production_may_stay_on_the_last_commit_that_changed_the_site(self):
-        steps = JOBS["verify-production"]["steps"]
+        steps = VERIFY["verify-production"]["steps"]
         script = next(s["run"] for s in steps if s.get("id") == "revisions")
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

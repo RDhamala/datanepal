@@ -28,6 +28,7 @@ Nothing needs fixing unless the same source is named again next month.
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `ci.yml` | push to `main`, every PR, `workflow_dispatch` | `build`: ingest all (slow sources from snapshots), `dbt build`, revisions (not committed), pytest, export, manifest checks. `data`: builds what the site publishes from committed copies (`make data`), and every job below uses it. `site`: typecheck, lint, vitest, `next build`, page/sitemap checks. `places` (pull requests only): opens and uses all 830 place pages, one job per width. `web`: the required check, which passes only when those two do |
+| `verify-production.yml` | CI passing on `main`, `workflow_dispatch` | waits up to 17 minutes for Pages, then checks datanepal.org serves the commit |
 | `refresh-data.yml` | cron `17 3 3 * *` (3rd of the month), `workflow_dispatch` | the same chain, live, then commits `history` + `ingestion/snapshots/raw` to `data/refresh-YYYY-MM-DD`, opens a PR, dispatches `ci.yml` on it, enables auto-merge |
 
 `main` requires the `build` and `web` checks. Nothing reaches the site except
