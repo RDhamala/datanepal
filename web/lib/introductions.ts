@@ -15,6 +15,8 @@ export const LONGEST_INTRODUCTION = 20;
 const introductions: Partial<Record<string, string>> = {
   literacy_rate: "Share of people aged five and older who can read and write.",
   population: "The census counts residents. Figures for later years are projections.",
+  projected_population:
+    "How many people the National Statistics Office expects in Nepal to 2051.",
   moved_within_nepal_rate:
     "Share of residents whose last home was in another local government of Nepal.",
   population_5plus: "People aged five and over, the base for the literacy rate.",
