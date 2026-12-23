@@ -11,12 +11,14 @@ maintain a parallel lookup table.
 
 ## Rules
 
-- **Don't default Nepali to small grey metadata.** `PageHeader`'s `native` prop
-  renders the Nepali name at a size and weight that reads as a peer to the
-  English title, not a footnote. Follow that pattern for any new component that
-  shows both names.
-- **Coverage is uneven — render conditionally, not as an empty string.** District
-  Nepali names are currently absent, local units ~66% covered. A component should
+- **The interface is English; the names are in both**
+  ([ADR-0014](../../../../docs/adr/0014-english-only.md)). Do not add translated
+  interface text.
+- **Don't default Nepali to small grey metadata.** Where a page shows both names,
+  the Nepali one should read as a peer to the English title, not a footnote.
+- **Coverage is not total — render conditionally, not as an empty string.** Every
+  province and district has a Nepali name, but three local governments, some
+  wards, protected areas and markets do not. A component should
   omit the Nepali line when `name_ne` is null, not print a blank space or a
   placeholder dash.
 - **Long strings**: Nepali compound place/indicator names can run longer than

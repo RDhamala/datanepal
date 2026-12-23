@@ -71,5 +71,5 @@ the most restrictive rank and will correctly constrain anything downstream.
 **Symptom.** `make ingest` fails with certificate errors; `make build` is fine.
 
 **Cause.** `httpx` ignores `REQUESTS_CA_BUNDLE` and `UV_NATIVE_TLS` by default.
-Connectors must route through the shared `_verify()` helper; a new connector
+Connectors must go through `ingestion/http.py`; a new connector
 that builds its own client will fail here and only here.

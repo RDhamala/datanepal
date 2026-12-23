@@ -1,12 +1,8 @@
 # Brand direction
 
-Status: **direction agreed; the visual language is now implemented.** Data-as-hero,
-the colour-role system, type scale, and bilingual place names (`name_ne`
-rendered alongside `name_en` throughout, not as translated metadata) are built —
-see [visualization.md](visualization.md) and `web/lib/viz.ts`. Still open: the
-Nepali wordmark rendering, the Devanagari typeface pairing, and whether the
-signature accent reuses a data series colour (see "Open questions" below,
-unchanged since this section was written).
+Status: **agreed and built.** The charts are described in
+[visualization.md](visualization.md). The open questions this page once listed
+are settled under "Resolved decisions" below.
 
 ## What DataNepal should feel like
 
@@ -65,8 +61,8 @@ size. Not a primary-and-subtitle pairing. `नेपाल, तथ्याङ�
 data") remains a separate tagline, not the brand name — the two roles stay
 distinct in the markup as well as in meaning.
 
-Devanagari renders through a self-hosted **Noto Sans Devanagari** (via
-`next/font/google` in `app/layout.tsx`), not a bare CSS font-family name — a
+Devanagari renders through a self-hosted **Noto Sans Devanagari** (committed in
+`web/public/fonts/` and declared in `web/app/globals.css`), not a bare CSS font-family name — a
 name alone only renders correctly for the fraction of visitors who happen to
 have that font installed, which is nearly nobody outside Nepal on Windows or
 macOS. "Kantipur" remains a fallback for the rare visitor who has it locally,

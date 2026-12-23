@@ -1,6 +1,6 @@
 # Design system reference
 
-Canonical implementation: `web/app/globals.css` (tokens), `web/components/ui.tsx`
+Canonical implementation: `web/app/globals.css` (tokens), `web/components/kit/`
 (layout primitives), `web/lib/viz.ts` (chart-specific tokens — owned by
 `datanepal-dataviz`, not this file). If this document and the code disagree, the
 code is right and this document is stale — fix the doc, don't trust it blindly.
@@ -10,29 +10,29 @@ code is right and this document is stale — fix the doc, don't trust it blindly
 | Thing | Constraint | Why |
 |---|---|---|
 | Page container | `84rem` / 1344px | One number for the whole site; not per-page. |
-| Editorial prose (`<p>` body text, notes, captions, readouts) | `max-w-prose` (65ch) | A measure past ~75 characters is hard to track line to line. Every `Section`/`AnchoredSection` `note`, every `Figure` `subtitle`/`readout`/`caption`, must carry this. |
-| Chart / map (`Figure wide`) | up to page width | Visuals benefit from more width than text; don't cap them at prose width. |
+| Editorial prose (`<p>` body text, notes, captions, readouts) | `max-w-prose` (65ch) | A measure past ~75 characters is hard to track line to line. Section notes, chart subtitles and captions must all carry this. |
+| Chart / map | up to page width | Visuals benefit from more width than text; don't cap them at prose width. |
 | Table | full width, horizontal scroll below a per-column minimum | Compressing a table's columns produces broken multi-line cells before it produces a smaller table. |
 
 ## Section rhythm
 
-`Section` and `AnchoredSection` (`web/components/ui.tsx`) are the only place page
-vertical rhythm is defined: heading spacing, note spacing, block margins. A new
+`Section` (`web/components/kit/Section.tsx`) is where page vertical rhythm is
+defined: the rule, the heading, an optional finding and one link out. A new
 page composes sections from these rather than hand-rolling spacing. If a page
 needs a rhythm these don't support, extend the shared component — don't add a
 one-off `mb-*` next to it.
 
 ## Header hierarchy
 
-`PageHeader` (eyebrow → title → native name → meta line) is the identity block for
-every place, topic, and indicator page. `Crumbs` sits above it. `SectionNav`
-follows the fact strip and lists only sections the page actually renders — a
-`SectionNav` entry pointing at a section that doesn't exist for this place is a
-sign the page is building sections unconditionally instead of from data.
+`PageHead` (`web/components/kit/PageHead.tsx`) opens topic, indicator and places
+pages; place profiles open with `LocalOverview`. `SectionTabs` lists only the
+sections the page actually renders. A tab pointing at a section that does not
+exist for this place is a sign the page is building sections unconditionally
+instead of from data.
 
 ## Cards — concretely
 
-Good: `MetricStrip` cell (one KPI + period + source + sparkline), a topic-summary
+Good: a headline figure with its period and source, a topic-summary
 block, a "latest update" list entry.
 
 Bad: a card per indicator row inside a topic summary, a card wrapping a single

@@ -10,7 +10,7 @@ every page on the site. It runs at build time only — nothing in it reaches the
 browser — and it is where this project's wrong numbers have come from, because
 a wrong number here renders confidently and breaks nothing.
 
-Read the file before editing it; it is ~1,570 lines and most conventions are
+Read the file before editing it; it is over 3,600 lines and most conventions are
 already stated in its comments. This skill is the part that is easy to violate
 without noticing.
 

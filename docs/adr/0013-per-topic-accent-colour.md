@@ -26,7 +26,7 @@ for Education's maps.
 **The reversal left the documentation contradicting the code.** `viz.ts`,
 `docs/visualization.md` and the `datanepal-dataviz` skill still asserted
 the old rule while `globals.css` documented its reversal, and the UI review
-of 2026-12-16 (`docs/design/ui-review-2026-12-16.md`, §5) flagged that a
+of 2026-12-16 (§5, now in git history) flagged that a
 reversed design rule with no record would be re-litigated by the next
 person to read the stale prose. This record is that decision written down;
 the code shipped first and the argument is recorded after the fact, which

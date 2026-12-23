@@ -90,13 +90,13 @@ not a similarity threshold.
 
 ## Historical geography
 
-`valid_from`, `valid_to`, `superseded_by_place_id` exist on `places`, currently
-NULL. Nepal's 2017 federal restructuring means pre-2017 data will eventually
-need a crosswalk of its own (a `place_successions` table for merges/splits is
-the anticipated next step). Don't build a full historical system speculatively,
-but don't design a new join in a way that would block adding one later —
-carrying the columns now was deliberately done to avoid a migration touching
-every observation afterward.
+Places are valid over an interval
+([ADR-0008](../../../docs/adr/0008-temporal-place-identity.md)). `valid_from`
+and `valid_to` are filled from `transform/seeds/place_validity.csv` and
+`historical_places.csv`, and `place_successions` says what replaced what. Only
+Nawalparasi and Rukum, split in 2015, are loaded as past places. The units that
+existed before 2017 are not, so data keyed on them needs its own crosswalk
+first. Never join an old unit to a current one because the names match.
 
 ## Reference
 

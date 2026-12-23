@@ -214,7 +214,7 @@ a blue-on-blue pair that landed on the Bagmati/Gandaki border.
 output.** 838 place pages have almost no inbound links -- a rural municipality
 in Humla is four clicks from the homepage and nowhere else on the web -- so
 discovery by crawl alone reaches the long tail slowly or never. `app/sitemap.ts`
-lists all 944 URLs with a `lastmod` taken from the revision history rather than
+lists every URL with a `lastmod` taken from the revision history rather than
 the build clock, because stamping every page as changed on every deploy is a
 claim crawlers learn to ignore. `scripts/check-sitemap.mjs` asserts the sitemap
 and the emitted HTML are the *same set*, in both directions: a sitemap that
@@ -289,8 +289,8 @@ export UV_NATIVE_TLS=1
 export REQUESTS_CA_BUNDLE=~/.certs/corporate-ca-bundle.pem
 ```
 
-`httpx` ignores those variables by default — connectors call a `_verify()`
-helper that honours them. Follow that pattern in new connectors.
+`httpx` ignores those variables by default. `ingestion/http.py` honours them, so
+send every request in a connector through it.
 
 Pin `dbt-core` below 1.10. Python 3.12 (3.14 breaks dbt).
 

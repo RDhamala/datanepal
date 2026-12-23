@@ -10,7 +10,7 @@ mobile pass, but a new page template needs all of them.
 - [ ] No prose paragraph wider than `max-w-prose` (65ch)
 - [ ] Nothing clipped at the container edge
 - [ ] Sticky header doesn't overlap content on scroll or on anchor-jump
-- [ ] Section spacing matches the rest of the page (same `Section`/`AnchoredSection` rhythm)
+- [ ] Section spacing matches the rest of the page (same `Section`/`Section` rhythm)
 
 ## Typography
 

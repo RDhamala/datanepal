@@ -70,7 +70,7 @@ grows and 13 KB is not worth a future bug.
 
 Fonts have no refresh cadence and this one should not be touched casually. To
 take a newer release, temporarily restore `next/font/google` in
-`app/layout.tsx`, run a production build, and copy the WOFF2 files back out of
+`app/(en)/layout.tsx`, run a production build, and copy the WOFF2 files back out of
 `out/_next/static/media/`, matching each to its subset by the `unicode-range` in
 the generated CSS. Then recut the Devanagari file as above, and update the
 byte counts.

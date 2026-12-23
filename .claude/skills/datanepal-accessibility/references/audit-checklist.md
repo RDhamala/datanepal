@@ -12,12 +12,12 @@ what a reader actually gets.
 
 | Check | Failure it catches |
 |---|---|
-| Tab from a cold load | Skip link (`app/layout.tsx:47`) doesn't appear or doesn't land on the main landmark. |
+| Tab from a cold load | Skip link (`app/(en)/layout.tsx`) doesn't appear or doesn't land on the main landmark. |
 | Tab through the whole page | Focus order diverges from visual order — usually a CSS reorder without a DOM reorder. |
-| Watch the focus ring the whole way | An `outline-none` with no replacement. `Search.tsx:217` is the known one; a border-colour swap is thin. |
+| Watch the focus ring the whole way | An `outline-none` with no replacement. A border-colour swap is thin. |
 | Operate every control by keyboard | A `div` with `onClick` and no key handler. Grep `onClick` and confirm each is on a real `<button>`/`<a>`. |
 | Open and close the search combobox | Arrow keys, Enter, Escape. `aria-activedescendant` must track the highlighted option. |
-| Tab across a map | One stop per shape, each a real link — the invariant in `docs/visualization.md:164`. Zero stops means the anchors are missing; check `hrefFor` resolved against the *full* place list, not just the drawn ones. |
+| Tab across a map | One stop per shape, each a real link — the invariant in `docs/visualization.md`. Zero stops means the anchors are missing; check `hrefFor` resolved against the *full* place list, not just the drawn ones. |
 | Read the map in the a11y tree, not just the DOM | `role="img"` prunes the subtree, so focusable anchors can be entirely absent from it while the DOM looks correct. Count link nodes, don't count `<a>` elements. |
 | Open a `<details>` data table | Summary reachable and labelled; table not a focus trap. |
 
@@ -25,14 +25,14 @@ what a reader actually gets.
 
 | Check | Failure it catches |
 |---|---|
-| Every chart's computed name | `"img"` or the bare title. It should carry the range and latest value — see `charts.tsx:147`. |
+| Every chart's computed name | `"img"` or the bare title. It should carry the range and latest value. |
 | Text-based charts are *not* `role="img"` | `RankedBars` is a `<ul>` of real text. Wrapping it as an image hides readable rows behind one summary — a regression that scans as a fix. |
 | Table headers describe *these* rows | `RankedBars` defaults `rowLabel` to `"Place"`. A caller ranking something else must override it — that default once shipped a table of political parties headed "Place". |
-| Every map's computed name | Same. `Choropleth.tsx:191` is the reference. |
+| Every map's computed name | Same. `Choropleth.tsx` is the reference. |
 | Headings, in order | Skipped levels, or a visual heading that is a styled `<div>`. |
 | Landmarks | One `main`, a `nav`, a `footer`. The skip link needs a target. |
 | Images that decorate | Should be `aria-hidden` — 20 sites already are. Decorative SVG announcing itself is noise. |
-| `lang` on Nepali spans | Devanagari inside an `lang="en"` subtree gets an English voice. `SiteHeader.tsx:51`, `ui.tsx:49`. |
+| `lang` on Nepali spans | Devanagari inside an `lang="en"` subtree gets an English voice. |
 | Table headers | `scope="col"` present, caption present. |
 | Live regions | Anything that updates in place without a reload has an `aria-live`. |
 

@@ -2,8 +2,9 @@
 
 Visitors can send one fixed answer from the form on the About page. Feedback in
 every page's footer opens it, and so does a shared link to `/about/#pilot`.
-The optional checkbox enables search and profile counts for the current tab. It starts off. Do Not Track and Global
-Privacy Control suppress optional counts. Explicit feedback works independently.
+The optional checkbox enables search and profile counts for the current tab. It
+starts off. Do Not Track and Global Privacy Control suppress optional counts.
+Explicit feedback works independently.
 
 ## Enable collection
 

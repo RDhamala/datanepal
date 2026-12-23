@@ -1,22 +1,8 @@
-# Visual reference pack
+# Visual reference
 
-Three things live here, and they are not the same kind of artefact.
-
-- `approved/` — the **approved visual prototype**. One image, and the current
-  north star for the product's visual direction.
-- `current/` — **baseline screenshots of the live implementation** (22 desktop,
-  7 mobile), re-captured after the December 2026 redesign landed, so that
-  "what changed" is answerable later with evidence rather than memory.
-- `external/` — **focused captures of six comparable products**, each held for
-  one specific problem it solves well. Read them through
-  [`../reference-index.md`](../reference-index.md), which states for each what
-  to borrow, what to reject, and which component it should influence; the
-  images alone invite copying the surface.
-
-Verified defects in the current implementation are in
-[`../current-ui-audit.md`](../current-ui-audit.md).
-
----
+`approved/` holds the approved visual prototype, the starting point for how the
+site looks. The live site has moved on since, so match new work to the page it
+sits beside.
 
 ## The approved prototype
 
@@ -110,89 +96,7 @@ Nothing in the image relaxes any of these:
 
 ### Authority
 
-This file plus `approved/datanepal-visual-prototype.png` are the only approved
-visual reference. **Older prototypes, mockups and screenshots are not equally
-authoritative** — not `docs/redesign-proposal.md` (explicitly marked
-"proposal, not agreed"), and not anything in `current/`, which records what
-exists rather than what is wanted. If an earlier artefact should carry weight,
-document that here, with a date and a reason.
-
----
-
-## The current baseline
-
-`current/` holds the live implementation as of the capture date below. These
-are evidence, not targets: they are what a redesign is measured *against*.
-
-### Desktop — 1440 × 1000
-
-| File | Page / section |
-|---|---|
-| `home-desktop-hero.png` | Homepage: hero, search, Nepal today KPIs |
-| `home-desktop-map.png` | Homepage: The 77 districts — map and ranking |
-| `home-desktop-trends.png` | Homepage: Over time |
-| `home-desktop-vote.png` | Homepage: People and the vote |
-| `home-desktop-topics.png` | Homepage: Topics grid and footer |
-| `home-desktop-full.png` | Homepage, full page (4,399 px) |
-| `places-desktop-map.png` | Places: national map, all 77 districts |
-| `places-desktop-provinces.png` | Places: by-province listings |
-| `places-desktop-full.png` | Places, full page |
-| `indicators-desktop.png` / `-full.png` | Indicators index (5,735 px) |
-| `datasets-desktop.png` / `-full.png` | Data catalogue |
-| `about-desktop.png` / `-full.png` | About |
-| `province-desktop.png` / `-full.png` | Bagmati Province (7,460 px full) |
-| `dhading-desktop-overview.png` | Dhading District: top |
-| `dhading-desktop-demographics.png` | Dhading: population and demographics |
-| `dhading-desktop-age-sex.png` | Dhading: age and sex structure |
-| `dhading-desktop-local-map.png` | Dhading: local-government map |
-| `dhading-desktop-full.png` | Dhading, full page (7,884 px) |
-
-Two October files have no December subject: `topics-desktop*.png` went with
-the topics index, which now redirects to `/indicators/`, and
-`home-desktop-updates-footer.png` went with the Latest-updates section — the
-footer now shares the final viewport with the Topics grid. The new "People
-and the vote" section gets `home-desktop-vote.png`.
-
-### Mobile — 390 × 844, DPR 2
-
-| File | Page / section |
-|---|---|
-| `home-mobile.png` / `-full.png` | Homepage (7,399 px full) |
-| `places-mobile.png` | Places |
-| `indicators-mobile.png` | Indicators |
-| `dhading-mobile.png` | Dhading District, top |
-| `dhading-mobile-age-sex.png` | Chart-heavy: population pyramid |
-| `dhading-mobile-local-map.png` | Map-heavy: local-government choropleth |
-
-Full-page captures are provided where the page stays reviewable at full
-height. Where a page runs past roughly 5,000 px — the indicators index at
-5,735, Dhading at 7,884, the mobile homepage at 7,399 — the sectioned
-viewport captures are the ones to read, and the full-page file is there for
-completeness.
-
-### How these were captured, and how to reproduce them
-
-```bash
-cd web && npm run build && npx serve out -l 4174
-```
-
-The production export, not the dev server — the dev stylesheet has previously
-differed from what ships, and a static page needs no dev overlay hidden.
-Then, with Chrome DevTools MCP: desktop at `resize_page 1440 × 1000`; mobile
-at `emulate viewport 390x844x2,mobile,touch` — note that `resize_page` alone
-floors at roughly 500 px wide, so mobile widths need the emulation path.
-Mobile files are therefore 780 px wide (390 CSS px at DPR 2). Sectioned shots
-scroll to a heading's offset minus ~100 px to clear the sticky header
-(~300 px on mobile, where the header stacks taller), after awaiting
-`document.fonts.ready`.
-
-**Capture date:** 16 December 2026, branch `trim-local-pages` with `main`
-(`4c16346`) merged in at `ca217a7` — the state PR #38 will put on `main`.
-**Data vintage:** the `publish/dist` build committed 16 December 2026
-(`f7c33d1`).
-
-The October 2026 set these replace (3 October, branch `desktop-type-scale` at
-`d069834`, data of 24 August 2026) recorded the pre-redesign interface; it
-remains in git history. These captures record the redesigned interface after
-the December 2026 visual-review fixes, from the production build rather than
-the dev server the October set used.
+This file and `approved/datanepal-visual-prototype.png` are the only visual
+reference kept here. The earlier plans, reviews and screenshots were removed in
+December 2026 because they described versions of the site that are gone. They
+remain in git history, up to commit `4dc9812`.

@@ -1,6 +1,7 @@
 # Nepal Rastra Bank as an economy data source
 
-**Date:** 2026-12-16 · **Status:** Recommendation — no ingestion yet
+**Date:** 2026-12-16 · **Status:** Built since. Provincial GDP, consumer prices
+and foreign trade are published; the text below is the research as written
 **Evaluated:** the Database on Nepalese Economy
 (https://www.nrb.org.np/database-on-nepalese-economy/) and the NSDP
 (https://www.nrb.org.np/nsdp/), both pointed at by the user as the official

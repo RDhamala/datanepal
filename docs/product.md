@@ -64,24 +64,21 @@ Trust is the competitive advantage, so it outranks revenue. Never:
 - sell access to voter-level or any personal data
 - monetise sensitive personal data
 
-The predecessor project served row-level voter records including parents' and
-spouses' names. That is the exact opposite of this product, and no commercial
-argument reopens it. See CLAUDE.md.
+See the personal data rule in [`CLAUDE.md`](../CLAUDE.md). No commercial
+argument reopens it.
 
 ## Architectural implications — and how the current design already fits
 
-This direction was received mid-way through the architecture validation pass. It
-largely **confirms** decisions already taken for other reasons, which is a good
-signal:
+This direction largely **confirms** decisions already taken for other reasons:
 
 | Future capability | What the current design already does |
 |---|---|
 | Stable canonical IDs | `place_id` is a DataNepal surrogate, not a source code; source identifiers live in `place_identifiers`. An API contract can outlive OCHA renumbering a P-code. |
-| Dataset version history, revisions | Revision history is captured in an append-only committed file from the start, even though nothing surfaces it yet. "Historical revisions" as a Pro capability requires the history to exist *now*; it cannot be reconstructed later. |
+| Dataset version history, revisions | Revision history is kept in append-only committed files, though no page shows it yet. "Historical revisions" as a Pro capability requires the history to exist *now*; it cannot be reconstructed later. |
 | Reproducible exports | Every export names the commit it was built from, and `make data` at that commit builds it again. |
 | Licensing boundaries, private/public separation | Provenance and licence attach to the **source dataset**, and published tables declare which sources they draw on. A private or differently-licensed dataset slots in without contaminating the public layer. |
 | Programmatic access, API versioning | The published Parquet + `manifest.json` is already a machine-readable contract — effectively v0 of the API. Versioning it is a naming decision, not a re-architecture. |
-| Auditability, metering | Every observation carries `dataset_id`, `retrieved_at`, `published_at`, and `revision`. |
+| Auditability, metering | Every observation carries its `dataset_id`, which leads to the publisher, licence and retrieval date. Its revisions are in `observation_history`. |
 | Large exports | Columnar Parquet, partitionable by dataset. |
 
 What this direction **adds** to the priority list:
@@ -90,9 +87,8 @@ What this direction **adds** to the priority list:
    as a first-class table for exactly this reason: "we reconciled Nepal's
    incompatible geographic coding systems" is among the most valuable things
    here, and it should be visible and citable.
-2. **Bilingual names are commercial infrastructure**, not a nicety. The current
-   66% local-unit coverage and 0% district coverage is a product gap, not just a
-   display gap.
+2. **Bilingual names are infrastructure**, not a nicety. Every district and all
+   but three local governments now carry a verified Nepali name.
 3. **Revision capture cannot be deferred.** Everything else on the Pro list can
    be built later from data we already hold. History cannot.
 

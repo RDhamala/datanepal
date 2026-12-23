@@ -48,6 +48,8 @@ local-level census population · national monthly inflation · remittance inflow
 supported) · election candidate results (`value_text` for a winning party) ·
 school counts by type · health facility counts · commodity prices over time.
 
-Not yet loaded even though the schema supports them: electoral constituencies
-and market points as place types, hierarchical dimension members, historical
-geography crosswalks.
+Loaded since: electoral constituencies, wards and markets as place types,
+hierarchical dimension members, and the two districts split in 2015. Not loaded:
+the local units that existed before 2017. Ward figures go in
+`ward_observations`, never `observations`
+([ADR-0015](../../../../docs/adr/0015-ward-identity-and-storage.md)).

@@ -56,8 +56,8 @@ Full detail: [`references/design-system.md`](references/design-system.md).
   (`max-w-prose`) regardless of how wide its container is. A `note` or caption
   paragraph with no width class is a bug — it has happened, and it produces
   176-character lines.
-- Section rhythm is a fixed vertical cadence (`Section`/`AnchoredSection` in
-  `web/components/ui.tsx`) — don't invent a one-off spacing scale per page.
+- Section rhythm is a fixed vertical cadence (`Section` in
+  `web/components/kit/Section.tsx`) — don't invent a one-off spacing scale per page.
 - Charts and maps take more width than prose (`Figure`'s `wide` prop); tables take
   all of it and scroll horizontally rather than compress.
 
@@ -86,7 +86,8 @@ shared `font-size`.
   `2021 census · NSO` or `2025 · World Bank` — plus a short "Sources &
   Methodology" section. This is what `SourceNote` renders; don't expand it inline.
 - **Dataset/source pages**: full chain — publisher, acquisition method, licence,
-  retrieval date, revision status, caveats, downloads. The underlying data already
+  retrieval date, revision status, caveats, and a link to the publisher. The site
+  offers no downloads. The underlying data already
   carries all of this (see [`datanepal-ingestion`](../datanepal-ingestion/SKILL.md)); this skill only governs how much of it surfaces on a given page type.
 
 ## Authority boundary

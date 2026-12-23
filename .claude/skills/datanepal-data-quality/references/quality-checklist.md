@@ -1,7 +1,8 @@
 # Quality checklist — existing tests as the template
 
-`transform/tests/*.sql`, run via `dbt build`. Use this table both to know what's
-already enforced and as a pattern for a new dataset's tests.
+`transform/tests/*.sql`, run by `make build`. These are the general ones; each
+dataset has its own beside them, such as `assert_rainfall_is_total`. List the
+folder before writing a new one, and use this table as the pattern.
 
 | Test | Category | Guards |
 |---|---|---|
