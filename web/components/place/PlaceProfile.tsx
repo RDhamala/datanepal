@@ -8,6 +8,7 @@ import {
   places,
   povertyFor,
   provinces,
+  rainfallFor,
   type Place,
   onSpine,
 } from "@/lib/data";
@@ -42,6 +43,7 @@ import { LocalOverview, ProfileBody } from "./LocalOverview";
 import { BudgetSection } from "./BudgetSection";
 import { EconomySection } from "./EconomySection";
 import { PlacePoverty } from "@/components/economy/PovertySection";
+import { PlaceRainfall } from "@/components/environment/RainfallSection";
 import { budgetFor, gdpFor } from "@/lib/data";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
@@ -123,6 +125,8 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
   const hasGdp =
     place.place_type === "province" && (await gdpFor(place.place_id)) != null;
   const hasPoverty = (await povertyFor(place.place_id)) != null;
+  // Down to districts: WFP publishes no rainfall for local governments.
+  const hasRainfall = (await rainfallFor(place.place_id)) != null;
   const all = await places();
   const byId = new Map(all.map((p) => [p.place_id, p]));
   const href = (p: Place): string =>
@@ -310,6 +314,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     hasPoverty && { id: "poverty", label: "Poverty" },
     hasGdp && { id: "economy", label: "Economy" },
     hasBudget && { id: "budget", label: "Budget" },
+    hasRainfall && { id: "rainfall", label: "Rainfall" },
     explorer?.map && {
       id: "places",
       label: children ? capital(children.noun) : "Nearby places",
@@ -669,6 +674,8 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             isLocal={!children}
           />
         )}
+
+        {hasRainfall && <PlaceRainfall place={place} />}
 
         {/* ------------------------------ the level below, or the peers */}
         {explorer && explorer.map && (

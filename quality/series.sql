@@ -5,7 +5,7 @@ create table series_rule (
     indicator_id varchar not null,
     dataset_id varchar not null,
     unit_id varchar not null,
-    period_type varchar not null check (period_type in ('instant','year','fiscal_year','multi_year')),
+    period_type varchar not null check (period_type in ('instant','year','fiscal_year','season','multi_year')),
     dimension_key varchar not null,
     min_level integer,
     max_level integer,
@@ -98,6 +98,14 @@ select distinct l.period_type, l.period_start, l.period_end,
         -- A survey's own twelve months, such as July 2022 to June 2023.
         when l.period_type = 'multi_year' and year(l.period_end) = year(l.period_start) + 1
             then strftime(l.period_start, '%Y') || '/' || strftime(l.period_end, '%y')
+        -- An average over whole calendar years, such as 1989 to 2018.
+        when l.period_type = 'multi_year'
+             and l.period_start = make_date(year(l.period_start), 1, 1)
+             and l.period_end = make_date(year(l.period_end), 12, 31)
+            then year(l.period_start) || '–' || year(l.period_end)
+        -- Months of one year, such as June to September 2026.
+        when l.period_type = 'season' and year(l.period_start) = year(l.period_end)
+            then strftime(l.period_start, '%b') || '–' || strftime(l.period_end, '%b %Y')
     end
 from point_lineage l
 join series_rule r using (indicator_id, dataset_id, dimension_key, unit_id, period_type)

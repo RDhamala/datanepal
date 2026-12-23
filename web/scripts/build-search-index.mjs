@@ -42,7 +42,7 @@ async function read(file) {
 // Held from reader pages until every displayed period goes through
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts. An
 // indicator whose every observation is held has no page, so no entry either.
-const HELD_PERIOD_TYPES = new Set(["fiscal_year", "multi_year"]);
+const HELD_PERIOD_TYPES = new Set(["fiscal_year", "multi_year", "season"]);
 // Held indicators that do have a page, drawn by a renderer of their own (the
 // budget from budgetFor, provincial GDP from gdpFor). Kept in step with
 // OWN_VIEW_INDICATORS in lib/data.ts by data.test.ts.
@@ -51,6 +51,7 @@ const OWN_VIEW_INDICATORS = new Set([
   "gdp_current_npr",
   "local_government_expenditure",
   "poverty_rate",
+  "rainfall_annual",
 ]);
 
 const LOCAL_TYPES = new Set([
@@ -81,6 +82,7 @@ const SECTION_IDS = [
   "economy",
   "budget",
   "poverty",
+  "rainfall",
 ];
 const AMENITY_INDICATORS = new Set([
   "households_by_drinking_water",
@@ -106,6 +108,8 @@ function sectionTurnedOnBy(o, placeType) {
       return placeType === "province" ? "economy" : null;
     case "poverty_rate":
       return "poverty";
+    case "rainfall_annual":
+      return "rainfall";
     case "federal_transfers_to_local_governments":
       // budgetFor() needs an allocation row; a release alone draws nothing.
       return o.status === "allocation" ? "budget" : null;
@@ -141,6 +145,7 @@ const INDICATOR_SECTION = {
   absent_population_abroad: "abroad",
   gdp_current_npr: "economy",
   poverty_rate: "poverty",
+  rainfall_annual: "rainfall",
   federal_transfers_to_local_governments: "budget",
   local_government_expenditure: "budget",
 };
@@ -185,7 +190,7 @@ for (const o of observations) {
   no renderer of its own already. They have a page (FiscalSeriesProfile), so
   they have an entry; data.test.ts checks this index lists what data.ts does.
 */
-const HELD_DATASETS = new Set(["cod-ps-npl"]);
+const HELD_DATASETS = new Set(["cod-ps-npl", "wfp-rainfall-npl"]);
 const countryId = places.find((p) => p.place_type === "country")?.place_id;
 const fiscalOnly = new Set();
 const notFiscal = new Set();

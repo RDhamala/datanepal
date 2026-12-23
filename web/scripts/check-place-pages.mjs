@@ -211,6 +211,9 @@ function checkCommon(
   // list of sentences and no data.
   const topics = ["population", "education", "households", "work", "abroad", "poverty", "budget", "sources"];
   if (province) topics.push("economy");
+  // Rainfall stops at districts; a local page must not carry its district's.
+  if (districtSize === undefined) topics.push("rainfall");
+  else if (html.includes('<section id="rainfall"')) fail(page, "rainfall on a local page");
   for (const id of topics) {
     // Local profiles link straight to the dataset list, with no second disclosure.
     if (localProfile && id === "sources") {
