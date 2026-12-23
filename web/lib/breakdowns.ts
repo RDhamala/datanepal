@@ -119,6 +119,17 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     detail:
       "Shares use the total in Table 18 of the NSO census results portal. Grade labels follow Table 25 of the national census report. Literacy uses everyone aged five and over.",
   },
+  population_by_school_attendance: {
+    heading: "School attendance",
+    dimension: "school_attendance",
+    member: "attending",
+    label: "Attending school",
+    base: "children aged 5 to 14",
+    title: "Children in and out of school",
+    intro: "Children aged 5 to 14. Attending includes early childhood classes.",
+    detail:
+      "Older ages are left out because, from 15, the census table does not count anyone who has passed the SLC/SEE.",
+  },
   population_by_economic_activity: {
     dimension: "economic_activity",
     member: "employed",

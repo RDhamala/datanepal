@@ -36,6 +36,7 @@ import { Waffle } from "@/components/prototype/Waffle";
 import {
   AbroadSection,
   AttainmentFrame,
+  AttendanceFrame,
   DisabilityFrame,
   HouseholdsSection,
   WorkSection,
@@ -104,6 +105,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     absentByCountry,
     absentByReason,
     educationLevels,
+    schoolAttendance,
     economicActivity,
     industry,
     employmentStatus,
@@ -642,6 +644,13 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   }))}
                 />
               </ChartFrame>
+            )}
+            {schoolAttendance && (
+              <AttendanceFrame
+                place={place}
+                attendance={schoolAttendance}
+                period={literacy.period}
+              />
             )}
             {educationLevels && (
               <AttainmentFrame

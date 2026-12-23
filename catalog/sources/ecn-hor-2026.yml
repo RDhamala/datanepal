@@ -21,70 +21,79 @@ update_frequency: one-off
 revises_published_values: false
 ingestion_difficulty: hard
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Reached through a JSON handler the results site's own front end calls
+#   (Handlers/SecureJson.ashx), found by inspecting its network requests --
+#   there is no published API or documentation. The handler is gated by a
+#   same-origin CSRF check, not real authentication: fetching the homepage
+#   once to receive a CsrfToken cookie and echoing it back is sufficient. See
+#   ingestion/sources/ecn_hor.py.
+# - Nepal's House of Representatives is a mixed system: 165
+#   first-past-the-post (FPTP) seats plus 110 proportional-representation (PR)
+#   seats, 275 total. This dataset publishes FPTP seats won (complete,
+#   verified to sum to 165 at ingestion) and PR votes received / vote share.
+#   It does NOT publish PR seats: the Election Commission's site does not
+#   expose the seat allocation directly through this endpoint, and Nepal's PR
+#   formula (a 3% national threshold plus a remainder-based allocation) is not
+#   reimplemented here to derive one. A party's total seats in the House is
+#   FPTP seats plus a PR allocation not present in this dataset.
+# - Independent FPTP winners have no party list and so no PR entry. They are
+#   carried under a fixed `independent` party in the dimension, not dropped.
+# - Constituency results are per party, not per candidate. ECN's constituency
+#   files are candidate rows carrying names, parents' and spouses' names,
+#   addresses, dates of birth, education and more. The connector reads five
+#   fields from each row in memory -- party, symbol, votes, whether elected,
+#   and the name on the elected row only -- and discards the rest before
+#   anything reaches dlt. Where several independents stand in one seat their
+#   votes are summed under `independent`, so no losing candidate's total is
+#   published either.
+# - Constituency results are read from a committed snapshot of those
+#   allowlisted rows (ingestion/snapshots/ecn_hor_2026_constituencies.csv),
+#   not crawled on every run: the crawl is 167 paced requests for a result
+#   that does not change. The national files are still fetched live, so the
+#   retrieval date shown is the last live fetch; the constituency snapshot was
+#   taken on 2026-12-15 and its git history records any later re-crawl.
+# - The elected member's name is published, as ECN spells it in Devanagari,
+#   under ADR-0010
+#   (docs/adr/0010-elected-members-names-are-public-office-facts.md): who
+#   holds a seat is a public-office fact, not personal data in the sense the
+#   Privacy Act protects. No English form is given; names are never
+#   transliterated. contains_personal_data stays false, with that ADR as the
+#   boundary of what it permits.
+# - Constituencies are places of type electoral_constituency, children of
+#   their district, named from the district and the seat number ("Kathmandu
+#   1"). ECN's district ids are its own numbering and reach the spine through
+#   transform/seeds/ecn_district_crosswalk.csv, built from ECN's district
+#   polygons against COD-AB and checked against ECN's province filing.
+#   Constituency boundaries are not published: ECN's polygons state no
+#   licence.
+# - ECN's constituency files report zero registered voters and zero votes
+#   cast, so turnout and invalid votes are not available; vote totals are the
+#   valid votes per party only.
+# - Scoped to one election. A future election's results would be a new
+#   dataset_id (e.g. ecn-hor-2031), not a revision of this one -- an election
+#   result is a historical fact, not a series that gets restated.
+# - The Election Commission publishes no explicit reuse licence. `gov-open` on
+#   this source is the same standing project decision already recorded against
+#   the `ecn` organisation (see catalog/registry): official state election
+#   results, republished as aggregates with attribution, not a term ECN has
+#   offered in writing.
 caveats:
-  - >
-    Reached through a JSON handler the results site's own front end calls
-    (Handlers/SecureJson.ashx), found by inspecting its network requests --
-    there is no published API or documentation. The handler is gated by a
-    same-origin CSRF check, not real authentication: fetching the homepage
-    once to receive a CsrfToken cookie and echoing it back is sufficient. See
-    ingestion/sources/ecn_hor.py.
-  - >
-    Nepal's House of Representatives is a mixed system: 165 first-past-the-post
-    (FPTP) seats plus 110 proportional-representation (PR) seats, 275 total.
-    This dataset publishes FPTP seats won (complete, verified to sum to 165 at
-    ingestion) and PR votes received / vote share. It does NOT publish PR
-    seats: the Election Commission's site does not expose the seat allocation
-    directly through this endpoint, and Nepal's PR formula (a 3% national
-    threshold plus a remainder-based allocation) is not reimplemented here to
-    derive one. A party's total seats in the House is FPTP seats plus a PR
-    allocation not present in this dataset.
-  - >
-    Independent FPTP winners have no party list and so no PR entry. They are
-    carried under a fixed `independent` party in the dimension, not dropped.
-  - >
-    Constituency results are per party, not per candidate. ECN's constituency
-    files are candidate rows carrying names, parents' and spouses' names,
-    addresses, dates of birth, education and more. The connector reads five
-    fields from each row in memory -- party, symbol, votes, whether elected,
-    and the name on the elected row only -- and discards the rest before
-    anything reaches dlt. Where several independents stand in one seat their
-    votes are summed under `independent`, so no losing candidate's total is
-    published either.
-  - >
-    Constituency results are read from a committed snapshot of those
-    allowlisted rows (ingestion/snapshots/ecn_hor_2026_constituencies.csv),
-    not crawled on every run: the crawl is 167 paced requests for a result
-    that does not change. The national files are still fetched live, so the
-    retrieval date shown is the last live fetch; the constituency snapshot
-    was taken on 2026-12-15 and its git history records any later re-crawl.
-  - >
-    The elected member's name is published, as ECN spells it in Devanagari,
-    under ADR-0010 (docs/adr/0010-elected-members-names-are-public-office-facts.md):
-    who holds a seat is a public-office fact, not personal data in the sense
-    the Privacy Act protects. No English form is given; names are never
-    transliterated. contains_personal_data stays false, with that ADR as the
-    boundary of what it permits.
-  - >
-    Constituencies are places of type electoral_constituency, children of
-    their district, named from the district and the seat number ("Kathmandu
-    1"). ECN's district ids are its own numbering and reach the spine through
-    transform/seeds/ecn_district_crosswalk.csv, built from ECN's district
-    polygons against COD-AB and checked against ECN's province filing.
-    Constituency boundaries are not published: ECN's polygons state no licence.
-  - >
-    ECN's constituency files report zero registered voters and zero votes
-    cast, so turnout and invalid votes are not available; vote totals are
-    the valid votes per party only.
-  - >
-    Scoped to one election. A future election's results would be a new
-    dataset_id (e.g. ecn-hor-2031), not a revision of this one -- an election
-    result is a historical fact, not a series that gets restated.
-  - >
-    The Election Commission publishes no explicit reuse licence. `gov-open` on
-    this source is the same standing project decision already recorded against
-    the `ecn` organisation (see catalog/registry): official
-    state election results, republished as aggregates with attribution, not a
-    term ECN has offered in writing.
+  - >-
+    The 165 directly elected seats and the votes for party lists are
+    published. The 110 proportional seats are not, so these are not a
+    party's total seats.
+  - >-
+    Constituency results are by party. Independents are added together,
+    and only the elected member is named.
+  - >-
+    Turnout and invalid votes are missing because the Election
+    Commission's files report them as zero.
+  - >-
+    Constituency boundaries are not shown because their licence is not
+    stated.
+  - >-
+    The Election Commission states no reuse licence. Reuse with
+    attribution is DataNepal's decision.
 raw_schemas: [raw_ecn_hor]
 feeds: [observation_dimensions, observations, place_identifiers, place_names, places]

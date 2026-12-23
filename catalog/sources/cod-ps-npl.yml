@@ -19,17 +19,21 @@ update_frequency: annual
 revises_published_values: true
 ingestion_difficulty: easy
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Figures for 2023 are projections, not census counts. Nepal's most recent
+#   census was 2021 (29,164,578). Never present projections as census results.
+# - Coverage stops at district level; there is no local-unit breakdown.
+# - The open-ended top age band is spelled '80Plus' in current files and
+#   '80PL' in others. Ingestion accepts both and asserts the measure count per
+#   place.
+# - Published by UNFPA; DataNepal obtained this copy via the hdx platform.
+#   Attribute the publisher, not the platform.
 caveats:
-- 'Figures for 2023 are projections, not census counts. Nepal''s most recent census was 2021
-  (29,164,578). Never present projections as census results.
-
-  '
-- Coverage stops at district level; there is no local-unit breakdown.
-- 'The open-ended top age band is spelled ''80Plus'' in current files and ''80PL'' in others.
-  Ingestion accepts both and asserts the measure count per place.
-
-  '
-- Published by UNFPA; DataNepal obtained this copy via the hdx platform. Attribute the publisher,
-  not the platform.
+  - >-
+    Figures for 2023 are projections, not census counts.
+  - >-
+    Figures stop at district level.
+  - >-
+    Published by UNFPA and obtained through HDX. Credit UNFPA.
 raw_schemas: [raw_hdx_population]
 feeds: [observation_dimensions, observations]

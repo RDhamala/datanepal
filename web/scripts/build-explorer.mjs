@@ -80,6 +80,8 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
     if (short.toFixed(1) !== n.toFixed(1)) throw new Error("Rounding changes " + n);
     return short;
   };
+  const { places: school } = JSON.parse(
+    fs.readFileSync(path.join(dir, "groups", "school-attendance.json"), "utf8"));
   const current = new Map(compare.map((r) => [r[0], r[5]]));
   const rows = profiles.map((profile) => {
     const p = byId.get(profile.id);
@@ -107,6 +109,7 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
       // Headline totals for the tables outside the positional census list.
       education: breakdowns[p.place_id].education.reduce((n, [all]) => n + all, 0),
       workers: v.farm[1],
+      children: school[p.place_id].reduce((n, x, i) => (i % 3 === 1 ? n + x : n), 0),
       seats: breakdowns[p.place_id].seats?.length ?? 0,
     };
   });
@@ -144,7 +147,7 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
 // files, loaded after the page: [position in names, percent] for each table.
 export function writeLeads(dir, profiles, breakdowns) {
   const { education } = JSON.parse(fs.readFileSync("lib/breakdown-groups.json", "utf8"));
-  const tables = ["religion", "mother-tongue", "caste-ethnicity", "industry"].map((file) =>
+  const tables = ["religion", "mother-tongue", "caste-ethnicity", "industry", "school-attendance"].map((file) =>
     JSON.parse(fs.readFileSync(path.join(dir, "groups", file + ".json"), "utf8")));
   const remainder = new Set(["Others", "Other", "Not stated"]);
   const leading = (rows) => {

@@ -58,7 +58,7 @@ export function writeProfileTables(dir, profiles, observations, members, dataset
         throw new Error("Incomplete breakdown " + place + "/" + table.id);
       return { ...table, rows };
     });
-    if (new Set(result.map((t) => t.id)).size !== 28)
+    if (new Set(result.map((t) => t.id)).size !== 29)
       throw new Error("Check indicator coverage in " + place);
     fs.writeFileSync(path.join(dir, place + ".json"), JSON.stringify(result));
   }

@@ -11,7 +11,8 @@ description: >
   owned (Hhld10), population absent abroad (Hhld18) with destination and
   reason (Hhld19-20), population by five-year age group and sex (Indv04), and
   population by disability (Indv16), educational attainment (Indv18) and usual
-  economic activity (Indv53), people who worked by industry (Indv56) and
+  economic activity (Indv53), school attendance at ages 5 to 14 (Indv20),
+  people who worked by industry (Indv56) and
   employment status (Indv60), households by women's ownership of house or land
   (Hhld11), population by religion
   (Religion_NPHC_2021), mother tongue (Mother_Tongues_NPHC_2021) and
@@ -35,175 +36,211 @@ update_frequency: decennial
 revises_published_values: false
 ingestion_difficulty: hard
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - The ward tables print one local unit under two names: Kanchanpur's Dodhara
+#   Chandani carries the total and "Mahakali", its earlier name, carries the
+#   ten wards. They are joined by a one-row committed seed
+#   (transform/seeds/nso_ward_name_fixes.csv). Every ward figure published
+#   here sums to the local-government figure from NSO's separate tables.
+# - The Devanagari name of each local unit is not in any NSO data file. The
+#   per-province XLSX tables and the longform CSVs are romanised throughout,
+#   so the names are read from the translation bundle embedded in the Nepali
+#   edition of the results site, keyed by each unit's romanised name. Four of
+#   those names are excluded for a defect -- two carry a legacy-font
+#   transcoding artefact, one is truncated, one maps to a different name
+#   entirely -- see transform/seeds/nso_name_exclusions.csv.
+# - NSO states "Copyright © National Statistics Office 2023. All rights
+#   reserved." and publishes no open-licence grant. Recording this as reusable
+#   with attribution is a deliberate DataNepal decision, not a term NSO has
+#   offered: these are official state statistics published for public use,
+#   only aggregates are republished, and every figure names NSO and links to
+#   source. Anyone relying on these figures commercially should confirm terms
+#   with NSO.
+# - Each district carries an INSTITUTIONAL row for population not resident in
+#   a household — barracks, hostels, prisons, hospitals. It is 239,098 people
+#   nationally and belongs to no local government. Local-unit figures
+#   therefore sum to 28,925,480, not to the national 29,164,578; the
+#   difference is carried as residence_type = institutional at district level
+#   so the hierarchy still reconciles.
+# - The census tables carry no P-codes. Local units are matched to the spine
+#   on district, base name and unit type, which resolves 751 of 753 directly
+#   with no type disagreements. The remaining two are corrected by an
+#   explicit, committed crosswalk (transform/seeds/nso_name_fixes.csv) rather
+#   than by fuzzy name matching.
+# - Literacy figures cover the population aged 5 and over, not the whole
+#   population. Rates computed against total population would understate
+#   literacy everywhere by the size of the under-five cohort.
+# - NSO spells the sub-metropolitan and metropolitan suffixes "Metropolitian"
+#   throughout these files. Ingestion accepts both spellings.
+# - The household-amenity tables (drinking water, cooking fuel, lighting,
+#   toilet) count private households only: 6,660,841 nationally, against
+#   6,666,937 households in Indv01, which also counts each institution as one
+#   household. In every local unit the two agree exactly; each district
+#   differs by its institutional households. They are published as counts by
+#   category. No "improved water" or "basic sanitation" rate is derived,
+#   because which categories qualify is a definitional choice this project
+#   does not make on NSO's behalf.
+# - Population absent abroad counts people a household reported as its usual
+#   members who were abroad on census day (2,190,592 nationally). It is not a
+#   count of emigrants: a household that left Nepal entirely reports nobody.
+#   It is attributed to the household's place in Nepal.
+# - The housing tables (Hhld01, Hhld03, Hhld04) are private-household
+#   partitions like the amenity tables, behind a title block above the CSV
+#   header that ingestion skips. In Hhld01, "Institutional" is a category of
+#   ownership -- the dwelling belongs to an institution, such as an employer's
+#   or school's quarters -- and has nothing to do with the INSTITUTIONAL
+#   population rows elsewhere in the census.
+# - Households by size (Indv02) counts each institution as one household, the
+#   way Indv01 does: 6,666,937 nationally, against the 6,660,841 private
+#   households of the other household tables, with the 6,096 institutions
+#   reported as one row per district and attached to no local unit. Those rows
+#   are not published; districts and above therefore include institutions in
+#   their size bands while local units hold private households alone.
+# - Household amenities and assets (Hhld10) is multi-response: a household is
+#   counted under every facility it owns, so the categories do not sum to the
+#   total and must never be drawn as shares of one whole. The split that does
+#   partition it -- no facility vs at least one, 258,540 + 6,402,301 =
+#   6,660,841 nationally -- is asserted at ingest in place of the sum-to-total
+#   check the disjoint tables get. NSO's "MobilePhone1" column is the ordinary
+#   handset and "MobilePhone2" the smartphone, per the labels on its results
+#   site.
+# - The absent population's destination (Hhld19) is a regional grouping --
+#   India, then SAARC excluding it, ASEAN, the Middle East and so on -- not a
+#   country list, and NSO's Nepali table title reads "country gone to", i.e.
+#   destination. Hhld21 publishes the same country split crossed with reason
+#   and agrees with Hhld19 to the person nationally; only Hhld19 is ingested.
+#   Destination (Hhld19), reason (Hhld20) and the headline absent count
+#   (Hhld18) describe the same 2,190,592 people, an identity the build asserts
+#   place by place.
+# - The longform CSVs spell two districts "Nawalparasi (Bardaghat Susta East)"
+#   and "(... West)" where NSO's XLSX tables write "Nawalparasi (East)" and
+#   "(West)". The longform rows are mapped onto the XLSX spelling by a two-row
+#   committed seed (transform/seeds/nso_longform_district_names.csv); every
+#   other district and local-unit name agrees exactly between the two formats.
+# - The person tables (Indv16, Indv18, Indv53) report people in barracks,
+#   hostels, prisons and hospitals as one INSTITUTIONAL row per district. They
+#   are counted in their district, province and Nepal but in no local unit, so
+#   a district's local units sum to less than the district by exactly that row
+#   -- an identity the build asserts for every sex and category.
+# - Educational attainment (Indv18) totals 20,408,124. NSO titles the table
+#   "population aged 5 years and above", but that total is neither the 5-plus
+#   population (26,725,295) nor the literate population (20,377,980); NSO's
+#   results site presents it as the literate population. Its shares are of its
+#   own total and must not be divided by any other population.
+# - School attendance (Indv20) is titled "population aged 5-25 years", but
+#   from age 15 it leaves out everyone who has passed the SLC/SEE, as the
+#   title of its companion table (Indv19) says: at 18 it holds 361,043 of
+#   708,386 people. Only ages 5 to 14 are published, where it equals the
+#   census population for both sexes in every area. Attending includes early
+#   childhood classes. NSO's ward table has one figure for ages 5 to 25 with
+#   the same people left out, so there is no ward figure here.
+# - Economic activity (Indv53) is usual activity over the 12 months before the
+#   census: "usually active" means economically active for six months or more.
+#   NSO publishes it for males and females only; the both-sexes figure is
+#   their sum. No unemployment rate is derived from it, because a census
+#   usual-activity rate is not the labour-force-survey rate published
+#   elsewhere and would invite exactly that comparison.
+# - Industry (Indv56) and employment status (Indv60) are titled "economically
+#   active population", but their total, 14,983,310, is not the usually active
+#   population of Indv53. It is everyone aged 10 and over who did any economic
+#   work in the 12 months before the census: 9,820,732 for six months or more,
+#   2,732,151 for three to five and 2,430,427 for one or two (Indv49), which
+#   sum to it exactly. Seasonal farm work is therefore included. Shares are of
+#   that total and must not be combined with the usual-activity table. Several
+#   of NSO's industry and status names are shortened here for readers; the
+#   categories are unchanged.
+# - Women's ownership of property (Hhld11) counts households in which a female
+#   member owns the house, land or both, not women who own property. It
+#   records ownership as the household reported it, not a title document.
+# - The age table (Indv04) publishes five-year groups up to 95+. The four
+#   oldest (80-84, 85-89, 90-94, 95+) are folded into one '80+' band at
+#   ingest, conforming to the age vocabulary the UNFPA projections already
+#   use; the fold is asserted against NSO's published sum of those groups
+#   (287,523 people). District rows include institutional residents, so a
+#   district's bands sum to its total population while a local unit's sum to
+#   its household population.
+# - Religion uses the ten categories and spellings of NSO's workbook, such as
+#   Bouddha and Sikha, for both sexes at every level. The Nepali names are the
+#   ones NSO's results site uses. As in the person tables, people in
+#   institutions are counted in their district but in no local unit.
+# - Mother tongue and caste/ethnicity use NSO's own categories and spellings:
+#   126 and 145 for Nepal, including Others and Not stated. NSO lists a group
+#   only where at least ten of a place's residents belong to it and counts the
+#   rest in "Others". The workbooks do not say so; it holds without exception
+#   in every area and the connector asserts it. A group missing from a place
+#   therefore has fewer than ten people there, possibly none. "Others" differs
+#   in make-up between places and is not comparable: in Narpa Bhumi, Manang,
+#   it is 385 of 396 residents by caste/ethnicity. A group's local figures can
+#   sum to less than its district's. The floor applies to a group's total, so
+#   the count of women or men within one can be lower, or zero.
+# - Movement within Nepal is counted in two ways that differ by 134,152
+#   people. By last home (Indv25), 8,437,090 people came from another local
+#   government; by birthplace (Indv22), 8,302,938 were born in one. Someone
+#   who left their birthplace and returned is in the first only. NSO's
+#   published internal migration rate of 29.2% is the second over people born
+#   in Nepal (28,420,333). Province of origin, reason and years since the move
+#   exist only by last home, and wards only by birthplace.
+# - The ward birthplace workbooks print no "not stated" column, so their three
+#   groups fall short of the population by 9,246 people. That remainder is
+#   published as "not stated". It equals the figure in the local-government
+#   table (Indv22) for all 753 units.
+# - This is the 2021 census, an enumeration rather than a projection. It must
+#   never be presented interchangeably with the UNFPA 2023 projections also
+#   published here.
 caveats:
-  - >
-    The ward tables print one local unit under two names: Kanchanpur's Dodhara
-    Chandani carries the total and "Mahakali", its earlier name, carries the ten
-    wards. They are joined by a one-row committed seed
-    (transform/seeds/nso_ward_name_fixes.csv). Every ward figure published here
-    sums to the local-government figure from NSO's separate tables.
-  - >
-    The Devanagari name of each local unit is not in any NSO data file. The
-    per-province XLSX tables and the longform CSVs are romanised throughout,
-    so the names are read from the translation bundle embedded in the Nepali
-    edition of the results site, keyed by each unit's romanised name. Four of
-    those names are excluded for a defect -- two carry a legacy-font
-    transcoding artefact, one is truncated, one maps to a different name
-    entirely -- see transform/seeds/nso_name_exclusions.csv.
-  - >
-    NSO states "Copyright © National Statistics Office 2023. All rights reserved."
-    and publishes no open-licence grant. Recording this as reusable with
-    attribution is a deliberate DataNepal decision, not a term NSO has offered:
-    these are official state statistics published for public use, only
-    aggregates are republished, and every figure names NSO and links to source.
-    Anyone relying on these figures commercially should confirm terms with NSO.
-  - >
-    Each district carries an INSTITUTIONAL row for population not resident in a
-    household — barracks, hostels, prisons, hospitals. It is 239,098 people
-    nationally and belongs to no local government. Local-unit figures therefore
-    sum to 28,925,480, not to the national 29,164,578; the difference is carried
-    as residence_type = institutional at district level so the hierarchy still
-    reconciles.
-  - >
-    The census tables carry no P-codes. Local units are matched to the spine on
-    district, base name and unit type, which resolves 751 of 753 directly with
-    no type disagreements. The remaining two are corrected by an explicit,
-    committed crosswalk (transform/seeds/nso_name_fixes.csv) rather than by
-    fuzzy name matching.
-  - >
-    Literacy figures cover the population aged 5 and over, not the whole
-    population. Rates computed against total population would understate
-    literacy everywhere by the size of the under-five cohort.
-  - >
-    NSO spells the sub-metropolitan and metropolitan suffixes "Metropolitian"
-    throughout these files. Ingestion accepts both spellings.
-  - >
-    The household-amenity tables (drinking water, cooking fuel, lighting,
-    toilet) count private households only: 6,660,841 nationally, against
-    6,666,937 households in Indv01, which also counts each institution as one
-    household. In every local unit the two agree exactly; each district differs
-    by its institutional households. They are published as counts by category.
-    No "improved water" or "basic sanitation" rate is derived, because which
-    categories qualify is a definitional choice this project does not make on
-    NSO's behalf.
-  - >
-    Population absent abroad counts people a household reported as its usual
-    members who were abroad on census day (2,190,592 nationally). It is not a
-    count of emigrants: a household that left Nepal entirely reports nobody.
-    It is attributed to the household's place in Nepal.
-  - >
-    The housing tables (Hhld01, Hhld03, Hhld04) are private-household
-    partitions like the amenity tables, behind a title block above the CSV
-    header that ingestion skips. In Hhld01, "Institutional" is a category of
-    ownership -- the dwelling belongs to an institution, such as an employer's
-    or school's quarters -- and has nothing to do with the INSTITUTIONAL
-    population rows elsewhere in the census.
-  - >
-    Households by size (Indv02) counts each institution as one household, the
-    way Indv01 does: 6,666,937 nationally, against the 6,660,841 private
-    households of the other household tables, with the 6,096 institutions
-    reported as one row per district and attached to no local unit. Those rows
-    are not published; districts and above therefore include institutions in
-    their size bands while local units hold private households alone.
-  - >
-    Household amenities and assets (Hhld10) is multi-response: a household is
-    counted under every facility it owns, so the categories do not sum to the
-    total and must never be drawn as shares of one whole. The split that does
-    partition it -- no facility vs at least one, 258,540 + 6,402,301 =
-    6,660,841 nationally -- is asserted at ingest in place of the sum-to-total
-    check the disjoint tables get. NSO's "MobilePhone1" column is the ordinary
-    handset and "MobilePhone2" the smartphone, per the labels on its results
-    site.
-  - >
-    The absent population's destination (Hhld19) is a regional grouping --
-    India, then SAARC excluding it, ASEAN, the Middle East and so on -- not a
-    country list, and NSO's Nepali table title reads "country gone to", i.e.
-    destination. Hhld21 publishes the same country split crossed with reason
-    and agrees with Hhld19 to the person nationally; only Hhld19 is ingested.
-    Destination (Hhld19), reason (Hhld20) and the headline absent count
-    (Hhld18) describe the same 2,190,592 people, an identity the build asserts
-    place by place.
-  - >
-    The longform CSVs spell two districts "Nawalparasi (Bardaghat Susta East)"
-    and "(... West)" where NSO's XLSX tables write "Nawalparasi (East)" and
-    "(West)". The longform rows are mapped onto the XLSX spelling by a two-row
-    committed seed (transform/seeds/nso_longform_district_names.csv); every
-    other district and local-unit name agrees exactly between the two formats.
-  - >
-    The person tables (Indv16, Indv18, Indv53) report people in barracks,
-    hostels, prisons and hospitals as one INSTITUTIONAL row per district. They
-    are counted in their district, province and Nepal but in no local unit, so
-    a district's local units sum to less than the district by exactly that
-    row -- an identity the build asserts for every sex and category.
-  - >
-    Educational attainment (Indv18) totals 20,408,124. NSO titles the table
-    "population aged 5 years and above", but that total is neither the 5-plus
-    population (26,725,295) nor the literate population (20,377,980); NSO's
-    results site presents it as the literate population. Its shares are of
-    its own total and must not be divided by any other population.
-  - >
-    Economic activity (Indv53) is usual activity over the 12 months before the
-    census: "usually active" means economically active for six months or more.
-    NSO publishes it for males and females only; the both-sexes figure is
-    their sum. No unemployment rate is derived from it, because a census
-    usual-activity rate is not the labour-force-survey rate published
-    elsewhere and would invite exactly that comparison.
-  - >
-    Industry (Indv56) and employment status (Indv60) are titled "economically
-    active population", but their total, 14,983,310, is not the usually active
-    population of Indv53. It is everyone aged 10 and over who did any economic
-    work in the 12 months before the census: 9,820,732 for six months or more,
-    2,732,151 for three to five and 2,430,427 for one or two (Indv49), which sum
-    to it exactly. Seasonal farm work is therefore included. Shares are of that
-    total and must not be combined with the usual-activity table. Several of
-    NSO's industry and status names are shortened here for readers; the
-    categories are unchanged.
-  - >
-    Women's ownership of property (Hhld11) counts households in which a female
-    member owns the house, land or both, not women who own property. It records
-    ownership as the household reported it, not a title document.
-  - >
-    The age table (Indv04) publishes five-year groups up to 95+. The four
-    oldest (80-84, 85-89, 90-94, 95+) are folded into one '80+' band at
-    ingest, conforming to the age vocabulary the UNFPA projections already
-    use; the fold is asserted against NSO's published sum of those groups
-    (287,523 people). District rows include institutional residents, so a
-    district's bands sum to its total population while a local unit's sum to
-    its household population.
-  - >
-    Religion uses the ten categories and spellings of NSO's workbook, such as
-    Bouddha and Sikha, for both sexes at every level. The Nepali names are the
-    ones NSO's results site uses. As in the person tables, people in
-    institutions are counted in their district but in no local unit.
-  - >
-    Mother tongue and caste/ethnicity use NSO's own categories and spellings:
-    126 and 145 for Nepal, including Others and Not stated. NSO lists a group
-    only where at least ten of a place's residents belong to it and counts the
-    rest in "Others". The workbooks do not say so; it holds without exception in
-    every area and the connector asserts it. A group missing from a place
-    therefore has fewer than ten people there, possibly none. "Others" differs
-    in make-up between places and is not comparable: in Narpa Bhumi, Manang, it
-    is 385 of 396 residents by caste/ethnicity. A group's local figures can sum
-    to less than its district's. The floor applies to a group's total, so the
-    count of women or men within one can be lower, or zero.
-  - >
-    Movement within Nepal is counted in two ways that differ by 134,152
-    people. By last home (Indv25), 8,437,090 people came from another local
-    government; by birthplace (Indv22), 8,302,938 were born in one. Someone who
-    left their birthplace and returned is in the first only. NSO's published
-    internal migration rate of 29.2% is the second over people born in Nepal
-    (28,420,333). Province of origin, reason and years since the move exist
-    only by last home, and wards only by birthplace. Both describe where people
-    living in a place in 2021 had come from. Neither is a count of moves in a
-    year, and neither includes anyone who has left Nepal.
-  - >
-    The ward birthplace workbooks print no "not stated" column, so their three
-    groups fall short of the population by 9,246 people. That remainder is
-    published as "not stated". It equals the figure in the local-government
-    table (Indv22) for all 753 units.
-  - >
-    This is the 2021 census, an enumeration rather than a projection. It must
-    never be presented interchangeably with the UNFPA 2023 projections also
-    published here.
-raw_schemas: [raw_nso_census, raw_nso_migration, raw_nso_population_groups, raw_nso_wards, raw_nso_work]
+  - >-
+    The National Statistics Office reserves all rights. Reuse with
+    attribution is DataNepal's decision; confirm with the office before
+    commercial use.
+  - >-
+    239,098 people in places such as barracks, hostels, prisons and
+    hospitals are counted in their district but in no local government.
+  - >-
+    Local figures therefore add up to 28,925,480, not to Nepal's
+    29,164,578.
+  - >-
+    Literacy covers people aged 5 and over.
+  - >-
+    Water, fuel, lighting, toilet and housing tables cover private
+    households only.
+  - >-
+    Household size counts each institution as one household at district
+    level and above.
+  - >-
+    A household can own several amenities, so those figures do not add up
+    to the total.
+  - >-
+    People abroad are those a household reported as members. Households
+    that left Nepal entirely are not counted.
+  - >-
+    Education shares are of the table's own total, 20,408,124, not of
+    everyone aged 5 and over.
+  - >-
+    School attendance covers ages 5 to 14. From 15, the census table leaves
+    out everyone who has passed the SLC/SEE.
+  - >-
+    Usually active means working or seeking work for six months or more.
+    No unemployment rate is derived from it.
+  - >-
+    Industry and employment status cover anyone aged 10 and over who did
+    any work in the year, including seasonal work.
+  - >-
+    Moves within Nepal go by a person's last home, however long ago. They are
+    not moves in a year, and nobody who has left Nepal is included.
+  - >-
+    Ward figures on moving go by birthplace instead, so they do not match the
+    other figures exactly.
+  - >-
+    Property ownership by women counts households, not women, and is as
+    the household reported it.
+  - >-
+    Language and caste groups with fewer than ten people in a place are
+    counted under Others. A missing group means fewer than ten, possibly
+    none.
+  - >-
+    Others is made up differently in each place, so it cannot be compared
+    between places.
+  - >-
+    This is a count. It is not interchangeable with the 2023 projections.
+raw_schemas: [raw_nso_census, raw_nso_migration, raw_nso_population_groups, raw_nso_school_attendance, raw_nso_wards, raw_nso_work]
 feeds: [observation_dimensions, observations, place_names, places, ward_observations]

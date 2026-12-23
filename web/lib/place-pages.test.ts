@@ -292,6 +292,7 @@ describe("every place page has what it needs", () => {
     const tables = [
       ["population_by_disability", "disability"],
       ["population_by_education_level", "education_level"],
+      ["population_by_school_attendance", "school_attendance"],
       ["population_by_economic_activity", "economic_activity"],
       ["population_by_industry", "industry"],
       ["population_by_employment_status", "employment_status"],

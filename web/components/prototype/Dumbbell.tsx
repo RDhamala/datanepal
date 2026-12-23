@@ -64,6 +64,7 @@ export function Dumbbell({
   unit = "%",
   order = "gap",
   focus,
+  names = ["Women", "Men"],
 }: {
   items: Item[];
   caption: string;
@@ -72,12 +73,13 @@ export function Dumbbell({
   unit?: string;
   order?: "gap" | "given";
   focus?: string;
+  /** What the two sexes are called: girls and boys, where all are children. */
+  names?: [string, string];
   /** Header of the rows in the data table. Provinces by default. */
 }) {
   const N = numbers;
   const f1 = (v: number) => N.fixed(v, 1);
-  const LW = "Women";
-  const LM = "Men";
+  const [LW, LM] = names;
   const [active, setActive] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [ref, seen] = useSeen<SVGSVGElement>();
@@ -217,15 +219,15 @@ export function Dumbbell({
                 textAnchor="end"
                 className="fill-ink-soft tabular text-[11.5px] font-medium"
               >
-                {gap > 0 ? "+" : ""}
-                {f1(gap)}
+                {Math.abs(gap) < 0.05 ? "" : gap > 0 ? "+" : ""}
+                {f1(Math.abs(gap) < 0.05 ? 0 : gap)}
               </text>
             </g>
           );
         })}
       </svg>
       <p className="text-ink-faint mt-1 text-right text-[11px]">
-        {"Gap in percentage points, men minus women"}
+        {`Gap in percentage points, ${LM.toLowerCase()} minus ${LW.toLowerCase()}`}
       </p>
 
       <Readout>

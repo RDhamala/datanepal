@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: raw_nso_school_attendance
+    schema: raw_nso_school_attendance
+    description: >
+      School and college attendance from the 2021 census, loaded by a connector
+      of its own so that editing it leaves the raw_nso_census snapshot valid.
+    tables:
+      - name: census_school_attendance
+        description: >
+          People by sex, single year of age from 5 to 25 and attendance status
+          (Indv20), one row per area, sex and age. From age 15 the source leaves
+          out everyone who has passed the SLC/SEE; whole_cohort is true only for
+          the ages where it does not. Includes one set of rows per district at
+          level 'institutional'.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

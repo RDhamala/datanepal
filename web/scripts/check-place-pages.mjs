@@ -131,7 +131,7 @@ function checkCommon(
       fail(page, "expected Nepal for districts and the district for local governments");
     for (const key of MEASURES)
       if (!overview.includes('data-measure="' + key + '"')) fail(page, "missing overview measure " + key);
-    if (!html.includes('aria-label="Profile views"') || !html.includes('Indicators<small>28</small>'))
+    if (!html.includes('aria-label="Profile views"') || !html.includes('Indicators<small>29</small>'))
       fail(page, "missing profile navigation or indicator count");
     if (overview.includes('aria-label="Indicator topics"'))
       fail(page, "topic filters should only appear in Indicators");

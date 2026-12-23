@@ -21,22 +21,29 @@ update_frequency: monthly
 revises_published_values: true
 ingestion_difficulty: easy
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - These are estimates from satellite images corrected with rain gauges on a
+#   grid of about 5 km, not gauge readings. Nepal's own gauges are run by the
+#   Department of Hydrology and Meteorology, whose figures for one station can
+#   differ widely from the average over a district.
+# - Each figure is an average over the whole area of a province or district.
+#   Small districts rest on few grid cells: Bhaktapur has 4 and Lalitpur 15.
+#   There is no figure for local governments.
+# - Only figures the source marks final are published. Forecasts and
+#   preliminary figures are dropped, so the latest weeks are missing by design
+#   and a year or a monsoon appears once all of it is final.
+# - WFP publishes no national figure. Nepal's is worked out by DataNepal from
+#   the seven provinces, weighted by their grid cells.
 caveats:
-  - >
-    These are estimates from satellite images corrected with rain gauges on a
-    grid of about 5 km, not gauge readings. Nepal's own gauges are run by the
-    Department of Hydrology and Meteorology, whose figures for one station can
-    differ widely from the average over a district.
-  - >
-    Each figure is an average over the whole area of a province or district.
-    Small districts rest on few grid cells: Bhaktapur has 4 and Lalitpur 15.
-    There is no figure for local governments.
-  - >
-    Only figures the source marks final are published. Forecasts and preliminary
-    figures are dropped, so the latest weeks are missing by design and a year or
-    a monsoon appears once all of it is final.
-  - >
-    WFP publishes no national figure. Nepal's is worked out by DataNepal from
-    the seven provinces, weighted by their grid cells.
+  - >-
+    Estimates from satellites and rain gauges, not gauge readings. A
+    single station can differ widely.
+  - >-
+    Each figure is an average over a whole province or district. There is
+    none for local governments.
+  - >-
+    Only final figures are shown, so the latest weeks are missing.
+  - >-
+    Nepal's figure is worked out by DataNepal from the seven provinces.
 raw_schemas: [raw_wfp_rainfall]
 feeds: [observation_dimensions, observations]

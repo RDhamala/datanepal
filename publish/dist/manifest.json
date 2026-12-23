@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T19:26:22.673135+00:00",
-  "code_fingerprint": "0d1c09b2bdcfdf9ac32a684525e6c0c7aa4dd4a147a87a963308e4d9b421f364",
+  "generated_at": "2026-12-23T20:05:47.051332+00:00",
+  "code_fingerprint": "0af49075a0e0e3cc6b935dece9c2d5fd922b42d33c723eb35f4a8950850cb0f3",
   "table_count": 20,
   "tables": [
     {
@@ -42,10 +42,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 669,
+      "row_count": 674,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 22895
+      "bytes": 23000
     },
     {
       "table": "dimensions",
@@ -64,10 +64,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 40,
+      "row_count": 41,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 6735
+      "bytes": 6824
     },
     {
       "table": "geography",
@@ -116,10 +116,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 101,
+      "row_count": 102,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 23021
+      "bytes": 20448
     },
     {
       "table": "licences",
@@ -185,10 +185,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 1269118,
+      "row_count": 1294258,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 13918514
+      "bytes": 14184771
     },
     {
       "table": "observation_intervals",
@@ -270,10 +270,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 708035,
+      "row_count": 720605,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 14530450
+      "bytes": 14800179
     },
     {
       "table": "organisations",
@@ -554,7 +554,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3127
+      "bytes": 3052
     },
     {
       "table": "units",
@@ -612,9 +612,9 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 708631,
+    "row_count": 721201,
     "parquet": "observation_history.parquet",
-    "bytes": 15474759
+    "bytes": 15742558
   },
   "sources": [
     {
@@ -643,12 +643,10 @@
       "update_frequency": "annual",
       "revises_published_values": true,
       "caveats": [
-        "Produced by NRB, acquired from ADB. Attribution required by ADB's terms: \"Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)\", with the date of access, and the same requirement passed on to anyone the data is shared with.\n",
-        "Rights decision, recorded 2026-12-21: DataNepal treats NRB's series as covered by ADB's grant, as for adb-kidb-nso. This is the project's reading, not a statement from ADB. See docs/research/adb-kidb-source.md.\n",
-        "Fiscal years (mid-July to mid-July), from 2075/76 (2018/19) only, for the same reason as adb-kidb-nso. ADB's newest year is 2081/82 (2024/25), a year behind NRB's own releases.\n",
-        "Several of ADB's NRB balance-of-payments series were deliberately left out: its overall balance carries the opposite sign to NRB's own reporting, and direct investment switches sign convention in 2022/23. Secondary income credits are mostly workers' remittances but are broader than the World Bank's remittances series, and the two are never spliced.\n",
-        "ADB's copy of NRB's merchandise exports, imports and trade balance is fetched for checking only. The published figures come from NRB's own workbooks (nrb-foreign-trade), which are a year fresher.\n",
-        "Shown by fiscal year on its own indicator pages, labelled \"FY 2081/82\" and never on the axis of a calendar-year series (ADR-0011).\n"
+        "Attribution required by ADB, also from anyone you share the data with: \"Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)\", with the date of access.",
+        "Treating Nepal Rastra Bank's series as covered by ADB's terms is DataNepal's reading, not a statement from ADB.",
+        "Fiscal years from 2075/76 (2018/19). The newest is a year behind Nepal Rastra Bank's own releases.",
+        "Transfers from abroad here are broader than the World Bank's remittances. The two are never joined."
       ]
     },
     {
@@ -677,13 +675,10 @@
       "update_frequency": "annual",
       "revises_published_values": true,
       "caveats": [
-        "Produced by NSO, acquired from ADB. Attribution required by ADB's terms: \"Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)\", with the date of access, and the same requirement passed on to anyone the data is shared with.\n",
-        "Rights decision, recorded 2026-12-21: ADB's terms exclude content it marks as from third parties. Its FAQ describes national agencies' data as what the KIDB holds and international agencies' data as the part still awaiting permission, so DataNepal treats NSO's series as covered by ADB's grant and takes no series whose source is an international agency. This is the project's reading, not a statement from ADB. See docs/research/adb-kidb-source.md.\n",
-        "Fiscal years (mid-July to mid-July). ADB labels a fiscal year by the calendar year it ends in; DataNepal checked this against NRB's published GDP, which ADB matches to the rupee. ADB updates twice a year and runs about a year behind NSO: its newest year is 2081/82 (2024/25).\n",
-        "Only fiscal years from 2075/76 (2018/19) are published, because the platform dates fiscal years from a cited seed that starts there. ADB's series reach back to 2056/57 (1999/2000); earlier years stay in staging until their start and end dates are cited.\n",
-        "Growth rates are at constant 2010/11 prices. Sector shares are of gross value added at basic prices, not of GDP. ADB's \"Household final consumption (%)\" includes non-profit institutions serving households, and is published here as private final consumption.\n",
-        "GDP at current prices is not published from this dataset; NRB's copy (nrb-provincial-gdp) is, and the build checks the two agree.\n",
-        "Shown by fiscal year on its own indicator pages, labelled \"FY 2081/82\" and never on the axis of a calendar-year series (ADR-0011).\n"
+        "Attribution required by ADB, also from anyone you share the data with: \"Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)\", with the date of access.",
+        "Treating the National Statistics Office's series as covered by ADB's terms is DataNepal's reading, not a statement from ADB.",
+        "Fiscal years from 2075/76 (2018/19). ADB runs about a year behind the National Statistics Office.",
+        "Growth is at constant 2010/11 prices. Sector shares are of gross value added, not of GDP."
       ]
     },
     {
@@ -712,13 +707,12 @@
       "update_frequency": "daily",
       "revises_published_values": true,
       "caveats": [
-        "We found no reuse terms on the portal or its API. Recording it as reusable with attribution is a DataNepal decision, as for other government publications, not a term the authority has offered. Anyone relying on these figures commercially should confirm terms with the authority.\n",
-        "These are records, not a survey. A place or year with no record may have had disasters nobody entered, so it is shown as having no record and never as zero.\n",
-        "More incidents in later years partly means fuller recording. Deaths are the steadiest measure to compare over time.\n",
-        "Local figures stop at 2022. Before late 2017, and for about half the records since 2023, an incident is filed under one fixed ward of its district whatever its real location. District figures are not affected.\n",
-        "Seven kinds of disaster are published. Drowning, snake bite, cold waves, epidemics and avalanches are left out because the portal records them in some years and hardly in others: 346 people drowned in the 2018 records and none in any later year. Animal attacks, high-altitude illness and transport accidents are left out as a different kind of event.\n",
-        "The records start in 2018, so the 2015 earthquakes are not in these totals. The portal records 8,962 deaths in them.\n",
-        "The estimated money lost is not published. It is missing from about half the records, and more of them each year.\n"
+        "We found no reuse terms. Reuse with attribution is DataNepal's decision; confirm with the authority before commercial use.",
+        "A place or year with no record may still have had disasters, so it is never shown as zero.",
+        "More incidents in later years partly means fuller recording. Deaths are the steadiest measure over time.",
+        "Local figures stop at 2022, because many later records do not give the true ward.",
+        "Seven kinds of disaster are included. Drowning, snake bite, cold waves, epidemics and avalanches are recorded too unevenly.",
+        "Records start in 2018, so the 2015 earthquakes are not in these totals."
       ]
     },
     {
@@ -747,10 +741,9 @@
       "update_frequency": "irregular",
       "revises_published_values": true,
       "caveats": [
-        "P-codes are OCHA identifiers, not a Nepali government standard. They are recorded as source identifiers against canonical places rather than used as canonical identity.\n",
-        "Models 775 units at admin level 3, of which 22 are protected areas rather than local units. Excluding them gives Nepal's official 753.\n",
-        "English names only; the source publishes no Nepali names.",
-        "Published by OCHA Field Information Services Section; DataNepal obtained this copy via the hdx platform. Attribute the publisher, not the platform."
+        "Place codes are OCHA's, not a Nepali government standard.",
+        "Protected areas are left out of the count, which gives the official 753 local governments.",
+        "Published by OCHA and obtained through HDX. Credit OCHA."
       ]
     },
     {
@@ -779,10 +772,9 @@
       "update_frequency": "annual",
       "revises_published_values": true,
       "caveats": [
-        "Figures for 2023 are projections, not census counts. Nepal's most recent census was 2021 (29,164,578). Never present projections as census results.\n",
-        "Coverage stops at district level; there is no local-unit breakdown.",
-        "The open-ended top age band is spelled '80Plus' in current files and '80PL' in others. Ingestion accepts both and asserts the measure count per place.\n",
-        "Published by UNFPA; DataNepal obtained this copy via the hdx platform. Attribute the publisher, not the platform."
+        "Figures for 2023 are projections, not census counts.",
+        "Figures stop at district level.",
+        "Published by UNFPA and obtained through HDX. Credit UNFPA."
       ]
     },
     {
@@ -811,16 +803,11 @@
       "update_frequency": "one-off",
       "revises_published_values": false,
       "caveats": [
-        "Reached through a JSON handler the results site's own front end calls (Handlers/SecureJson.ashx), found by inspecting its network requests -- there is no published API or documentation. The handler is gated by a same-origin CSRF check, not real authentication: fetching the homepage once to receive a CsrfToken cookie and echoing it back is sufficient. See ingestion/sources/ecn_hor.py.\n",
-        "Nepal's House of Representatives is a mixed system: 165 first-past-the-post (FPTP) seats plus 110 proportional-representation (PR) seats, 275 total. This dataset publishes FPTP seats won (complete, verified to sum to 165 at ingestion) and PR votes received / vote share. It does NOT publish PR seats: the Election Commission's site does not expose the seat allocation directly through this endpoint, and Nepal's PR formula (a 3% national threshold plus a remainder-based allocation) is not reimplemented here to derive one. A party's total seats in the House is FPTP seats plus a PR allocation not present in this dataset.\n",
-        "Independent FPTP winners have no party list and so no PR entry. They are carried under a fixed `independent` party in the dimension, not dropped.\n",
-        "Constituency results are per party, not per candidate. ECN's constituency files are candidate rows carrying names, parents' and spouses' names, addresses, dates of birth, education and more. The connector reads five fields from each row in memory -- party, symbol, votes, whether elected, and the name on the elected row only -- and discards the rest before anything reaches dlt. Where several independents stand in one seat their votes are summed under `independent`, so no losing candidate's total is published either.\n",
-        "Constituency results are read from a committed snapshot of those allowlisted rows (ingestion/snapshots/ecn_hor_2026_constituencies.csv), not crawled on every run: the crawl is 167 paced requests for a result that does not change. The national files are still fetched live, so the retrieval date shown is the last live fetch; the constituency snapshot was taken on 2026-12-15 and its git history records any later re-crawl.\n",
-        "The elected member's name is published, as ECN spells it in Devanagari, under ADR-0010 (docs/adr/0010-elected-members-names-are-public-office-facts.md): who holds a seat is a public-office fact, not personal data in the sense the Privacy Act protects. No English form is given; names are never transliterated. contains_personal_data stays false, with that ADR as the boundary of what it permits.\n",
-        "Constituencies are places of type electoral_constituency, children of their district, named from the district and the seat number (\"Kathmandu 1\"). ECN's district ids are its own numbering and reach the spine through transform/seeds/ecn_district_crosswalk.csv, built from ECN's district polygons against COD-AB and checked against ECN's province filing. Constituency boundaries are not published: ECN's polygons state no licence.\n",
-        "ECN's constituency files report zero registered voters and zero votes cast, so turnout and invalid votes are not available; vote totals are the valid votes per party only.\n",
-        "Scoped to one election. A future election's results would be a new dataset_id (e.g. ecn-hor-2031), not a revision of this one -- an election result is a historical fact, not a series that gets restated.\n",
-        "The Election Commission publishes no explicit reuse licence. `gov-open` on this source is the same standing project decision already recorded against the `ecn` organisation (see catalog/registry): official state election results, republished as aggregates with attribution, not a term ECN has offered in writing.\n"
+        "The 165 directly elected seats and the votes for party lists are published. The 110 proportional seats are not, so these are not a party's total seats.",
+        "Constituency results are by party. Independents are added together, and only the elected member is named.",
+        "Turnout and invalid votes are missing because the Election Commission's files report them as zero.",
+        "Constituency boundaries are not shown because their licence is not stated.",
+        "The Election Commission states no reuse licence. Reuse with attribution is DataNepal's decision."
       ]
     },
     {
@@ -849,17 +836,14 @@
       "update_frequency": "annual",
       "revises_published_values": false,
       "caveats": [
-        "Actual releases, not allocations (ADR-0011). Each figure carries status 'actual'; the Ministry of Finance's allocation for the same local government and year is a separate observation with status 'allocation'. Never sum the two. Nationally, Rs 297.7bn was released in 2079/80 and Rs 272.6bn in 2081/82, against net budgets of Rs 300.4bn and Rs 313.3bn.\n",
-        "Two different things, kept as two indicators. Federal grants released (federal_transfers_to_local_governments, status 'actual') is federal money leaving the treasury for each local government. Local government expenditure (local_government_expenditure) is what the local government itself spent, from own revenue, revenue sharing and federal and province grants together. Nationally, Rs 272.6bn was released and local governments spent Rs 437.4bn in 2081/82. Never sum or subtract the two.\n",
-        "Schedule 4.1 prints no code, and its names are set in a legacy font the PDF's text layer garbles, so its rows reach places through a committed crosswalk (transform/seeds/fcgo_local_account_crosswalk.csv): 689 rows by an exact amount shared with the federal ledger, 18 by elimination within their district, and 46 read by eye against the spine's names. Each reviewed row's note gives the printed name. 2079/80 and 2080/81 carry the 2081/82 mapping by serial, because FCGO prints the schedule in the same order every year: every unit's opening balance equals its previous year's closing balance at the same serial (all 753 from 2079/80 to 2080/81; 751 from 2080/81 to 2081/82, the other two differing by Rs 1,000 and Rs 10), and the 556 rows of 2079/80 that match its own ledger by amount all agree with the carried code.\n",
-        "Grants received in schedule 4.1 do not always equal grants released in the ledger. Every local government in Bajhang and Darchula shows a little less received than released, and three in Siraha 10-26% less (Bariyarpatti: Rs 208.6M received, Rs 282.0M released). The schedule's own identities hold on every row, so this is published as stated.\n",
-        "Expenditure is one total per local government. The schedule's five revenue columns cannot be told apart reliably, because a blank cell drops out of the PDF's text, so no revenue figure is published from it.\n",
-        "The ledger has one amount per local government, with no split by grant type or by current and capital spending, so releases are published only as the total.\n",
-        "In 2079/80 FCGO's original budget equals the MoF transfer book's allocation for all 753 local governments, to the rupee. Even so, 338 of them were released more than that allocation, because virements and transfers between sources during the year raised their net budget; none was released more than its net budget. In 2081/82 it usually sits within 1%, but not always: for Phungling the book allocates Rs 1,003.8M and the ledger starts from Rs 480.3M, with the difference in conditional grants. Five Koshi local governments differ by more than 3%. This is a disagreement between two official sources and is published as each states it.\n",
-        "Releases are published for 2079/80 and 2081/82; expenditure for 2079/80 to 2081/82. In the 2080/81 statement the ledger pages are scanned images with no text, so 2080/81 has an allocation and spending but no release. The 2079/80 ledger prints the same nine columns in a different order (source transfers before net budget); it is read in its own order and every row's identities hold.\n",
-        "Expenditure is in rupees of its own year, so a rise from one year to the next mixes real change with inflation. Nationally local governments spent Rs 453.8bn in 2079/80, Rs 423.8bn in 2080/81 and Rs 437.4bn in 2081/82.\n",
-        "Read from the PDF by each local government's MoF code, which reaches the spine through the same committed crosswalk as the allocations. FCGO's ledger prints a name beside every code; spot checks against it agree with the crosswalk.\n",
-        "FCGO states no reuse licence. `gov-open` and attribution are the standing project decision recorded against the `fcgo` organisation in catalog/registry, as for the Ministry of Finance: official public accounts, republished as aggregates with attribution.\n"
+        "Grants released and local spending are different things. Never add or subtract them.",
+        "Released grants are actual payments, not the budget allocation. Never add those two either.",
+        "Grants a local government reports receiving can differ from those released, in three Siraha local governments by 10 to 26%. Both are as published.",
+        "Releases cover 2079/80 and 2081/82. The 2080/81 pages are scanned images that cannot be read.",
+        "The Ministry of Finance and this office sometimes state different allocations. Each is shown as published.",
+        "Spending is not adjusted for inflation, and is a single total with no breakdown.",
+        "Names in the source are garbled, so 46 of the 753 local governments were matched by eye.",
+        "The office states no reuse licence. Reuse with attribution is DataNepal's decision."
       ]
     },
     {
@@ -888,14 +872,11 @@
       "update_frequency": "annual",
       "revises_published_values": false,
       "caveats": [
-        "Allocations, not spending (ADR-0011). What a local government actually receives is reported later by the Financial Comptroller General Office and differs by design: capital spending in particular runs well below its allocation. Every figure carries status 'allocation'.\n",
-        "Nepal's fiscal year runs from Shrawan 1 to the last day of Ashadh, mid-July to mid-July. Its exact Gregorian dates are taken from government notices (transform/seeds/np_fiscal_years.csv), not computed.\n",
-        "Read from PDFs by each local government's MoF code, which reaches the spine through a committed crosswalk. The books set names in a legacy font that garbles them, so 331 of the 753 code-to-place pairings rest on a reviewed reading of the garbled name rather than a mechanical match. See transform/seeds/mof_budget_code_crosswalk.yml.\n",
-        "The books are not laid out alike. 2081/82 and 2082/83 print one row per local government across a table; 2079/80 and 2080/81 print each row as a line of text, 2079/80 with a ninth code digit (always 3) that is dropped. In 2080/81, 19 rows have one amount broken in two by the PDF; each is rejoined only where exactly one rejoining satisfies the book's own identities, and the load fails otherwise. Each year's national total equals the original budget FCGO prints for the same year (Rs 300.37bn for 2079/80, Rs 295.02bn for 2080/81).\n",
-        "The equalization grant's minimum, formula-based and performance-based parts are in the book and the raw table, but are not published: they nest inside the equalization grant rather than standing beside the other grants.\n",
-        "Federal grants to the seven provincial governments themselves, also in the book, are not ingested. A province's figure here is the sum of its local governments' grants.\n",
-        "The 2083/84 book (published 2026-05-29) is a PDF whose font carries no text mapping, so it cannot be read; it is not ingested.\n",
-        "MoF states no reuse licence. `gov-open` and attribution are the standing project decision already recorded against the `mof` organisation in catalog/registry: official budget allocations, republished as aggregates with attribution, not a term MoF has offered.\n"
+        "These are allocations, not spending. What is paid out differs, especially for capital grants.",
+        "Grants to the seven provincial governments are not included. A province's figure is the sum of its local governments.",
+        "Names in the source are garbled, so 331 of the 753 local governments were matched by a reviewed reading.",
+        "The 2083/84 book cannot be read by machine and is not included.",
+        "The Ministry states no reuse licence. Reuse with attribution is DataNepal's decision."
       ]
     },
     {
@@ -924,12 +905,11 @@
       "update_frequency": "irregular",
       "revises_published_values": true,
       "caveats": [
-        "The registry states no reuse terms. It says its list \"can be used by the Government and the public\", and its public search page offers the export read here without an account. Recording it as reusable with attribution is a DataNepal decision, as for other government publications.\n",
-        "Only counts are kept. Facility names, and the contact details the registry shows on its pages, are never stored or published.\n",
-        "It is a live list with no dated releases, so each figure is as of the day the list was read. It is read again by hand, not every month.\n",
-        "The list held 11,833 facilities on 23 December 2026. The Department of Health Services counted 14,313 in 2022/23, so some smaller public units and private facilities are likely missing. Every local government has at least one public primary care facility on it.\n",
-        "About 1% of facilities are marked closed or not working in the registry. The export does not say which, so they are counted here.\n",
-        "The registry now files most health posts as basic health service centres, so the two are published together as primary care.\n"
+        "The register states no reuse terms. Reuse with attribution is DataNepal's decision.",
+        "It is a live list, so figures are as of the day it was read.",
+        "It held 11,833 facilities on 23 December 2026. The Department of Health Services counted 14,313 in 2022/23, so some are likely missing.",
+        "About 1% are marked closed or not working. The file does not say which, so they are counted.",
+        "Health posts and basic health service centres are shown together as primary care."
       ]
     },
     {
@@ -958,11 +938,9 @@
       "update_frequency": "annual",
       "revises_published_values": true,
       "caveats": [
-        "Fiscal-year inflation (mid-July to mid-July), not calendar-year. It is a different observation from the World Bank's cpi_inflation_annual, which is compiled from the same index by calendar year; the two are never averaged or spliced together.\n",
-        "Only fiscal years from 2075/76 (2018/19) are published, because the platform dates fiscal years from a cited seed that starts there. The workbook reaches back to 1972/73; earlier years stay in staging until their start and end dates are cited.\n",
-        "The workbook chains older bases into the 2023/24 base. For 2008/09 to 2013/14 its printed changes differ from those recomputed on the chained index by up to 0.3 percentage points; the connector accepts that named era and publishes NRB's printed change, requiring agreement within 0.006 points everywhere else.\n",
-        "Shown by fiscal year on its own indicator pages, labelled \"FY 2081/82\" and never on the axis of a calendar-year series (ADR-0011).\n",
-        "NRB states no reuse licence; the site footer claims all rights reserved. `gov-open` and attribution are the standing project decision recorded against the `nrb` organisation in catalog/registry. See docs/research/nrb-economy-source.md.\n"
+        "Fiscal-year inflation, from mid-July to mid-July. The World Bank's calendar-year figures are separate and never joined to it.",
+        "Fiscal years from 2075/76 (2018/19).",
+        "Nepal Rastra Bank states no reuse licence. Reuse with attribution is DataNepal's decision."
       ]
     },
     {
@@ -991,15 +969,14 @@
       "update_frequency": "annual",
       "revises_published_values": true,
       "caveats": [
-        "Goods crossing the border as customs records them. Services, such as tourism and transport, are not included, and neither is unrecorded trade.\n",
-        "Exports are valued free on board and imports with cost, insurance and freight, so the balance overstates the gap in the goods themselves.\n",
-        "Exports count goods made from imported materials at full value. In 2082/83 NRB's list of major exports to India has Rs 129 billion of soybean oil, and its list of imports from other countries has Rs 122 billion of crude soybean oil. A rise in exports is not a rise in what Nepal produces by the same amount.\n",
-        "Only India and China are named. All other countries are one group.\n",
-        "The kinds of goods exported to China in 2075/76 are missing: NRB's sheet has no row for that year. China's total for the year is published, from NRB's table by partner.\n",
-        "In 2076/77 NRB's sheet for all partners counts Rs 1.57 billion of exports as crude materials that its sheets by partner count as food. Both are published as printed.\n",
-        "The newest year is provisional, and NRB revises earlier years.\n",
-        "Only fiscal years from 2075/76 (2018/19) are published, because the platform dates fiscal years from a cited seed that starts there. Earlier years, from 2069/70, stay in staging.\n",
-        "NRB states no reuse licence; the site footer claims all rights reserved. `gov-open` and attribution are the standing project decision recorded against the `nrb` organisation in catalog/registry. See docs/research/nrb-economy-source.md.\n"
+        "Goods recorded by customs only. Services and unrecorded trade are not included.",
+        "Imports include insurance and freight and exports do not, so the balance overstates the gap in the goods themselves.",
+        "Exports count goods made from imported materials at full value, such as soybean oil.",
+        "Only India and China are named. All other countries are one group.",
+        "The kinds of goods exported to China in 2075/76 are missing from the source.",
+        "In 2076/77 the source files Rs 1.57 billion of exports under two different kinds of goods. Both are as printed.",
+        "The newest year is provisional, and earlier years are revised.",
+        "Nepal Rastra Bank states no reuse licence. Reuse with attribution is DataNepal's decision."
       ]
     },
     {
@@ -1028,11 +1005,10 @@
       "update_frequency": "annual",
       "revises_published_values": true,
       "caveats": [
-        "Current prices, in rupees. Not comparable across years without deflating, so no growth rate is computed from this series; the workbook's own constant-price and growth tables are not yet ingested.\n",
-        "The newest fiscal year carries status 'provisional' (NRB's P marker) and the year before it is NRB's revised figure, published as 'actual'. NRB re-publishes the whole workbook when NSO revises the accounts, so values for past years change; the platform's revision history records each change.\n",
-        "Produced by the National Statistics Office, acquired from Nepal Rastra Bank's compilation. The workbook is fetched by resolving the current link from the Real Sector page, because NRB re-uploads it under a new dated path.\n",
-        "Province GDP at producers' prices sums to the national figure by construction, and both the connector and the build assert it.\n",
-        "NRB states no reuse licence; the site footer claims all rights reserved. `gov-open` and attribution are the standing project decision recorded against the `nrb` organisation in catalog/registry, as for the Ministry of Finance and FCGO: official public statistics, republished as aggregates with attribution. See docs/research/nrb-economy-source.md.\n"
+        "Not adjusted for inflation, so years are not directly comparable.",
+        "The newest year is provisional, and past years can be revised.",
+        "Produced by the National Statistics Office and obtained from Nepal Rastra Bank.",
+        "Nepal Rastra Bank states no reuse licence. Reuse with attribution is DataNepal's decision."
       ]
     },
     {
@@ -1061,31 +1037,24 @@
       "update_frequency": "decennial",
       "revises_published_values": false,
       "caveats": [
-        "The ward tables print one local unit under two names: Kanchanpur's Dodhara Chandani carries the total and \"Mahakali\", its earlier name, carries the ten wards. They are joined by a one-row committed seed (transform/seeds/nso_ward_name_fixes.csv). Every ward figure published here sums to the local-government figure from NSO's separate tables.\n",
-        "The Devanagari name of each local unit is not in any NSO data file. The per-province XLSX tables and the longform CSVs are romanised throughout, so the names are read from the translation bundle embedded in the Nepali edition of the results site, keyed by each unit's romanised name. Four of those names are excluded for a defect -- two carry a legacy-font transcoding artefact, one is truncated, one maps to a different name entirely -- see transform/seeds/nso_name_exclusions.csv.\n",
-        "NSO states \"Copyright © National Statistics Office 2023. All rights reserved.\" and publishes no open-licence grant. Recording this as reusable with attribution is a deliberate DataNepal decision, not a term NSO has offered: these are official state statistics published for public use, only aggregates are republished, and every figure names NSO and links to source. Anyone relying on these figures commercially should confirm terms with NSO.\n",
-        "Each district carries an INSTITUTIONAL row for population not resident in a household — barracks, hostels, prisons, hospitals. It is 239,098 people nationally and belongs to no local government. Local-unit figures therefore sum to 28,925,480, not to the national 29,164,578; the difference is carried as residence_type = institutional at district level so the hierarchy still reconciles.\n",
-        "The census tables carry no P-codes. Local units are matched to the spine on district, base name and unit type, which resolves 751 of 753 directly with no type disagreements. The remaining two are corrected by an explicit, committed crosswalk (transform/seeds/nso_name_fixes.csv) rather than by fuzzy name matching.\n",
-        "Literacy figures cover the population aged 5 and over, not the whole population. Rates computed against total population would understate literacy everywhere by the size of the under-five cohort.\n",
-        "NSO spells the sub-metropolitan and metropolitan suffixes \"Metropolitian\" throughout these files. Ingestion accepts both spellings.\n",
-        "The household-amenity tables (drinking water, cooking fuel, lighting, toilet) count private households only: 6,660,841 nationally, against 6,666,937 households in Indv01, which also counts each institution as one household. In every local unit the two agree exactly; each district differs by its institutional households. They are published as counts by category. No \"improved water\" or \"basic sanitation\" rate is derived, because which categories qualify is a definitional choice this project does not make on NSO's behalf.\n",
-        "Population absent abroad counts people a household reported as its usual members who were abroad on census day (2,190,592 nationally). It is not a count of emigrants: a household that left Nepal entirely reports nobody. It is attributed to the household's place in Nepal.\n",
-        "The housing tables (Hhld01, Hhld03, Hhld04) are private-household partitions like the amenity tables, behind a title block above the CSV header that ingestion skips. In Hhld01, \"Institutional\" is a category of ownership -- the dwelling belongs to an institution, such as an employer's or school's quarters -- and has nothing to do with the INSTITUTIONAL population rows elsewhere in the census.\n",
-        "Households by size (Indv02) counts each institution as one household, the way Indv01 does: 6,666,937 nationally, against the 6,660,841 private households of the other household tables, with the 6,096 institutions reported as one row per district and attached to no local unit. Those rows are not published; districts and above therefore include institutions in their size bands while local units hold private households alone.\n",
-        "Household amenities and assets (Hhld10) is multi-response: a household is counted under every facility it owns, so the categories do not sum to the total and must never be drawn as shares of one whole. The split that does partition it -- no facility vs at least one, 258,540 + 6,402,301 = 6,660,841 nationally -- is asserted at ingest in place of the sum-to-total check the disjoint tables get. NSO's \"MobilePhone1\" column is the ordinary handset and \"MobilePhone2\" the smartphone, per the labels on its results site.\n",
-        "The absent population's destination (Hhld19) is a regional grouping -- India, then SAARC excluding it, ASEAN, the Middle East and so on -- not a country list, and NSO's Nepali table title reads \"country gone to\", i.e. destination. Hhld21 publishes the same country split crossed with reason and agrees with Hhld19 to the person nationally; only Hhld19 is ingested. Destination (Hhld19), reason (Hhld20) and the headline absent count (Hhld18) describe the same 2,190,592 people, an identity the build asserts place by place.\n",
-        "The longform CSVs spell two districts \"Nawalparasi (Bardaghat Susta East)\" and \"(... West)\" where NSO's XLSX tables write \"Nawalparasi (East)\" and \"(West)\". The longform rows are mapped onto the XLSX spelling by a two-row committed seed (transform/seeds/nso_longform_district_names.csv); every other district and local-unit name agrees exactly between the two formats.\n",
-        "The person tables (Indv16, Indv18, Indv53) report people in barracks, hostels, prisons and hospitals as one INSTITUTIONAL row per district. They are counted in their district, province and Nepal but in no local unit, so a district's local units sum to less than the district by exactly that row -- an identity the build asserts for every sex and category.\n",
-        "Educational attainment (Indv18) totals 20,408,124. NSO titles the table \"population aged 5 years and above\", but that total is neither the 5-plus population (26,725,295) nor the literate population (20,377,980); NSO's results site presents it as the literate population. Its shares are of its own total and must not be divided by any other population.\n",
-        "Economic activity (Indv53) is usual activity over the 12 months before the census: \"usually active\" means economically active for six months or more. NSO publishes it for males and females only; the both-sexes figure is their sum. No unemployment rate is derived from it, because a census usual-activity rate is not the labour-force-survey rate published elsewhere and would invite exactly that comparison.\n",
-        "Industry (Indv56) and employment status (Indv60) are titled \"economically active population\", but their total, 14,983,310, is not the usually active population of Indv53. It is everyone aged 10 and over who did any economic work in the 12 months before the census: 9,820,732 for six months or more, 2,732,151 for three to five and 2,430,427 for one or two (Indv49), which sum to it exactly. Seasonal farm work is therefore included. Shares are of that total and must not be combined with the usual-activity table. Several of NSO's industry and status names are shortened here for readers; the categories are unchanged.\n",
-        "Women's ownership of property (Hhld11) counts households in which a female member owns the house, land or both, not women who own property. It records ownership as the household reported it, not a title document.\n",
-        "The age table (Indv04) publishes five-year groups up to 95+. The four oldest (80-84, 85-89, 90-94, 95+) are folded into one '80+' band at ingest, conforming to the age vocabulary the UNFPA projections already use; the fold is asserted against NSO's published sum of those groups (287,523 people). District rows include institutional residents, so a district's bands sum to its total population while a local unit's sum to its household population.\n",
-        "Religion uses the ten categories and spellings of NSO's workbook, such as Bouddha and Sikha, for both sexes at every level. The Nepali names are the ones NSO's results site uses. As in the person tables, people in institutions are counted in their district but in no local unit.\n",
-        "Mother tongue and caste/ethnicity use NSO's own categories and spellings: 126 and 145 for Nepal, including Others and Not stated. NSO lists a group only where at least ten of a place's residents belong to it and counts the rest in \"Others\". The workbooks do not say so; it holds without exception in every area and the connector asserts it. A group missing from a place therefore has fewer than ten people there, possibly none. \"Others\" differs in make-up between places and is not comparable: in Narpa Bhumi, Manang, it is 385 of 396 residents by caste/ethnicity. A group's local figures can sum to less than its district's. The floor applies to a group's total, so the count of women or men within one can be lower, or zero.\n",
-        "Movement within Nepal is counted in two ways that differ by 134,152 people. By last home (Indv25), 8,437,090 people came from another local government; by birthplace (Indv22), 8,302,938 were born in one. Someone who left their birthplace and returned is in the first only. NSO's published internal migration rate of 29.2% is the second over people born in Nepal (28,420,333). Province of origin, reason and years since the move exist only by last home, and wards only by birthplace. Both describe where people living in a place in 2021 had come from. Neither is a count of moves in a year, and neither includes anyone who has left Nepal.\n",
-        "The ward birthplace workbooks print no \"not stated\" column, so their three groups fall short of the population by 9,246 people. That remainder is published as \"not stated\". It equals the figure in the local-government table (Indv22) for all 753 units.\n",
-        "This is the 2021 census, an enumeration rather than a projection. It must never be presented interchangeably with the UNFPA 2023 projections also published here.\n"
+        "The National Statistics Office reserves all rights. Reuse with attribution is DataNepal's decision; confirm with the office before commercial use.",
+        "239,098 people in places such as barracks, hostels, prisons and hospitals are counted in their district but in no local government.",
+        "Local figures therefore add up to 28,925,480, not to Nepal's 29,164,578.",
+        "Literacy covers people aged 5 and over.",
+        "Water, fuel, lighting, toilet and housing tables cover private households only.",
+        "Household size counts each institution as one household at district level and above.",
+        "A household can own several amenities, so those figures do not add up to the total.",
+        "People abroad are those a household reported as members. Households that left Nepal entirely are not counted.",
+        "Education shares are of the table's own total, 20,408,124, not of everyone aged 5 and over.",
+        "School attendance covers ages 5 to 14. From 15, the census table leaves out everyone who has passed the SLC/SEE.",
+        "Usually active means working or seeking work for six months or more. No unemployment rate is derived from it.",
+        "Industry and employment status cover anyone aged 10 and over who did any work in the year, including seasonal work.",
+        "Moves within Nepal go by a person's last home, however long ago. They are not moves in a year, and nobody who has left Nepal is included.",
+        "Ward figures on moving go by birthplace instead, so they do not match the other figures exactly.",
+        "Property ownership by women counts households, not women, and is as the household reported it.",
+        "Language and caste groups with fewer than ten people in a place are counted under Others. A missing group means fewer than ten, possibly none.",
+        "Others is made up differently in each place, so it cannot be compared between places.",
+        "This is a count. It is not interchangeable with the 2023 projections."
       ]
     },
     {
@@ -1114,11 +1083,11 @@
       "update_frequency": "irregular",
       "revises_published_values": false,
       "caveats": [
-        "The report states no reuse terms in the pages we could read. Recording it as reusable with attribution is a DataNepal decision, as for other government publications, not a term NSO has offered. Anyone relying on these figures commercially should confirm terms with NSO.\n",
-        "Every figure is an estimate with a margin of error, published in observation_intervals. In 232 of the 753 local governments the standard error is more than 30% of the rate, so small differences between places, and their rank order, often mean nothing.\n",
-        "Nepal and province rates are survey results with NSO's own 95% intervals. District and local rates are model results, for which NSO prints a mean squared error. The standard error is its square root and the 95% interval is our normal approximation from it, held between 0 and 100%.\n",
-        "Districts and local governments were modelled separately. The local counts sum to 6,238,661 people and the district counts to 6,236,145, about 21.6% of the population covered, against the survey's 20.27%. Use the survey rate for Nepal and the provinces.\n",
-        "Two copies of the report disagree on five local values, in the poverty gap or mean squared error columns (Shadananda, Harinas, Kushma, Chandrakot and Thakurbaba). The rates agree. The gap and severity are not published, and the margin of error for those five may change slightly once NSO's workbook can be checked.\n"
+        "We found no reuse terms in the report. Reuse with attribution is DataNepal's decision; confirm with the office before commercial use.",
+        "Every figure is an estimate. In 232 of the 753 local governments the margin is wide, so small differences and rank order often mean nothing.",
+        "Nepal and province rates come from the survey. District and local rates are modelled, and their 95% ranges are DataNepal's calculation.",
+        "Local and district counts were modelled separately and do not add up to the survey's national rate, 20.27%. Use the survey rate for Nepal and the provinces.",
+        "Two copies of the report disagree on the margin for five local governments, so theirs may change slightly."
       ]
     },
     {
@@ -1147,12 +1116,11 @@
       "update_frequency": "monthly",
       "revises_published_values": true,
       "caveats": [
-        "Prices are published for 25 towns and nowhere else. A town's price is not its district's or its province's, and the towns are not a sample of the country, so an average of them is not a national price.\n",
-        "Prices are as WFP reports them, one figure per market, food and month. A few jump for a single month and return, such as cabbage in Bhairahawa at Rs 555 in April 2026 between two months at Rs 55. They may be recording errors. They are kept as published.\n",
-        "July and December 2024 are missing for every market, and Manthali is missing for most months between 2020 and 2026. Several foods were not priced in some markets during the 2020 lockdown. Gaps are left as gaps.\n",
-        "Salt, sugar and mustard leaves are priced only from January 2026.\n",
-        "Rupees at the prices of the time, not adjusted for inflation.\n",
-        "WFP's file also holds rice and wheat flour prices from 2001 for a changing set of districts, and fuel for part of 2014 and 2015. Those are a different survey and are not published here.\n"
+        "Prices are for 25 towns only. They are not district, province or national prices.",
+        "A few prices jump for one month and return. They may be recording errors and are kept as published.",
+        "July and December 2024 are missing for every market, and Manthali is missing for most months from 2020 to 2026.",
+        "Salt, sugar and mustard leaves are priced only from January 2026.",
+        "Not adjusted for inflation."
       ]
     },
     {
@@ -1181,10 +1149,10 @@
       "update_frequency": "monthly",
       "revises_published_values": true,
       "caveats": [
-        "These are estimates from satellite images corrected with rain gauges on a grid of about 5 km, not gauge readings. Nepal's own gauges are run by the Department of Hydrology and Meteorology, whose figures for one station can differ widely from the average over a district.\n",
-        "Each figure is an average over the whole area of a province or district. Small districts rest on few grid cells: Bhaktapur has 4 and Lalitpur 15. There is no figure for local governments.\n",
-        "Only figures the source marks final are published. Forecasts and preliminary figures are dropped, so the latest weeks are missing by design and a year or a monsoon appears once all of it is final.\n",
-        "WFP publishes no national figure. Nepal's is worked out by DataNepal from the seven provinces, weighted by their grid cells.\n"
+        "Estimates from satellites and rain gauges, not gauge readings. A single station can differ widely.",
+        "Each figure is an average over a whole province or district. There is none for local governments.",
+        "Only final figures are shown, so the latest weeks are missing.",
+        "Nepal's figure is worked out by DataNepal from the seven provinces."
       ]
     },
     {
@@ -1213,10 +1181,8 @@
       "update_frequency": "irregular",
       "revises_published_values": false,
       "caveats": [
-        "Chosen over OpenStreetMap on licensing grounds, not coverage. OSM carries Nepali names for ~55% of units but is ODbL, whose share-alike terms would propagate to every table this fed.\n",
-        "Covers all 77 districts and 64% of local units. Typing is inconsistent: metropolitan cities are often modelled as the city rather than the administrative unit.\n",
-        "Romanisation disagrees with the OCHA COD for ten districts, four of them named differently outright rather than merely spelled differently. Those are resolved in district_name_fixes.csv with a written reason each, never by fuzzy matching.\n",
-        "Community-maintained, so names are not authoritative."
+        "Covers all 77 districts and 64% of local governments.",
+        "Maintained by volunteers, so names are not authoritative."
       ]
     },
     {
@@ -1245,10 +1211,9 @@
       "update_frequency": "quarterly",
       "revises_published_values": true,
       "caveats": [
-        "For calendar-year inflation in 2017–2025, DataNepal retains earlier World Bank figures when the current release omits them. NRB reports fiscal years separately.",
-        "The World Bank restates figures as national accounts are revised. The API exposes a lastupdated date per indicator, which is recorded as the publication date of each observation so revisions are traceable.\n",
-        "National level only. These are compiled from Nepali official statistics (largely NRB and the National Statistics Office); the World Bank is the aggregator, not the primary collector.\n",
-        "Inflation and per-capita figures are rates and ratios. They must never be summed or averaged across places or periods without weighting.\n"
+        "National figures only, compiled mostly from Nepali official statistics.",
+        "For inflation in 2017 to 2025, earlier World Bank figures are kept where the current release leaves them out.",
+        "Past figures change when national accounts are revised."
       ]
     }
   ],

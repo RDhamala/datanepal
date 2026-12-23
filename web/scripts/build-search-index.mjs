@@ -144,6 +144,7 @@ const INDICATOR_SECTION = {
   literate_population: "education",
   population_5plus: "education",
   population_by_education_level: "education",
+  population_by_school_attendance: "education",
   population_by_economic_activity: "work",
   population_by_industry: "work",
   population_by_employment_status: "work",

@@ -9,6 +9,7 @@ import type { BySex, EditorialPlace } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
 import {
   abroadBySex,
+  ATTENDANCE_GROUPS,
   ACTIVITY_GROUPS,
   bySexRows,
   EDUCATION_GROUPS,
@@ -120,6 +121,46 @@ export function AttainmentFrame({
     </ChartFrame>
   );
 }
+
+/** Children in and out of school: a part of the education section. */
+export function AttendanceFrame({
+  place,
+  attendance,
+  period,
+}: {
+  place: Place;
+  attendance: BySex;
+  period: string;
+}) {
+  const share = (d: CompositionData) => pct(groupParts(d, SCHOOL).total, d.total);
+  const { all, female, male } = attendance;
+  if (all.total <= 0) return null;
+  const { parts, excluded } = groupParts(all, ATTENDANCE_GROUPS);
+  return (
+    <ChartFrame
+      title="Children in school, ages 5 to 14"
+      finding={`${share(female)} of girls and ${share(male)} of boys were attending.`}
+      accent={readerBlue}
+      source={SOURCE}
+      status={when(period)}
+      about={`Shares are of all ${formatNumber(all.total)} children aged 5 to 14. Attending includes early childhood classes.${excluded > 0 ? ` ${formatNumber(excluded)} gave no answer and are in the table.` : ""} Older ages are not shown: from 15, NSO's table leaves out everyone who has passed the SLC/SEE.`}
+      table={bySexTable(
+        `Children aged 5 to 14 by school attendance and sex, ${place.name_en}, ${period}`,
+        "School attendance",
+        attendance,
+      )}
+    >
+      <PartsBar
+        label="Children aged 5 to 14, by school attendance"
+        parts={parts}
+        total={all.total}
+        ramp={fiveShades}
+      />
+    </ChartFrame>
+  );
+}
+
+const SCHOOL = ATTENDANCE_GROUPS.slice(0, 1);
 
 /** One facility's ownership, as a labelled share-of-households bar. */
 function FacilityBars({ facilities }: { facilities: FacilityData }) {
