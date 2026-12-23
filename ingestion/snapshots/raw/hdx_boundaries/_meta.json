@@ -1,0 +1,9 @@
+{
+  "source": "hdx_boundaries",
+  "retrieved_at": "2026-12-23T04:14:29.094093+00:00",
+  "fingerprint": "3beda0361f73d8c55e22fb750b9ec0ecc2d87738acc7a800d7ecc61cc04f386a",
+  "tables": {
+    "admin_points": 859,
+    "boundaries": 859
+  }
+}
