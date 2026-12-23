@@ -1,5 +1,6 @@
 "use client";
 
+import { colors } from "@/components/reader/Seats";
 import { useSeen } from "./motion";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
@@ -14,12 +15,10 @@ type Party = { id: string; name: string; seats: number };
  */
 export function SeatGrid({
   parties,
-  color,
   caption,
   showTop = 6,
 }: {
   parties: Party[];
-  color: string;
   caption: string;
   showTop?: number;
 }) {
@@ -67,7 +66,9 @@ export function SeatGrid({
                       className="proto-pop inline-block h-[9px] w-[9px] rounded-[1px]"
                       data-seen={seen}
                       style={{
-                        background: isOther ? "var(--color-line-strong)" : color,
+                        background: isOther
+                          ? "var(--color-line-strong)"
+                          : (colors[p.id] ?? "#636f80"),
                         animationDelay: delay,
                       }}
                     />

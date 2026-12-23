@@ -12,8 +12,7 @@ import {
   tenYearBase,
 } from "@/lib/findings";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
-import { Columns } from "@/components/prototype/Columns";
-import { LineCard } from "@/components/prototype/LineCard";
+import { Timeline } from "@/components/reader/time";
 import { ShareChart } from "./ShareChart";
 
 export function TrendExplorer({
@@ -127,29 +126,16 @@ export function TrendExplorer({
         {gaps && (
           <p className="axis-label">Gaps mark years without a published value.</p>
         )}
-        <p className="axis-label">
-          {unit?.name_en} · {points[0].year}–{last.year}
-        </p>
-        {id === "cpi_inflation_annual" ? (
-          <Columns
+        <p className="axis-label">{unit?.name_en}</p>
+        <div className="dn-chart">
+          <Timeline
             key={since}
-            points={points}
-            unit={unit}
-            label={title}
-            color={accent}
-            height={260}
+            name={title}
+            style="line"
+            status={status}
+            points={points.map((p) => ({ ...p, text: exactValue(p.value, unit) }))}
           />
-        ) : (
-          <LineCard
-            indicatorId={id}
-            key={since}
-            points={points}
-            unit={unit}
-            label={title}
-            color={accent}
-            height={260}
-          />
-        )}
+        </div>
       </ChartFrame>
       <p className="chart-guide">
         Tap or point to a year to see its value. You can also use the arrow keys.

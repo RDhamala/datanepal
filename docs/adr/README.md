@@ -17,7 +17,8 @@ routine choices belong in code comments, not here.
 | [0010](0010-elected-members-names-are-public-office-facts.md) | An elected member's name is a public-office fact; nothing else about a candidate is published | Accepted |
 | [0011](0011-budget-allocations-and-fiscal-years.md) | A budget allocation is a status, and a fiscal year is cited data | Accepted |
 | [0012](0012-nepali-mode.md) | Nepali is a parallel static site under `/ne/`, and nothing in it is guessed | Superseded by [0014](0014-english-only.md) |
-| [0013](0013-per-topic-accent-colour.md) | Each topic has one accent colour, held as a second channel to the palette gate | Accepted |
+| [0013](0013-per-topic-accent-colour.md) | Each topic has one accent colour, held as a second channel to the palette gate | Superseded by [0016](0016-one-chart-blue.md) |
 | [0014](0014-english-only.md) | The site is English, with Nepali names; the Nepali edition is withdrawn | Accepted |
 | [0015](0015-ward-identity-and-storage.md) | A ward is its local unit and a number; ward figures live in their own table | Accepted |
+| [0016](0016-one-chart-blue.md) | Every topic's charts share one blue; per-topic accents are withdrawn | Accepted |
 | [0017](0017-uncertainty-beside-the-observation.md) | An estimate's uncertainty is a side table, and is always shown with it | Accepted |

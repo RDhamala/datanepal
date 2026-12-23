@@ -73,16 +73,15 @@
   --color-series-1: #2a78d6;
   --color-series-2: #db5a28;
 
-  /* ---- women and men: one pair, wherever a chart splits by sex ----
+  /* ---- every chart's main series, and the marker beside a chart's title.
+     The same blue as readerBlue in components/kit/topic.ts (ADR-0016). ---- */
+  --color-chart: #185596;
 
-    Not series-1/2. Those sit within 10 dE of the population and education
-    accents (ADR-0013), so a pyramid or a by-sex bar read as "population blue
-    against education orange" -- the same hues the page uses to mean topics.
-    Purple and green belong to no topic, keep equal lightness so neither sex
-    reads as the heavier or the default, and stay >= 20 dE from every accent.
-    `npm run palette` checks all three. ---- */
-  --color-women: #7c4096;
-  --color-men: #227220;
+  /* ---- women and men: the approved pyramid's pair, wherever a chart splits
+     by sex. The names are always printed, because the two differ in lightness
+     as well as hue. `npm run palette` checks them. ---- */
+  --color-women: #148578;
+  --color-men: #185596;
 
   /* ---- sequential ramp: magnitude, light -> dark ---- */
   --color-seq-1: #eef4fd;
@@ -212,55 +211,6 @@
   --font-serif:
     "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
     "Times New Roman", serif;
-
-  /*
-    ---- topic accents: one colour per domain ----
-
-    Added December 2026 on the owner's call, reversing the earlier "no per-topic
-    colour" rule: a site where every chart is the same blue gave readers no way
-    to tell sections apart at a glance. The accent marks a topic's charts,
-    icon and rule. It is never the only way a topic is identified: the topic's
-    name is always printed beside it. Text never wears an accent.
-
-    Checked by scripts/check-palette.mjs: at least 3:1 against the page, and a
-    minimum separation between every pair.
-
-    `@theme static` because components build these names at runtime
-    (`var(--color-topic-${slug})`). Plain @theme only emits variables Tailwind
-    finds in the source, which silently dropped eight of the ten.
-  */
-  --color-topic-population: #2b6fd6;
-  --color-topic-economy: #12835a;
-  --color-topic-government: #5b54c8;
-  --color-topic-elections: #cc3340;
-  --color-topic-education: #cf5f1b;
-  --color-topic-health: #b8408e;
-  --color-topic-agriculture: #6b8a12;
-  --color-topic-infrastructure: #a87507;
-  --color-topic-environment: #0b8494;
-  --color-topic-labour: #8c5a3c;
-
-  /* Education's map ramp, light to dark, so a literacy map reads as Education. */
-  --color-seq-education-1: #fdf1e7;
-  --color-seq-education-2: #f8d0b0;
-  --color-seq-education-3: #ee9f66;
-  --color-seq-education-4: #d46d2a;
-  --color-seq-education-5: #a24a12;
-  --color-seq-infrastructure-1: #fff4d9;
-  --color-seq-infrastructure-2: #f9db8a;
-  --color-seq-infrastructure-3: #e7ad41;
-  --color-seq-infrastructure-4: #bc7e10;
-  --color-seq-infrastructure-5: #865302;
-  --color-seq-health-1: #fdf0f7;
-  --color-seq-health-2: #f4c7df;
-  --color-seq-health-3: #e68fbf;
-  --color-seq-health-4: #c35095;
-  --color-seq-health-5: #8d265f;
-  --color-seq-labour-1: #f9f0e8;
-  --color-seq-labour-2: #eacdb4;
-  --color-seq-labour-3: #d2a07b;
-  --color-seq-labour-4: #ac7046;
-  --color-seq-labour-5: #753e24;
 }
 
 @layer theme {
@@ -288,8 +238,9 @@
 
       --color-series-1: #3987e5;
       --color-series-2: #d95926;
-      --color-women: #aa6ac4;
-      --color-men: #619130;
+      --color-chart: #7fb0ee;
+      --color-women: #3fae9c;
+      --color-men: #7fb0ee;
 
       /* Anchor flipped: dark = low on a dark surface. */
       --color-seq-1: #16283d;
@@ -303,37 +254,7 @@
       --color-group-3: #243046;
       --color-group-4: #2b3029;
 
-      --color-topic-population: #5b9bf0;
-      --color-topic-economy: #3fbf8a;
-      --color-topic-government: #9a93f2;
-      --color-topic-elections: #f06b74;
-      --color-topic-education: #f28c4b;
-      --color-topic-health: #e27bbd;
-      --color-topic-agriculture: #a3c24a;
-      --color-topic-infrastructure: #e0a83a;
-      --color-topic-environment: #3cc0cf;
-      --color-topic-labour: #c99472;
 
-      --color-seq-education-1: #2b1a0e;
-      --color-seq-education-2: #5a3014;
-      --color-seq-education-3: #9a531f;
-      --color-seq-education-4: #e0813c;
-      --color-seq-education-5: #f7bd8f;
-      --color-seq-infrastructure-1: #2a210e;
-      --color-seq-infrastructure-2: #534011;
-      --color-seq-infrastructure-3: #8c6515;
-      --color-seq-infrastructure-4: #cc9428;
-      --color-seq-infrastructure-5: #ffdd84;
-      --color-seq-health-1: #2d1526;
-      --color-seq-health-2: #572042;
-      --color-seq-health-3: #8d3469;
-      --color-seq-health-4: #cd63a4;
-      --color-seq-health-5: #ffb8de;
-      --color-seq-labour-1: #291d15;
-      --color-seq-labour-2: #51321e;
-      --color-seq-labour-3: #855636;
-      --color-seq-labour-4: #c5895f;
-      --color-seq-labour-5: #f4c7a0;
 
       --color-rise: #5fbe8d;
       --color-fall: #e08974;

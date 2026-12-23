@@ -83,7 +83,7 @@ async function exercise(p, titles) {
       text(".dn-reader .dn-change").includes(p.parentName), "parent population");
     checkWidth("parent table");
     one(".dn-reader .dn-rule button").click();
-    await wait(() => text(".dn-ring text") === share(after, p.parentBase), "parent chart");
+    await wait(() => text(".dn-portion strong") === share(after, p.parentBase), "parent chart");
     checkWidth("parent chart");
     // Every place appears in the ranking's table and the chosen one is marked.
     mode(p.level === 2 ? "Districts in" : "Local governments in").click();
@@ -111,13 +111,16 @@ async function exercise(p, titles) {
         cell.querySelector("strong").textContent === (100 * sum(g) / after).toFixed(1) + "%", "age summary");
     });
     // Districts share one scale between the census and the 2023 projection.
-    const peak = Math.max(...p.bands.flat(), ...p.projection.flat());
+    // Nepal's marks share it too.
+    const nepal = p.nepal.flat().map(n => n * after / sum(p.nepal));
+    const peak = Math.max(...p.bands.flat(), ...p.projection.flat(), ...nepal);
     bands.forEach((button, i) => {
       const bars = button.querySelectorAll("i");
       const age = i === 16 ? "80+" : (5*i) + "–" + (5*i+4);
       const [m, f] = p.bands[i];
       check(button.getAttribute("aria-label") === "Age " + age + ", " + count(m) + " male, " + count(f) + " female", "age label " + i);
       check([m,f].every((v,j) => Math.abs(parseFloat(bars[j].style.width) - v*100/peak) < 0.001), "pyramid scale");
+      check(Array.from(button.querySelectorAll("s")).length === 2, "Nepal marks");
     });
     bands[3].click();
     await wait(() => bands[3].getAttribute("aria-pressed") === "true", "select age");
@@ -263,14 +266,14 @@ export async function checkCensus(page, origin, width) {
     // Local counts leave out institutions, so their whole is the same group.
     const siblings = places.filter(x => x.parent === p.parent);
     const parentBase = p.level === 2 ? parentPopulation : siblings.reduce((n, x) => n + x.values[5], 0);
-    const projection = read("breakdowns/" + (p.level === 2 ? p.id : p.parent))[p.id].projection ?? [];
+    const { projection = [], nepal } = read("breakdowns/" + (p.level === 2 ? p.id : p.parent))[p.id];
     const context = (p.level === 2 ? "District " : "Local government ") + parentName;
     const url = origin + "/np/" + p.path + "/?measure=literacy_rate&view=Census#indicators";
     const ready = page.once("Page.loadEventFired");
     await page.send("Page.navigate", { url });
     await ready;
     const run = await page.send("Runtime.evaluate", {
-      expression: "(" + exercise.toString() + ")(" + JSON.stringify({ ...p, bands, topics: ranked, projection, parentName, parentBase, peers: siblings.length, context }) + "," + JSON.stringify(measures) + ")",
+      expression: "(" + exercise.toString() + ")(" + JSON.stringify({ ...p, bands, topics: ranked, projection, nepal, parentName, parentBase, peers: siblings.length, context }) + "," + JSON.stringify(measures) + ")",
       awaitPromise: true, returnByValue: true,
     });
     if (run.exceptionDetails) throw new Error(run.exceptionDetails.exception?.description);

@@ -42,7 +42,6 @@ export function GroupMeasures({
   unit,
   accent,
   ramp,
-  topic,
   source,
   year,
 }: {
@@ -67,7 +66,6 @@ export function GroupMeasures({
   unit: Metric["unit"];
   accent: string;
   ramp: string[];
-  topic: string;
   source: string;
   year: number;
 }) {
@@ -175,7 +173,7 @@ export function GroupMeasures({
           }))}
           noun="districts"
           source={`${source}, ${year} census`}
-          styles={{ [id]: { accent, ramp, topic } }}
+          styles={{ [id]: { accent, ramp } }}
           format={shareText}
           absent={absent}
         />
@@ -187,7 +185,9 @@ export function GroupMeasures({
         label={label}
         percent
         share
+        nepal={share(nepal)}
         rows={ranked(provinces).map((r) => ({
+          id: r.place.id,
           label: r.place.name,
           value: r.value,
           text: shareText(r.value),

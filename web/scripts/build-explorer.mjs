@@ -88,6 +88,14 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
       seats: breakdowns[p.place_id].seats?.length ?? 0,
     };
   });
+  // Money is shared across people in households, the only residents a local
+  // government reports. Higher levels add up their own local governments.
+  for (const row of rows)
+    row.residents = row.level === 3 ? row.values[5]
+      : rows.filter((r) => r.level === 3 && (row.level === 0 || r.path.startsWith(row.path + "/")))
+        .reduce((n, r) => n + r.values[5], 0);
+  if (rows.find((r) => r.level === 0).residents !== 28925480)
+    throw new Error("Household population does not match the 2021 census");
   if (old.size !== rows.length || new Set(rows.map((r) => r.path)).size !== 838) {
     throw new Error("Incomplete homepage geography");
   }

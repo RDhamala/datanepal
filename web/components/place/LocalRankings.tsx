@@ -138,7 +138,6 @@ export function LocalRankings({
           previewRows={locals.length}
           styles={{
             [measure]: {
-              topic: "population",
               accent: "var(--lp-teal)",
               ramp: [1, 2, 3, 4, 5].map((i) => "var(--color-seq-" + i + ")"),
             },

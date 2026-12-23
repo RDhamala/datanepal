@@ -1,5 +1,7 @@
+"use client";
+
 import { useState } from "react";
-import { number, type Place } from "@/lib/place-stories";
+import { number } from "@/lib/place-stories";
 
 type Bands = number[][];
 
@@ -13,14 +15,17 @@ function sum(rows: Bands, side: number) {
 
 export function PopulationPyramid({
   place,
-  table,
+  table = false,
   census,
   projection,
+  nepal,
 }: {
-  place: Place;
-  table: boolean;
+  place: { name: string };
+  table?: boolean;
   census: Bands;
   projection?: Bands;
+  /** National counts on the same basis, drawn as an outline at this place's size. */
+  nepal?: Bands;
 }) {
   const [selected, setSelected] = useState<number>();
   const [year, setYear] = useState(2021);
@@ -28,8 +33,17 @@ export function PopulationPyramid({
   const rows = projected || census;
   const total = sum(rows, 0) + sum(rows, 1);
   const share = (n: number) => ((100 * n) / total).toFixed(1) + "%";
+  // Nepal's shape at this place's size. A projection is not set against a count.
+  const ratio = nepal && total / (sum(nepal, 0) + sum(nepal, 1));
+  const marks =
+    ratio && !projected ? nepal.map((pair) => pair.map((n) => n * ratio)) : undefined;
   // One scale for both years, so switching shows change and not rescaling.
-  const max = Math.max(...census.flat(), ...(projection ?? []).flat());
+  const all = sum(census, 0) + sum(census, 1);
+  const max = Math.max(
+    ...census.flat(),
+    ...(projection ?? []).flat(),
+    ...(nepal ?? []).flat().map((n) => (n * all) / (sum(nepal!, 0) + sum(nepal!, 1))),
+  );
   const labels = ["Male", "Female"];
   const groups = [
     ["Children", "0–14", rows.slice(0, 3)],
@@ -108,7 +122,10 @@ export function PopulationPyramid({
         </table>
       ) : (
         <figure aria-label="Population pyramid">
-          <figcaption>Select an age group for exact counts.</figcaption>
+          <figcaption>
+            Select an age group for exact counts.
+            {marks && " Dark marks show Nepal’s age pattern."}
+          </figcaption>
           {rows.map((_, position) => {
             const i = rows.length - 1 - position;
             const pair = rows[i];
@@ -125,6 +142,9 @@ export function PopulationPyramid({
                 <i style={{ width: (100 * pair[0]) / max + "%" }} />
                 <span>{age(i)}</span>
                 <i style={{ width: (100 * pair[1]) / max + "%" }} />
+                {marks?.[i].map((n, side) => (
+                  <s key={side} style={{ "--at": n / max } as React.CSSProperties} />
+                ))}
                 {selected === i && (
                   <>
                     <b>{male}</b>

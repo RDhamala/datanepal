@@ -21,7 +21,7 @@ import {
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { PartsBar } from "@/components/kit/PartsBar";
 import { Section } from "@/components/kit/Section";
-import { topicColor, topicRamp } from "@/components/kit/topic";
+import { fiveShades, readerBlue } from "@/components/kit/topic";
 
 /*
   The census household and person tables on a place page: disability,
@@ -63,7 +63,7 @@ export function DisabilityFrame({
     <ChartFrame
       title="People with a disability, by type"
       finding={`${formatNumber(total)} people (${pct(total, disability.all.total)}) reported a disability.`}
-      accent={topicColor("population")}
+      accent={readerBlue}
       source={SOURCE}
       status={when(period)}
       about={`Shares are of people with a disability, not of everyone: against the whole population every type is a sliver under 1%. "Multiple disability" is its own type, so each person is counted once.`}
@@ -77,7 +77,7 @@ export function DisabilityFrame({
         label="People with a disability, by type"
         parts={topParts(slices, 3)}
         total={total}
-        ramp={topicRamp("population")}
+        ramp={fiveShades}
       />
     </ChartFrame>
   );
@@ -99,7 +99,7 @@ export function AttainmentFrame({
     <ChartFrame
       title="Highest level of education completed"
       finding={`${pct(g.parts[3].value, g.total)} of people with a stated level are graduates or above.`}
-      accent={topicColor("education")}
+      accent={readerBlue}
       source={SOURCE}
       status={when(period)}
       about={`Population aged 5 and over. Shares are of the ${formatNumber(g.total)} people with a stated level; a further ${formatNumber(g.excluded)} (${pct(g.excluded, educationLevels.all.total)}) report another level, no formal level, or none stated. NSO's table totals ${formatNumber(educationLevels.all.total)}, close to but not the literate population. Every level, by sex, is in the table.`}
@@ -113,7 +113,7 @@ export function AttainmentFrame({
         label="Highest level of education completed"
         parts={g.parts}
         total={g.total}
-        ramp={topicRamp("education")}
+        ramp={fiveShades}
       />
     </ChartFrame>
   );
@@ -144,7 +144,7 @@ function FacilityBars({ facilities }: { facilities: FacilityData }) {
                 style={{
                   width: `${share(f.value).toFixed(2)}%`,
                   minWidth: f.value > 0 ? 2 : 0,
-                  background: topicColor("infrastructure"),
+                  background: readerBlue,
                 }}
               />
             </span>
@@ -178,7 +178,6 @@ export function HouseholdsSection({
     <Section
       id="households"
       preview={{
-        topic: "infrastructure",
         text:
           water && piped && water.data.total
             ? `${pct(piped.value, water.data.total)} of private households had piped water on the premises in ${period}.`
@@ -193,7 +192,7 @@ export function HouseholdsSection({
         <ChartFrame
           title="Household size"
           finding={`${pct(sizeGroups.parts[1].value, sizeGroups.total)} of households have 3 or 4 members.`}
-          accent={topicColor("population")}
+          accent={readerBlue}
           source={SOURCE}
           status={when(period)}
           about={
@@ -226,7 +225,7 @@ export function HouseholdsSection({
             label={`Household size, ${formatNumber(sizeGroups.total)} households`}
             parts={sizeGroups.parts}
             total={sizeGroups.total}
-            ramp={topicRamp("population")}
+            ramp={fiveShades}
           />
         </ChartFrame>
       )}
@@ -237,7 +236,7 @@ export function HouseholdsSection({
             key={a.id}
             title={a.title}
             finding={top ? `${top.label}: ${pct(top.value, a.data.total)}.` : undefined}
-            accent={topicColor("infrastructure")}
+            accent={readerBlue}
             source={SOURCE}
             status={when(period)}
             table={
@@ -259,7 +258,7 @@ export function HouseholdsSection({
               label={`${a.title}, ${formatNumber(a.data.total)} private households`}
               parts={topParts(a.data.slices, 3)}
               total={a.data.total}
-              ramp={topicRamp("infrastructure")}
+              ramp={fiveShades}
             />
           </ChartFrame>
         );
@@ -268,7 +267,7 @@ export function HouseholdsSection({
         <ChartFrame
           title="Amenities and assets owned"
           finding={`${pct(facilities.atLeastOne, facilities.total)} of private households reported at least one item.`}
-          accent={topicColor("infrastructure")}
+          accent={readerBlue}
           source={SOURCE}
           status={when(period)}
           about={`Households can report multiple items, so the bars can add up to more than 100%.`}
@@ -335,7 +334,6 @@ export async function AbroadSection({
     <Section
       id="abroad"
       preview={{
-        topic: "labour",
         text: absentAbroad
           ? `Households reported ${formatNumber(absentAbroad.value)} members living abroad in ${absentAbroad.period}.`
           : `Where household members lived abroad and why in ${period}.`,
@@ -353,7 +351,7 @@ export async function AbroadSection({
           title="Household members living abroad, by sex"
           source={SOURCE}
           status={when(absentAbroad.period)}
-          accent={topicColor("labour")}
+          accent={readerBlue}
           finding={`Of ${formatNumber(absentAbroad.value)} members reported abroad, ${pct(counts[0].value, absentAbroad.value)} were female and ${pct(counts[1].value, absentAbroad.value)} were male.`}
           table={
             <KitTable
@@ -403,7 +401,7 @@ export async function AbroadSection({
               ? `${top.label}: ${pct(top.value, absentByCountry.all.total)}.`
               : undefined;
           })()}
-          accent={topicColor("labour")}
+          accent={readerBlue}
           source={SOURCE}
           status={when(period)}
           table={bySexTable(
@@ -416,7 +414,7 @@ export async function AbroadSection({
             label={`Absent members by destination, ${formatNumber(absentByCountry.all.total)} people`}
             parts={topParts(absentByCountry.all.slices, 3)}
             total={absentByCountry.all.total}
-            ramp={topicRamp("labour")}
+            ramp={fiveShades}
           />
         </ChartFrame>
       )}
@@ -431,7 +429,7 @@ export async function AbroadSection({
               ? `${top.label}: ${pct(top.value, absentByReason.all.total)}.`
               : undefined;
           })()}
-          accent={topicColor("labour")}
+          accent={readerBlue}
           source={SOURCE}
           status={when(period)}
           about={`The reason the household gave for the absence, in the census's own categories. Every reason, by sex, is in the table.`}
@@ -445,7 +443,7 @@ export async function AbroadSection({
             label={`Absent members by reason, ${formatNumber(absentByReason.all.total)} people`}
             parts={topParts(absentByReason.all.slices, 3)}
             total={absentByReason.all.total}
-            ramp={topicRamp("labour")}
+            ramp={fiveShades}
           />
         </ChartFrame>
       )}
@@ -471,7 +469,6 @@ export function WorkSection({
     <Section
       id="work"
       preview={{
-        topic: "labour",
         text: `${pct(all.parts[0].value, economicActivity.all.total)} of people aged 10 and over were usually employed in ${period}.`,
       }}
       title="Work"
@@ -482,7 +479,7 @@ export function WorkSection({
         <ChartFrame
           title="Usual economic activity, women and men"
           finding={`Of ${formatNumber(economicActivity.all.total)} people aged 10 and over, ${pct(all.parts[0].value, economicActivity.all.total)} were usually employed: ${pct(female.parts[0].value, economicActivity.female.total)} of women and ${pct(male.parts[0].value, economicActivity.male.total)} of men.`}
-          accent={topicColor("labour")}
+          accent={readerBlue}
           source={SOURCE}
           status={when(period)}
           about={`"Usually active" means working or seeking work for six months or more; the employed and unemployed together are the usually active. NSO publishes women and men; all is their sum.`}
@@ -512,7 +509,7 @@ export function WorkSection({
                   label={`${label} aged 10 and over, by usual activity`}
                   parts={g.parts}
                   total={total}
-                  ramp={topicRamp("labour")}
+                  ramp={fiveShades}
                 />
               </div>
             ))}

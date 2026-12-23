@@ -21,7 +21,7 @@ export function Section({
   title: string;
   sub?: React.ReactNode;
   link?: { href: string; label: string };
-  preview?: { topic: string; text: string };
+  preview?: { text: string };
   /**
    * With `preview`, the first child is the topic's lead chart and is shown
    * under the heading; the others wait behind "More on …". A profile whose
@@ -44,13 +44,7 @@ export function Section({
       </Link>
     );
     return (
-      <section
-        id={id}
-        className="profile-topic"
-        style={
-          { "--topic": `var(--color-topic-${preview.topic})` } as React.CSSProperties
-        }
-      >
+      <section id={id} className="profile-topic">
         <div className="profile-head">
           <h2 style={ROLE.section}>{title}</h2>
           <p>{preview.text}</p>
