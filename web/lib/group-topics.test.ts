@@ -92,8 +92,22 @@ describe("religion in the homepage reader", () => {
 });
 
 describe.each([
-  ["population_by_mother_tongue", tongues as GroupData, 126, "Nepali", 13084457, "Khash"],
-  ["population_by_caste_ethnicity", castes as GroupData, 145, "Kshetri", 4796995, "Bhote"],
+  [
+    "population_by_mother_tongue",
+    tongues as GroupData,
+    126,
+    "Nepali",
+    13084457,
+    "Khash",
+  ],
+  [
+    "population_by_caste_ethnicity",
+    castes as GroupData,
+    145,
+    "Kshetri",
+    4796995,
+    "Bhote",
+  ],
 ])("%s", (id, data, groupCount, largest, people, inSimkot) => {
   const topic = groupTopics.find((t) => t.id === id)!;
   const at = (p: (typeof places)[number], sex: "All" | "Women" | "Men" = "All") =>
@@ -119,7 +133,10 @@ describe.each([
     for (const p of places) {
       const rows = at(p)!;
       expect(rows.at(-1)!.name, p.path).toBe("Others");
-      expect(rows.slice(0, -1).every((r) => r.people >= 10), p.path).toBe(true);
+      expect(
+        rows.slice(0, -1).every((r) => r.people >= 10),
+        p.path,
+      ).toBe(true);
     }
     const simkot = at(places.find((p) => p.path === "karnali/humla/simkot")!)!;
     expect(simkot.map((r) => r.name)).toContain(inSimkot);

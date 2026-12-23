@@ -22,7 +22,7 @@ describe("design-reset data", () => {
     const s = await geographyScale();
     expect([s.provinces, s.districts, s.localGovernments]).toEqual([7, 77, 753]);
     expect(s.indicators).toBe(81);
-    expect(s.subNationalIndicators).toBe(25);
+    expect(s.subNationalIndicators).toBe(28);
   });
 
   it("leads with the census, not the later projection", async () => {

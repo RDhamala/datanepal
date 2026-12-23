@@ -45,10 +45,13 @@ export const groupTopics: GroupTopic[] = [
     group: "Mother tongue",
     plural: "mother tongues",
     note:
-      "Residents by mother tongue, using the census’s own categories and spellings. " + others,
+      "Residents by mother tongue, using the census’s own categories and spellings. " +
+      others,
     residual: "Others",
     load: () =>
-      import("@/generated/groups/mother-tongue.json").then((m) => m.default as GroupData),
+      import("@/generated/groups/mother-tongue.json").then(
+        (m) => m.default as GroupData,
+      ),
   },
   {
     id: "population_by_caste_ethnicity",
