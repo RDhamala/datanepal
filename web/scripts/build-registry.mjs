@@ -73,6 +73,10 @@ export function readSite(directory = path.join(WEB, "datasets")) {
 export const idsWith = (entries, flag) =>
   Object.keys(entries).filter((id) => entries[id][flag]);
 
+/** Indicators no generic accessor may show, as heldIds in lib/registry.ts. */
+export const heldIds = (entries) =>
+  Object.keys(entries).filter((id) => entries[id].ownView || entries[id].page === false);
+
 function modules(name, extension, type) {
   const folders = fs
     .readdirSync(path.join(WEB, "datasets"))

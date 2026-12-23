@@ -19,6 +19,7 @@ const CELLS = [
   "households_by_lighting/lighting_source=electricity",
   "households_by_toilet/toilet_type=none",
   "households_by_cooking_fuel/cooking_fuel=firewood",
+  "population_by_birthplace/birthplace=elsewhere_in_nepal|sex=all",
 ];
 
 export function writeWards(dir, places, observations, wardObservations) {
