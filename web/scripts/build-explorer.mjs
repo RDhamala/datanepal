@@ -137,3 +137,43 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
     );
   }
 }
+
+// The largest group in each table that has no single figure of its own, in the
+// order of `leadIds` in lib/leads.ts. The list beside the reader used to give
+// the population against all of them, which said nothing about any. Two private
+// files, loaded after the page: [position in names, percent] for each table.
+export function writeLeads(dir, profiles, breakdowns) {
+  const { education } = JSON.parse(fs.readFileSync("lib/breakdown-groups.json", "utf8"));
+  const tables = ["religion", "mother-tongue", "caste-ethnicity", "industry"].map((file) =>
+    JSON.parse(fs.readFileSync(path.join(dir, "groups", file + ".json"), "utf8")));
+  const remainder = new Set(["Others", "Other", "Not stated"]);
+  const leading = (rows) => {
+    const all = rows.reduce((sum, row) => sum + row[1], 0);
+    const [name, n] = rows.filter(([label]) => !remainder.has(label))
+      .reduce((best, row) => (row[1] > best[1] ? row : best));
+    if (!name || !(n > 0) || n > all) throw new Error("No leading group");
+    return [name, n / all];
+  };
+  for (const local of [false, true]) {
+    const names = [];
+    const places = {};
+    for (const { id, level } of profiles) {
+      if ((level === 3) !== local) continue;
+      const { ages, education: levels } = breakdowns[id];
+      const women = ages.reduce((n, [, w]) => n + w, 0);
+      const all = ages.reduce((n, [m, w]) => n + m + w, 0);
+      places[id] = [
+        ["Women", women / all],
+        ...tables.map(({ names: labels, places: groups }) =>
+          leading(groups[id].flatMap((g, i) => (i % 3 ? [] : [[labels[g], groups[id][i + 1]]])))),
+        leading(education.members.map(([, label], i) => [label, levels[i][0]])),
+      ].flatMap(([name, share]) => {
+        if (!names.includes(name)) names.push(name);
+        return [names.indexOf(name), Number((100 * share).toFixed(1))];
+      });
+    }
+    if (Object.keys(places).length !== (local ? 753 : 85)) throw new Error("Incomplete leads");
+    fs.writeFileSync(path.join(dir, local ? "leads-local.json" : "leads.json"),
+      JSON.stringify({ names, places }));
+  }
+}

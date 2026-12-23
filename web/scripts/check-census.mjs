@@ -50,6 +50,7 @@ async function exercise(p, titles) {
       await wait(() => one(".dn-sheet[open]"), "indicator sheet");
     }
     const rows = all(phone ? ".dn-results button" : ".dn-list button");
+    await wait(() => rows.every(b => b.querySelector("strong").textContent), "figure beside every indicator");
     const byTitle = new Map(rows.map(b => [(phone ? b.querySelector("span") : b).firstChild.textContent, b]));
     titles.forEach((title, i) => check(byTitle.get(title)?.querySelector("strong")?.textContent === values[i], title));
     byTitle.get("Population").click();
