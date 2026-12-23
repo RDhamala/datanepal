@@ -1,9 +1,8 @@
 dataset_id: adb-kidb-nrb
-title: Nepal — Merchandise Trade and Current Account (NRB, via ADB Key Indicators Database)
+title: Nepal — Current Account (NRB, via ADB Key Indicators Database)
 description: >
-  Merchandise exports, imports and trade balance in rupees, and the balance
-  of payments current account and secondary income credits in US dollars,
-  for Nepal by fiscal year. Produced by Nepal Rastra Bank and obtained from
+  The balance of payments current account, in US dollars and as a share of
+  GDP, and secondary income credits in US dollars, for Nepal by fiscal year. Produced by Nepal Rastra Bank and obtained from
   the Asian Development Bank's Key Indicators Database, which collects them
   from NRB.
 publisher_org_id: nrb
@@ -42,6 +41,10 @@ caveats:
     reporting, and direct investment switches sign convention in 2022/23.
     Secondary income credits are mostly workers' remittances but are broader
     than the World Bank's remittances series, and the two are never spliced.
+  - >
+    ADB's copy of NRB's merchandise exports, imports and trade balance is
+    fetched for checking only. The published figures come from NRB's own
+    workbooks (nrb-foreign-trade), which are a year fresher.
   - >
     Shown by fiscal year on its own indicator pages, labelled "FY 2081/82"
     and never on the axis of a calendar-year series (ADR-0011).
