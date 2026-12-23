@@ -55,7 +55,7 @@ const PAGES = [
   "/about/",
   "/this-page-does-not-exist/",
 ];
-const WIDTHS = [375, 1440, 360, 768];
+const WIDTHS = [375, 1440, 360, 768, 390, 430];
 const readers = ["/", "/indicators/", "/compare/", "/datasets/"];
 const profiles = ["/np/bagmati/dhading/", "/np/karnali/humla/simkot/"];
 const core = [...readers, ...profiles, "/indicators/literacy-rate/", "/system/", "/about/"];
@@ -63,7 +63,7 @@ const screenshots = process.env.QA_SCREENSHOTS;
 if (screenshots) fs.mkdirSync(screenshots, { recursive: true });
 
 async function capture(page, name, width) {
-  if (!screenshots || ![375, 1440].includes(width)) return;
+  if (!screenshots || ![375, 390, 430, 1440].includes(width)) return;
   const { cssContentSize } = await page.send("Page.getLayoutMetrics");
   const { data } = await page.send("Page.captureScreenshot", {
     format: "jpeg", quality: 85, captureBeyondViewport: true,
@@ -362,6 +362,15 @@ async function exerciseExplorer() {
   if (viewport.scrollHeight > viewport.clientHeight + 1) {
     throw new Error("Unzoomed country map needs vertical scrolling");
   }
+  const phone = innerWidth < 720;
+  const confirmPlace = async (name) => {
+    if (!phone) return;
+    await wait(() => find(".dn-preview[open] h2")?.textContent === name, name + " preview");
+    if (document.querySelectorAll(".dn-preview dd").length !== 3) throw new Error("Missing place figures");
+    find(".dn-preview .dn-sheet-actions button").click();
+    await wait(() => !find(".dn-preview"), "Close place sheet");
+  };
+  const rail = label => [...document.querySelectorAll(".dn-rail button")].find(b => b.textContent === label);
   const censusTab = () => [...document.querySelectorAll(".dn-tabs > button")].find(b => b.textContent === "Census");
   const switcher = () => find("#dn-indicator");
   const checkOrder = (ids) => {
@@ -378,17 +387,39 @@ async function exerciseExplorer() {
     await wait(() => label === "Constituency seats" ? find(".dn-reader .dn-party") :
       find(".dn-reader h3")?.textContent === label && find(".dn-figure")?.textContent, "Select " + label);
   }
-  if (!censusTab()?.offsetWidth) throw new Error("Missing Census tab");
-  if (innerWidth >= 375 && !find(".dn-tabs > button:nth-child(4)").offsetWidth)
+  if (!phone && !censusTab()?.offsetWidth) throw new Error("Missing Census tab");
+  if (!phone && !find(".dn-tabs > button:nth-child(4)").offsetWidth)
     throw new Error("Education should be visible at this width");
   if (innerWidth < 720) {
     const controls = find(".dn-controls").getBoundingClientRect();
     const all = find(".dn-all").getBoundingClientRect();
     if (find(".dn-summary").offsetHeight || controls.left < all.right || controls.top < frame.bottom - 1)
       throw new Error("Mobile map control overlap or default preview");
-    if (switcher().offsetHeight < 44 || !switcher().labels[0]?.offsetWidth ||
-        censusTab().offsetTop !== find(".dn-more").offsetTop)
-      throw new Error("Hidden indicator picker or wrapped topics");
+    await wait(() => find(".dn-choose")?.offsetHeight >= 44, "Mobile indicator picker");
+    const cards = [...document.querySelectorAll(".dn-facts button")];
+    if (cards.length !== 4 || !cards[0].textContent.includes("29,164,578") ||
+        !cards[1].textContent.includes("76.2%") || !cards[2].textContent.includes("GDP") ||
+        !cards[3].textContent.includes("Inflation")) throw new Error("Incorrect mobile highlights");
+    if (document.querySelectorAll(".dn-bottom > *").length !== 4) throw new Error("Missing mobile navigation");
+    cards[1].click();
+    await wait(() => find(".dn-reader h3").textContent === "Literacy rate", "Tap literacy card");
+    find(".dn-choose").click();
+    await wait(() => find(".dn-sheet[open] input"), "Indicator search");
+    const input = find(".dn-sheet input");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "inflation");
+    input.dispatchEvent(new Event("input", { bubbles:true }));
+    await wait(() => find(".dn-results button")?.textContent.includes("Inflation"), "Filter indicators");
+    find(".dn-results button").click();
+    await wait(() => !find(".dn-sheet[open]") && find(".dn-reader h3").textContent === "Inflation", "Select inflation");
+    rail("Population").click();
+    await wait(() => find(".dn-reader h3").textContent === "Population", "Return to population");
+    find(".dn-expand").click();
+    await wait(() => find("#atlas[data-expanded=true]"), "Expanded map");
+    find(".dn-expand").click();
+    await wait(() => find("#atlas[data-expanded=false]"), "Close map");
+    window.scrollTo(0,0);
+  } else if (find(".dn-phone") || find(".dn-bottom")) {
+    throw new Error("Mobile content on wide layout");
   }
   const labels = [...viewport.querySelectorAll(".dn-labels text")];
   if (labels.length !== 9 || !find("#grain") || !find(".dn-viewport [data-active=true][aria-label='Kathmandu district']") ||
@@ -422,6 +453,7 @@ async function exerciseExplorer() {
   find('a[aria-label="Kathmandu district"]').dispatchEvent(
     new MouseEvent("click", { bubbles: true, cancelable: true })
   );
+  await confirmPlace("Kathmandu");
   await wait(() => find(".dn-summary h2").textContent === "Kathmandu" && find(".dn-local-map") &&
     find(".dn-reader h3").textContent === "Population", "Kathmandu population");
   checkOrder(["population", "literacy_rate", "households", "absent_population_abroad"]);
@@ -435,18 +467,8 @@ async function exerciseExplorer() {
     await wait(() => find(".dn-change")?.textContent.includes("percentage points"), place + " change");
     if (!find(".dn-reader a[href*='population-2011']") || !find(".dn-reader a[href*='censusresults']"))
       throw new Error(place + " missing sources");
-    const download = [...document.querySelectorAll(".dn-reader button")].find(b => b.textContent === "Download CSV");
-    const click = HTMLAnchorElement.prototype.click;
-    let file;
-    try {
-      HTMLAnchorElement.prototype.click = function () { file = fetch(this.href).then(r => r.text()); };
-      download.click();
-    } finally {
-      HTMLAnchorElement.prototype.click = click;
-    }
-    const rows = (await file).split("\r\n");
-    if (rows.length !== 3 || !rows[1].includes('"2011"') || !rows[2].includes('"2021"') ||
-        !rows[2].includes('"' + place + '"')) throw new Error(place + " census CSV");
+    if (find("a[download]") || /download csv/i.test(document.body.textContent))
+      throw new Error(place + " has a download control");
     choose(switcher(), s => s === "Households");
     await wait(() => find(".dn-reader h3").textContent === "Households" &&
       find(".dn-change")?.textContent.includes("%"), place + " household change");
@@ -461,6 +483,7 @@ async function exerciseExplorer() {
   find('a[aria-label="Kathmandu local government"]').dispatchEvent(
     new MouseEvent("click", { bubbles: true, cancelable: true })
   );
+  await confirmPlace("Kathmandu");
   await wait(() => find(".dn-figure")?.textContent === "90.5%", "City literacy");
   await verifyHistory("Kathmandu");
   if (!find(".dn-summary").offsetHeight) throw new Error("Place still hidden after selecting city");
@@ -470,7 +493,7 @@ async function exerciseExplorer() {
   const city = location.href;
   find(".dn-reader .dn-rule button").click();
   await wait(() => find(".dn-reader tbody")?.rows.length === 2, "Paired history");
-  find(".dn-trail > button").click();
+  find(phone ? ".dn-bottom button:nth-child(2)" : ".dn-trail > button").click();
   await wait(() => find(".dn-directory").open, "Place directory");
   choose(find('select[aria-label="Find a district on the map"]'), (s) => s === "Humla");
   await wait(() => [...local().options].some((o) => o.textContent === "Simkot"), "Humla");
@@ -482,7 +505,7 @@ async function exerciseExplorer() {
   await wait(() => new URLSearchParams(location.search).get("view") === "Census" &&
     new URLSearchParams(location.search).get("measure") === "literacy_rate", "Simkot census link");
   const shared = location.href;
-  find(".dn-trail > div button:nth-child(2)").click();
+  find(phone ? ".dn-bottom button" : ".dn-trail > div button:nth-child(2)").click();
   await wait(() => find(".dn-heading h2").textContent === "National indicators" && find(".dn-viewport"), "National reset");
   return [shared, city];
 }
@@ -586,7 +609,7 @@ try {
       mobile: width < 768,
     });
     const full = width === 375 || width === 1440;
-    for (const p of full ? PAGES : core) {
+    for (const p of full ? PAGES : [390, 430].includes(width) ? ["/"] : core) {
       const loaded = page.once("Page.loadEventFired");
       await page.send("Page.navigate", { url: origin + p });
       await loaded;
