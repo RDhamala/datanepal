@@ -25,6 +25,7 @@ for (const [path, marker] of [
   ["/indicators/literacy-rate/", "Literacy"],
   ["/indicators/", "/indicators/literacy-rate/"],
   ["/compare/", 'id="compare-add"'],
+  ["/rankings/", 'class="rankings-list"'],
   ["/datasets/", "nso-nphc-2021"],
   ["/np/bagmati/kathmandu/", "Kathmandu"],
   ["/np/karnali/humla/simkot/", "Simkot"],

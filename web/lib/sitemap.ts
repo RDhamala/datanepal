@@ -66,7 +66,14 @@ export async function siteUrls(): Promise<SitemapEntry[]> {
     and dating it from the data would be an invented number. lastmod is
     optional per the protocol, so it is omitted rather than guessed.
   */
-  for (const path of ["/", "/places/", "/indicators/", "/compare/", "/datasets/"]) {
+  for (const path of [
+    "/",
+    "/places/",
+    "/indicators/",
+    "/compare/",
+    "/rankings/",
+    "/datasets/",
+  ]) {
     add(path, fresh.latest);
   }
   add("/about/");

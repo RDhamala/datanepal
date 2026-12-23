@@ -34,6 +34,7 @@ describe("the sitemap", () => {
       "/places/",
       "/indicators/",
       "/compare/",
+      "/rankings/",
       "/datasets/",
       "/about/",
       "/system/",

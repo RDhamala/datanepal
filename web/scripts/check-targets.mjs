@@ -56,6 +56,7 @@ const PAGES = [
   "/indicators/gdp-per-capita-usd/",
   "/places/",
   "/compare/",
+  "/rankings/",
   "/datasets/",
   "/about/",
   "/this-page-does-not-exist/",

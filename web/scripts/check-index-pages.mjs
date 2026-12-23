@@ -215,6 +215,12 @@ const ROUTES = [
     ],
   },
   {
+    route: "rankings",
+    h1: "Rank local governments",
+    // The first 25 rows are in the HTML; the other 728 follow in a script.
+    mustContain: ["Literacy rate", "76.2%", 'class="rankings-list"', "needs JavaScript", "Mother tongue"],
+  },
+  {
     route: "topics",
     h1: "Topics are part of Indicators",
     mustContain: ["/indicators/"],

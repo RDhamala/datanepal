@@ -30,6 +30,7 @@ import { hrefOf, nationalFigures } from "@/lib/editorial";
 import { formatNumber, formatWithUnit } from "@/lib/format";
 import { scriptAttrs } from "@/lib/lang";
 import { exactValue } from "@/lib/findings";
+import { canRank } from "@/lib/rankings";
 import { TrendExplorer } from "./TrendExplorer";
 import {
   headlineOf,
@@ -418,6 +419,9 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           <span>On this page</span>
           <a href={pick ? "#categories" : "#answer"}>National view</a>
           {map && mapMetrics && <a href="#districts">Rankings</a>}
+          {canRank(id) && (
+            <Link href={"/rankings/?m=" + id}>Rank local governments</Link>
+          )}
           <a href="#about">Source and definition</a>
           <Link href={"/compare/?m=" + encodeURIComponent(id)}>Compare places →</Link>
         </nav>

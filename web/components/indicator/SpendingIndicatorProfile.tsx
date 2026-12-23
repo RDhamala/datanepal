@@ -118,6 +118,11 @@ export async function SpendingIndicatorProfile({
         <summary>About this indicator</summary>
         <SourceNote sources={sources} />
       </details>
+      <p>
+        <Link href="/rankings/?m=local_government_expenditure" className="hit">
+          Rank local governments
+        </Link>
+      </p>
       <Link href="/indicators/federal-transfers-to-local-governments/">
         Federal grants to local governments →
       </Link>

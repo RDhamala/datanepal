@@ -9,6 +9,7 @@ import { ROLE } from "@/components/editorial/system";
 const NAV = [
   { href: "/indicators/", label: "Indicators" },
   { href: "/compare/", label: "Compare" },
+  { href: "/rankings/", label: "Rankings" },
   { href: "/datasets/", label: "Sources" },
 ];
 
