@@ -11,6 +11,8 @@ import {
   type Unit,
   benchmarksFor,
   budgetFor,
+  disasterObservations,
+  disastersFor,
   povertyFor,
   budgetObservations,
   compositionFor,
@@ -260,6 +262,7 @@ export async function geographyScale(): Promise<GeographyScale> {
       ...(await budgetObservations()),
       ...(await gdpObservations()),
       ...(await povertyObservations()),
+      ...(await disasterObservations()),
       ...(await fiscalObservations()),
     ],
     all,
@@ -1146,6 +1149,9 @@ export async function editorialPlace(
 
   // Poverty reads through povertyFor, for the same reason.
   if (await povertyFor(place.place_id)) used.add("nso-poverty-2023");
+  // A local government with no record shows its district's.
+  for (const id of [place.place_id, ...ancestors.map((a) => a.place_id)])
+    if (await disastersFor(id)) used.add("bipad-incidents");
 
   /* ---- Nepal only: the other eight domains ---- */
   const isCountry = place.place_type === "country";

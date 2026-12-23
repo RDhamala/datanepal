@@ -22,3 +22,4 @@ routine choices belong in code comments, not here.
 | [0015](0015-ward-identity-and-storage.md) | A ward is its local unit and a number; ward figures live in their own table | Accepted |
 | [0016](0016-one-chart-blue.md) | Every topic's charts share one blue; per-topic accents are withdrawn | Accepted |
 | [0017](0017-uncertainty-beside-the-observation.md) | An estimate's uncertainty is a side table, and is always shown with it | Accepted |
+| [0018](0018-disaster-records-by-place.md) | Disaster records are shown only where and when they can be placed | Accepted |

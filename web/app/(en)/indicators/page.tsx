@@ -9,6 +9,7 @@ import {
   numericAt,
   gdpFor,
   gdpObservations,
+  disasterObservations,
   povertyObservations,
   fiscalObservations,
   indicatorSlug,
@@ -93,6 +94,7 @@ export default async function IndicatorsIndex() {
     ...(await budgetObservations()),
     ...(await gdpObservations()),
     ...(await povertyObservations()),
+    ...(await disasterObservations()),
     ...(await fiscalObservations()),
   ];
   const coverage = coverageByIndicator(records, all);

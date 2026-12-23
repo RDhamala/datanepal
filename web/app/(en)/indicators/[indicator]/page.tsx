@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import {
   BUDGET_INDICATOR,
   GDP_INDICATOR,
+  DISASTER_INDICATOR,
   POVERTY_INDICATOR,
   SPENDING_INDICATOR,
   fiscalSeriesIndicators,
@@ -12,6 +13,7 @@ import {
   indicators,
 } from "@/lib/data";
 import { BudgetIndicatorProfile } from "@/components/indicator/BudgetIndicatorProfile";
+import { DisasterIndicatorProfile } from "@/components/indicator/DisasterIndicatorProfile";
 import { FiscalSeriesProfile } from "@/components/indicator/FiscalSeriesProfile";
 import { GdpIndicatorProfile } from "@/components/indicator/GdpIndicatorProfile";
 import { PovertyIndicatorProfile } from "@/components/indicator/PovertyIndicatorProfile";
@@ -58,6 +60,8 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
     return <SpendingIndicatorProfile indicator={ind} />;
   if (ind.indicator_id === POVERTY_INDICATOR)
     return <PovertyIndicatorProfile indicator={ind} />;
+  if (ind.indicator_id === DISASTER_INDICATOR)
+    return <DisasterIndicatorProfile indicator={ind} />;
   if ((await fiscalSeriesIndicators()).has(ind.indicator_id))
     return <FiscalSeriesProfile indicator={ind} />;
   return ind.indicator_id === BUDGET_INDICATOR ? (

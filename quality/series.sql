@@ -98,6 +98,8 @@ select distinct l.period_type, l.period_start, l.period_end,
         -- A survey's own twelve months, such as July 2022 to June 2023.
         when l.period_type = 'multi_year' and year(l.period_end) = year(l.period_start) + 1
             then strftime(l.period_start, '%Y') || '/' || strftime(l.period_end, '%y')
+        when l.period_type = 'multi_year'
+            then strftime(l.period_start, '%Y') || ' to ' || strftime(l.period_end, '%Y')
     end
 from point_lineage l
 join series_rule r using (indicator_id, dataset_id, dimension_key, unit_id, period_type)

@@ -27,6 +27,7 @@
     several datasets (ADB's KIDB lands one table that splits by producer). -#}
 {% set raw_schemas = {
     'raw_adb_kidb':       ['adb-kidb-nso', 'adb-kidb-nrb'],
+    'raw_bipad_incidents': 'bipad-incidents',
     'raw_ecn_hor':        'ecn-hor-2026',
     'raw_hdx_admin':      'cod-ab-npl',
     'raw_hdx_boundaries': 'cod-ab-npl',

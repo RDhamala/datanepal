@@ -26,6 +26,9 @@ import {
   GDP_INDICATOR,
   POVERTY_INDICATOR,
   povertyFor,
+  disastersFor,
+  OWN_VIEW_DATASETS,
+  DISASTER_INDICATOR,
   gdpFor,
   fiscalSeriesFor,
   fiscalSeriesIndicators,
@@ -47,6 +50,7 @@ import {
   placeBySlug,
   metricMapFor,
   places,
+  provinces,
   populationOf,
   seriesFor,
   datasetsOf,
@@ -773,8 +777,13 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const dist = path.join(__dirname, "..", "..", "publish", "dist");
     const raw = (await parquetReadObjects({
       file: await asyncBufferFromFile(path.join(dist, "observations.parquet")),
-      columns: ["indicator_id", "period_type", "status"],
-    })) as { indicator_id: string; period_type: string; status: string }[];
+      columns: ["indicator_id", "period_type", "status", "dataset_id"],
+    })) as {
+      dataset_id: string;
+      indicator_id: string;
+      period_type: string;
+      status: string;
+    }[];
     const fiscal = raw.filter((o) => o.period_type === "fiscal_year");
     // Allocations: 838 places x 7 figures x 4 years. Releases (FCGO): 838
     // places x 1 total x 2 years (2080/81's ledger is a scanned image). Local governments' own expenditure (FCGO
@@ -792,18 +801,29 @@ describe("fiscal years and allocations (ADR-0011)", () => {
 
     // NSO's poverty estimates: a rate for 838 places, and a count of people for
     // the 830 modelled ones. Held because no generic chart shows a range.
-    const survey = raw.filter((o) => o.period_type === "multi_year");
+    const survey = raw.filter(
+      (o) => o.period_type === "multi_year" && o.dataset_id !== "bipad-incidents",
+    );
     expect(survey.length).toBe(838 + 830);
 
+    // Disaster records: every place's own counts, held because a yearly total
+    // of reports would read as a trend (ADR-0018).
+    const disasters = raw.filter((o) => OWN_VIEW_DATASETS.has(o.dataset_id));
+    expect(disasters.length).toBe(30_084);
+
     const shown = await observations();
+    expect(shown.some((o) => OWN_VIEW_DATASETS.has(o.dataset_id))).toBe(false);
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
     // UNFPA's 2023 projection (4,590 rows, 85 places) is held too (F1).
-    expect(shown.length).toBe(raw.length - fiscal.length - 4590 - survey.length);
+    expect(shown.length).toBe(
+      raw.length - fiscal.length - 4590 - survey.length - disasters.length,
+    );
     // The budget indicator is held from the generic accessors, but it has a
     // renderer of its own, so it is listed and gets a page.
     const ids = new Set((await indicators()).map((i) => i.indicator_id));
     expect(ids.has(BUDGET_INDICATOR)).toBe(true);
     expect([...OWN_VIEW_INDICATORS].sort()).toEqual([
+      DISASTER_INDICATOR,
       BUDGET_INDICATOR,
       GDP_INDICATOR,
       SPENDING_INDICATOR,
@@ -1101,6 +1121,12 @@ describe("fiscal years and allocations (ADR-0011)", () => {
         path.join(__dirname, "..", "scripts", file),
         "utf8",
       );
+      const views = script.match(
+        /const OWN_VIEW_DATASETS = new Set\(\[([^\]]*)\]\)/,
+      )![1];
+      expect([...views.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1])).toEqual([
+        ...OWN_VIEW_DATASETS,
+      ]);
       const block = script.match(
         /const HELD_PERIOD_TYPES = new Set\(\[([^\]]*)\]\)/,
       )![1];
@@ -1245,6 +1271,49 @@ describe("metricMapFor, group outlines", () => {
     const locals = all.filter((p) => p.parent_place_id === humla.place_id);
     const local = await metricMapFor(locals, ["population"], frame);
     expect(local!.groups).toHaveLength(0);
+  });
+});
+
+describe("disaster records (ADR-0018)", () => {
+  it("gives a local government one total to 2022, and says nothing where none exists", async () => {
+    const all = await places();
+    const local = all.filter((p) => LOCAL_TYPES.has(p.place_type));
+    const missing: string[] = [];
+    for (const p of local) {
+      const d = await disastersFor(p.place_id);
+      if (!d) missing.push(p.name_en!);
+      else {
+        expect(d.label, p.name_en!).toBe("2018 to 2022");
+        expect(d.years, p.name_en!).toEqual([]);
+      }
+    }
+    // Remote, thinly populated places; no record is not a zero.
+    expect(missing.sort()).toEqual([
+      "Chharka Tangsong",
+      "Dolpo Buddha",
+      "Kaike",
+      "Lomanthang",
+      "Narpa Bhumi",
+      "Ngisyang",
+    ]);
+  });
+
+  it("holds the 2023 Jajarkot earthquake and the national total", async () => {
+    const nepal = (await disastersFor((await country())!.place_id))!;
+    expect(nepal.years[0].year).toBe(2018);
+    // The government's count for the November 2023 earthquake was 154 deaths.
+    const quake = nepal.years
+      .find((y) => y.year === 2023)!
+      .hazards.find((h) => h.id === "earthquake")!;
+    expect(quake.count.deaths).toBeGreaterThanOrEqual(154);
+    expect(quake.count.deaths).toBeLessThan(165);
+    // Kinds add up to the total in every year.
+    for (const y of nepal.years)
+      expect(y.hazards.reduce((n, h) => n + h.count.deaths, 0)).toBe(y.all.deaths);
+    let provincial = 0;
+    for (const p of await provinces())
+      provincial += (await disastersFor(p.place_id))!.total.deaths;
+    expect(provincial).toBe(nepal.total.deaths);
   });
 });
 

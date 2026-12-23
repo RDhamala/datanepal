@@ -42,6 +42,7 @@ import { LocalOverview, ProfileBody } from "./LocalOverview";
 import { BudgetSection } from "./BudgetSection";
 import { EconomySection } from "./EconomySection";
 import { PlacePoverty } from "@/components/economy/PovertySection";
+import { PlaceDisasters } from "@/components/environment/DisasterSection";
 import { budgetFor, gdpFor } from "@/lib/data";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
@@ -308,6 +309,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       label: "Abroad",
     },
     hasPoverty && { id: "poverty", label: "Poverty" },
+    { id: "disasters", label: "Disasters" },
     hasGdp && { id: "economy", label: "Economy" },
     hasBudget && { id: "budget", label: "Budget" },
     explorer?.map && {
@@ -657,6 +659,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           period={literacy?.period ?? "2021"}
         />
         {hasPoverty && <PlacePoverty place={place} ancestors={ancestors} />}
+        <PlaceDisasters place={place} ancestors={ancestors} />
         {hasGdp && <EconomySection place={place} />}
         {hasBudget && (
           <BudgetSection

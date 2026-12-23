@@ -190,11 +190,17 @@ export function fiscalYearLabel(periodStart: string): string {
  * calendar year it starts in, which a reader would take for calendar 2025.
  * Everything else keeps the year form pages use today.
  */
-export function formatPeriod(o: { period_start: string; period_type: string }): string {
+export function formatPeriod(o: {
+  period_start: string;
+  period_type: string;
+  period_end?: string;
+}): string {
   if (o.period_type === "fiscal_year") return `FY ${fiscalYearLabel(o.period_start)}`;
   // A survey year, such as July 2022 to June 2023. Not a fiscal year.
   if (o.period_type === "multi_year") {
     const y = Number(o.period_start.slice(0, 4));
+    const end = Number(o.period_end?.slice(0, 4) ?? y + 1);
+    if (end !== y + 1) return `${y} to ${end}`;
     return `${y}/${String((y + 1) % 100).padStart(2, "0")}`;
   }
   return o.period_start.slice(0, 4);

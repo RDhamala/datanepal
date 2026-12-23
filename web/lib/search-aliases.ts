@@ -160,6 +160,20 @@ const TABLE: [string[], string[]][] = [
     BUDGET,
   ],
   [["poverty", "poor", "poverty line", "poverty rate"], ["/indicators/poverty-rate/"]],
+  [
+    [
+      "disaster",
+      "flood",
+      "landslide",
+      "earthquake",
+      "fire",
+      "lightning",
+      "storm",
+      "bipad",
+      "houses destroyed",
+    ],
+    ["/indicators/disaster-deaths/"],
+  ],
   [["cooking", "firewood", "lpg", "cooking gas"], COOKING],
   [["job", "occupation", "farming", "farmer", "self employed"], WORK],
   [
