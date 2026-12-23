@@ -575,5 +575,17 @@
 	{"dimension_id":"female_property","member_id":"land_only","name_en":"Land only","name_ne":null,"sort_order":2,"parent_member_id":null},
 	{"dimension_id":"female_property","member_id":"house_and_land","name_en":"House and land","name_ne":null,"sort_order":3,"parent_member_id":null},
 	{"dimension_id":"female_property","member_id":"none","name_en":"Neither","name_ne":null,"sort_order":4,"parent_member_id":null},
-	{"dimension_id":"female_property","member_id":"not_stated","name_en":"Not stated","name_ne":"उल्लेख नभएको","sort_order":5,"parent_member_id":null}
+	{"dimension_id":"female_property","member_id":"not_stated","name_en":"Not stated","name_ne":"उल्लेख नभएको","sort_order":5,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"01","name_en":"January","name_ne":null,"sort_order":1,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"02","name_en":"February","name_ne":null,"sort_order":2,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"03","name_en":"March","name_ne":null,"sort_order":3,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"04","name_en":"April","name_ne":null,"sort_order":4,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"05","name_en":"May","name_ne":null,"sort_order":5,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"06","name_en":"June","name_ne":null,"sort_order":6,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"07","name_en":"July","name_ne":null,"sort_order":7,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"08","name_en":"August","name_ne":null,"sort_order":8,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"09","name_en":"September","name_ne":null,"sort_order":9,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"10","name_en":"October","name_ne":null,"sort_order":10,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"11","name_en":"November","name_ne":null,"sort_order":11,"parent_member_id":null},
+	{"dimension_id":"calendar_month","member_id":"12","name_en":"December","name_ne":null,"sort_order":12,"parent_member_id":null}
 ]

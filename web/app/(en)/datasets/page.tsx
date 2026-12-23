@@ -6,6 +6,7 @@ import {
   fiscalObservations,
   gdpObservations,
   povertyObservations,
+  rainfallObservations,
   indicators,
   manifest,
   observations,
@@ -30,6 +31,7 @@ const names: Record<string, string> = {
   "nrb-provincial-gdp": "Provincial GDP",
   "nso-nphc-2021": "National Population and Housing Census",
   "nso-poverty-2023": "Poverty estimates",
+  "wfp-rainfall-npl": "Rainfall",
   "wikidata-np-places": "Place names",
   "worldbank-npl": "World Development Indicators",
 };
@@ -42,6 +44,7 @@ export default async function DatasetsIndex() {
     budgetObservations(),
     gdpObservations(),
     povertyObservations(),
+    rainfallObservations(),
     fiscalObservations(),
   ])) {
     for (const row of rows) {
