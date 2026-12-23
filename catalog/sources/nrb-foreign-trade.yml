@@ -20,39 +20,53 @@ update_frequency: annual
 revises_published_values: true
 ingestion_difficulty: moderate
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Goods crossing the border as customs records them. Services, such as
+#   tourism and transport, are not included, and neither is unrecorded trade.
+# - Exports are valued free on board and imports with cost, insurance and
+#   freight, so the balance overstates the gap in the goods themselves.
+# - Exports count goods made from imported materials at full value. In 2082/83
+#   NRB's list of major exports to India has Rs 129 billion of soybean oil,
+#   and its list of imports from other countries has Rs 122 billion of crude
+#   soybean oil. A rise in exports is not a rise in what Nepal produces by the
+#   same amount.
+# - Only India and China are named. All other countries are one group.
+# - The kinds of goods exported to China in 2075/76 are missing: NRB's sheet
+#   has no row for that year. China's total for the year is published, from
+#   NRB's table by partner.
+# - In 2076/77 NRB's sheet for all partners counts Rs 1.57 billion of exports
+#   as crude materials that its sheets by partner count as food. Both are
+#   published as printed.
+# - The newest year is provisional, and NRB revises earlier years.
+# - Only fiscal years from 2075/76 (2018/19) are published, because the
+#   platform dates fiscal years from a cited seed that starts there. Earlier
+#   years, from 2069/70, stay in staging.
+# - NRB states no reuse licence; the site footer claims all rights reserved.
+#   `gov-open` and attribution are the standing project decision recorded
+#   against the `nrb` organisation in catalog/registry. See
+#   docs/research/nrb-economy-source.md.
 caveats:
-  - >
-    Goods crossing the border as customs records them. Services, such as
-    tourism and transport, are not included, and neither is unrecorded trade.
-  - >
-    Exports are valued free on board and imports with cost, insurance and
-    freight, so the balance overstates the gap in the goods themselves.
-  - >
-    Exports count goods made from imported materials at full value. In 2082/83
-    NRB's list of major exports to India has Rs 129 billion of soybean oil,
-    and its list of imports from other countries has Rs 122 billion of crude
-    soybean oil. A rise in exports is not a rise in what Nepal produces by the
-    same amount.
-  - >
+  - >-
+    Goods recorded by customs only. Services and unrecorded trade are not
+    included.
+  - >-
+    Imports include insurance and freight and exports do not, so the
+    balance overstates the gap in the goods themselves.
+  - >-
+    Exports count goods made from imported materials at full value, such
+    as soybean oil.
+  - >-
     Only India and China are named. All other countries are one group.
-  - >
-    The kinds of goods exported to China in 2075/76 are missing: NRB's sheet
-    has no row for that year. China's total for the year is published, from
-    NRB's table by partner.
-  - >
-    In 2076/77 NRB's sheet for all partners counts Rs 1.57 billion of exports
-    as crude materials that its sheets by partner count as food. Both are
-    published as printed.
-  - >
-    The newest year is provisional, and NRB revises earlier years.
-  - >
-    Only fiscal years from 2075/76 (2018/19) are published, because the
-    platform dates fiscal years from a cited seed that starts there. Earlier
-    years, from 2069/70, stay in staging.
-  - >
-    NRB states no reuse licence; the site footer claims all rights reserved.
-    `gov-open` and attribution are the standing project decision recorded
-    against the `nrb` organisation in catalog/registry.
-    See docs/research/nrb-economy-source.md.
+  - >-
+    The kinds of goods exported to China in 2075/76 are missing from the
+    source.
+  - >-
+    In 2076/77 the source files Rs 1.57 billion of exports under two
+    different kinds of goods. Both are as printed.
+  - >-
+    The newest year is provisional, and earlier years are revised.
+  - >-
+    Nepal Rastra Bank states no reuse licence. Reuse with attribution is
+    DataNepal's decision.
 raw_schemas: [raw_nrb_foreign_trade]
 feeds: [observation_dimensions, observations]

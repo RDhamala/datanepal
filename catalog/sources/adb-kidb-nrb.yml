@@ -21,32 +21,40 @@ update_frequency: annual
 revises_published_values: true
 ingestion_difficulty: easy
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Produced by NRB, acquired from ADB. Attribution required by ADB's terms:
+#   "Asian Development Bank: Key Indicators Database Online
+#   (https://kidb.adb.org)", with the date of access, and the same requirement
+#   passed on to anyone the data is shared with.
+# - Rights decision, recorded 2026-12-21: DataNepal treats NRB's series as
+#   covered by ADB's grant, as for adb-kidb-nso. This is the project's
+#   reading, not a statement from ADB. See docs/research/adb-kidb-source.md.
+# - Fiscal years (mid-July to mid-July), from 2075/76 (2018/19) only, for the
+#   same reason as adb-kidb-nso. ADB's newest year is 2081/82 (2024/25), a
+#   year behind NRB's own releases.
+# - Several of ADB's NRB balance-of-payments series were deliberately left
+#   out: its overall balance carries the opposite sign to NRB's own reporting,
+#   and direct investment switches sign convention in 2022/23. Secondary
+#   income credits are mostly workers' remittances but are broader than the
+#   World Bank's remittances series, and the two are never spliced.
+# - ADB's copy of NRB's merchandise exports, imports and trade balance is
+#   fetched for checking only. The published figures come from NRB's own
+#   workbooks (nrb-foreign-trade), which are a year fresher.
+# - Shown by fiscal year on its own indicator pages, labelled "FY 2081/82" and
+#   never on the axis of a calendar-year series (ADR-0011).
 caveats:
-  - >
-    Produced by NRB, acquired from ADB. Attribution required by ADB's terms:
+  - >-
+    Attribution required by ADB, also from anyone you share the data with:
     "Asian Development Bank: Key Indicators Database Online
-    (https://kidb.adb.org)", with the date of access, and the same
-    requirement passed on to anyone the data is shared with.
-  - >
-    Rights decision, recorded 2026-12-21: DataNepal treats NRB's series as
-    covered by ADB's grant, as for adb-kidb-nso. This is the project's
-    reading, not a statement from ADB. See docs/research/adb-kidb-source.md.
-  - >
-    Fiscal years (mid-July to mid-July), from 2075/76 (2018/19) only, for the
-    same reason as adb-kidb-nso. ADB's newest year is 2081/82 (2024/25), a
-    year behind NRB's own releases.
-  - >
-    Several of ADB's NRB balance-of-payments series were deliberately left
-    out: its overall balance carries the opposite sign to NRB's own
-    reporting, and direct investment switches sign convention in 2022/23.
-    Secondary income credits are mostly workers' remittances but are broader
-    than the World Bank's remittances series, and the two are never spliced.
-  - >
-    ADB's copy of NRB's merchandise exports, imports and trade balance is
-    fetched for checking only. The published figures come from NRB's own
-    workbooks (nrb-foreign-trade), which are a year fresher.
-  - >
-    Shown by fiscal year on its own indicator pages, labelled "FY 2081/82"
-    and never on the axis of a calendar-year series (ADR-0011).
+    (https://kidb.adb.org)", with the date of access.
+  - >-
+    Treating Nepal Rastra Bank's series as covered by ADB's terms is
+    DataNepal's reading, not a statement from ADB.
+  - >-
+    Fiscal years from 2075/76 (2018/19). The newest is a year behind Nepal
+    Rastra Bank's own releases.
+  - >-
+    Transfers from abroad here are broader than the World Bank's
+    remittances. The two are never joined.
 raw_schemas: [raw_adb_kidb]
 feeds: [observations]

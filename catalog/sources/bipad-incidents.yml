@@ -19,34 +19,46 @@ update_frequency: daily
 revises_published_values: true
 ingestion_difficulty: moderate
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - We found no reuse terms on the portal or its API. Recording it as reusable
+#   with attribution is a DataNepal decision, as for other government
+#   publications, not a term the authority has offered. Anyone relying on
+#   these figures commercially should confirm terms with the authority.
+# - These are records, not a survey. A place or year with no record may have
+#   had disasters nobody entered, so it is shown as having no record and never
+#   as zero.
+# - More incidents in later years partly means fuller recording. Deaths are
+#   the steadiest measure to compare over time.
+# - Local figures stop at 2022. Before late 2017, and for about half the
+#   records since 2023, an incident is filed under one fixed ward of its
+#   district whatever its real location. District figures are not affected.
+# - Seven kinds of disaster are published. Drowning, snake bite, cold waves,
+#   epidemics and avalanches are left out because the portal records them in
+#   some years and hardly in others: 346 people drowned in the 2018 records
+#   and none in any later year. Animal attacks, high-altitude illness and
+#   transport accidents are left out as a different kind of event.
+# - The records start in 2018, so the 2015 earthquakes are not in these
+#   totals. The portal records 8,962 deaths in them.
+# - The estimated money lost is not published. It is missing from about half
+#   the records, and more of them each year.
 caveats:
-  - >
-    We found no reuse terms on the portal or its API. Recording it as reusable
-    with attribution is a DataNepal decision, as for other government
-    publications, not a term the authority has offered. Anyone relying on these
-    figures commercially should confirm terms with the authority.
-  - >
-    These are records, not a survey. A place or year with no record may have
-    had disasters nobody entered, so it is shown as having no record and never
-    as zero.
-  - >
-    More incidents in later years partly means fuller recording. Deaths are the
-    steadiest measure to compare over time.
-  - >
-    Local figures stop at 2022. Before late 2017, and for about half the
-    records since 2023, an incident is filed under one fixed ward of its
-    district whatever its real location. District figures are not affected.
-  - >
-    Seven kinds of disaster are published. Drowning, snake bite, cold waves,
-    epidemics and avalanches are left out because the portal records them in
-    some years and hardly in others: 346 people drowned in the 2018 records and
-    none in any later year. Animal attacks, high-altitude illness and transport
-    accidents are left out as a different kind of event.
-  - >
-    The records start in 2018, so the 2015 earthquakes are not in these totals.
-    The portal records 8,962 deaths in them.
-  - >
-    The estimated money lost is not published. It is missing from about half
-    the records, and more of them each year.
+  - >-
+    We found no reuse terms. Reuse with attribution is DataNepal's
+    decision; confirm with the authority before commercial use.
+  - >-
+    A place or year with no record may still have had disasters, so it is
+    never shown as zero.
+  - >-
+    More incidents in later years partly means fuller recording. Deaths
+    are the steadiest measure over time.
+  - >-
+    Local figures stop at 2022, because many later records do not give the
+    true ward.
+  - >-
+    Seven kinds of disaster are included. Drowning, snake bite, cold
+    waves, epidemics and avalanches are recorded too unevenly.
+  - >-
+    Records start in 2018, so the 2015 earthquakes are not in these
+    totals.
 raw_schemas: [raw_bipad_incidents]
 feeds: [observation_dimensions, observations]
