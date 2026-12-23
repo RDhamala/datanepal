@@ -9,8 +9,8 @@
   a second route to the same figures catches a shifted row or a change of unit
   that every check inside NRB's files would agree with.
 
-  Tolerance Rs 1 million; the largest gap today is Rs 0.02 million, on exports
-  of 97,110 in 2075/76. At least 8 years of each series must be compared, so a
+  Tolerance Rs 1 million; the largest gap today is Rs 0.46 million, in 2069/70,
+  and Rs 0.10 million in the published years, on trade of over a million. At least 8 years of each series must be compared, so a
   join that matched nothing cannot pass.
 */
 

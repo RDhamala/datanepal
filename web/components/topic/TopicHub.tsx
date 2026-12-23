@@ -288,6 +288,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
     ...(view.gdp ? [{ id: "gdp", label: "GDP" }] : []),
     ...(view.poverty ? [{ id: "poverty", label: "Poverty" }] : []),
     ...(view.fiscal ? [{ id: "fiscal", label: "Growth" }] : []),
+    ...(view.trade ? [{ id: "trade", label: "Trade" }] : []),
     ...(seriesLead ? [{ id: "trend", label: "Over time" }] : []),
     ...(pop && pop.bands.length > 0 ? [{ id: "age", label: "Age and sex" }] : []),
     ...(literacyGap.length > 0 ? [{ id: "women-men", label: "Women and men" }] : []),
