@@ -73,6 +73,13 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
     years.push({ id, year, value: row.value_numeric, status: row.status, dataset: row.dataset_id });
     fiscal.set(key, years);
   }
+  // Fifteen digits of a rate shown to one decimal were 4 KB of the homepage's
+  // script. Six decimals carry every figure and difference the pages print.
+  const trim = (n) => {
+    const short = Number(n.toFixed(6));
+    if (short.toFixed(1) !== n.toFixed(1)) throw new Error("Rounding changes " + n);
+    return short;
+  };
   const current = new Map(compare.map((r) => [r[0], r[5]]));
   const rows = profiles.map((profile) => {
     const p = byId.get(profile.id);
@@ -95,8 +102,8 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
     return {
       id: p.place_id, name: p.name_en, path: route, level: p.admin_level,
       finance: (fiscal.get(p.place_id) ?? []).sort((a,b) => a.year - b.year),
-      parent: p.parent_place_id, values, poverty: poverty.get(p.place_id),
-      prior: [...prior.values, prior.population],
+      parent: p.parent_place_id, values: values.map(trim), poverty: poverty.get(p.place_id),
+      prior: [...prior.values, prior.population].map(trim),
       // Headline totals for the tables outside the positional census list.
       education: breakdowns[p.place_id].education.reduce((n, [all]) => n + all, 0),
       workers: v.farm[1],

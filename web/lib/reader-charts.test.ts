@@ -50,8 +50,8 @@ describe("chart breakdowns", () => {
       expect(total(d.disability)).toBe(p.values[5]);
       expect(sum(d.ages.flat())).toBe(p.values[5]);
       expect(total(d.education)).toBe(p.education);
-      expect((100 * d.water[0]) / sum(d.water)).toBeCloseTo(p.values[8], 8);
-      expect(100 - (100 * d.toilet[4]) / sum(d.toilet)).toBeCloseTo(p.values[11], 8);
+      expect((100 * d.water[0]) / sum(d.water)).toBeCloseTo(p.values[8], 5);
+      expect(100 - (100 * d.toilet[4]) / sum(d.toilet)).toBeCloseTo(p.values[11], 5);
       const none = total(d.disability.slice(12, 13)) + d.disability[13][0];
       expect(100 - (100 * none) / p.values[5]).toBeCloseTo(p.values[13], 1);
       const grants = p.finance.filter(
@@ -165,7 +165,7 @@ describe("chart views", () => {
         const whole = wardMeasures[i]!.of
           ? sum(rows.map((w) => w.value * w.base)) / sum(rows.map((w) => w.base))
           : sum(rows.map((w) => w.value));
-        expect(whole).toBeCloseTo(p.values[i], 6);
+        expect(whole).toBeCloseTo(p.values[i], 5);
       }
   });
 
