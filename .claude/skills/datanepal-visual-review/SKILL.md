@@ -42,14 +42,10 @@ are not, and neither are its "Coming soon" labels. Real data,
 accessibility, provenance and maintainability still constrain the build.
 
 The live site has moved on since. Match new work to the live page it sits beside,
-and show a material visual change to the owner first. Older baselines of the
-site, from December 2026, are in `docs/design/references/current/`, captures
-of the six external products in `docs/design/references/external/` (indexed
-with what to borrow and reject in `docs/design/reference-index.md`), and the
-"after" set for the component system in `docs/design/references/after/`.
+and show a material visual change to the owner first.
 
 **Measure, do not read the token names.** Two findings in
-`docs/design/current-ui-audit.md` were wrong because they were derived from
+an October 2026 audit were wrong because they were derived from
 source rather than from the rendered page: `--text-title` turned out not to be
 the page title, and a label that looked clipped was comfortably inside its
 frame and merely white on white. Both diagnoses pointed the fix at the wrong

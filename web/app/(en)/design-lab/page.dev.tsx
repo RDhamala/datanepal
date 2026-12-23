@@ -80,7 +80,7 @@ function Bench({
 }: {
   n: number;
   title: string;
-  /** Which external reference owns this problem, per docs/design/reference-index.md. */
+  /** Which external reference owns this problem. */
   owns: string;
   note?: React.ReactNode;
   children: React.ReactNode;
@@ -218,9 +218,8 @@ export default async function DesignLab() {
       />
 
       <p className="text-ink-soft mb-12 max-w-prose text-[13px] leading-relaxed">
-        Each bench names the external product that owns its design problem, per{" "}
-        <code className="font-mono text-[12px]">docs/design/reference-index.md</code>.
-        The references are not averaged: DataNepal keeps one visual language, and each
+        Each bench names the external product that owns its design problem. The
+        references are not averaged: DataNepal keeps one visual language, and each
         product contributes a solution to one question rather than a style.
       </p>
 

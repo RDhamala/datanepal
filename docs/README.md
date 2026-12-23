@@ -24,8 +24,7 @@ here are in [`CLAUDE.md`](../CLAUDE.md).
 | [ADB Key Indicators](research/adb-kidb-source.md) | National accounts taken through ADB |
 | [Nepal Rastra Bank](research/nrb-economy-source.md) | The research behind the NRB datasets |
 
-## Past design work
+## Design reference
 
-[`design/`](design/) and [`redesign-proposal.md`](redesign-proposal.md) record
-the reviews, plans and screenshots behind the design up to December 2026. They
-describe the site as it was on the date each one gives. Do not build from them.
+[The approved prototype](design/references/README.md), what to take from it and
+what not to copy.

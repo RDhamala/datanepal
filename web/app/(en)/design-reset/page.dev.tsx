@@ -219,10 +219,7 @@ export default function DesignResetIndex() {
         <div className="border-line mt-12 border-t pt-6">
           <p className="text-ink-soft max-w-[62ch] text-[14px] leading-relaxed">
             No recommendation here. Both are credible and the choice is a product
-            decision, not a visual preference. Full write-up:{" "}
-            <code className="text-ink text-[13px]">
-              docs/design/design-reset-options.md
-            </code>
+            decision, not a visual preference.
           </p>
           <p className="text-ink-faint mt-3 text-[13px]">
             <Link href="/">Back to the live site</Link>

@@ -52,8 +52,7 @@ import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
 
 /*
-  One template for all 838 place pages, Phase 2 of
-  docs/design/ui-plan-2026-12.md.
+  One template for all 838 place pages.
 
   Order: who this place is and where (header, locator, switcher), its headline
   figures with the parent and Nepal built in, then each census topic as rows
