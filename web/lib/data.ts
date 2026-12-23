@@ -209,9 +209,7 @@ function normaliseRow(row: Record<string, unknown>): Record<string, unknown> {
 async function readParquet<T>(file: string): Promise<T[]> {
   const full = path.join(DIST, file);
   if (!fs.existsSync(full)) {
-    throw new Error(
-      `Missing ${file} in publish/dist. Run \`make data\` first.`,
-    );
+    throw new Error(`Missing ${file} in publish/dist. Run \`make data\` first.`);
   }
   const rows = await parquetReadObjects({ file: await asyncBufferFromFile(full) });
   return rows.map((r) => normaliseRow(r as Record<string, unknown>)) as T[];
