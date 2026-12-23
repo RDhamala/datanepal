@@ -103,16 +103,20 @@ describe("the Devanagari font subset", () => {
 
   // Reads every string in every published table. With the wards that is over
   // three seconds on an idle machine, too near the default five.
-  it("covers every Devanagari character in the published data", { timeout: 30_000 }, async () => {
-    const found = await publishedCharacters();
-    // A data layer that read nothing would pass vacuously: the names alone
-    // use some sixty distinct characters.
-    expect(found.size).toBeGreaterThan(50);
-    const missing = [...found]
-      .filter(([ch]) => !covered(ch))
-      .map(([ch, where]) => `${hex(ch)} ${ch} in ${where}`);
-    expect(missing).toEqual([]);
-  });
+  it(
+    "covers every Devanagari character in the published data",
+    { timeout: 30_000 },
+    async () => {
+      const found = await publishedCharacters();
+      // A data layer that read nothing would pass vacuously: the names alone
+      // use some sixty distinct characters.
+      expect(found.size).toBeGreaterThan(50);
+      const missing = [...found]
+        .filter(([ch]) => !covered(ch))
+        .map(([ch, where]) => `${hex(ch)} ${ch} in ${where}`);
+      expect(missing).toEqual([]);
+    },
+  );
 
   it("covers every Devanagari character written in the web source", () => {
     const missing = [...sourceCharacters()]
