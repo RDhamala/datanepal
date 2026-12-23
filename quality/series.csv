@@ -62,3 +62,5 @@ local_expenditure,local_government_expenditure,fcgo-consolidated-financial-state
 provincial_gdp,gdp_current_npr,nrb-provincial-gdp,npr_current,fiscal_year,none,1,1,province,1
 transfer_release,federal_transfers_to_local_governments,fcgo-consolidated-financial-statements,npr_current,fiscal_year,expenditure_class=all|grant_type=all,0,3,released,1
 transfer_allocation,federal_transfers_to_local_governments,mof-intergovernmental-transfers,npr_current,fiscal_year,expenditure_class=all|grant_type=all,0,3,allocated,2
+poverty_rate,poverty_rate,nso-poverty-2023,percent,multi_year,none,0,3,resident_population,1
+people_in_poverty,people_in_poverty,nso-poverty-2023,persons,multi_year,none,2,3,resident_population,1

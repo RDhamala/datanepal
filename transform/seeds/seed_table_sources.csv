@@ -12,6 +12,7 @@ observation_dimensions,ecn-hor-2026
 observation_dimensions,mof-intergovernmental-transfers
 observation_dimensions,fcgo-consolidated-financial-statements
 observation_dimensions,nrb-cpi
+observation_intervals,nso-poverty-2023
 observations,cod-ps-npl
 observations,worldbank-npl
 observations,nso-nphc-2021
@@ -20,6 +21,7 @@ observations,mof-intergovernmental-transfers
 observations,fcgo-consolidated-financial-statements
 observations,nrb-provincial-gdp
 observations,nrb-cpi
+observations,nso-poverty-2023
 observations,adb-kidb-nso
 observations,adb-kidb-nrb
 organisations,datanepal-internal

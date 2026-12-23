@@ -205,7 +205,7 @@ function checkCommon(
   // A topic must have a name, an at-a-glance fact, and a direct link. Every
   // topic but Sources shows its first chart open: six closed topics read as a
   // list of sentences and no data.
-  const topics = ["population", "education", "households", "work", "abroad", "budget", "sources"];
+  const topics = ["population", "education", "households", "work", "abroad", "poverty", "budget", "sources"];
   if (province) topics.push("economy");
   for (const id of topics) {
     // Local profiles link straight to the dataset list, with no second disclosure.

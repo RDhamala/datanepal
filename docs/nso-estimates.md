@@ -1,15 +1,17 @@
-# Poverty and agricultural estimates in staging
+# Poverty and agricultural estimates
 
 These National Statistics Office (NSO) tables contain aggregate estimates only.
-The loader reads pinned extracts. It makes no network requests and never adds
-these rows to the public observations or revision history. Collected on
-20 December 2026. The NSO published all three reports. The extracts are
+The loader reads pinned extracts and makes no network requests. The poverty
+rates and numbers of people are published (`int_poverty_estimates`). The
+poverty gap and severity and both agricultural tables are staged for review
+only. Collected on 20 December 2026; the survey table on 23 December 2026. The NSO published all three reports. The extracts are
 structured transcriptions of the indexed official tables, with the OCHA
 P-code appended during review. They are not copies of the portal spreadsheets.
 
 | Extract in ingestion/snapshots/nso | Official source | Coverage |
 | --- | --- | --- |
 | poverty_2023.csv | [Small Area Estimation of Poverty 2023](https://giwmscdnone.gov.np/media/pdf_upload/Small%20Area%20Estimation%20of%20Poverty%2C%202023_a64dhsj.pdf), annexes C1 and C2 | 753 local governments and 77 districts |
+| poverty_survey_2022_23.csv | The same report, table 1. Both indexed copies agree on every figure | Survey rates and 95% intervals, Nepal and seven provinces |
 | agriculture_local_2021_22.csv | [Agricultural census 2021/22, technical report](https://www.agricensusnepal.gov.np/upload_file/files/post/1731651411_125728346_Agriculture%20Census%202021_Technical%20Report%20on%20Reliability%20of%20Data.pdf), M1 and M2 | Farm population and holding area in hectares, 753 local governments |
 | agriculture_2021_22.csv | [Agricultural census 2021/22, national report](https://agricensusnepal.gov.np/download/709), table 1 | Holdings, area and parcels for Nepal, seven provinces and 77 districts |
 
@@ -45,8 +47,9 @@ reference populations are retained even where they differ from the census.
   7.70% and Madhuwan is 35.48%. Both agree with the reported poor counts
   within rounding. Five further differences in gap or MSE fields at C1 serials
   46, 456, 463, 502 and 581 need workbook confirmation. Retain the primary
-  edition consistently. Check [resource e3ad1f30](https://data.nsonepal.gov.np/dataset/nlss-2022_23-section-06education-xlsx/resource/e3ad1f30-6a2e-4f04-ac3a-4b1eb0acdee3)
-  before publishing.
+  edition consistently. The rates agree, so they are published and the gap and
+  severity are not. Check [resource e3ad1f30](https://data.nsonepal.gov.np/dataset/nlss-2022_23-section-06education-xlsx/resource/e3ad1f30-6a2e-4f04-ac3a-4b1eb0acdee3)
+  before publishing the gap or severity.
 - Farm population counts people. Agricultural holdings are operating units.
   M1/M2 include standard errors, lower and upper 95% limits and relative
   standard errors as ratios. The 753 estimates of area sum to 2,218,416
@@ -55,8 +58,10 @@ reference populations are retained even where they differ from the census.
   Use the national report for national figures. Municipal holding counts,
   tenure, parcels and livestock still require the
   [local CSVs](https://data.nsonepal.gov.np/dataset/local-level).
-- The source licence is recorded as unknown for this review. Confirm the
-  terms for these publications before releasing derived data. Complete the
+- The pages of the poverty report we could read state no reuse terms. It is
+  catalogued as `gov-open`, like other government publications without a stated
+  licence, and NSO is still to be asked for terms. The
+  agricultural reports are not catalogued yet. Complete their
   source catalog, observation periods, uncertainty display, and public
-  export checks before moving any of these measures to the site. Preserve
+  export checks before moving those measures to the site. Preserve
   the published totals even when the components round differently.

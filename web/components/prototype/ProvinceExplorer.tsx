@@ -75,7 +75,11 @@ export function ProvinceExplorer({
   groups = [],
   format,
   absent = "no data",
+  ranking = true,
 }: {
+  /** False for estimates whose order is not certain (ADR-0017): no list and
+   *  no rank beside a figure. The page then shows its own list with ranges. */
+  ranking?: boolean;
   /** How values read, where the unit's own format would lose something: a
    *  share under 0.05% is not 0.0%. */
   format?: (value: number) => string;
@@ -328,7 +332,10 @@ export function ProvinceExplorer({
         </div>
       )}
 
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+      <div
+        className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]"
+        data-map-only={!ranking || undefined}
+      >
         {/* ------------------------------------------------------------ map */}
         <div data-hide-mobile={mobilePanel === "Rankings" || undefined}>
           {finder && (
@@ -372,7 +379,7 @@ export function ProvinceExplorer({
                   <strong>{fmt(metric.values[active.placeId])}</strong>
                   <span>
                     {metric.label}
-                    {metric.values[active.placeId] !== undefined && (
+                    {ranking && metric.values[active.placeId] !== undefined && (
                       <>
                         {" "}
                         · Rank {N.int(ranks.get(active.placeId)!)} of{" "}
@@ -545,7 +552,7 @@ export function ProvinceExplorer({
                     </Link>
                     {" · "}
                     <strong>{fmt(metric.values[active.placeId])}</strong>
-                    {ranks.has(active.placeId) && (
+                    {ranking && ranks.has(active.placeId) && (
                       <span>
                         {" "}
                         ·{" "}
@@ -597,13 +604,14 @@ export function ProvinceExplorer({
         </div>
 
         {/* ------------------------------------------------------ ranking */}
-        <div ref={barsRef} data-hide-mobile={mobilePanel === "Map" || undefined}>
-          <p className="text-ink-faint mb-3 text-[12px]">
-            {collapsed && !focusBeyond
-              ? `Top ${previewRows} ${noun} by ${metricLower}`
-              : phrase.rankedBy(noun1, metricLower)}
-          </p>
-          {/*
+        {ranking && (
+          <div ref={barsRef} data-hide-mobile={mobilePanel === "Map" || undefined}>
+            <p className="text-ink-faint mb-3 text-[12px]">
+              {collapsed && !focusBeyond
+                ? `Top ${previewRows} ${noun} by ${metricLower}`
+                : phrase.rankedBy(noun1, metricLower)}
+            </p>
+            {/*
             Long rankings collapse to the top rows behind a "Show all" button,
             the way RankList does, instead of the fixed-height inner scroll
             box this used to be. On a phone that box filled most of the screen
@@ -613,101 +621,111 @@ export function ProvinceExplorer({
             reorder animation still has the rows; visibility also drops them
             from the tab order while they cannot be seen.
           */}
-          {/* Place profiles show every row and remount for each indicator.
+            {/* Place profiles show every row and remount for each indicator.
               Let their rows grow when long names wrap. */}
-          <ol
-            className="relative m-0 list-none p-0"
-            style={mobilePanel ? undefined : { height: listRows * ROW_H }}
-            aria-label={phrase.rankedBy(noun1, metric.label)}
-          >
-            {/* DOM order is rank order, so a screen reader reads the ranking
-                as ranked; `top` is what animates when the order changes. */}
-            {ranked.map((r, i) => {
-              const v = metric.values[r.placeId];
-              const on = r.placeId === current;
-              // While collapsed, the page's own place stays visible below the
-              // cut, in the slot after the top rows; its rank number says how
-              // far down it really sits.
-              const beyond = collapsed && i >= previewRows;
-              const isFocus = r.placeId === focusId;
-              const hidden = beyond && !isFocus;
-              const slot = beyond && isFocus ? previewRows : i;
-              return (
-                <li
-                  key={r.placeId}
-                  className={mobilePanel ? undefined : "proto-slide absolute inset-x-0"}
-                  style={
-                    mobilePanel
-                      ? undefined
-                      : {
-                          top: hidden ? 0 : slot * ROW_H,
-                          height: ROW_H,
-                          ...(hidden && { visibility: "hidden" as const }),
-                        }
-                  }
-                >
-                  <Link
-                    href={r.href}
-                    onPointerEnter={() => setActiveId(r.placeId)}
-                    onPointerLeave={() => setActiveId(null)}
-                    onFocus={() => setActiveId(r.placeId)}
-                    onBlur={() => setActiveId(null)}
-                    className={on ? "rank-link bg-surface-sunken" : "rank-link"}
-                  >
-                    <span className="rank-line">
-                      <span
-                        className={`text-ink ${
-                          r.placeId === focusId ? "font-semibold" : ""
-                        }`}
-                      >
-                        <span className="rank-n">
-                          {v === undefined ? "—" : N.int(ranks.get(r.placeId)!)}
-                        </span>
-                        <span lang={langOf(r.name)}>{r.name}</span>
-                      </span>
-                      <span className="text-ink tabular font-medium">{fmt(v)}</span>
-                    </span>
-                    <span className="rank-track">
-                      <span
-                        className="proto-grow block h-full"
-                        data-seen={seen}
-                        style={{
-                          width: `${
-                            v === undefined || max <= 0
-                              ? 0
-                              : ((v / max) * 100).toFixed(2)
-                          }%`,
-                          background: style.accent,
-                        }}
-                      />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-          {collapsible && (
-            <button
-              type="button"
-              aria-expanded={expanded}
-              onClick={() => setExpanded((e) => !e)}
-              className="text-ink-faint hover:text-ink mt-2 cursor-pointer text-[13px]"
+            <ol
+              className="relative m-0 list-none p-0"
+              style={mobilePanel ? undefined : { height: listRows * ROW_H }}
+              aria-label={phrase.rankedBy(noun1, metric.label)}
             >
-              <span className="border-line-strong border-b">
-                {expanded
-                  ? `Show the top ${previewRows}`
-                  : `Show all ${ranked.length} ${noun}`}
+              {/* DOM order is rank order, so a screen reader reads the ranking
+                as ranked; `top` is what animates when the order changes. */}
+              {ranked.map((r, i) => {
+                const v = metric.values[r.placeId];
+                const on = r.placeId === current;
+                // While collapsed, the page's own place stays visible below the
+                // cut, in the slot after the top rows; its rank number says how
+                // far down it really sits.
+                const beyond = collapsed && i >= previewRows;
+                const isFocus = r.placeId === focusId;
+                const hidden = beyond && !isFocus;
+                const slot = beyond && isFocus ? previewRows : i;
+                return (
+                  <li
+                    key={r.placeId}
+                    className={
+                      mobilePanel ? undefined : "proto-slide absolute inset-x-0"
+                    }
+                    style={
+                      mobilePanel
+                        ? undefined
+                        : {
+                            top: hidden ? 0 : slot * ROW_H,
+                            height: ROW_H,
+                            ...(hidden && { visibility: "hidden" as const }),
+                          }
+                    }
+                  >
+                    <Link
+                      href={r.href}
+                      onPointerEnter={() => setActiveId(r.placeId)}
+                      onPointerLeave={() => setActiveId(null)}
+                      onFocus={() => setActiveId(r.placeId)}
+                      onBlur={() => setActiveId(null)}
+                      className={on ? "rank-link bg-surface-sunken" : "rank-link"}
+                    >
+                      <span className="rank-line">
+                        <span
+                          className={`text-ink ${
+                            r.placeId === focusId ? "font-semibold" : ""
+                          }`}
+                        >
+                          <span className="rank-n">
+                            {v === undefined ? "—" : N.int(ranks.get(r.placeId)!)}
+                          </span>
+                          <span lang={langOf(r.name)}>{r.name}</span>
+                        </span>
+                        <span className="text-ink tabular font-medium">{fmt(v)}</span>
+                      </span>
+                      <span className="rank-track">
+                        <span
+                          className="proto-grow block h-full"
+                          data-seen={seen}
+                          style={{
+                            width: `${
+                              v === undefined || max <= 0
+                                ? 0
+                                : ((v / max) * 100).toFixed(2)
+                            }%`,
+                            background: style.accent,
+                          }}
+                        />
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+            {collapsible && (
+              <button
+                type="button"
+                aria-expanded={expanded}
+                onClick={() => setExpanded((e) => !e)}
+                className="text-ink-faint hover:text-ink mt-2 cursor-pointer text-[13px]"
+              >
+                <span className="border-line-strong border-b">
+                  {expanded
+                    ? `Show the top ${previewRows}`
+                    : `Show all ${ranked.length} ${noun}`}
+                </span>
+              </button>
+            )}
+            <p className="border-line text-ink-faint mt-4 flex flex-wrap justify-between gap-x-4 border-t pt-2 text-[11px]">
+              <span>
+                <Link href="/datasets/" className="hit text-[13px]">
+                  {sourceLine}
+                </Link>
               </span>
-            </button>
-          )}
-          <p className="border-line text-ink-faint mt-4 flex flex-wrap justify-between gap-x-4 border-t pt-2 text-[11px]">
-            <span>
-              <Link href="/datasets/" className="hit text-[13px]">
-                {sourceLine}
-              </Link>
-            </span>
+            </p>
+          </div>
+        )}
+        {!ranking && source && (
+          <p className="cf-foot">
+            <Link href="/datasets/" className="hit">
+              {source}
+            </Link>
           </p>
-        </div>
+        )}
       </div>
     </div>
   );

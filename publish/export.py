@@ -162,6 +162,10 @@ DATASET_LINEAGE = {
         f"select distinct o.dataset_id from {MARTS_SCHEMA}.observation_dimensions d "
         f"join {MARTS_SCHEMA}.observations o using (observation_id)"
     ),
+    "observation_intervals": (
+        f"select distinct o.dataset_id from {MARTS_SCHEMA}.observation_intervals i "
+        f"join {MARTS_SCHEMA}.observations o using (observation_id)"
+    ),
 }
 
 

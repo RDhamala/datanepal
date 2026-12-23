@@ -20,6 +20,9 @@ def _warehouse() -> duckdb.DuckDBPyConnection:
         "('o1', 'sex'), ('o2', 'sex')) t(observation_id, dimension_id)"
     )
     con.execute(
+        f"create table {MARTS_SCHEMA}.observation_intervals as select 'o3' as observation_id"
+    )
+    con.execute(
         f"create table {MARTS_SCHEMA}.ward_observations as "
         "select 'nso-nphc-2021' as dataset_id"
     )
@@ -30,6 +33,7 @@ def test_undeclared_dataset_is_reported() -> None:
     tables = {
         "observations": {"sources": ["cod-ps-npl", "nso-nphc-2021", "worldbank-npl"]},
         "ward_observations": {"sources": ["nso-nphc-2021"]},
+        "observation_intervals": {"sources": ["worldbank-npl"]},
         # What the catalog said before: the census feeds this table, the World
         # Bank does not.
         "observation_dimensions": {"sources": ["cod-ps-npl", "worldbank-npl"]},
@@ -44,5 +48,6 @@ def test_declaring_every_contributor_passes() -> None:
         "observations": {"sources": ["cod-ps-npl", "nso-nphc-2021", "worldbank-npl"]},
         "observation_dimensions": {"sources": ["cod-ps-npl", "nso-nphc-2021"]},
         "ward_observations": {"sources": ["nso-nphc-2021"]},
+        "observation_intervals": {"sources": ["worldbank-npl"]},
     }
     assert undeclared_sources(_warehouse(), tables) == []

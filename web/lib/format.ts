@@ -192,6 +192,11 @@ export function fiscalYearLabel(periodStart: string): string {
  */
 export function formatPeriod(o: { period_start: string; period_type: string }): string {
   if (o.period_type === "fiscal_year") return `FY ${fiscalYearLabel(o.period_start)}`;
+  // A survey year, such as July 2022 to June 2023. Not a fiscal year.
+  if (o.period_type === "multi_year") {
+    const y = Number(o.period_start.slice(0, 4));
+    return `${y}/${String((y + 1) % 100).padStart(2, "0")}`;
+  }
   return o.period_start.slice(0, 4);
 }
 

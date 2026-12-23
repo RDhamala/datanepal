@@ -42,7 +42,7 @@ async function read(file) {
 // Held from reader pages until every displayed period goes through
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts. An
 // indicator whose every observation is held has no page, so no entry either.
-const HELD_PERIOD_TYPES = new Set(["fiscal_year"]);
+const HELD_PERIOD_TYPES = new Set(["fiscal_year", "multi_year"]);
 // Held indicators that do have a page, drawn by a renderer of their own (the
 // budget from budgetFor, provincial GDP from gdpFor). Kept in step with
 // OWN_VIEW_INDICATORS in lib/data.ts by data.test.ts.
@@ -50,6 +50,7 @@ const OWN_VIEW_INDICATORS = new Set([
   "federal_transfers_to_local_governments",
   "gdp_current_npr",
   "local_government_expenditure",
+  "poverty_rate",
 ]);
 
 const LOCAL_TYPES = new Set([
@@ -79,6 +80,7 @@ const SECTION_IDS = [
   "abroad",
   "economy",
   "budget",
+  "poverty",
 ];
 const AMENITY_INDICATORS = new Set([
   "households_by_drinking_water",
@@ -102,6 +104,8 @@ function sectionTurnedOnBy(o, placeType) {
     case "gdp_current_npr":
       // Provinces only: Nepal's page covers the economy in its national topics.
       return placeType === "province" ? "economy" : null;
+    case "poverty_rate":
+      return "poverty";
     case "federal_transfers_to_local_governments":
       // budgetFor() needs an allocation row; a release alone draws nothing.
       return o.status === "allocation" ? "budget" : null;
@@ -133,6 +137,7 @@ const INDICATOR_SECTION = {
   population_by_economic_activity: "work",
   absent_population_abroad: "abroad",
   gdp_current_npr: "economy",
+  poverty_rate: "poverty",
   federal_transfers_to_local_governments: "budget",
   local_government_expenditure: "budget",
 };

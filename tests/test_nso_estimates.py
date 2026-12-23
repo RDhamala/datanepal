@@ -1,6 +1,13 @@
 import unittest
 
-from ingestion.sources.nso_estimates import FARMS, LOCAL, POVERTY, read_batch, validate_batch
+from ingestion.sources.nso_estimates import (
+    FARMS,
+    LOCAL,
+    POVERTY,
+    SURVEY,
+    read_batch,
+    validate_batch,
+)
 
 
 class EstimateTests(unittest.TestCase):
@@ -46,4 +53,16 @@ class EstimateTests(unittest.TestCase):
         batch[FARMS]["NP0444"]["dry_ha"] += 20
         batch[FARMS]["NP0444"]["area_ha"] += 20
         with self.assertRaisesRegex(ValueError, "municipal hectares"):
+            validate_batch(batch)
+
+    def test_survey_covers_nepal_and_every_province(self):
+        survey = read_batch()[SURVEY]
+        self.assertEqual(len(survey), 8)
+        self.assertEqual(survey["NP"]["headcount_pct"], 20.27)
+        self.assertEqual(survey["NP07"]["headcount_pct"], 34.16)
+
+    def test_reject_misread_survey_interval(self):
+        batch = read_batch()
+        batch[SURVEY]["NP04"]["high_95"] = 51.11
+        with self.assertRaisesRegex(ValueError, "survey interval"):
             validate_batch(batch)
