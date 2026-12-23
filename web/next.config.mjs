@@ -17,7 +17,7 @@
   preview gets the prototypes and datanepal.org never does.
 */
 const previewBranch =
-  process.env.CF_PAGES_BRANCH && process.env.CF_PAGES_BRANCH !== "main";
+  process.env.CF_PAGES_BRANCH && !["main", "live"].includes(process.env.CF_PAGES_BRANCH);
 
 const prototypes =
   process.env.NODE_ENV !== "production" ||

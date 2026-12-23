@@ -112,7 +112,7 @@ economy as (
         h.dataset_id, h.indicator_id, h.place_id, h.period_start, h.period_end,
         h.period_type, h.value_numeric, h.value_text, h.unit_id, h.status,
         cast([] as struct(dimension_id varchar, member_id varchar)[]) as dimensions
-    from read_parquet('../history/observation_history.parquet') h
+    from read_parquet('../history/*/*.parquet') h
     where h.is_current
       and h.dataset_id = 'worldbank-npl'
       and h.indicator_id = 'cpi_inflation_annual'

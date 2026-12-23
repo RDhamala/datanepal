@@ -94,6 +94,7 @@ def run_source(
     from_snapshot: bool = False,
     write_snapshot: bool = False,
     allow_fallback: bool = False,
+    replay_only: bool = False,
 ) -> str | None:
     """Load one source. Returns a line about it if its copy stood in for it."""
     if name not in SOURCES:
@@ -112,9 +113,14 @@ def run_source(
     # CI, unless the connector has changed since it was recorded.
     replay = (
         snapshot.replay_source(name)
-        if from_snapshot and name in REPLAY_SOURCES
+        if replay_only or (from_snapshot and name in REPLAY_SOURCES)
         else None
     )
+    if replay_only and replay is None:
+        raise RuntimeError(
+            f"{name} has no copy made by its present code. Run "
+            f"`python -m ingestion.run --source {name} --write-snapshots` and commit it."
+        )
     logger.info(
         "Loading source '%s' into %s%s", name, WAREHOUSE, " from its snapshot" if replay else ""
     )
@@ -203,6 +209,11 @@ def main() -> int:
         help="load the slow sources from ingestion/snapshots/raw instead of the network",
     )
     mode.add_argument(
+        "--replay",
+        action="store_true",
+        help="load every source from ingestion/snapshots/raw, never the network",
+    )
+    mode.add_argument(
         "--write-snapshots",
         action="store_true",
         help="after a live load, rewrite the source's snapshot",
@@ -228,6 +239,7 @@ def main() -> int:
         from_snapshot=args.from_snapshots,
         write_snapshot=args.write_snapshots,
         allow_fallback=args.fallback,
+        replay_only=args.replay,
     )
 
 

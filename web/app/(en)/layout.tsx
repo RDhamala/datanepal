@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "../globals.css";
 import "../site.css";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
+import { siteRevision } from "@/lib/revision";
 import { SITE_ORIGIN } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -41,7 +42,7 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const revision = process.env.CF_PAGES_COMMIT_SHA ?? process.env.GITHUB_SHA;
+  const revision = siteRevision();
   return (
     <html lang="en" data-theme="light">
       <head>

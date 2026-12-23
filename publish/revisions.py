@@ -8,9 +8,15 @@ and, per docs/product.md, a capability that cannot be reconstructed after the
 fact. History has to be captured from the first load or it is gone.
 
 The warehouse is rebuilt from scratch on every run, so it cannot hold history.
-The persistent state is a committed Parquet file:
+The persistent state is committed Parquet, one file per
+dataset and indicator:
 
-    history/observation_history.parquet
+    history/<dataset_id>/<indicator_id>.parquet
+
+One file each, because a single file was rewritten whole by every new dataset,
+so any two pull requests that added one conflicted on it. Now a new indicator
+adds a file and a revised one changes only its own; a file whose rows did not
+move is not written at all. Read them together with `HISTORY_GLOB`.
 
 Committing it means git provides the audit trail for free: every value change is
 a reviewable diff, attributable to a commit and a date.
@@ -45,7 +51,9 @@ logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
 WAREHOUSE = ROOT / "warehouse" / "datanepal.duckdb"
-HISTORY = ROOT / "history" / "observation_history.parquet"
+HISTORY = ROOT / "history"
+# Under HISTORY, every file of the ledger.
+HISTORY_GLOB = "*/*.parquet"
 
 # Columns whose change constitutes a revision. Deliberately narrow: a change in
 # unit or period would be a different observation, not a revision of this one.
@@ -123,11 +131,10 @@ def _empty_history(con: duckdb.DuckDBPyConnection) -> None:
 
 
 def update(as_of: date, warehouse: Path = WAREHOUSE, history: Path = HISTORY) -> dict:
-    """Fold the current build into the history file. Returns a summary."""
+    """Fold the current build into the history directory. Returns a summary."""
     if not warehouse.exists():
         raise SystemExit(f"No warehouse at {warehouse}. Run `dbt build` first.")
 
-    history.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect()
     # Attach under the warehouse's own name. dbt-duckdb bakes the database name
     # into view definitions, so a different alias breaks every view -- which
@@ -135,10 +142,12 @@ def update(as_of: date, warehouse: Path = WAREHOUSE, history: Path = HISTORY) ->
     # that points at the cause.
     con.execute(f"attach '{warehouse}' as datanepal (read_only)")
 
-    if history.exists():
-        con.execute(f"create or replace table history as select * from '{history}'")
+    if any(history.glob(HISTORY_GLOB)):
+        con.execute(
+            f"create or replace table history as select * from '{history / HISTORY_GLOB}'"
+        )
     else:
-        logger.info("No history file yet; creating one.")
+        logger.info("No history yet; creating it.")
         _empty_history(con)
 
     # Publisher vintage dates, where the source supplies them. Only the World
@@ -287,9 +296,28 @@ def update(as_of: date, warehouse: Path = WAREHOUSE, history: Path = HISTORY) ->
             "refusing to write history."
         )
 
-    con.execute(
-        f"copy (select * from next_history) to '{history}' (format parquet)"
-    )
+    # Every way a row can change ends in a row stamped new or superseded, so
+    # only the files holding one are rewritten. Sorted, so the same rows are
+    # the same bytes whoever writes them.
+    touched = con.execute(
+        """
+        select distinct dataset_id, indicator_id
+        from (select * from next_history except all select * from history)
+        order by all
+        """
+    ).fetchall()
+    for dataset_id, indicator_id in touched:
+        target = history / dataset_id / f"{indicator_id}.parquet"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        con.execute(
+            f"""
+            copy (
+                select * from next_history
+                where dataset_id = '{dataset_id}' and indicator_id = '{indicator_id}'
+                order by observation_id, revision
+            ) to '{target}' (format parquet)
+            """
+        )
     total = con.execute("select count(*) from next_history").fetchone()[0]
     revisions = con.execute(
         "select count(*) from next_history where revision > 1"
@@ -301,6 +329,7 @@ def update(as_of: date, warehouse: Path = WAREHOUSE, history: Path = HISTORY) ->
         "new_observations": new,
         "revised_observations": changed,
         "history_rows": total,
+        "files_written": len(touched),
         "rows_beyond_first_revision": revisions,
     }
     logger.info(
