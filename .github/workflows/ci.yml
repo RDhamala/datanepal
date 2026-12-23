@@ -12,9 +12,9 @@ on:
 
 # A new push to a pull request makes the run on its previous commit moot, and
 # both were running to the end: two runs for one PR, each about twelve
-# minutes, competing for runners. Cancel the superseded one. Pushes to main
-# and the refresh's dispatched run are not cancelled, so every commit that can
-# reach the site keeps a complete result.
+# minutes, competing for runners. Cancel the superseded one. A run on
+# main always finishes. Merges that land meanwhile share the next one: GitHub
+# keeps only the newest waiting run, and that run publishes them all.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -437,8 +437,10 @@ jobs:
   # holds a token that can push: it runs git and one script, and nothing from
   # PyPI, npm or a government server.
   publish-live:
-    # Results are named because `places` is skipped on main; see
-    # verify-production.
+    # Results are named because `places` is skipped on main, and a skipped job
+    # anywhere upstream would otherwise skip this one too. Last on purpose:
+    # verify-production.yml waits for the deploy in a run of its own, because
+    # runs on main go one at a time and waiting here held back the next merge.
     if: >-
       !cancelled() && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) &&
       github.repository == 'RDhamala/datanepal' && github.ref == 'refs/heads/main' &&
@@ -471,62 +473,3 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           scripts/publish_live.sh
-
-  # Pages deploys on its own. Verify the public origin only after
-  # merge, never from a PR or a fork. No deployment credentials are needed.
-  verify-production:
-    # The result is named because `places` is skipped on main, and a skipped
-    # job anywhere upstream would otherwise skip this one too.
-    if: >-
-      !cancelled() && needs.web.result == 'success' &&
-      contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && github.repository == 'RDhamala/datanepal' &&
-      github.ref == 'refs/heads/main'
-    # publish-live is waited for, not required: production is worth checking
-    # even when nothing new reached it.
-    needs: [web, publish-live]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    concurrency:
-      group: public-site-verification
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: web/scripts
-          # Every commit but no file contents beyond web/scripts: the next
-          # step reads which paths each commit changed, not what they hold.
-          fetch-depth: 0
-          filter: blob:none
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "22"
-      # scripts/publish_live.sh leaves the live branch alone after a push that
-      # changes nothing the site is made from, and production then rightly
-      # stays on the last commit that did. So accept that commit or any later
-      # one. The paths must match INPUTS in that script; test_ci_scope checks.
-      - name: List the revisions production may be serving
-        id: revisions
-        run: |
-          built=$(git log -1 --first-parent --format=%H -- \
-            web publish transform ingestion catalog history quality functions)
-          test -n "$built" || { echo "::error::No commit changes the site"; exit 1; }
-          later=$(git rev-list --first-parent "$built..HEAD" | xargs)
-          echo "list=$built $later" >> "$GITHUB_OUTPUT"
-
-      - name: Verify the deployed Pages revision, routes and assets
-        env:
-          REVISIONS: ${{ steps.revisions.outputs.list }}
-        run: |
-          for attempt in {1..12}; do
-            # Unquoted: one argument per revision.
-            if node web/scripts/check-live.mjs https://datanepal.org $REVISIONS; then
-              echo "Verified https://datanepal.org for $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            if [ "$attempt" -lt 12 ]; then sleep 45; fi
-          done
-          echo "::error::The public site did not pass release verification. Check the Pages deployment and docs/production-release.md."
-          exit 1
