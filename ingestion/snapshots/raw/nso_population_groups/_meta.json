@@ -1,0 +1,8 @@
+{
+  "source": "nso_population_groups",
+  "retrieved_at": "2026-12-23T04:10:23.091003+00:00",
+  "fingerprint": "60a3e0c433210318616314c9acadceda5334dfe81ca9749c2019880d8aa164d2",
+  "tables": {
+    "census_population_groups": 138771
+  }
+}

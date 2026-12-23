@@ -7,6 +7,12 @@ name: Refresh data
 #
 # Nothing is committed unless every test passes, so a bad source load cannot
 # reach the published site.
+#
+# A source that is down or too slow does not cost the others their month: its
+# last good copy is loaded instead, with its real retrieval date, and the rest
+# publish. The run still ends red, in `report` below, because GitHub emails
+# only failures. A source that answers with something wrong stops everything.
+# See ingestion/fallback.py.
 on:
   schedule:
     # 03:17 UTC on the 3rd of each month. Off-peak and off the hour: these
@@ -28,16 +34,16 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    # A whole run takes about five minutes. Without a limit, an upstream that
-    # trickles bytes rather than failing -- httpx's timeouts are per read, not
-    # per download -- holds a runner for GitHub's default of six hours before
-    # anyone hears of it. An hour is twelve times the normal run and still
-    # leaves room for a live census crawl.
-    timeout-minutes: 60
+    # A whole run takes about five minutes. ingestion/fallback.py gives up on a
+    # source after fifteen and loads its copy, so this has to outlast several
+    # doing that in one run: at the previous hour, four would have lost the
+    # month to the job's own limit. All thirteen would take 3h15.
+    timeout-minutes: 240
     permissions:
       contents: read
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
+      kept: ${{ steps.ingest.outputs.kept }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,13 +71,15 @@ jobs:
         run: ../.venv/bin/dbt deps
 
       - name: Ingest sources
+        id: ingest
         run: |
           # --all, so adding a connector does not require editing this file.
-          # Live, always. --write-snapshots also copies the slow sources' raw
-          # tables to ingestion/snapshots/raw/, which CI loads instead of the
-          # network; committing them with publish/dist below keeps CI checking
-          # exactly what this run fetched. See ingestion/snapshot.py.
-          .venv/bin/python -m ingestion.run --all --write-snapshots
+          # Live first, always. --write-snapshots also copies each source's
+          # raw tables to ingestion/snapshots/raw/; committing them with
+          # publish/dist below keeps CI checking exactly what this run fetched,
+          # and gives --fallback something to load next month if a source is
+          # down. See ingestion/snapshot.py and ingestion/fallback.py.
+          .venv/bin/python -m ingestion.run --all --write-snapshots --fallback
 
       - name: Build and test warehouse
         working-directory: transform
@@ -85,6 +93,9 @@ jobs:
 
       - name: Validate exported facts against their revisions
         run: .venv/bin/python -m release_index
+
+      - name: Refuse an older reading than the one published
+        run: .venv/bin/python -m publish.retrieval
 
       - name: Check whether the data changed
         id: diff
@@ -162,6 +173,7 @@ jobs:
       - name: Open a pull request
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEPT: ${{ needs.refresh.outputs.kept }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -202,14 +214,23 @@ jobs:
           if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
             echo "A pull request for $BRANCH is already open; the push updated it."
           else
+            FETCHED="Every source was re-fetched."
+            if [ -n "$KEPT" ]; then
+              FETCHED="**Not every source could be reached.** These keep their last good copy: $KEPT. Every other source was re-fetched."
+            fi
+            # Refused unless the repository setting described above is on. The
+            # branch is already pushed, so say how to finish by hand.
             gh pr create --base main --head "$BRANCH" \
               --title "Refresh published data" \
-              --body "Automated monthly re-ingest. Every source re-fetched, the
-          warehouse rebuilt and tested, and publish/dist re-exported. Merges
+              --body "Automated monthly re-ingest. $FETCHED The
+          warehouse was rebuilt and tested, and publish/dist re-exported. Merges
           itself once \`build\` and \`web\` pass.
 
           Changed files are in the commit; the diff is parquet, so read the
-          manifest rather than the binaries."
+          manifest rather than the binaries." || {
+              echo "::error title=Refreshed data is ready but has no pull request::If Settings > Actions > General does not allow GitHub Actions to create pull requests, open it by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
+              exit 1
+            }
           fi
 
           # Run CI on the branch explicitly. GitHub does not start workflows
@@ -223,3 +244,19 @@ jobs:
           # If CI fails the PR stays open with the failure attached, which is
           # the outcome worth having.
           gh pr merge --auto --squash "$BRANCH"
+
+  # Red on purpose. The refreshed data has gone ahead by now; this is how the
+  # person who would have to look into the missing source hears that there is
+  # one. Without it a source could be down for months behind a green tick.
+  report:
+    needs: [refresh, publish]
+    if: ${{ !cancelled() && needs.refresh.outputs.kept != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report the sources that could not be refreshed
+        env:
+          KEPT: ${{ needs.refresh.outputs.kept }}
+        run: |
+          echo "::error title=Some sources were not refreshed::$KEPT"
+          exit 1

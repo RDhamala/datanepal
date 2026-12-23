@@ -8,6 +8,16 @@ type Breakdown = {
   base: string;
   title: string;
   intro: string;
+  /** Set where no category stands for the topic: readers choose one instead. */
+  pick?: {
+    group: string;
+    label: string;
+    /** A remainder whose contents vary by place, so never offered. */
+    residual?: string;
+    /** What an absent group means where the source leaves it out, such as
+     *  "fewer than 10". Without this, an absent group stops the build. */
+    absent?: string;
+  };
 };
 
 // Each map names the numerator. Facilities allow multiple responses.
@@ -62,6 +72,7 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     base: "residents",
     title: "Population by religion",
     intro: "The census’s ten categories and spellings.",
+    pick: { group: "religion", label: "Residents recorded as" },
   },
   population_by_mother_tongue: {
     heading: "Mother tongue",
@@ -72,6 +83,12 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     title: "Population by mother tongue",
     intro:
       "The census’s own categories and spellings. Languages with fewer than ten speakers in a place are counted there under Others.",
+    pick: {
+      group: "language",
+      label: "Residents whose mother tongue is",
+      residual: "other",
+      absent: "fewer than 10",
+    },
   },
   population_by_caste_ethnicity: {
     heading: "Caste and ethnicity",
@@ -82,6 +99,12 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     title: "Population by caste and ethnicity",
     intro:
       "The census’s own categories and spellings. Groups with fewer than ten people in a place are counted there under Others.",
+    pick: {
+      group: "group",
+      label: "Residents recorded as",
+      residual: "other",
+      absent: "fewer than 10",
+    },
   },
   population_by_education_level: {
     dimension: "education_level",
@@ -184,6 +207,7 @@ export function censusShare(
   >[],
   year: number,
   sex: "all" | "female" | "male" = "all",
+  member?: string,
 ) {
   const spec = breakdowns[id];
   if (!spec) return null;
@@ -216,7 +240,7 @@ export function censusShare(
     cells.delete("none");
     if ([...cells.values()].some((v) => v > any)) return null;
   } else if ([...cells.values()].reduce((a, b) => a + b, 0) !== total) return null;
-  let count = cells.get(spec.member);
+  let count = member === "all" ? total : cells.get(member ?? spec.member);
   if (spec.dimension === "disability") {
     const none = cells.get("none"),
       unknown = cells.get("not_stated");

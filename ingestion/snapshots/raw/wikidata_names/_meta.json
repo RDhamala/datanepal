@@ -1,0 +1,9 @@
+{
+  "source": "wikidata_names",
+  "retrieved_at": "2026-12-23T04:13:35.100044+00:00",
+  "fingerprint": "d8871d60ffc5382c00cc994cf0e7f0461d423f66b54c32103d0181768d484a78",
+  "tables": {
+    "district_names": 77,
+    "place_names": 736
+  }
+}

@@ -128,9 +128,13 @@ jobs:
       # connector edited in this change does not match its snapshot's
       # fingerprint, and is ingested live -- which is the run that tests it.
       # See ingestion/snapshot.py.
+      # --fallback: a source that is down loads its committed copy, with a
+      # warning on the run. An outage is not this change's fault, and a refresh
+      # that worked around one could never merge if CI then failed on it. An
+      # edited connector has no usable copy, so it still has to work live.
       - name: Ingest all sources
         if: needs.scope.outputs.frontend != 'true'
-        run: .venv/bin/python -m ingestion.run --all --from-snapshots
+        run: .venv/bin/python -m ingestion.run --all --from-snapshots --fallback
 
       # A published observation going missing is an error in the monthly
       # refresh, which publishes; here it is a warning, because CI ingests

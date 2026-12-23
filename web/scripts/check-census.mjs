@@ -134,7 +134,7 @@ async function exercise(p, titles) {
     all(".dn-tabs > button").find(b => b.textContent === "Census").click();
     await wait(() => one('#dn-indicator [value="population_by_religion"]'), "census tab");
     const picker = one("#dn-indicator");
-    for (const { id, rows, residual, query, found } of p.topics) {
+    for (const { id, rows, residual, whole, query, found } of p.topics) {
       picker.value = id;
       picker.dispatchEvent(new Event("change", { bubbles: true }));
       await wait(() => location.search.includes("measure=" + id) &&
@@ -142,14 +142,18 @@ async function exercise(p, titles) {
       const groupShare = n => { const s = 100 * n / after; return s > 0 && s < 0.05 ? "<0.1%" : s.toFixed(1) + "%"; };
       const named = rows.filter(r => r.people > 0 && r.name !== residual);
       const drawn = [...named.slice(0, 6), ...rows.filter(r => r.name === residual)];
-      const longest = Math.max(...drawn.map(r => r.people));
+      // Bars fill at 100% or at the longest share drawn, Nepal's marker included.
+      const share = r => 100 * r.people / after;
+      const full = whole ? 100 : Math.max(...drawn.flatMap(r => [share(r), r.nepal ?? 0]));
       const items = all(".dn-groups li");
       check(rows.reduce((n, r) => n + r.people, 0) === after, id + " total");
       check(items.length === drawn.length && items.every((item, i) =>
         item.querySelector("span").textContent === drawn[i].name &&
         item.querySelector("strong").textContent === count(drawn[i].people) &&
         item.querySelector("small").textContent === groupShare(drawn[i].people) &&
-        Math.abs(parseFloat(item.querySelector("i").style.width) - 100 * drawn[i].people / longest) < 0.001), id + " bars");
+        Math.abs(parseFloat(item.querySelector("i").style.width) - 100 * share(drawn[i]) / full) < 0.001 &&
+        (drawn[i].nepal === undefined ? !item.querySelector("b") :
+          Math.abs(parseFloat(item.querySelector("b").style.left) - 100 * drawn[i].nepal / full) < 0.001)), id + " bars");
       checkWidth(id);
       one(".dn-reader .dn-rule button").click();
       await wait(() => one(".dn-groups tbody tr"), id + " table");
@@ -232,19 +236,27 @@ export async function checkCensus(page, origin, width) {
     throw new Error("Incomplete census places");
   // Every ranked topic, with a search that finds a group present in each place.
   const topics = [
-    ["population_by_religion", "religion", undefined, "hind", "Hindu"],
+    ["population_by_religion", "religion", undefined, "hind", "Hindu", true],
     ["population_by_mother_tongue", "mother-tongue", "Others", "other", "Others"],
     ["population_by_caste_ethnicity", "caste-ethnicity", "Others", "other", "Others"],
-  ].map(([id, file, residual, query, found]) => ({ id, residual, query, found, data: read("groups/" + file) }));
+  ].map(([id, file, residual, query, found, whole]) => {
+    const data = read("groups/" + file);
+    const national = data.places[read("home").find(p => p.level === 0).id];
+    const people = national.filter((_, i) => i % 3 === 1).reduce((n, v) => n + v, 0);
+    if (people !== 29164578) throw new Error("National total " + people + " for " + id);
+    const inNepal = new Map(national.flatMap((g, i) =>
+      i % 3 || data.names[g] === residual ? [] : [[g, 100 * national[i + 1] / people]]));
+    return { id, residual, whole, query, found, data, inNepal };
+  });
   const failed = [];
   for (const [i, p] of places.entries()) {
     const census = read("profiles/" + p.id).find(t => t.id === "population" && t.status === "actual" && t.start.startsWith("2021-"));
     const bands = census.rows.filter(r => r.member.startsWith("age_band=")).sort((a,b) => parseInt(a.member.slice(9)) - parseInt(b.member.slice(9)))
       .map(r => [r.male, r.female]);
-    const ranked = topics.map(({ data, ...topic }) => {
+    const ranked = topics.map(({ data, inNepal, ...topic }) => {
       const flat = data.places[p.id];
       return { ...topic, rows: flat.filter((_, i) => i % 3 === 0)
-        .map((g, i) => ({ name: data.names[g], people: flat[3 * i + 1], women: flat[3 * i + 2] })) };
+        .map((g, i) => ({ name: data.names[g], people: flat[3 * i + 1], women: flat[3 * i + 2], nepal: inNepal.get(g) })) };
     });
     const parent = parents.find(x => x.id === p.parent);
     const parentName = parent.name, parentPopulation = parent.values[5];
