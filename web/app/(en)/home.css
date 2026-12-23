@@ -367,7 +367,7 @@
 .dn-groups li small { text-align:right; }
 .dn-groups li div { grid-column:1/-1; position:relative; height:6px; background:#f2f4f7; }
 .dn-groups li i { display:block; height:100%; background:var(--blue); }
-.dn-groups li b { position:absolute; top:-4px; width:2px; height:14px; margin-left:-1px; background:var(--ink); box-shadow:0 0 0 1px white; }
+.dn-groups li em { position:absolute; top:50%; height:20px; border-left:1px dashed var(--soft); transform:translate(-50%,-50%); }
 .dn-home .dn-groups input { border:1px solid #87a6c5; border-radius:4px; padding:10px; min-height:44px; margin:14px 0 6px; font-size:16px; }
 .dn-groups tfoot :is(th,td) { font-weight:bold; }
 .dn-home .dn-groups .dn-caption { font-size:14px; margin:14px 0 0; }
