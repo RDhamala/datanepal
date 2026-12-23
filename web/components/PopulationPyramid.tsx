@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { number, type Place } from "@/lib/place-stories";
 
 type Bands = number[][];
@@ -11,27 +11,25 @@ function sum(rows: Bands, side: number) {
   return rows.reduce((total, pair) => total + pair[side], 0);
 }
 
-export function PopulationPyramid({ place, table }: { place: Place; table: boolean }) {
-  const [data, setData] = useState<Record<string, Bands>>();
-  const [failed, setFailed] = useState(false);
+export function PopulationPyramid({
+  place,
+  table,
+  census,
+  projection,
+}: {
+  place: Place;
+  table: boolean;
+  census: Bands;
+  projection?: Bands;
+}) {
   const [selected, setSelected] = useState<number>();
-  useEffect(() => {
-    import("@/generated/pyramids.json")
-      .then((m) => setData(m.default))
-      .catch(() => setFailed(true));
-  }, []);
-  const rows = data?.[place.id];
-  if (!data && !failed) return <p>Loading age groups…</p>;
-  if (!rows || sum(rows, 0) + sum(rows, 1) !== place.values[5]) {
-    return (
-      <p>
-        Age groups unavailable. <a href="#profile">See the census profile</a>
-      </p>
-    );
-  }
-  const total = place.values[5];
+  const [year, setYear] = useState(2021);
+  const projected = year === 2023 && projection;
+  const rows = projected || census;
+  const total = sum(rows, 0) + sum(rows, 1);
   const share = (n: number) => ((100 * n) / total).toFixed(1) + "%";
-  const max = Math.max(...rows.flat());
+  // One scale for both years, so switching shows change and not rescaling.
+  const max = Math.max(...census.flat(), ...(projection ?? []).flat());
   const labels = ["Male", "Female"];
   const groups = [
     ["Children", "0–14", rows.slice(0, 3)],
@@ -40,6 +38,26 @@ export function PopulationPyramid({ place, table }: { place: Place; table: boole
   ] as const;
   return (
     <div className="dn-pyramid">
+      {projection && (
+        <div className="dn-tools" role="group" aria-label="Year">
+          {[2021, 2023].map((y) => (
+            <button
+              type="button"
+              key={y}
+              aria-pressed={year === y}
+              onClick={() => setYear(y)}
+            >
+              {y === 2021 ? "2021 Census" : "2023 projection"}
+            </button>
+          ))}
+        </div>
+      )}
+      {projected && (
+        <p>
+          Modelled by UNFPA for {place.name}. These are not census counts, and the total
+          is {number.format(total)}.
+        </p>
+      )}
       <dl>
         {groups.map(([label, years, subset]) => {
           const n = sum(subset, 0) + sum(subset, 1);

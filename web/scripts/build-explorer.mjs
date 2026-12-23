@@ -32,7 +32,7 @@ function previousCensus() {
   return old;
 }
 
-export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, observations, datasets) {
+export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, observations, datasets, breakdowns) {
   const old = previousCensus();
   const fiscal = new Map();
   const sources = {};
@@ -76,15 +76,16 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
       rate("disability"), rate("work"), rate("abroad"),
     ];
     if (!values.every(Number.isFinite)) throw new Error("Missing census measure for " + route);
-    // National Population opens with the existing province breakdown.
-    // On subnational pages the sixth prior value pairs with the census count.
     if (prior.population < prior.values[3] || !Number.isSafeInteger(values[5]) || values[5] <= 0)
       throw new Error("Invalid census population for " + route);
     return {
       id: p.place_id, name: p.name_en, path: route, level: p.admin_level,
       finance: (fiscal.get(p.place_id) ?? []).sort((a,b) => a.year - b.year),
       parent: p.parent_place_id, values,
-      prior: p.admin_level === 0 ? prior.values : [...prior.values, prior.population],
+      prior: [...prior.values, prior.population],
+      // Headline totals for the two tables outside the positional census list.
+      education: breakdowns[p.place_id].education.reduce((n, [all]) => n + all, 0),
+      seats: breakdowns[p.place_id].seats?.length ?? 0,
     };
   });
   if (old.size !== rows.length || new Set(rows.map((r) => r.path)).size !== 838) {

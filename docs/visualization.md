@@ -17,6 +17,13 @@ where a pie shows one, it stays legible below 120px where a pie does not, and it
 stacks in a list. A pie of one district's literacy tells a reader less than a
 stacked bar of all seventy-seven.
 
+The map reader on the homepage and place pages is the one exception. On
+23 December 2026 the owner approved a set of indicator drawings for it that
+includes a share ring, a benchmark arc and grouped house symbols, forms this
+document otherwise rules out. They stay in `components/reader/`, always beside
+the exact figures and behind the same "Show as table" control, and they are
+never the only view of a measure. New pages still follow the rule above.
+
 ## Grammar
 
 | Question | Pattern | Component |
@@ -34,6 +41,28 @@ stacked bar of all seventy-seven.
 | Compare several peers on several measures, at whatever level you've drilled to | Sortable table, one bar per cell | `ComparePanel` |
 | Age and sex | Population pyramid | `AgePyramid` |
 | Exact value | Table | `FigureTable` |
+
+### The map reader
+
+`components/reader/views.tsx` decides which views a measure gets, and
+`parts.tsx` and `time.tsx` draw them.
+
+| Question | Pattern | Component |
+| --- | --- | --- |
+| How has it moved? | Line from a zero baseline, broken at missing years | `Timeline` |
+| What was each fiscal year's total? | Stems, one per year | `Timeline` |
+| How does it compare with 2011? | Paired bars, or a slope for literacy | `PeriodBars`, `Slope` |
+| How far is each province from Nepal? | Deviation from the national rate | `Deviations` |
+| Where does this place rank? | Seven neighbouring ranks, all in the table | `PeerRanks` |
+| What is it made of? | Stacked bar with a keyed list, or ranked bars | `StackRail`, `PartList` |
+| Where did people go, and why? | Ribbons sized by people | `Ribbon` |
+| What was allocated and what arrived? | Paired bars, with gaps left empty | `GrantPairs` |
+| Who won here? | One square per constituency | `SeatSquares` |
+
+Every view supplies its own table rows, and `lib/reader-charts.test.ts` builds
+those rows for all 838 places. The parts come from
+`scripts/build-breakdowns.mjs`, which stops the build if any group does not add
+up to the total its source states.
 
 Bars are horizontal, not vertical, whenever the categories are place names.
 Nepali place names are long, and vertical bars force them to rotate, which makes
