@@ -153,6 +153,7 @@ const TABLE: [string[], string[]][] = [
     ],
     BUDGET,
   ],
+  [["poverty", "poor", "poverty line", "poverty rate"], ["/indicators/poverty-rate/"]],
   [["cooking", "firewood", "lpg", "cooking gas"], COOKING],
 ];
 

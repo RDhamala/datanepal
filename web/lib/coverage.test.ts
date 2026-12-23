@@ -7,6 +7,7 @@ import {
   budgetObservations,
   fiscalObservations,
   gdpObservations,
+  povertyObservations,
   indicators,
   observations,
   placeBySlug,
@@ -25,23 +26,27 @@ const load = async () => {
     ...obs,
     ...(await budgetObservations()),
     ...(await gdpObservations()),
+    ...(await povertyObservations()),
     ...(await fiscalObservations()),
   ];
   return { coverage: coverageByIndicator(all, allPlaces), inds };
 };
 
 describe("coverageByIndicator", () => {
-  it("matches the known split: 28 sub-national, 53 national-only", async () => {
+  it("matches the known split: 29 sub-national, 53 national-only", async () => {
     const { coverage, inds } = await load();
     const subNational = inds.filter(
       (i) => (coverage.get(i.indicator_id)?.level ?? "none") !== "national",
     );
-    expect(inds.length).toBe(81);
-    expect(subNational.length).toBe(28);
+    expect(inds.length).toBe(82);
+    expect(subNational.length).toBe(29);
     const local = inds
       .map((i) => i.indicator_id)
       .filter((id) => coverage.get(id)?.level === "local");
-    expect(local.sort()).toEqual(directory.map((item) => item.id).sort());
+    expect(local.sort()).toEqual(
+      // Poverty has a section of its own, where its ranges are drawn.
+      [...directory.map((item) => item.id), "poverty_rate"].sort(),
+    );
     for (const id of [
       "local_government_expenditure",
       "households_by_facility",

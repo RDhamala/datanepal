@@ -11,6 +11,7 @@ import {
   type Unit,
   benchmarksFor,
   budgetFor,
+  povertyFor,
   budgetObservations,
   compositionFor,
   facilitiesFor,
@@ -18,6 +19,7 @@ import {
   districtsOf,
   distributionsFor,
   gdpObservations,
+  povertyObservations,
   fiscalObservations,
   indicators,
   liveTopics,
@@ -257,6 +259,7 @@ export async function geographyScale(): Promise<GeographyScale> {
       ...(await observations()),
       ...(await budgetObservations()),
       ...(await gdpObservations()),
+      ...(await povertyObservations()),
       ...(await fiscalObservations()),
     ],
     all,
@@ -1135,6 +1138,9 @@ export async function editorialPlace(
     used.add("mof-intergovernmental-transfers");
     used.add("fcgo-consolidated-financial-statements");
   }
+
+  // Poverty reads through povertyFor, for the same reason.
+  if (await povertyFor(place.place_id)) used.add("nso-poverty-2023");
 
   /* ---- Nepal only: the other eight domains ---- */
   const isCountry = place.place_type === "country";

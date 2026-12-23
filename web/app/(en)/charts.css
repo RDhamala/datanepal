@@ -188,3 +188,16 @@
 @media(min-width:761px) {
   :is(.indicator-story,.topic-hub,.place-profile) .dn-chart .dn-time svg { max-height:none; font-size:11px; }
 }
+
+.dn-ranges { list-style:none; margin:10px 0 0; padding:0; font-size:15px; }
+.dn-ranges li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 12px; padding-bottom:12px; }
+.dn-chart .dn-ranges a { color:var(--ink); }
+.dn-chart .dn-ranges a[aria-current] { font-weight:600; }
+.dn-ranges li>span:nth-child(2) { font-variant-numeric:tabular-nums; }
+.dn-chart .dn-ranges small { display:inline-block; min-width:86px; text-align:right; }
+.dn-ranges [data-track] { grid-column:1/-1; margin:2px 7px 0; }
+.dn-chart .dn-axis { display:flex; justify-content:space-between; margin:0 7px; font-size:13px; color:var(--soft); }
+.dn-bar-plain:first-child i { background:var(--blue); }
+@media (min-width:64rem) { .dn-ranges-wide .dn-ranges { columns:2; column-gap:56px; } .dn-ranges-wide li { break-inside:avoid; } .dn-ranges-wide .dn-axis { width:calc(50% - 42px); } }
+.district-explorer [data-map-only] { grid-template-columns:minmax(0,840px); }
+.cf-finding+.district-explorer { margin-top:20px; }

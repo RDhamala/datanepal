@@ -361,11 +361,17 @@ export const places = (): Promise<Place[]> => {
   across statuses that budgets mix on purpose (allocation beside actual). So a
   fiscal-year figure reaches a page only through budgetFor() below, which
   labels every period with formatPeriod and every value with its status.
-  Remove the entry, and the same entry in scripts/build-compare-index.mjs and
+  multi_year is held for the same reason: the poverty survey ran from July 2022
+  to June 2023, and its figures carry a margin of error no generic chart shows
+  (ADR-0017). They reach a page only through povertyFor().
+  Remove an entry, and the same entry in scripts/build-compare-index.mjs and
   scripts/build-search-index.mjs, only once every generic path does the same.
   data.test.ts keeps the three in step.
 */
-export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set(["fiscal_year"]);
+export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set([
+  "fiscal_year",
+  "multi_year",
+]);
 
 /*
   Indicators whose held observations have a renderer of their own, and so are
@@ -383,6 +389,7 @@ export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   "federal_transfers_to_local_governments",
   "gdp_current_npr",
   "local_government_expenditure",
+  "poverty_rate",
 ]);
 
 /*
@@ -720,6 +727,72 @@ export async function gdpFor(placeId: string): Promise<Gdp | null> {
       datasetId: o.dataset_id,
     }));
   return years.length ? { years, latest: years.at(-1)! } : null;
+}
+
+/* ------------------------------------------------------------ poverty */
+
+export const POVERTY_INDICATOR = "poverty_rate";
+/** Counts modelled beside the rate. Shown with it, never on a page of its own. */
+export const POVERTY_PEOPLE_INDICATOR = "people_in_poverty";
+
+/** An estimate and the range it is 95% likely to lie in (ADR-0017). */
+export type Estimate = { value: number; low: number; high: number };
+
+export type Poverty = {
+  /** "2022/23": the survey ran July 2022 to June 2023. */
+  label: string;
+  /** Percent of people below the national poverty line. */
+  rate: Estimate;
+  /** Modelled districts and local governments only. */
+  people: Estimate | null;
+  /** True where NSO modelled the rate; false where its survey measured it. */
+  modelled: boolean;
+};
+
+let povertyIndex: Promise<Map<string, Poverty>> | undefined;
+const povertyRows = () =>
+  (povertyIndex ??= Promise.all([
+    table<Observation>("observations.parquet"),
+    table<{
+      observation_id: string;
+      lower_95: number;
+      upper_95: number;
+      interval_basis: string;
+    }>("observation_intervals.parquet"),
+  ]).then(([rows, intervals]) => {
+    const range = new Map(intervals.map((i) => [i.observation_id, i]));
+    const rates = new Map<string, Poverty>();
+    const people = new Map<string, Estimate>();
+    for (const o of rows) {
+      const rate = o.indicator_id === POVERTY_INDICATOR;
+      if ((!rate && o.indicator_id !== POVERTY_PEOPLE_INDICATOR) || !o.place_id)
+        continue;
+      const i = range.get(o.observation_id);
+      // An estimate must never be drawn as if it were exact.
+      if (!i || o.value_numeric == null)
+        throw new Error(`Poverty estimate without its range: ${o.observation_id}`);
+      const estimate = { value: o.value_numeric, low: i.lower_95, high: i.upper_95 };
+      if (rate)
+        rates.set(o.place_id, {
+          label: formatPeriod(o),
+          rate: estimate,
+          people: null,
+          modelled: i.interval_basis !== "published",
+        });
+      else people.set(o.place_id, estimate);
+    }
+    for (const [id, p] of rates) p.people = people.get(id) ?? null;
+    return rates;
+  }));
+
+/** Every poverty rate, held period types included. */
+export const povertyObservations = async (): Promise<Observation[]> =>
+  (await table<Observation>("observations.parquet")).filter(
+    (o) => o.indicator_id === POVERTY_INDICATOR,
+  );
+
+export async function povertyFor(placeId: string): Promise<Poverty | null> {
+  return (await povertyRows()).get(placeId) ?? null;
 }
 
 /* ----------------------------------------------- national fiscal series */
@@ -2038,6 +2111,8 @@ export function nationalHeadline(
     budget?: Budget | null;
     /** Nepal's gdpFor(), for the same reason. */
     gdp?: Gdp | null;
+    /** Nepal's povertyFor(), an estimate held for its margin of error. */
+    poverty?: Poverty | null;
     /** fiscalSeriesFor() of every national fiscal-year series, by indicator. */
     fiscal?: Map<string, FiscalSeries>;
   },
@@ -2090,6 +2165,18 @@ export function nationalHeadline(
           period: latest.label,
           status: statusLabel(latest.status),
           datasetId: latest.datasetId,
+          points: [],
+        }
+      : null;
+  }
+  if (indicatorId === POVERTY_INDICATOR) {
+    return ctx.poverty
+      ? {
+          value: ctx.poverty.rate.value,
+          unit: englishUnit(ctx.units.find((u) => u.unit_id === "percent")),
+          period: ctx.poverty.label,
+          status: statusLabel("estimate"),
+          datasetId: "nso-poverty-2023",
           points: [],
         }
       : null;

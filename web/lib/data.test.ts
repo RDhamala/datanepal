@@ -11,6 +11,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { againstNepal } from "@/components/economy/PovertySection";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { describe, expect, it } from "vitest";
 import { exactValue } from "./findings";
@@ -23,6 +24,8 @@ import {
   BUDGET_INDICATOR,
   SPENDING_INDICATOR,
   GDP_INDICATOR,
+  POVERTY_INDICATOR,
+  povertyFor,
   gdpFor,
   fiscalSeriesFor,
   fiscalSeriesIndicators,
@@ -787,10 +790,15 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect(count("provisional")).toBe(8);
     expect(fiscal.length).toBe(838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24 + 21 * 7);
 
+    // NSO's poverty estimates: a rate for 838 places, and a count of people for
+    // the 830 modelled ones. Held because no generic chart shows a range.
+    const survey = raw.filter((o) => o.period_type === "multi_year");
+    expect(survey.length).toBe(838 + 830);
+
     const shown = await observations();
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
     // UNFPA's 2023 projection (4,590 rows, 85 places) is held too (F1).
-    expect(shown.length).toBe(raw.length - fiscal.length - 4590);
+    expect(shown.length).toBe(raw.length - fiscal.length - 4590 - survey.length);
     // The budget indicator is held from the generic accessors, but it has a
     // renderer of its own, so it is listed and gets a page.
     const ids = new Set((await indicators()).map((i) => i.indicator_id));
@@ -799,7 +807,11 @@ describe("fiscal years and allocations (ADR-0011)", () => {
       BUDGET_INDICATOR,
       GDP_INDICATOR,
       SPENDING_INDICATOR,
+      POVERTY_INDICATOR,
     ]);
+    // The counts are drawn beside the rate and have no page of their own.
+    expect(ids.has(POVERTY_INDICATOR)).toBe(true);
+    expect(ids.has("people_in_poverty")).toBe(false);
     // Provincial GDP's every observation is a fiscal year, but it has a
     // renderer of its own (gdpFor, on its indicator page and the Economy
     // hub), so it is listed and gets a page.
@@ -1233,5 +1245,35 @@ describe("metricMapFor, group outlines", () => {
     const locals = all.filter((p) => p.parent_place_id === humla.place_id);
     const local = await metricMapFor(locals, ["population"], frame);
     expect(local!.groups).toHaveLength(0);
+  });
+});
+
+describe("poverty estimates (ADR-0017)", () => {
+  it("gives every place a rate and the range it lies in", async () => {
+    const measured = (await places()).filter(
+      (p) => !["protected_area", "electoral_constituency"].includes(p.place_type),
+    );
+    expect(measured.length).toBe(838);
+    for (const p of measured) {
+      const e = await povertyFor(p.place_id);
+      expect(e, p.name_en).not.toBeNull();
+      expect(e!.rate.low).toBeLessThanOrEqual(e!.rate.value);
+      expect(e!.rate.high).toBeGreaterThanOrEqual(e!.rate.value);
+      expect(e!.modelled, p.name_en).toBe(p.admin_level! >= 2);
+      expect(e!.people !== null, p.name_en).toBe(p.admin_level! >= 2);
+    }
+  });
+
+  it("carries NSO's national rate and the survey year", async () => {
+    const e = (await povertyFor((await country())!.place_id))!;
+    expect(e.rate).toEqual({ value: 20.27, low: 18.65, high: 21.89 });
+    expect(e.label).toBe("2022/23");
+  });
+
+  it("separates places from Nepal only when the ranges do not overlap", () => {
+    const nepal = { value: 20, low: 18, high: 22 };
+    expect(againstNepal({ value: 30, low: 21, high: 39 }, nepal)).toBe("unclear");
+    expect(againstNepal({ value: 30, low: 23, high: 37 }, nepal)).toBe("above");
+    expect(againstNepal({ value: 10, low: 5, high: 15 }, nepal)).toBe("below");
   });
 });

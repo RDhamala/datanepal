@@ -5,7 +5,7 @@ create table series_rule (
     indicator_id varchar not null,
     dataset_id varchar not null,
     unit_id varchar not null,
-    period_type varchar not null check (period_type in ('instant','year','fiscal_year')),
+    period_type varchar not null check (period_type in ('instant','year','fiscal_year','multi_year')),
     dimension_key varchar not null,
     min_level integer,
     max_level integer,
@@ -92,6 +92,9 @@ select distinct l.period_type, l.period_start, l.period_end,
         when l.period_type = 'fiscal_year' then
             'FY ' || f.fiscal_year || ' (' || strftime(l.period_start, '%Y')
             || '/' || strftime(l.period_end, '%y') || ')'
+        -- A survey's own twelve months, such as July 2022 to June 2023.
+        when l.period_type = 'multi_year' and year(l.period_end) = year(l.period_start) + 1
+            then strftime(l.period_start, '%Y') || '/' || strftime(l.period_end, '%y')
     end
 from point_lineage l
 join series_rule r using (indicator_id, dataset_id, dimension_key, unit_id, period_type)

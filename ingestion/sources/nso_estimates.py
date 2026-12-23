@@ -32,7 +32,8 @@ HEADERS = {
 TEXT = {"pcode", "area", "district", "province", "level"}
 INTEGERS = {"serial", "estimated_poor", "reference_population", "holdings", "parcels",
             "farm_population", "sample_households"}
-COUNTS = {POVERTY: {6: 77, 9: 753}, SURVEY: {2: 1, 4: 7}, LOCAL: {9: 753}, FARMS: {2: 1, 4: 7, 6: 77}}
+COUNTS = {POVERTY: {6: 77, 9: 753}, SURVEY: {2: 1, 4: 7}, LOCAL: {9: 753},
+          FARMS: {2: 1, 4: 7, 6: 77}}
 
 
 def read_table(name: str, root: Path) -> dict[str, dict]:

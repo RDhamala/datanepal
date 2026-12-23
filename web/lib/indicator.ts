@@ -19,6 +19,7 @@ import {
   placeProfile,
   places,
   populationOf,
+  povertyFor,
   seriesFor,
   sourcesFor,
   tablesFor,
@@ -33,21 +34,34 @@ let ctx: ReturnType<typeof build> | null = null;
 
 async function build() {
   const np = await country();
-  const [pop, series, profile, us, distributions, budget, gdp] = await Promise.all([
-    np ? populationOf(np) : null,
-    np ? seriesFor(np) : [],
-    np ? placeProfile(np) : [],
-    units(),
-    np ? distributionsFor(np.place_id) : [],
-    np ? budgetFor(np.place_id) : null,
-    np ? gdpFor(np.place_id) : null,
-  ]);
+  const [pop, series, profile, us, distributions, budget, gdp, poverty] =
+    await Promise.all([
+      np ? populationOf(np) : null,
+      np ? seriesFor(np) : [],
+      np ? placeProfile(np) : [],
+      units(),
+      np ? distributionsFor(np.place_id) : [],
+      np ? budgetFor(np.place_id) : null,
+      np ? gdpFor(np.place_id) : null,
+      np ? povertyFor(np.place_id) : null,
+    ]);
   const fiscal = new Map<string, FiscalSeries>();
   for (const id of await fiscalSeriesIndicators()) {
     const s = await fiscalSeriesFor(id);
     if (s) fiscal.set(id, s);
   }
-  return { np, pop, series, profile, units: us, distributions, budget, gdp, fiscal };
+  return {
+    np,
+    pop,
+    series,
+    profile,
+    units: us,
+    distributions,
+    budget,
+    gdp,
+    poverty,
+    fiscal,
+  };
 }
 
 /** Nepal's population, series, profile and distributions, built once. */
