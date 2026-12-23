@@ -219,6 +219,7 @@ async function exercise(p, titles) {
       check(box.left >= svg.left - 1 && box.right <= svg.right + 1 && box.top >= svg.top - 1 &&
         box.bottom <= svg.bottom + 1, "clipped label " + label.textContent);
     }
+    check(all(".dn-local-map text").length === all(".dn-local-map path").length, "every place named");
     if (p.level === 3) {
       check(mapLink()?.querySelector("path").getAttribute("fill") === "#bb2440", "highlight");
       check(all(".dn-local-map text").some(t => t.textContent === p.name), "selected label");

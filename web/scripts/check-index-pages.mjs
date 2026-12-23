@@ -54,12 +54,13 @@ function checkDistrictMap(route, html) {
     map.match(/<g\b[^>]*data-tier="full"[^>]*>[\s\S]*?<\/g><\/g>/)?.[0] ?? "";
   const labels = (full.match(/<text\b/g) ?? []).length;
   if (labels !== 77) fail(route, `map renders ${labels} of 77 district labels`);
-  if (!html.includes('aria-label="Find a district on the map"')) {
-    fail(route, "missing district picker");
-  }
+  // The homepage lists them under its place search, /places/ in a dropdown.
+  const listed = html.match(/<dialog[^>]*aria-label="Change place"[^>]*>([\s\S]*?)<\/dialog>/)?.[1] ?? "";
   const picker = html.match(/<select[^>]*aria-label="Find a district on the map"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? "";
-  const choices = new Set([...picker.matchAll(/<option[^>]*value="([^"]+)"/g)].map((m) => m[1]));
-  if (choices.size !== 77) fail(route, `picker offers ${choices.size} of 77 districts`);
+  const choices = listed
+    ? (listed.match(/<small>District\b/g) ?? []).length
+    : new Set([...picker.matchAll(/<option[^>]*value="([^"]+)"/g)].map((m) => m[1])).size;
+  if (choices !== 77) fail(route, `place list offers ${choices} of 77 districts`);
 }
 
 /* --------------------------------------------------------------- homepage */
@@ -72,14 +73,11 @@ if (!home) {
     fail("", "expected one homepage search");
   }
   checkDistrictMap("", home);
-  // The footer also links to the credits. Check the map attribution separately.
-  const main = home.match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0] ?? "";
-  if (!main.includes('href="/about/#maps"')) fail("", "missing map credits");
-
   const footer =
     home.match(/<footer\b[^>]*class="site-footer"[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? "";
   const about = render("about") ?? "";
-  for (const href of ["/", "/about/", "/datasets/", "/system/", "#main"]) {
+  // The boundary licences ask for credit, and this one link gives it for every map.
+  for (const href of ["/", "/about/", "/about/#maps", "/datasets/", "/system/", "#main"]) {
     if (!footer.includes(`href="${href}"`)) fail("", `missing footer link to ${href}`);
   }
   if (!footer.includes("Shared view") || !footer.includes("Back to top")) fail("", "missing footer controls");
