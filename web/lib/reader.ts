@@ -3,6 +3,16 @@ import { nationalFigures } from "@/lib/editorial";
 import { exactValue } from "@/lib/findings";
 import { cache } from "react";
 
+/**
+ * The map's own topic names, where the catalogue's are longer. The census and
+ * budget figures already use these, so each topic is listed once.
+ */
+const short: Record<string, string> = {
+  environment: "Environment",
+  government: "Budget",
+  labour: "Labour",
+};
+
 export const readerData = cache(async () => {
   const [np, catalogue, groups] = await Promise.all([
     country(),
@@ -22,12 +32,11 @@ export const readerData = cache(async () => {
   if (!seats) throw new Error("Incomplete home release");
   const series = figures.map((f) => {
     const indicator = catalogue.find((i) => i.indicator_id === f.indicatorId);
-    const topic =
-      groups.find((t) => t.topic_id === indicator?.topic_id)?.name_en ?? "Economy";
+    const topic = groups.find((t) => t.topic_id === indicator?.topic_id);
     return {
       id: f.indicatorId,
       title: f.label,
-      topic: topic.split(" & Climate")[0],
+      topic: (topic && (short[topic.topic_id] ?? topic.name_en)) ?? "Economy",
       note: f.definition ?? "",
       period: f.period,
       status: f.status ?? "Reported",
