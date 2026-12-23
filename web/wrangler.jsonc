@@ -1,0 +1,33 @@
+{
+  // Cloudflare Pages settings for the `datanepal` project. While this file is
+  // here it is the source of truth: Pages ignores the bindings and variables
+  // in its dashboard, so change them here. Build command, root directory and
+  // production branch are still dashboard settings.
+  "name": "datanepal",
+  "pages_build_output_dir": "./out",
+  "compatibility_date": "2026-12-01",
+
+  // Feedback answers (PILOT.md). A database id is an address, not a
+  // credential: it opens nothing without a Cloudflare login.
+  "d1_databases": [
+    {
+      "binding": "PILOT_DB",
+      "database_name": "datanepal-pilot",
+      "database_id": "4944b1d7-d2b9-490a-98da-b7625654e65c"
+    }
+  ],
+
+  // Branch previews count into their own database, so trying the form on a
+  // pull request never adds to the real totals.
+  "env": {
+    "preview": {
+      "d1_databases": [
+        {
+          "binding": "PILOT_DB",
+          "database_name": "datanepal-pilot-preview",
+          "database_id": "03e4713c-8c70-4523-9f7b-d84cbae7fb29"
+        }
+      ]
+    }
+  }
+}
