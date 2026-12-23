@@ -8,6 +8,7 @@ import {
   populationOf,
 } from "@/lib/data";
 import { editorialPlace, TYPE_NAME } from "@/lib/editorial";
+import { placePreview } from "@/lib/share";
 import { PlaceProfile } from "@/components/place/PlaceProfile";
 
 type Params = { province: string; district: string; local: string };
@@ -37,8 +38,10 @@ export async function generateMetadata({
   const { prov, dist, place } = found;
   const label = TYPE_NAME[place.place_type] ?? "Local government";
   const pop = await populationOf(place);
+  const title = `${place.name_en} ${label}`;
   return {
-    title: `${place.name_en} ${label}`,
+    title,
+    openGraph: placePreview(`/np/${prov.slug}/${dist.slug}/${place.slug}/`, title),
     description: pop
       ? `${place.name_en} ${label}, ${dist.name_en} District, ${prov.name_en} Province: population ${formatNumber(pop.total)} at the 2021 census.`
       : `${place.name_en} ${label}, ${dist.name_en} District, ${prov.name_en} Province.`,

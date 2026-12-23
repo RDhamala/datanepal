@@ -8,6 +8,7 @@ import {
   provinces,
 } from "@/lib/data";
 import { editorialPlace } from "@/lib/editorial";
+import { placePreview } from "@/lib/share";
 import { PlaceProfile } from "@/components/place/PlaceProfile";
 
 type Params = { province: string; district: string };
@@ -34,8 +35,10 @@ export async function generateMetadata({
   const place = prov && (await placeBySlug("district", district, prov.place_id));
   if (!place || !prov) return {};
   const pop = await populationOf(place);
+  const title = `${place.name_en} District`;
   return {
-    title: `${place.name_en} District`,
+    title,
+    openGraph: placePreview(`/np/${province}/${district}/`, title),
     description: pop
       ? `${place.name_en} District, ${prov.name_en} Province, Nepal: population ${formatNumber(pop.total)} (${pop.period}${pop.status === "actual" ? " census" : " projection"}), ${formatNumber(place.area_sqkm)} km².`
       : `${place.name_en} District, ${prov.name_en} Province, Nepal.`,

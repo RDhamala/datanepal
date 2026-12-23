@@ -22,7 +22,9 @@ import {
 } from "@/lib/place";
 import type { Unit } from "@/lib/types";
 import { DataDisclosure, DataGrid } from "@/components/viz/DataDisclosure";
+import { CiteThis } from "@/components/kit/CiteThis";
 import { Section } from "@/components/kit/Section";
+import { citePlace } from "@/lib/cite";
 import datasetSections from "@/generated/sections";
 import type { PlaceSection } from "@/lib/registry";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
@@ -367,6 +369,9 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
       )}
     </p>
   );
+  const citeTitle = isNepal
+    ? "Nepal"
+    : `${place.name_en} ${TYPE_NAME[place.place_type]}${hasWards ? `, ${parent?.name_en} District` : ""}`;
   if (!nepal || (!isNepal && !parent)) {
     throw new Error("Incomplete place hierarchy");
   }
@@ -895,6 +900,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           </p>
         </Section>
       </ProfileBody>
+      <CiteThis citation={citePlace(citeTitle, href(place))} />
     </div>
   );
 }
