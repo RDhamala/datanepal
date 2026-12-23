@@ -1,6 +1,7 @@
 import { indicatorSlug, indicatorsOfTopic, topics, type Indicator } from "@/lib/data";
 import { exactValue } from "@/lib/findings";
 import { headlineOf, sourcesOfIndicator } from "@/lib/indicator";
+import { introductionOf } from "@/lib/introductions";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
@@ -64,7 +65,7 @@ export async function FoodPriceIndicatorProfile({
         }
         title={ind.name_en}
         titleNe={ind.name_ne}
-        lede="What shoppers pay for everyday foods in 25 market towns, month by month since April 2019."
+        lede={introductionOf(ind)}
       />
 
       <FoodPriceSection title="By town" />

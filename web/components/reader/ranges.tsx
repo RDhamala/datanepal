@@ -62,10 +62,10 @@ export function Poverty({
   );
   const standing = againstNepal(povertyOf(place), country);
   const finding = !lineage
-    ? "Where two ranges overlap, the difference between the places may not be real."
+    ? "Places whose ranges overlap may not really differ."
     : standing === "unclear"
-      ? `The likely range overlaps Nepal’s, so ${place.name} is not clearly above or below the national rate.`
-      : `Even allowing for the margin of error, ${place.name} is ${standing} Nepal’s rate.`;
+      ? `${place.name} is not clearly above or below Nepal’s rate.`
+      : `${place.name} is clearly ${standing} Nepal’s rate.`;
   return (
     <>
       <p className="dn-read">{finding}</p>
@@ -222,10 +222,8 @@ export function Wards({
               <span>{hi}%</span>
             </p>
             <p className="dn-note">
-              Dashed line: {place.name}, {text(own)}. The small figure is the number of{" "}
-              {noun}.
-              {small > 0 &&
-                " In wards with only a few hundred, a handful of answers can move the rate."}
+              Dashed line: {place.name}, {text(own)}. Small figure: number of {noun}.
+              {small > 0 && " In small wards, a few answers can move the rate."}
             </p>
           </>
         ) : (

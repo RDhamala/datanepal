@@ -150,7 +150,7 @@ export function RankedGroups({ topic, place, nepal, table }: Props) {
         Share of {base}. {!table && country && "Dashed line: Nepal’s share. "}
         {!table &&
           rows.length > drawn.length &&
-          `The ${named.length > SHOWN ? SHOWN + " largest are shown" : "chart leaves out groups with nobody recorded"}. The table lists all ${rows.length}.`}
+          `${named.length > SHOWN ? `The ${SHOWN} largest` : "Groups with nobody recorded are left out"}; the table lists all ${rows.length}.`}
       </p>
     </div>
   );

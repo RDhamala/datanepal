@@ -35,7 +35,7 @@ export const census = [
     "absent_population_abroad",
     "Living abroad",
     "Migration",
-    "People reported by their households as living abroad on census night.",
+    "People abroad on census night, as reported by their households.",
   ],
   [
     "population_5plus",
@@ -97,13 +97,13 @@ export const census = [
     "population_by_economic_activity",
     "Employment",
     "Labour",
-    "People usually active and employed as a share of everyone aged ten and over.",
+    "People usually employed, as a share of everyone aged ten and over.",
   ],
   [
     "absent_population_by_reason",
     "Abroad for paid work",
     "Migration",
-    "People away for a wage or salary as a share of all people reported abroad.",
+    "People away for a wage or salary, as a share of all those abroad.",
   ],
 ];
 
@@ -117,7 +117,7 @@ const fiscalItems = [
     "federal_transfers_to_local_governments",
     "Federal grants",
     "Budget",
-    "Funds allocated to local governments. Allocations can differ from actual spending.",
+    "Funds allocated, which can differ from spending.",
   ],
   [
     "local_government_expenditure",
@@ -135,7 +135,7 @@ const fiscalItems = [
     "cpi_inflation_fiscal_year",
     "Inflation",
     "Economy",
-    "Annual change in consumer prices, measured over Nepal’s fiscal year.",
+    "Annual change in consumer prices.",
   ],
 ];
 export function fiscalStories(p: Place): Story[] {

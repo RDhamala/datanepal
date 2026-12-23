@@ -27,7 +27,6 @@ import { rupees } from "@/components/place/BudgetSection";
 */
 
 const ACCENT = readerBlue;
-const NSO = "National Statistics Office";
 export const GDP_SOURCE = "National Statistics Office, via Nepal Rastra Bank";
 
 /** The source's own precision: the workbook publishes millions of rupees. */
@@ -117,16 +116,6 @@ export function GdpProvinceBars({
   );
 }
 
-export function GdpSourceLine() {
-  return (
-    <p className="border-line text-ink-faint mt-10 border-t pt-2 text-[12px]">
-      Source: {NSO}, provincial GDP, published in Nepal Rastra Bank&rsquo;s Database on
-      Nepalese Economy. Rupees at current prices; the newest year is a provisional
-      estimate.
-    </p>
-  );
-}
-
 export async function GdpSection({
   title = "Gross domestic product",
 }: {
@@ -156,11 +145,7 @@ export async function GdpSection({
   const share = (v: number) => (v / latest.value) * 100;
 
   return (
-    <Section
-      id="gdp"
-      title={title}
-      sub={`What Nepal's economy produces in a fiscal year, and each province's part of it. The seven provinces sum to the national figure. Nepal's fiscal year runs mid-July to mid-July.`}
-    >
+    <Section id="gdp" title={title} sub="By fiscal year, mid-July to mid-July.">
       <div className="mb-14">
         <QuickStatRow>
           <QuickStat
@@ -194,7 +179,6 @@ export async function GdpSection({
       <div className="grid gap-x-14 gap-y-16 lg:grid-cols-2">
         <ChartFrame
           title="GDP by fiscal year"
-          finding={`The ${latest.label} ${latest.status === "provisional" ? "provisional estimate" : "figure"} is ${rupees(latest.value)}.`}
           accent={ACCENT}
           source={GDP_SOURCE}
           status="Current prices"
@@ -219,7 +203,7 @@ export async function GdpSection({
 
         <ChartFrame
           title={`GDP by province, ${latest.label}`}
-          finding={`${top.place.name_en} produces ${share(top.gdp.latest.value).toFixed(0)}% of national GDP, ${(top.gdp.latest.value / bottom.gdp.latest.value).toFixed(1)} times ${bottom.place.name_en}.`}
+          finding={`${top.place.name_en} produces ${share(top.gdp.latest.value).toFixed(0)}% of national GDP.`}
           accent={ACCENT}
           source={GDP_SOURCE}
           status={
@@ -258,8 +242,6 @@ export async function GdpSection({
           />
         </ChartFrame>
       </div>
-
-      <GdpSourceLine />
     </Section>
   );
 }

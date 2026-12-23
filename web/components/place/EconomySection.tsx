@@ -4,7 +4,6 @@ import type { Unit } from "@/lib/types";
 import {
   GDP_SOURCE,
   GdpProvinceBars,
-  GdpSourceLine,
   GdpYearStems,
   mn,
   statusWord,
@@ -106,7 +105,7 @@ export async function EconomySection({ place }: { place: Place }) {
         text: `Provincial GDP was ${rupees(latest.value)} in ${latest.label}${latest.status === "provisional" ? " (provisional)" : ""}.`,
       }}
       title="Economy"
-      sub={`What ${place.name_en}'s economy produces in a fiscal year, and where that sits among the seven provinces. NSO's provincial accounts, at current prices; Nepal's fiscal year runs mid-July to mid-July.`}
+      sub="By fiscal year, mid-July to mid-July."
     >
       <ChartFrame
         title="GDP by fiscal year"
@@ -214,8 +213,6 @@ export async function EconomySection({ place }: { place: Place }) {
           label={`Provinces by gross domestic product, ${latest.label}; ${place.name_en} is this page's province`}
         />
       </ChartFrame>
-
-      <GdpSourceLine />
     </Section>
   );
 }

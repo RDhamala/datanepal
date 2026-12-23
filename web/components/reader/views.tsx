@@ -95,11 +95,11 @@ const levels = ["Nepal", "Provinces", "Districts", "Local governments"];
 const archive = "https://www.nsonepal.gov.np/content/7695/7695-population-2011/";
 const boundaries = (
   <>
-    2011 figures use the later geographic boundaries. <a href={archive}>CBS 2011 ↗</a>
+    2011 figures use later boundaries. <a href={archive}>CBS 2011 ↗</a>
   </>
 );
 const localSum = (p: Place) =>
-  "This adds up local governments. It leaves out " +
+  "Local governments only, without " +
   (p.level === 0 ? "provincial budgets." : "the province’s own budget.");
 
 export function populationChange(place: Place) {
@@ -183,10 +183,8 @@ function peers(
         ]),
         chart: <PeerRanks rows={rows} own={own} rate={rate} pick={c.pick} />,
         note:
-          `${place.name} ranks ${P.rankOf(rows, own.value)} of ${rows.length}. ` +
-          "The dashed mark repeats its value on each row." +
+          `Ranks ${P.rankOf(rows, own.value)} of ${rows.length}. Dashed mark: ${place.name}.` +
           (rows.length > 7 ? " The table lists every place." : "") +
-          " Select a row to open that place." +
           (as ? " " + as.note : ""),
       }),
     },
@@ -210,7 +208,7 @@ function provinceRates(c: Context, i: number): Option {
       head: ["Province", c.story.title, "Against Nepal"],
       rows: rows.map((r) => [r.place.name, r.text, T.signed(r.value - nepal) + " pp"]),
       chart: <Deviations rows={rows} nepal={nepal} />,
-      note: "Select a row to see its distance from the national rate.",
+      note: "Select a row for its gap with Nepal.",
     }),
   };
 }
@@ -238,7 +236,7 @@ function districtMap(c: Context, i: number): Option[] {
           T.signed(r.value - nepal) + " pp",
         ]),
         chart: <DistrictMap rows={rows} nepal={nepal} pick={c.pick} />,
-        note: "Darker districts have higher rates. Select one on the map or in the list.",
+        note: "Darker is higher. Select a district.",
       }),
     },
   ];
@@ -260,8 +258,7 @@ function perPerson(
   const nepal = each(c.nepal);
   if (!nepal) return [];
   const note =
-    story.period +
-    " amounts divided by people in households at the 2021 census. Places that have grown since read high.";
+    "Divided by the 2021 household population, so places that have grown since read high.";
   if (place.level)
     return peers(c, each, false, {
       name: "Per person",
@@ -529,7 +526,7 @@ function household(c: Context, name: "water" | "toilet", note: string): Option[]
           <P.PartList look="keys" rows={rows} whole={whole} />
         </>
       ),
-      note: note + " Institutional households are not counted here.",
+      note: (note + " Private households only.").trim(),
     };
   };
   return [
@@ -561,7 +558,7 @@ function disability(c: Context, sex: Sex): Option {
             <P.PartList look="bars" rows={types.slice(0, 6)} whole={whole} />
           </>
         ),
-        note: "The six most reported types, as a share of this group. The table includes every response.",
+        note: "The six most reported types. The table has every response.",
       };
     },
   };
@@ -582,7 +579,7 @@ function education(sex: Sex): Option {
         note:
           "Shares use the " +
           number.format(whole) +
-          " people in this census table. Its coverage differs from the literacy rate.",
+          " people in this table, not the literacy rate’s base.",
       };
     },
   };
@@ -592,7 +589,7 @@ function flows(name: "destinations" | "reasons"): Option[] {
   const label = name === "destinations" ? "Destination" : "Reported reason";
   const note =
     name === "destinations"
-      ? "The largest six groups are shown apart. The table has them all."
+      ? "The table has every group."
       : "Each person is counted once.";
   return [
     {
@@ -796,20 +793,12 @@ function censusOptions(c: Context): Option[] {
     }
     case 8:
       return [
-        ...household(
-          c,
-          "water",
-          "The census records the source, not the quality of the water.",
-        ),
+        ...household(c, "water", "The source, not the quality, of the water."),
         ...(top ? [...map, provinces()] : [...rateLevels(c, i), ...map, ...among]),
       ];
     case 11:
       return [
-        ...household(
-          c,
-          "toilet",
-          "The census records the type of toilet each household uses.",
-        ),
+        ...household(c, "toilet", ""),
         ...(top ? [...map, provinces()] : [...rateLevels(c, i), ...map, ...among]),
       ];
     case 13:
@@ -897,7 +886,7 @@ function fiscalOptions(c: Context): Option[] | undefined {
               ]),
               chart: <GrantPairs rows={rows} format={npr} />,
               note:
-                "Actual transfers are reported for two of the four years. A missing amount is not zero." +
+                "Actual transfers are published for two of the four years. Missing is not zero." +
                 (place.level < 3 ? " " + localSum(place) : ""),
             };
           },
@@ -1037,7 +1026,7 @@ function seriesOptions(c: Context): Option[] {
         head: ["Year", "Life expectancy"],
         rows: [story.points[0], last].map((p) => [p.year, p.text]),
         chart: <Endpoints points={story.points} />,
-        note: "The bar marks the difference between two estimates, not the years between them.",
+        note: "The bar is the difference between two estimates.",
       }),
     });
   return out;

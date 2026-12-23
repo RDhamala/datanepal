@@ -71,7 +71,7 @@ export async function FoodPriceSection({ title = "Food prices" }: { title?: stri
     <Section
       id="prices"
       title={title}
-      sub={`What shoppers paid for ${all.foods.length} foods in ${all.towns.length} market towns, to ${monthName(all.months.at(-1)!)}.`}
+      sub={`${all.foods.length} foods in ${all.towns.length} market towns, to ${monthName(all.months.at(-1)!)}.`}
     >
       <div className="grid gap-16">
         <ByTown all={all} towns={all.towns} />
@@ -95,7 +95,7 @@ export async function PlaceFoodPrices({ place }: { place: Place }) {
         id="prices"
         title="Food prices"
         preview={{
-          text: `The World Food Programme collects food prices in ${towns.length} market towns in ${place.name_en}. The newest are for ${month}.`,
+          text: `Shop prices in ${towns.length} market towns in ${place.name_en}, to ${month}.`,
         }}
         link={link}
       >
@@ -119,7 +119,7 @@ export async function PlaceFoodPrices({ place }: { place: Place }) {
       id="prices"
       title="Food prices"
       preview={{
-        text: `The World Food Programme collects food prices each month in ${town.name}${within}. The newest are for ${month}.`,
+        text: `Shop prices in ${town.name}${within}, to ${month}.`,
       }}
       link={link}
     >

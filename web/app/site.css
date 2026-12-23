@@ -669,7 +669,7 @@
 .indicator-story #trend .cf-foot {
   margin-block: 0;
 }
-.axis-label, .chart-guide {
+.axis-label {
   font-size: 0.875rem;
   color: var(--color-ink-soft);
   margin-block: 0.75rem;

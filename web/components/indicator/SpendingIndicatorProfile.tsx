@@ -3,6 +3,7 @@ import { budgetFor, places, topics, type Indicator } from "@/lib/data";
 import { hrefOf } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
 import { sourcesOfIndicator } from "@/lib/indicator";
+import { introductionOf } from "@/lib/introductions";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { PageHead } from "@/components/kit/PageHead";
 import { RankList } from "@/components/kit/RankList";
@@ -63,7 +64,7 @@ export async function SpendingIndicatorProfile({
         ]}
         title={indicator.name_en}
         titleNe={indicator.name_ne}
-        lede="Actual spending by Nepal’s local governments from all funding sources, including their own revenue and grants."
+        lede={introductionOf(indicator)}
       />
       <Section title="Local spending">
         <ChartFrame
@@ -106,7 +107,7 @@ export async function SpendingIndicatorProfile({
       </Section>
       <Section
         title={`By district, ${latest.label}`}
-        sub="Each amount sums the spending of local governments in that district. Select a district for its finances."
+        sub="Spending by all local governments in each district."
       >
         <RankList
           rows={districts}
