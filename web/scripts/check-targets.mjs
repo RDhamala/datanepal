@@ -20,6 +20,10 @@
  * link) are measured only if visible.
  *
  * Run after `npm run build`: `npm run targets`.
+ *
+ * `npm run places -- 360` instead exercises the census reader on all 830
+ * district and local-government pages at that width (check-census.mjs). CI
+ * runs it as its own job per width on pull requests.
  */
 
 import { spawn, execFileSync } from "node:child_process";
@@ -62,6 +66,15 @@ const readers = ["/", "/indicators/", "/compare/", "/datasets/"];
 const profiles = ["/np/bagmati/dhading/", "/np/karnali/humla/simkot/"];
 const core = [...readers, ...profiles, "/indicators/literacy-rate/", "/system/", "/about/"];
 const screenshots = process.env.QA_SCREENSHOTS;
+const placesArg = process.argv.indexOf("--places");
+const placesWidth = placesArg === -1 ? null : Number(process.argv[placesArg + 1]);
+if (placesWidth !== null && !(placesWidth >= 320)) {
+  console.error("check-targets: --places needs a width in pixels, such as 360 or 1440.");
+  process.exit(1);
+}
+// Tabs sharing one Chrome. On four cores, 64 places took 54 s with one tab,
+// 36 s with four and 25 s with six.
+const PLACE_TABS = 6;
 if (screenshots) fs.mkdirSync(screenshots, { recursive: true });
 
 async function capture(page, name, width) {
@@ -203,6 +216,10 @@ const chrome = spawn(
     "--no-default-browser-check",
     "--disable-gpu",
     "--hide-scrollbars",
+    // The place tabs run side by side; none may be slowed for being behind.
+    "--disable-renderer-backgrounding",
+    "--disable-background-timer-throttling",
+    "--disable-backgrounding-occluded-windows",
     "about:blank",
   ],
   { stdio: ["ignore", "ignore", "pipe"] },
@@ -611,12 +628,30 @@ let failures = 0;
 let checked = 0;
 try {
   const port = await devtoolsPort();
-  const target = await (
-    await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })
-  ).json();
-  const page = await connect(target.webSocketDebuggerUrl);
-  await page.send("Page.enable");
-  for (const width of WIDTHS) {
+  const openPage = async () => {
+    const target = await (
+      await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })
+    ).json();
+    const opened = await connect(target.webSocketDebuggerUrl);
+    await opened.send("Page.enable");
+    return opened;
+  };
+  if (placesWidth !== null) {
+    const tabs = [];
+    for (let n = 0; n < PLACE_TABS; n++) {
+      const tab = await openPage();
+      await tab.send("Emulation.setDeviceMetricsOverride", {
+        width: placesWidth, height: 900, deviceScaleFactor: 1, mobile: placesWidth < 720,
+      });
+      await tab.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+      tabs.push(tab);
+    }
+    const bad = await checkCensus(tabs, origin, placesWidth);
+    for (const tab of tabs) tab.close();
+    if (bad) throw new Error(bad + " census views failed");
+  }
+  const page = await openPage();
+  for (const width of placesWidth === null ? WIDTHS : []) {
     await page.send("Emulation.setDeviceMetricsOverride", {
       width,
       height: 900,
@@ -770,16 +805,6 @@ try {
       }
     }
   }
-  if (process.env.CENSUS_QA || (screenshots && process.env.GITHUB_ACTIONS)) {
-    let bad = 0;
-    for (const width of [360, 1440]) {
-      await page.send("Emulation.setDeviceMetricsOverride", {
-        width, height: 900, deviceScaleFactor: 1, mobile: width < 720,
-      });
-      bad += await checkCensus(page, origin, width);
-    }
-    if (bad) throw new Error(bad + " census views failed");
-  }
   if (screenshots && process.env.GITHUB_ACTIONS) {
     let timer;
     try {
@@ -819,6 +844,6 @@ if (failures) {
   );
   process.exit(1);
 }
-console.log(
+if (placesWidth === null) console.log(
   `check-targets ok — ${checked} page views (${PAGES.length} pages at 375/1440 px, ${core.length} at 360/768/1024/1920 px and home at 390/430 px), every target at least 24 px or clear of its neighbours`,
 );

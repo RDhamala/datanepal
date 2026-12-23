@@ -18,7 +18,11 @@ class TestCiScope(unittest.TestCase):
         build = JOBS["build"]
         self.assertEqual(build["needs"], "scope")
         self.assertNotIn("if", build)
-        self.assertNotIn("if", JOBS["web"])
+        # `web` is the required name. A skipped required check counts as passed,
+        # so it must always run, and must itself read what it stands for.
+        self.assertNotIn("if", JOBS["site"])
+        self.assertEqual(JOBS["web"]["if"], "always()")
+        self.assertEqual(JOBS["web"]["needs"], ["site", "places"])
         steps = {s.get("name"): s for s in build["steps"]}
         self.assertNotIn("if", steps["Check published output"])
         for name in (
@@ -31,6 +35,24 @@ class TestCiScope(unittest.TestCase):
             "Upload published data",
         ):
             self.assertEqual(steps[name]["if"], "needs.scope.outputs.frontend != 'true'")
+
+    def test_web_gate(self):
+        script = JOBS["web"]["steps"][0]["run"]
+
+        def passes(event, site, places):
+            env = dict(os.environ, EVENT=event, SITE=site, PLACES=places)
+            run = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True)
+            return run.returncode == 0
+
+        self.assertTrue(passes("pull_request", "success", "success"))
+        self.assertTrue(passes("push", "success", "skipped"))
+        self.assertTrue(passes("workflow_dispatch", "success", "skipped"))
+        self.assertFalse(passes("pull_request", "success", "skipped"))
+        for bad in ("failure", "cancelled", "skipped"):
+            self.assertFalse(passes("push", bad, "skipped"))
+            self.assertFalse(passes("pull_request", bad, "success"))
+        for bad in ("failure", "cancelled"):
+            self.assertFalse(passes("pull_request", "success", bad))
 
     def test_merge_scope(self):
         script = next(s["run"] for s in JOBS["scope"]["steps"] if s.get("id") == "paths")
