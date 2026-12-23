@@ -139,6 +139,22 @@ const LIGHT = {
   reader: ["#e4eff8", "#c3dbef", "#98c1e2", "#659fd0", "#3b7bb9", "#215a9a", "#143c70"],
   // fallToRise in components/kit/topic.ts, for change either side of zero.
   diverging: ["#b3541e", "#efb58c", "#eceef0", "#98c1e2", "#215a9a"],
+  // The one mark a chart is about (gold in components/reader/time.tsx), against
+  // everything it can sit beside, crimson for the chosen place included.
+  key: "#cc7a0a",
+  beside: { blue: "#185596", pale: "#a9c6e3", crimson: "#bb2440" },
+  // hues in components/reader/parts.tsx, for groups that are not a ranking.
+  groups: [
+    "#205c9f",
+    "#cc7a0a",
+    "#2d9a7f",
+    "#8f7db3",
+    "#864427",
+    "#37525c",
+    "#5a97c4",
+    "#7d7a35",
+    "#8a919e",
+  ],
   sequential: ["#eef4fd", "#c3dbf7", "#7fb0e9", "#3d84da", "#1c5aa6"],
   // Province grouping tints for the reference map. Four is enough for any
   // planar map (four-colour theorem), so no province ever shares a tint with a
@@ -322,6 +338,39 @@ function checkSex(name, palette) {
   checkCategorical(`${name} sex`, { ...palette, categorical: palette.sex });
 }
 
+/** Worst separation of two colours, with full colour vision and without. */
+const apart = (a, b) =>
+  Math.min(
+    deltaE(a, b),
+    ...Object.keys(CVD).map((k) => deltaE(simulate(a, k), simulate(b, k))),
+  );
+
+function checkKey(name, palette) {
+  const k = contrast(palette.key, palette.surface);
+  if (k < 3) fail(`${name} key mark: contrast ${k.toFixed(2)} (need >= 3)`);
+  else pass(`${name} key mark: contrast ${k.toFixed(2)}`);
+  for (const [n, c] of Object.entries(palette.beside)) {
+    const line = `${name} key mark vs ${n}: worst dE ${apart(palette.key, c).toFixed(1)}`;
+    if (apart(palette.key, c) < CATEGORICAL_MIN_DE)
+      fail(`${line} (need >= ${CATEGORICAL_MIN_DE})`);
+    else pass(line);
+  }
+}
+
+/** Groups touch in a stacked bar, so neighbours are what must stay apart. */
+function checkGroups(name, groups, surface) {
+  groups.forEach((c, i) => {
+    const k = contrast(c, surface);
+    if (k < 3) fail(`${name} group ${i} ${c}: contrast ${k.toFixed(2)} (need >= 3)`);
+    else pass(`${name} group ${i} ${c}: contrast ${k.toFixed(2)}`);
+    if (!i) return;
+    const line = `${name} group ${i - 1} vs ${i}: worst dE ${apart(groups[i - 1], c).toFixed(1)}`;
+    if (apart(groups[i - 1], c) < CATEGORICAL_MIN_DE)
+      fail(`${line} (need >= ${CATEGORICAL_MIN_DE})`);
+    else pass(line);
+  });
+}
+
 for (const [name, palette] of [
   ["light", LIGHT],
   ["dark", DARK],
@@ -332,6 +381,8 @@ for (const [name, palette] of [
   checkSequential(name, palette.sequential);
   if (palette.reader) checkSequential(name + " map", palette.reader);
   if (palette.diverging) checkDiverging(name + " map", palette.diverging);
+  if (palette.key) checkKey(name, palette);
+  if (palette.groups) checkGroups(name, palette.groups, palette.surface);
   checkGrouping(name, palette);
   checkSex(name, palette);
 }

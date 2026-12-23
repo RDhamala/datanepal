@@ -10,6 +10,8 @@ export const land = "#94b5d5";
 export const muted = "#4e6175";
 export const rule = "#dfe3e8";
 export const tint = "#f3f7fc";
+/** The one mark a chart is about: the year or province being read, or a gain. */
+export const gold = "#cc7a0a";
 /** Marks beside the one being read. */
 export const pale = "#a9c6e3";
 
@@ -187,8 +189,16 @@ export function Timeline({ name, points, style, status: basis, nominal }: Props)
                   width={slot}
                   height={Math.max(1, Math.abs(y(p.value) - y(0)))}
                   rx="3"
-                  fill={open(p) ? "#e4eff8" : i === at ? blue : pale}
-                  stroke={open(p) ? (i === at ? blue : pale) : "none"}
+                  fill={
+                    open(p)
+                      ? i === at
+                        ? "#fdf1df"
+                        : "#e4eff8"
+                      : i === at
+                        ? gold
+                        : pale
+                  }
+                  stroke={open(p) ? (i === at ? gold : pale) : "none"}
                   strokeWidth="2"
                   strokeDasharray={open(p) ? "4 3" : undefined}
                 />
@@ -217,20 +227,20 @@ export function Timeline({ name, points, style, status: basis, nominal }: Props)
                 x2={x(at)}
                 y1={y(active.value)}
                 y2={y(0)}
-                stroke={blue}
+                stroke={gold}
               />
               <circle
                 cx={x(at)}
                 cy={y(active.value)}
                 r="12"
-                fill={blue}
-                opacity=".14"
+                fill={gold}
+                opacity=".18"
               />
               <circle
                 cx={x(at)}
                 cy={y(active.value)}
                 r="6"
-                fill={blue}
+                fill={gold}
                 stroke="white"
                 strokeWidth="2"
               />

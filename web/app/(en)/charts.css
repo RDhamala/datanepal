@@ -24,7 +24,7 @@
 .dn-bar { display:grid; grid-template-columns:minmax(44px,22%) 1fr auto; align-items:center; gap:12px; min-height:44px; font-size:14px; overflow-wrap:anywhere; }
 .dn-bar div { background:#eff3f6; }
 .dn-bar div { border-radius:5px; overflow:hidden; }
-.dn-bar i { display:block; height:26px; border-radius:5px; background:linear-gradient(90deg,var(--blue) var(--was,100%),#6fa8dc var(--was,100%)); }
+.dn-bar i { display:block; height:26px; border-radius:5px; background:linear-gradient(90deg,var(--blue) var(--was,100%),#cc7a0a var(--was,100%)); }
 .dn-bar:first-child i { background:#a9c6e3; }
 /* One grid for all the rows, so every bar starts and ends on the same scale. */
 .dn-periods { display:grid; grid-template-columns:auto 1fr auto; grid-auto-rows:minmax(42px,auto); align-items:center; gap:0 12px; margin:14px 0 6px; font-size:15px; font-variant-numeric:tabular-nums; }

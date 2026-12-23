@@ -6,7 +6,7 @@ import { niceAxis } from "@/lib/chart-scale";
 import { type Place, type Point } from "@/lib/place-stories";
 import { readerRamp } from "../kit/topic";
 import { hues, share, total, type Part, type Peer } from "./parts";
-import { blue, muted, one, pale, rule, signed, when } from "./time";
+import { blue, gold, muted, one, pale, rule, signed, when } from "./time";
 
 /* Drawings that wait behind a tab or a data file, so the first load leaves them
    out. The two maps also carry the district outlines. */
@@ -71,7 +71,7 @@ export function ProvinceCircles({ rows, whole }: { rows: Peer[]; whole: number }
           const shapes = districtShapes.filter(([k]) =>
             k.startsWith(r.place.path + "/"),
           );
-          const fill = i === at ? "#c3d9ed" : "#e6eff7";
+          const fill = i === at ? "#fbe6c8" : "#e6eff7";
           const d = shapes.map(([, s]) => s.d).join("");
           return (
             <g key={r.place.id} onClick={() => setAt(i)}>
@@ -89,8 +89,7 @@ export function ProvinceCircles({ rows, whole }: { rows: Peer[]; whole: number }
                 cx={cx}
                 cy={cy}
                 r={size}
-                fill={blue}
-                fillOpacity={i === at ? 1 : 0.5}
+                fill={i === at ? gold : "#7c9fc7"}
                 stroke="white"
                 strokeWidth="2.5"
               />
@@ -156,7 +155,7 @@ export function ProvinceScatter({ rows }: { rows: Peer[] }) {
               cx={x(r.value)}
               cy={y(r.place.values[0])}
               r="10"
-              fill={i === at ? blue : "#5b8fc4"}
+              fill={i === at ? "#a85f00" : "#3f74ab"}
               stroke="white"
               strokeWidth="1.5"
             />
@@ -612,7 +611,7 @@ export function Endpoints({ points }: { points: Point[] }) {
             cx={x(p.value)}
             cy="112"
             r="10"
-            fill={i ? blue : "white"}
+            fill={i ? gold : "white"}
             stroke={i ? "white" : blue}
             strokeWidth="2"
           />

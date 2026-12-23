@@ -3,9 +3,9 @@
 import { useId, useState } from "react";
 import { niceAxis } from "@/lib/chart-scale";
 import { number, type Place, type Story } from "@/lib/place-stories";
-import { against, rankOf, share, total, type Part, type Peer } from "./parts";
+import { against, hues, rankOf, share, total, type Part, type Peer } from "./parts";
 import { fallToRise } from "../kit/topic";
-import { accent, blue, land, muted, pale, rule } from "./time";
+import { accent, blue, land, muted, rule } from "./time";
 
 /* Drawings behind a tab, kept out of the first load. Apart from later.tsx,
    which also carries the district outlines. */
@@ -32,10 +32,10 @@ export function Ribbon({ rows, noun }: { rows: Part[]; noun: string }) {
           aria-hidden="true"
         >
           <defs>
-            {[pale, blue].map((c, i) => (
-              <linearGradient key={c} id={flow + i}>
-                <stop stopColor={blue} stopOpacity={i ? 1 : 0.55} />
-                <stop offset="1" stopColor={c} stopOpacity={i ? 0.85 : 0.75} />
+            {rows.map((r, i) => (
+              <linearGradient key={r.name} id={flow + i}>
+                <stop stopColor={blue} />
+                <stop offset=".75" stopColor={hues[i % hues.length]} />
               </linearGradient>
             ))}
           </defs>
@@ -48,7 +48,8 @@ export function Ribbon({ rows, noun }: { rows: Part[]; noun: string }) {
               <path
                 key={r.name}
                 onClick={() => setAt(i)}
-                fill={`url(#${flow}${i === at ? 1 : 0})`}
+                fill={`url(#${flow}${i})`}
+                fillOpacity={i === at ? 1 : 0.5}
                 stroke="white"
                 d={`M0 ${from}C72 ${from} 70 ${to} 156 ${to}v${size}C70 ${to + size} 72 ${from + size} 0 ${from + size}Z`}
               />
