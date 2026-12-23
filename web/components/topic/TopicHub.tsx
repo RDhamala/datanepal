@@ -34,8 +34,10 @@ import { fiveShades, readerBlue } from "@/components/kit/topic";
 import { GdpSection } from "@/components/economy/GdpSection";
 import { HealthFacilitiesSection } from "@/components/health/HealthSection";
 import { PovertySection } from "@/components/economy/PovertySection";
+import { DisasterSection } from "@/components/environment/DisasterSection";
 import { RainfallSection } from "@/components/environment/RainfallSection";
 import { FiscalSeriesSection } from "@/components/economy/FiscalSeries";
+import { TradeSection } from "@/components/economy/Trade";
 import { ElectionDashboard } from "@/components/topic/ElectionDashboard";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
 import { PopulationPyramid } from "@/components/PopulationPyramid";
@@ -81,6 +83,10 @@ type View = {
   poverty?: boolean;
   /** Registered health facilities, from healthFor. */
   facilities?: boolean;
+  /** Recorded disasters, from disastersFor. */
+  disasters?: boolean;
+  /** Exports and imports by kind of goods, from tradeSplitFor. */
+  trade?: boolean;
   /** Rainfall by district and year, from rainfallFor. */
   rainfall?: boolean;
   /** National fiscal-year series drawn beside each other, from fiscalSeriesFor.
@@ -111,7 +117,7 @@ const VIEW: Record<string, View> = {
       why: "the first is the World Bank's modelled share of people with access to electricity; the second is the census count of private households whose main source of light is electricity, so a household lit mainly by solar is not in it",
     },
   },
-  environment: { headline: "protected_areas_pct", rainfall: true },
+  environment: { headline: "protected_areas_pct", disasters: true, rainfall: true },
   labour: {
     headline: "unemployment_rate",
     map: [
@@ -126,6 +132,7 @@ const VIEW: Record<string, View> = {
     headline: "gdp_per_capita_usd",
     gdp: true,
     poverty: true,
+    trade: true,
     fiscal: {
       charts: [
         { id: "gdp_growth_real", title: "Real GDP growth" },
@@ -294,8 +301,10 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
     ...(view.gdp ? [{ id: "gdp", label: "GDP" }] : []),
     ...(view.poverty ? [{ id: "poverty", label: "Poverty" }] : []),
     ...(view.facilities ? [{ id: "facilities", label: "Facilities" }] : []),
+    ...(view.disasters ? [{ id: "disasters", label: "Disasters" }] : []),
     ...(view.rainfall ? [{ id: "rainfall", label: "Rainfall" }] : []),
     ...(view.fiscal ? [{ id: "fiscal", label: "Growth" }] : []),
+    ...(view.trade ? [{ id: "trade", label: "Trade" }] : []),
     ...(seriesLead ? [{ id: "trend", label: "Over time" }] : []),
     ...(pop && pop.bands.length > 0 ? [{ id: "age", label: "Age and sex" }] : []),
     ...(literacyGap.length > 0 ? [{ id: "women-men", label: "Women and men" }] : []),
@@ -386,9 +395,12 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       {view.poverty && <PovertySection />}
 
       {view.facilities && <HealthFacilitiesSection />}
+      {view.disasters && <DisasterSection />}
       {view.rainfall && <RainfallSection />}
 
       {view.fiscal && <FiscalSeriesSection {...view.fiscal} />}
+
+      {view.trade && <TradeSection />}
 
       {/* ---------------------------------------------- lead: national line */}
       {seriesLead && (

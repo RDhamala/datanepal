@@ -209,7 +209,7 @@ function checkCommon(
   // A topic must have a name, an at-a-glance fact, and a direct link. Every
   // topic but Sources shows its first chart open: six closed topics read as a
   // list of sentences and no data.
-  const topics = ["population", "education", "households", "work", "abroad", "health", "poverty", "budget", "sources"];
+  const topics = ["population", "education", "households", "work", "abroad", "health", "poverty", "disasters", "budget", "sources"];
   if (province) topics.push("economy");
   // Rainfall stops at districts; a local page must not carry its district's.
   if (districtSize === undefined) topics.push("rainfall");

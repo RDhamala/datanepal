@@ -17,7 +17,7 @@ import { SourceNote } from "@/components/ui";
 
 /*
   The indicator page for registered health facilities. Its own template because
-  the register is held from the generic accessors (HELD_INDICATORS): they would
+  the register is held from the generic accessors (OWN_VIEW_DATASETS): they would
   compare raw counts, public and private together. The charts are
   HealthFacilitiesSection's, shared with the Health hub.
 */

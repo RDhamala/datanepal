@@ -42,9 +42,9 @@ exports_goods_services_pct_gdp,exports_goods_services_pct_gdp,adb-kidb-nso,perce
 imports_goods_services_pct_gdp,imports_goods_services_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
 gross_domestic_saving_pct_gdp,gross_domestic_saving_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
 gross_national_saving_pct_gdp,gross_national_saving_pct_gdp,adb-kidb-nso,percent_gdp,fiscal_year,none,0,0,national,1
-merchandise_exports_npr,merchandise_exports_npr,adb-kidb-nrb,npr_current,fiscal_year,none,0,0,national,1
-merchandise_imports_npr,merchandise_imports_npr,adb-kidb-nrb,npr_current,fiscal_year,none,0,0,national,1
-merchandise_trade_balance_npr,merchandise_trade_balance_npr,adb-kidb-nrb,npr_current,fiscal_year,none,0,0,national,1
+merchandise_exports_npr,merchandise_exports_npr,nrb-foreign-trade,npr_current,fiscal_year,goods_group=all|trade_partner=all,0,0,national,1
+merchandise_imports_npr,merchandise_imports_npr,nrb-foreign-trade,npr_current,fiscal_year,goods_group=all|trade_partner=all,0,0,national,1
+merchandise_trade_balance_npr,merchandise_trade_balance_npr,nrb-foreign-trade,npr_current,fiscal_year,trade_partner=all,0,0,national,1
 current_account_balance_usd,current_account_balance_usd,adb-kidb-nrb,usd_current,fiscal_year,none,0,0,national,1
 current_account_balance_pct_gdp,current_account_balance_pct_gdp,adb-kidb-nrb,percent_gdp,fiscal_year,none,0,0,national,1
 secondary_income_credit_usd,secondary_income_credit_usd,adb-kidb-nrb,usd_current,fiscal_year,none,0,0,national,1
@@ -67,6 +67,14 @@ people_in_poverty,people_in_poverty,nso-poverty-2023,persons,multi_year,none,2,3
 health_facilities,health_facilities,mohp-nhfr,count,instant,facility_type=all|operator=all,0,3,registered_facilities,1
 public_primary_care_facilities,health_facilities,mohp-nhfr,count,instant,facility_type=primary_care|operator=government,0,3,registered_facilities,1
 public_hospitals,health_facilities,mohp-nhfr,count,instant,facility_type=hospital|operator=government,0,3,registered_facilities,1
+disaster_incidents,disaster_incidents,bipad-incidents,count,year,hazard=all,0,2,recorded_disasters,1
+disaster_incidents_local,disaster_incidents,bipad-incidents,count,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1
+disaster_deaths,disaster_deaths,bipad-incidents,persons,year,hazard=all,0,2,recorded_disasters,1
+disaster_deaths_local,disaster_deaths,bipad-incidents,persons,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1
+disaster_injuries,disaster_injuries,bipad-incidents,persons,year,hazard=all,0,2,recorded_disasters,1
+disaster_injuries_local,disaster_injuries,bipad-incidents,persons,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1
+disaster_houses_destroyed,disaster_houses_destroyed,bipad-incidents,count,year,hazard=all,0,2,recorded_disasters,1
+disaster_houses_destroyed_local,disaster_houses_destroyed,bipad-incidents,count,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1
 rainfall_annual,rainfall_annual,wfp-rainfall-npl,millimetres,year,none,0,2,area_average,1
 rainfall_monsoon,rainfall_monsoon,wfp-rainfall-npl,millimetres,season,none,0,2,area_average,1
 rainfall_normal:01,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=01,0,2,area_average,1

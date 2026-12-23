@@ -1518,7 +1518,6 @@ body:has(.dn-home,.indicator-tools,.comparison,.catalogue) .footer-inner,
   .masthead .wordmark > span:first-of-type,
   .site-footer .wordmark > span:first-of-type { font-size:27px !important; }
   .wordmark { gap:6px; }
-  .wordmark svg { width:20px; }
   .indicator-fields :is(input, select) { font-size:16px; }
 }
 .indicator-scope { color:var(--color-ink-soft); margin-bottom:1rem; font-size:14px; }
@@ -1747,9 +1746,7 @@ body:has(.dn-home,.indicator-tools,.comparison,.catalogue) .footer-inner,
 .masthead .masthead-inner { min-height:72px; border-bottom:1px solid var(--color-line); gap:28px; }
 .masthead .wordmark { gap:8px; }
 .masthead .wordmark > span:first-of-type { font:700 35px/1 Georgia,serif !important; letter-spacing:-1.8px; }
-.masthead .wordmark svg { width:33px; height:38px; }
 .site-footer .wordmark > span:first-of-type { font-size:24px !important; letter-spacing:-1.2px; }
-.site-footer .wordmark svg { width:23px; height:28px; }
 #main-nav { gap:28px; }
 #main-nav a { min-height:44px; border:0; font-size:15px; font-weight:400; color:var(--color-ink); }
 #main-nav a:is(:hover,[aria-current]) { color:var(--color-link); text-decoration:underline; text-underline-offset:6px; }
@@ -1762,7 +1759,6 @@ body:has(.dn-home,.indicator-tools,.comparison,.catalogue) .footer-inner,
  .masthead .masthead-inner { min-height:62px; gap:10px; }
  .masthead .wordmark { gap:6px; }
  .masthead .wordmark > span:first-of-type { font-size:25px !important; letter-spacing:-1.3px; }
- .masthead .wordmark svg { width:24px; height:30px; }
  #open-search { order:0; }
  #open-search span { display:none; }
  #main-nav { gap:8px; }

@@ -1,0 +1,32 @@
+version: 2
+
+sources:
+  - name: raw_bipad_incidents
+    schema: raw_bipad_incidents
+    description: >
+      Disaster incidents from the BIPAD portal, added up by ward, year and
+      hazard before they are stored. No incident, name or free text is kept.
+      See ingestion/sources/bipad_incidents.py.
+    tables:
+      - name: incident_totals
+        description: >
+          One row per (local unit, ward, year, hazard). ward_id is empty where
+          one incident spans several wards.
+      - name: municipalities
+        description: BIPAD's 753 local units and 21 protected and other areas.
+      - name: districts
+        description: BIPAD's 77 districts.
+      - name: hazards
+        description: BIPAD's hazard types, with its own English and Nepali names.
+      - name: _dlt_loads
+        description: dlt load log, read for the retrieval date.
+
+models:
+  - name: stg_bipad__incident_totals
+    description: >
+      Incident totals with the hazard named and each year marked complete or not.
+    columns:
+      - name: row_id
+        tests: [unique, not_null]
+      - name: hazard
+        tests: [not_null]

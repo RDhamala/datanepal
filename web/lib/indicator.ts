@@ -10,6 +10,7 @@
 import {
   budgetFor,
   country,
+  disastersFor,
   datasetsOf,
   distributionsFor,
   fiscalSeriesFor,
@@ -46,6 +47,7 @@ async function build() {
     gdp,
     poverty,
     health,
+    disasters,
     rainfall,
   ] = await Promise.all([
     np ? populationOf(np) : null,
@@ -57,6 +59,7 @@ async function build() {
     np ? gdpFor(np.place_id) : null,
     np ? povertyFor(np.place_id) : null,
     np ? healthFor(np.place_id) : null,
+    np ? disastersFor(np.place_id) : null,
     np ? rainfallFor(np.place_id) : null,
   ]);
   const fiscal = new Map<string, FiscalSeries>();
@@ -75,6 +78,7 @@ async function build() {
     gdp,
     poverty,
     health,
+    disasters,
     rainfall,
     fiscal,
   };

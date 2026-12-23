@@ -55,6 +55,28 @@ models:
       - name: pct_change
         tests: [not_null]
 
+  - name: stg_nrb__foreign_trade
+    description: >
+      Customs-based merchandise trade, million rupees at current prices, one
+      row per (fiscal year, flow, trade partner, goods group).
+    columns:
+      - name: flow
+        tests:
+          - not_null
+          - accepted_values:
+              values: [exports, imports, balance]
+      - name: trade_partner
+        tests:
+          - not_null
+          - accepted_values:
+              values: [all, india, china, other_countries]
+      - name: value_mn_npr
+        tests: [not_null]
+      - name: flag
+        tests:
+          - accepted_values:
+              values: [P, R]
+
   - name: stg_nrb__provincial_gdp
     description: >
       GDP at producers' prices at current prices, million rupees, one row

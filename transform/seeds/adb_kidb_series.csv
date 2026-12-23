@@ -17,9 +17,9 @@ NIF_GNS_XGDP_PS,adb-kidb-nso,gross_national_saving_pct_gdp,percent_gdp,true
 NGDP_XDC,adb-kidb-nso,gdp_current_npr,npr_current,false
 NGDPVA_XDC,adb-kidb-nso,,npr_current,false
 NGDPTXS_IM_XDC_PS,adb-kidb-nso,,npr_current,false
-TXG_FOB_XDC,adb-kidb-nrb,merchandise_exports_npr,npr_current,true
-TMG_CIF_XDC,adb-kidb-nrb,merchandise_imports_npr,npr_current,true
-TGB_XDC,adb-kidb-nrb,merchandise_trade_balance_npr,npr_current,true
+TXG_FOB_XDC,adb-kidb-nrb,,npr_current,false
+TMG_CIF_XDC,adb-kidb-nrb,,npr_current,false
+TGB_XDC,adb-kidb-nrb,,npr_current,false
 BCA_BP6_USD,adb-kidb-nrb,current_account_balance_usd,usd_current,true
 BCA_BP6_XGDP_PS,adb-kidb-nrb,current_account_balance_pct_gdp,percent_gdp,true
 BXIS_BP6_USD,adb-kidb-nrb,secondary_income_credit_usd,usd_current,true

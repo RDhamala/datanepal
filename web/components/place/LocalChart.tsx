@@ -798,6 +798,7 @@ export function LocalChart({
                     [
                       "health",
                       "poverty",
+                      "disasters",
                       "economy",
                       "budget",
                       "rainfall",

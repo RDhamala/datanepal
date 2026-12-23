@@ -24,6 +24,7 @@ import dlt
 
 from ingestion import fallback, snapshot
 from ingestion.sources.adb_kidb import adb_kidb_source
+from ingestion.sources.bipad_incidents import bipad_incidents_source
 from ingestion.sources.ecn_hor import ecn_hor_source
 from ingestion.sources.fcgo_statements import fcgo_statements_source
 from ingestion.sources.hdx_admin import hdx_admin_source
@@ -32,6 +33,7 @@ from ingestion.sources.hdx_population import hdx_population_source
 from ingestion.sources.mof_transfers import mof_transfers_source
 from ingestion.sources.mohp_facilities import mohp_facilities_source
 from ingestion.sources.nrb_cpi import nrb_cpi_source
+from ingestion.sources.nrb_foreign_trade import nrb_foreign_trade_source
 from ingestion.sources.nrb_provincial_gdp import nrb_provincial_gdp_source
 from ingestion.sources.nso_census import nso_census_source
 from ingestion.sources.nso_estimates import nso_estimates_source
@@ -50,6 +52,7 @@ WAREHOUSE = Path(__file__).resolve().parent.parent / "warehouse" / "datanepal.du
 # Adding a source means adding one entry here and one module in sources/.
 SOURCES = {
     "adb_kidb": adb_kidb_source,
+    "bipad_incidents": bipad_incidents_source,
     "ecn_hor": ecn_hor_source,
     "hdx_admin": hdx_admin_source,
     "hdx_boundaries": hdx_boundaries_source,
@@ -58,6 +61,7 @@ SOURCES = {
     "mohp_facilities": mohp_facilities_source,
     "fcgo_statements": fcgo_statements_source,
     "nrb_cpi": nrb_cpi_source,
+    "nrb_foreign_trade": nrb_foreign_trade_source,
     "nrb_provincial_gdp": nrb_provincial_gdp_source,
     "nso_census": nso_census_source,
     "nso_estimates": nso_estimates_source,
@@ -74,7 +78,7 @@ SOURCES = {
 # the copy to fall back to; only these are read from it when nothing is wrong.
 # Keep source selection here so the existing snapshot fingerprints (which
 # include the replay implementation) stay valid.
-REPLAY_SOURCES = (*snapshot.SNAPSHOT_SOURCES, "wikidata_names", "nso_wards")
+REPLAY_SOURCES = (*snapshot.SNAPSHOT_SOURCES, "wikidata_names", "nso_wards", "bipad_incidents")
 
 # A source that needs longer than fallback.DEADLINE_SECONDS on a good day. The
 # 70 ward workbooks, ten seconds apart as NSO's site asks, take 13 to 14

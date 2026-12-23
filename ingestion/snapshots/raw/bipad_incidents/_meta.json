@@ -1,0 +1,11 @@
+{
+  "source": "bipad_incidents",
+  "retrieved_at": "2026-12-23T15:03:54.598889+00:00",
+  "fingerprint": "2ac3027e310a09c8e9f2082f8d3c067c1368747c5cfd16f0cbfd7c3003423986",
+  "tables": {
+    "districts": 77,
+    "hazards": 47,
+    "incident_totals": 32175,
+    "municipalities": 774
+  }
+}

@@ -21,7 +21,7 @@ const pins: [string, number, number, number, number][] = [
   ["Jhapa", 805, 454, 775, 515],
 ];
 
-function useWidth(ready = true) {
+export function useWidth(ready = true) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1030);
   useEffect(() => {
@@ -194,95 +194,6 @@ export function CountryMap({
           {tip.name}
         </span>
       )}
-    </div>
-  );
-}
-
-export function LocalMap({
-  choices,
-  place,
-  pick,
-}: {
-  choices: Place[];
-  place: Place;
-  pick: Pick;
-}) {
-  const [data, setData] = useState<Shapes>();
-  const [failed, setFailed] = useState(false);
-  const [hover, setHover] = useState<Place>();
-  const { ref, width } = useWidth(!!data && choices.length > 0);
-  useEffect(() => {
-    import("@/lib/atlas/locals.json")
-      .then((m) => setData(m.default))
-      .catch(() => setFailed(true));
-  }, []);
-  if (failed) return <p>Map unavailable. Choose a local government from the list.</p>;
-  if (!data || !choices.length) return <p>Loading local boundaries…</p>;
-  const regions = choices.map((p) => data[p.path]);
-  const x = Math.min(...regions.map((s) => s.x)) - 14;
-  const y = Math.min(...regions.map((s) => s.y)) - 14;
-  const w = Math.max(...regions.map((s) => s.r)) + 14 - x;
-  const h = Math.max(...regions.map((s) => s.b)) + 14 - y;
-  const font =
-    (width < 550 ? 11 : 14) * Math.max(w / width, h / Math.min(395, width * 0.6));
-  const used: { x: number; y: number; half: number }[] = [];
-  const selected = hover ?? place;
-  return (
-    <div ref={ref} className="dn-local-map">
-      <svg role="group" aria-label="Local governments" viewBox={[x, y, w, h].join(" ")}>
-        {choices.map((p, i) => (
-          <a
-            key={p.id}
-            href={"/np/" + p.path + "/"}
-            aria-label={p.name + " local government"}
-            onPointerEnter={() => setHover(p)}
-            onPointerLeave={() => setHover(undefined)}
-            onFocus={() => setHover(p)}
-            onBlur={() => setHover(undefined)}
-            onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-              e.preventDefault();
-              pick(p);
-            }}
-          >
-            <path
-              d={regions[i].d}
-              fill={place.id === p.id ? "#bb2440" : "#94b5d5"}
-              stroke="#fff"
-              strokeWidth="1.6"
-            />
-          </a>
-        ))}
-        {[...choices]
-          .sort((a, b) => Number(b.id === selected.id) - Number(a.id === selected.id))
-          .map((p) => {
-            const s = data[p.path];
-            const half = p.name.length * font * 0.28;
-            const cx = Math.max(x + half, Math.min(x + w - half, (s.x + s.r) / 2));
-            const cy = (s.y + s.b) / 2;
-            if (
-              used.some(
-                (q) =>
-                  Math.abs(q.x - cx) < half + q.half + font * 0.4 &&
-                  Math.abs(q.y - cy) < font * 1.5,
-              )
-            )
-              return null;
-            used.push({ x: cx, y: cy, half });
-            return (
-              <text
-                pointerEvents="none"
-                key={p.id}
-                x={cx}
-                y={cy}
-                fontSize={font}
-                textAnchor="middle"
-              >
-                {p.name}
-              </text>
-            );
-          })}
-      </svg>
     </div>
   );
 }

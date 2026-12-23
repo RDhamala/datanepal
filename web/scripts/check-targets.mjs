@@ -500,7 +500,8 @@ async function exerciseExplorer() {
   await wait(() => find(".dn-reader tbody")?.rows.length === 2, "Paired history");
   find(phone ? ".dn-bottom button:nth-child(2)" : ".dn-trail > button").click();
   await wait(() => find(".dn-directory").open, "Place directory");
-  choose(find('select[aria-label="Find a district on the map"]'), (s) => s === "Humla");
+  [...document.querySelectorAll(".dn-directory > button")]
+    .find((b) => b.firstChild.textContent === "Humla").click();
   await wait(() => [...local().options].some((o) => o.textContent === "Simkot"), "Humla");
   choose(local(), (s) => s === "Simkot");
   await wait(() => find(".dn-summary h2").textContent === "Simkot", "Rural selection");

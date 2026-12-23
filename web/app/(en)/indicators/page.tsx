@@ -9,8 +9,12 @@ import {
   numericAt,
   gdpFor,
   gdpObservations,
+  disasterObservations,
+  disastersFor,
+  povertyFor,
   povertyObservations,
   healthObservations,
+  rainfallFor,
   rainfallObservations,
   fiscalObservations,
   indicatorSlug,
@@ -74,7 +78,7 @@ export default async function IndicatorsIndex() {
   // GDP each bring their own.
   const budget = np ? await budgetFor(np.place_id) : null;
   const gdp = np ? await gdpFor(np.place_id) : null;
-  const { fiscal, health, poverty, rainfall } = await nationalContext();
+  const { fiscal, health } = await nationalContext();
 
   /*
     Coverage comes from lib/coverage now, not from a scan written here.
@@ -96,6 +100,7 @@ export default async function IndicatorsIndex() {
     ...(await gdpObservations()),
     ...(await povertyObservations()),
     ...(await healthObservations()),
+    ...(await disasterObservations()),
     ...(await rainfallObservations()),
     ...(await fiscalObservations()),
   ];
@@ -114,6 +119,14 @@ export default async function IndicatorsIndex() {
     levels.set(row.indicator_id, found);
   }
 
+  const [poverty, disasters, rainfall] = np
+    ? await Promise.all([
+        povertyFor(np.place_id),
+        disastersFor(np.place_id),
+        rainfallFor(np.place_id),
+      ])
+    : [];
+
   const rows: IndicatorRow[] = inds.map((i) => {
     const h = nationalHeadline(i.indicator_id, {
       pop,
@@ -123,10 +136,11 @@ export default async function IndicatorsIndex() {
       distributions,
       budget,
       gdp,
+      poverty,
+      disasters,
+      rainfall,
       fiscal,
       health,
-      poverty,
-      rainfall,
     });
     const c = coverage.get(i.indicator_id);
     const part =

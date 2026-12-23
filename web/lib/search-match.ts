@@ -103,6 +103,7 @@ export const SECTIONS: { id: string; label: string }[] = [
   { id: "budget", label: "Budget" },
   { id: "poverty", label: "Poverty" },
   { id: "health", label: "Health" },
+  { id: "disasters", label: "Disasters" },
   { id: "rainfall", label: "Rainfall" },
 ];
 

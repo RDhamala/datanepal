@@ -377,15 +377,22 @@ export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /*
-  Indicators held whatever their period type. The health facility register
-  counts public and private places together, and private ones are listed only
-  once they register, so a generic ranking of the total would rank paperwork.
-  healthFor() keeps the two apart. The same set is in both index scripts.
+  Datasets drawn only by a view of their own. Disaster records are yearly like
+  a World Bank series, but a generic page would read a missing year as nothing
+  having happened, rank places by how well they report, and set a local
+  government's five-year total beside its district's single year. They reach a
+  page only through disastersFor(), which carries the period with every count.
+  The health facility register lists private places only once they register, so
+  ranking its total would rank paperwork; healthFor() keeps the two apart.
+  The same set is in scripts/build-compare-index.mjs and
+  scripts/build-search-index.mjs, kept in step by data.test.ts.
 */
-export const HELD_INDICATORS: ReadonlySet<string> = new Set(["health_facilities"]);
-
-const isHeld = (o: Pick<Observation, "period_type" | "indicator_id">) =>
-  HELD_PERIOD_TYPES.has(o.period_type) || HELD_INDICATORS.has(o.indicator_id);
+export const OWN_VIEW_DATASETS: ReadonlySet<string> = new Set([
+  "bipad-incidents",
+  "mohp-nhfr",
+]);
+const isHeld = (o: Pick<Observation, "period_type" | "dataset_id">) =>
+  HELD_PERIOD_TYPES.has(o.period_type) || OWN_VIEW_DATASETS.has(o.dataset_id);
 
 /*
   Indicators whose held observations have a renderer of their own, and so are
@@ -405,6 +412,7 @@ export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   "health_facilities",
   "local_government_expenditure",
   "poverty_rate",
+  "disaster_deaths",
   "rainfall_annual",
 ]);
 
@@ -503,6 +511,7 @@ export const dimensionMembers = () =>
     member_id: string;
     name_en: string;
     name_ne: string | null;
+    sort_order: number;
   }>("dimension_members.parquet");
 // The export counts every indicator and observation, held ones included; a
 // topic card must count what its pages actually show.
@@ -891,6 +900,135 @@ export async function healthFor(placeId: string): Promise<Health | null> {
   return (await healthRows()).get(placeId) ?? null;
 }
 
+/* ---------------------------------------------------------- disasters */
+
+/** The page all four counts are shown on. */
+export const DISASTER_INDICATOR = "disaster_deaths";
+
+export type DisasterCount = {
+  incidents: number;
+  deaths: number;
+  injuries: number;
+  houses: number;
+};
+type Hazard = {
+  id: string;
+  name: string;
+  /** Opens a sentence: "Landslides", "Lightning". */
+  plural: string;
+  /** Ends one: "landslides", "lightning". */
+  phrase: string;
+  count: DisasterCount;
+};
+
+export type Disasters = {
+  /** "2018 to 2025". Local governments: "2018 to 2022" (ADR-0018). */
+  label: string;
+  /** Oldest first. Empty for a local government, which has one total. */
+  years: { year: number; all: DisasterCount; hazards: Hazard[] }[];
+  total: DisasterCount;
+  /** Only the kinds with a record. A kind left out has none, which is not 0. */
+  hazards: Hazard[];
+};
+
+const DISASTER_COUNT: Record<string, keyof DisasterCount> = {
+  disaster_incidents: "incidents",
+  disaster_deaths: "deaths",
+  disaster_injuries: "injuries",
+  disaster_houses_destroyed: "houses",
+};
+/** Kinds whose plural is not the name with an "s". */
+const HAZARD_PLURAL: Record<string, string> = {
+  lightning: "Lightning",
+  heavy_rain: "Heavy rain",
+};
+const noDisasters = (): DisasterCount => ({
+  incidents: 0,
+  deaths: 0,
+  injuries: 0,
+  houses: 0,
+});
+
+let disasterIndex: Promise<Map<string, Disasters>> | undefined;
+const disasterRows = () =>
+  (disasterIndex ??= Promise.all([
+    table<Observation>("observations.parquet"),
+    dimensionMembers(),
+  ]).then(([rows, members]) => {
+    const hazards = members.filter(
+      (m) => m.dimension_id === "hazard" && m.member_id !== "all",
+    );
+    // place -> period -> hazard -> counts
+    const byPlace = new Map<string, Map<string, Map<string, DisasterCount>>>();
+    for (const o of rows) {
+      const key = DISASTER_COUNT[o.indicator_id];
+      if (!key || !o.place_id || o.value_numeric == null) continue;
+      const periods = byPlace.get(o.place_id) ?? new Map();
+      byPlace.set(o.place_id, periods);
+      const period = `${o.period_start.slice(0, 4)}-${o.period_end.slice(0, 4)}`;
+      const kinds: Map<string, DisasterCount> = periods.get(period) ?? new Map();
+      periods.set(period, kinds);
+      const hazard = o.dimension_key.replace("hazard=", "");
+      const count = kinds.get(hazard) ?? noDisasters();
+      count[key] = o.value_numeric;
+      kinds.set(hazard, count);
+    }
+    const listed = (kinds: Map<string, DisasterCount>): Hazard[] =>
+      hazards.flatMap((h) => {
+        const count = kinds.get(h.member_id);
+        const plural = HAZARD_PLURAL[h.member_id] ?? `${h.name_en}s`;
+        return count
+          ? [
+              {
+                id: h.member_id,
+                name: h.name_en,
+                plural,
+                phrase: plural.toLowerCase(),
+                count,
+              },
+            ]
+          : [];
+      });
+    const out = new Map<string, Disasters>();
+    for (const [place, periods] of byPlace) {
+      const sums = new Map<string, DisasterCount>();
+      const years: Disasters["years"] = [];
+      const keys = [...periods.keys()].sort();
+      for (const period of keys) {
+        const kinds = periods.get(period)!;
+        const all = kinds.get("all");
+        if (!all)
+          throw new Error(`Disaster records without a total: ${place} ${period}`);
+        const [from, to] = period.split("-");
+        if (from === to)
+          years.push({ year: Number(from), all, hazards: listed(kinds) });
+        for (const [hazard, count] of kinds) {
+          const sum = sums.get(hazard) ?? noDisasters();
+          for (const k of Object.values(DISASTER_COUNT)) sum[k] += count[k];
+          sums.set(hazard, sum);
+        }
+      }
+      out.set(place, {
+        label: `${keys[0].slice(0, 4)} to ${keys.at(-1)!.slice(-4)}`,
+        years,
+        total: sums.get("all")!,
+        hazards: listed(sums),
+      });
+    }
+    return out;
+  }));
+
+/** Every recorded death count, held from the generic accessors. */
+export const disasterObservations = async (): Promise<Observation[]> =>
+  (await table<Observation>("observations.parquet")).filter(
+    (o) => o.indicator_id === DISASTER_INDICATOR,
+  );
+
+/** Null where the register has no record at all: six local governments. */
+export async function disastersFor(placeId: string): Promise<Disasters | null> {
+  return (await disasterRows()).get(placeId) ?? null;
+}
+
 /* ----------------------------------------------------------- rainfall */
 
 export const RAINFALL_INDICATOR = "rainfall_annual";
@@ -1056,6 +1194,89 @@ export async function fiscalSeriesFor(
       years: list.sort(byStart).map(point),
     })),
   };
+}
+
+export type TradeSplit = {
+  /** India, China and other countries, each with every year, oldest first. */
+  partners: { memberId: string; name: string; years: FiscalPoint[] }[];
+  /** The newest year's kinds of goods, largest first, over all partners and
+   *  with each. Null where the source does not split it. */
+  goods: {
+    memberId: string;
+    name: string;
+    value: number;
+    byPartner: { memberId: string; value: number | null }[];
+  }[];
+  latest: FiscalPoint;
+};
+
+/*
+  What a merchandise trade series is made of: partners in every year, and
+  kinds of goods in the newest. Null for an indicator without partners.
+
+  Goods are read for the newest year only, and must add up to that year's
+  total. A missing kind of goods would otherwise read as one Nepal does not
+  trade.
+*/
+export async function tradeSplitFor(indicatorId: string): Promise<TradeSplit | null> {
+  const [series, byIndicator, members] = await Promise.all([
+    fiscalSeriesFor(indicatorId),
+    fiscalRows(),
+    dimensionMembers(),
+  ]);
+  const rows = byIndicator.get(indicatorId);
+  if (!series || !rows) return null;
+  const latest = series.latest;
+  const cells = new Map(
+    rows.map((o) => {
+      const at = Object.fromEntries(
+        o.dimension_key.split("|").map((kv) => kv.split("=")),
+      );
+      return [`${o.period_start}/${at.trade_partner}/${at.goods_group ?? "all"}`, o];
+    }),
+  );
+  const cell = (start: string, partner: string, goods: string) =>
+    cells.get(`${start}/${partner}/${goods}`);
+  const inOrder = (dimension: string) =>
+    members
+      .filter((m) => m.dimension_id === dimension && m.member_id !== "all")
+      .sort((a, b) => a.sort_order - b.sort_order);
+
+  const partners = inOrder("trade_partner").map((m) => ({
+    memberId: m.member_id,
+    name: m.name_en,
+    years: series.years.flatMap((y) => {
+      const o = cell(y.periodStart, m.member_id, "all");
+      return o ? [{ ...y, value: o.value_numeric! }] : [];
+    }),
+  }));
+  if (partners.every((p) => p.years.length === 0)) return null;
+  if (partners.some((p) => p.years.length !== series.years.length))
+    throw new Error(`${indicatorId}: a trade partner is missing a year`);
+
+  const goods = inOrder("goods_group")
+    .flatMap((m) => {
+      const o = cell(latest.periodStart, "all", m.member_id);
+      if (!o) return [];
+      return [
+        {
+          memberId: m.member_id,
+          name: m.name_en,
+          value: o.value_numeric!,
+          byPartner: partners.map((p) => ({
+            memberId: p.memberId,
+            value:
+              cell(latest.periodStart, p.memberId, m.member_id)?.value_numeric ?? null,
+          })),
+        },
+      ];
+    })
+    .sort((a, b) => b.value - a.value);
+  const sum = goods.reduce((n, g) => n + g.value, 0);
+  // Rs 1 million, the rounding NRB's own totals carry.
+  if (goods.length && Math.abs(sum - latest.value) > 1e6)
+    throw new Error(`${indicatorId}: goods do not add up to ${latest.label}`);
+  return { partners, goods, latest };
 }
 
 /** Rupees as the English pages write them, "Rs", where the unit's own
@@ -2276,6 +2497,8 @@ export function nationalHeadline(
     poverty?: Poverty | null;
     /** Nepal's healthFor(), held so public and private stay apart. */
     health?: Health | null;
+    /** Nepal's disastersFor(). */
+    disasters?: Disasters | null;
     /** Nepal's rainfallFor(), held so no chart draws it without its average. */
     rainfall?: Rainfall | null;
     /** fiscalSeriesFor() of every national fiscal-year series, by indicator. */
@@ -2355,6 +2578,23 @@ export function nationalHeadline(
           status: "registry",
           datasetId: "mohp-nhfr",
           points: [],
+        }
+      : null;
+  }
+  if (indicatorId === DISASTER_INDICATOR) {
+    const latest = ctx.disasters?.years.at(-1);
+    return latest
+      ? {
+          value: latest.all.deaths,
+          unit: ctx.units.find((u) => u.unit_id === "persons"),
+          period: String(latest.year),
+          status: "recorded",
+          datasetId: "bipad-incidents",
+          points: ctx.disasters!.years.map((y) => ({
+            year: y.year,
+            value: y.all.deaths,
+            status: "actual",
+          })),
         }
       : null;
   }

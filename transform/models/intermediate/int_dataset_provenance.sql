@@ -27,6 +27,7 @@
     several datasets (ADB's KIDB lands one table that splits by producer). -#}
 {% set raw_schemas = {
     'raw_adb_kidb':       ['adb-kidb-nso', 'adb-kidb-nrb'],
+    'raw_bipad_incidents': 'bipad-incidents',
     'raw_ecn_hor':        'ecn-hor-2026',
     'raw_hdx_admin':      'cod-ab-npl',
     'raw_hdx_boundaries': 'cod-ab-npl',
@@ -34,6 +35,7 @@
     'raw_mohp_facilities': 'mohp-nhfr',
     'raw_mof_transfers':  'mof-intergovernmental-transfers',
     'raw_nrb_cpi':            'nrb-cpi',
+    'raw_nrb_foreign_trade':  'nrb-foreign-trade',
     'raw_nrb_provincial_gdp': 'nrb-provincial-gdp',
     'raw_fcgo_statements': 'fcgo-consolidated-financial-statements',
     'raw_nso_census':     'nso-nphc-2021',

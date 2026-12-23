@@ -95,7 +95,7 @@ async function read(file) {
 // Held from reader pages until every displayed period goes through
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts.
 const HELD_PERIOD_TYPES = new Set(["fiscal_year", "multi_year", "season"]);
-const HELD_INDICATORS = new Set(["health_facilities"]);
+const OWN_VIEW_DATASETS = new Set(["bipad-incidents", "mohp-nhfr"]);
 
 const [places, allObservations, indicators, units, placeNames] = await Promise.all([
   read("places.parquet"),
@@ -109,7 +109,7 @@ const observations = allObservations.filter(
   // measure here (HELD_DATASETS in lib/data.ts).
   (o) =>
     !HELD_PERIOD_TYPES.has(o.period_type) &&
-    !HELD_INDICATORS.has(o.indicator_id) &&
+    !OWN_VIEW_DATASETS.has(o.dataset_id) &&
     o.dataset_id !== "wfp-rainfall-npl",
 );
 
