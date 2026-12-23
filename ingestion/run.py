@@ -57,7 +57,13 @@ SOURCES = discover()
 # the copy to fall back to; only these are read from it when nothing is wrong.
 # Keep source selection here so the existing snapshot fingerprints (which
 # include the replay implementation) stay valid.
-REPLAY_SOURCES = (*snapshot.SNAPSHOT_SOURCES, "wikidata_names", "nso_wards", "bipad_incidents")
+REPLAY_SOURCES = (
+    *snapshot.SNAPSHOT_SOURCES,
+    "wikidata_names",
+    "nso_wards",
+    "bipad_incidents",
+    "nso_local_projections",
+)
 
 # A source that needs longer than fallback.DEADLINE_SECONDS on a good day. The
 # 70 ward workbooks, ten seconds apart as NSO's site asks, take 13 to 14

@@ -111,8 +111,8 @@ export async function ProjectionIndicatorProfile({
             </dd>
             <dt className="text-ink-faint">Geography</dt>
             <dd className="text-ink m-0">
-              Nepal, 7 provinces and 77 districts. The report prints no figures for
-              local governments.
+              Nepal, 7 provinces and 77 districts. Each local government&rsquo;s page
+              has its own, to 2036.
             </dd>
             {ind.notes && (
               <>

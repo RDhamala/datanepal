@@ -1,0 +1,20 @@
+version: 2
+
+seeds:
+  - name: nso_local_projection_areas
+    description: >
+      The codes NSO's projection service gives the 753 local governments, with
+      the names NSO's own website lists beside them, spelled exactly as in its
+      census tables. The service answers with figures and no name, so this is
+      what says whose they are.
+      assert_local_population_projections_are_total checks every pairing
+      against the census count and the district's projection.
+    columns:
+      - name: district_code
+        tests: [not_null]
+      - name: local_code
+        tests: [not_null]
+      - name: district_name
+        tests: [not_null]
+      - name: local_name
+        tests: [not_null]

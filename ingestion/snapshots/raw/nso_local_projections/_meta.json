@@ -1,0 +1,8 @@
+{
+  "source": "nso_local_projections",
+  "retrieved_at": "2026-12-23T20:43:31.533322+00:00",
+  "fingerprint": "be05e23ab0581f3c2b6e53626f9bdd5bfa8ba81782d1b99bf87ea4cdd05726f6",
+  "tables": {
+    "local_projections": 23343
+  }
+}

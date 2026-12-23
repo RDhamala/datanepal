@@ -1,0 +1,754 @@
+district_code,local_code,district_name,local_name
+1,1,Taplejung,Phaktanlung Gaunpalika
+1,2,Taplejung,Mikwakhola Gaunpalika
+1,3,Taplejung,Meringden Gaunpalika
+1,4,Taplejung,Maiwakhola Gaunpalika
+1,5,Taplejung,Aatharai Tribeni Gaunpalika
+1,6,Taplejung,Phungling Municipality
+1,7,Taplejung,Pathivara Yangwarak Gaunpalika
+1,8,Taplejung,Sirijanga Gaunpalika
+1,9,Taplejung,Sidingba Gaunpalika
+2,1,Sankhuwasabha,Bhotkhola Gaunpalika
+2,2,Sankhuwasabha,Makalu Gaunpalika
+2,3,Sankhuwasabha,Silichong Gaunpalika
+2,4,Sankhuwasabha,Chichila Gaunpalika
+2,5,Sankhuwasabha,Sabhapokhari Gaunpalika
+2,6,Sankhuwasabha,Khandabari Municipality
+2,7,Sankhuwasabha,Panchakhapan Municipality
+2,8,Sankhuwasabha,Chainapur Municipality
+2,9,Sankhuwasabha,Madi Municipality
+2,10,Sankhuwasabha,Dharmadevi Municipality
+3,1,Solukhumbu,Khumbu Pasanglhamu Gaunpalika
+3,2,Solukhumbu,Mahakulung Gaunpalika
+3,3,Solukhumbu,Sotang Gaunpalika
+3,4,Solukhumbu,Mapya Dudhkoshi Gaunpalika
+3,5,Solukhumbu,Thulung Dudhkoshi Gaunpalika
+3,6,Solukhumbu,Necha Salyan Gaunpalika
+3,7,Solukhumbu,Solu Dhudhakunda Municipality
+3,8,Solukhumbu,Likhu Pike Gaunpalika
+4,1,Okhaldhunga,Chishankhu Gadhi Gaunpalika
+4,2,Okhaldhunga,Siddhicharan Municipality
+4,3,Okhaldhunga,Molung Gaunpalika
+4,4,Okhaldhunga,Khiji Demba Gaunpalika
+4,5,Okhaldhunga,Likhu Gaunpalika
+4,6,Okhaldhunga,Champadevi Gaunpalika
+4,7,Okhaldhunga,Sunkoshi Gaunpalika
+4,8,Okhaldhunga,Manebhanjyang Gaunpalika
+5,1,Khotang,Kepilasgadhi Gaunpalika
+5,2,Khotang,Aiselukharka Gaunpalika
+5,3,Khotang,Rawa Besi Gaunpalika
+5,4,Khotang,Halesi Tuwachung Municipality
+5,5,Khotang,Diktel Rupakot Majhuwagadhi Municipality
+5,6,Khotang,Sakela Gaunpalika
+5,7,Khotang,Diprung Chuichumma Gaunpalika
+5,8,Khotang,Khotehang Gaunpalika
+5,9,Khotang,Jante Dhunga Gaunpalika
+5,10,Khotang,Baraha Pokhari Gaunpalika
+6,1,Bhojpur,Shadananda Municipality
+6,2,Bhojpur,Salpa Silichho Gaunpalika
+6,3,Bhojpur,Temkemaiyum Gaunpalika
+6,4,Bhojpur,Bhojpur Municipality
+6,5,Bhojpur,Arun Gaunpalika
+6,6,Bhojpur,Pauwa Dunma Gaunpalika
+6,7,Bhojpur,Ramprasad Rai Gaunpalika
+6,8,Bhojpur,Hatuwagadhi Gaunpalika
+6,9,Bhojpur,Aamchowk Gaunpalika
+7,1,Dhankuta,Mahalaxmi Municipality
+7,2,Dhankuta,Pakhribas Municipality
+7,3,Dhankuta,Chhathar Jorpati Gaunpalika
+7,4,Dhankuta,Dhankuta Municipality
+7,5,Dhankuta,Shahidbhumi Gaunpalika
+7,6,Dhankuta,Sangurigadhi Gaunpalika
+7,7,Dhankuta,Chaubise Gaunpalika
+8,1,Terhathum,Aatharai Gaunpalika
+8,2,Terhathum,Phedap Gaunpalika
+8,3,Terhathum,Menchhayayem Gaunpalika
+8,4,Terhathum,Myanglung Municipality
+8,5,Terhathum,Laligurans Municipality
+8,6,Terhathum,Chhathar Gaunpalika
+9,1,Panchthar,Yangbarak Gaunpalika
+9,2,Panchthar,Hilihan Gaunpalika
+9,3,Panchthar,Falelung Gaunpalika
+9,4,Panchthar,Phidim Municipality
+9,5,Panchthar,Falgunanda Gaunpalika
+9,6,Panchthar,Kummayak Gaunpalika
+9,7,Panchthar,Tumbewa Gaunpalika
+9,8,Panchthar,Miklajung Gaunpalika
+10,1,Ilam,Mai Jogmai Gaunpalika
+10,2,Ilam,Sandakpur Gaunpalika
+10,3,Ilam,Illam Municipality
+10,4,Ilam,Deumai Municipality
+10,5,Ilam,Fakfokathum Gaunpalika
+10,6,Ilam,Mangsebung Gaunpalika
+10,7,Ilam,Chulachuli Gaunpalika
+10,8,Ilam,Mai Municipality
+10,9,Ilam,Suryodaya Municipality
+10,10,Ilam,Rong Gaunpalika
+11,1,Jhapa,Mechinagar Municipality
+11,2,Jhapa,Buddhashanti Gaunpalika
+11,3,Jhapa,Arjundhara Municipality
+11,4,Jhapa,Kankai Municipality
+11,5,Jhapa,Shivasatakshi Municipality
+11,6,Jhapa,Kamal Gaunpalika
+11,7,Jhapa,Damak Municipality
+11,8,Jhapa,Gauradaha Municipality
+11,9,Jhapa,Gauriganj Gaunpalika
+11,10,Jhapa,Jhapa Gaunpalika
+11,11,Jhapa,Barhadashi Gaunpalika
+11,12,Jhapa,Birtamod Municipality
+11,13,Jhapa,Haldibari Gaunpalika
+11,14,Jhapa,Bhadrapur Municipality
+11,15,Jhapa,Kachanakawal Gaunpalika
+12,1,Morang,Miklajung Gaunpalika
+12,2,Morang,Letang Municipality
+12,3,Morang,Kerabari Gaunpalika
+12,4,Morang,Sundarharaicha Municipality
+12,5,Morang,Belbari Municipality
+12,6,Morang,Kanepokhari Gaunpalika
+12,7,Morang,Pathari Shanishchare Municipality
+12,8,Morang,Urlabari Municipality
+12,9,Morang,Ratuwamai Municipality
+12,10,Morang,Sunwarshi Municipality
+12,11,Morang,Rangeli Municipality
+12,12,Morang,Gramthan Gaunpalika
+12,13,Morang,Budhiganga Gaunpalika
+12,14,Morang,Biratnagar Metropolitian City
+12,15,Morang,Katahari Gaunpalika
+12,16,Morang,Dhanapalthan Gaunpalika
+12,17,Morang,Jahada Gaunpalika
+13,1,Sunsari,Dharan Sub-Metropolitian City
+13,2,Sunsari,Barahachhetra Municipality
+13,3,Sunsari,Koshi Gaunpalika
+13,4,Sunsari,Bhokraha Narsingh Gaunpalika
+13,5,Sunsari,Ramdhuni Municipality
+13,6,Sunsari,Itahari Sub-Metropolitian City
+13,7,Sunsari,Duhabi Municipality
+13,8,Sunsari,Gadhi Gaunpalika
+13,9,Sunsari,Inaruwa Municipality
+13,10,Sunsari,Harinagar Gaunpalika
+13,11,Sunsari,Dewangunj Gaunpalika
+13,12,Sunsari,Barju Gaunpalika
+14,1,Udayapur,Belaka Municipality
+14,2,Udayapur,Chaudandigadhi Municipality
+14,3,Udayapur,Triyuga Municipality
+14,4,Udayapur,Rautamai Gaunpalika
+14,5,Udayapur,Limchunbung Gaunpalika
+14,6,Udayapur,Tapli Gaunpalika
+14,7,Udayapur,Katari Municipality
+14,8,Udayapur,Udayapurgadhi Gaunpalika
+15,1,Saptari,Saptakoshi Municipality
+15,2,Saptari,Kanchanrup Municipality
+15,3,Saptari,Agnisair Krishna Sabaran Gaunpalika
+15,4,Saptari,Rupani Gaunpalika
+15,5,Saptari,Shambhunath Municipality
+15,6,Saptari,Khadak Municipality
+15,7,Saptari,Surunga Municipality
+15,8,Saptari,Balan-Bihul Gaunpalika
+15,9,Saptari,Bode Barsain Municipality
+15,10,Saptari,Dakneshwori Municipality
+15,11,Saptari,Rajgadh Gaunpalika
+15,12,Saptari,Bishnupur Gaunpalika
+15,13,Saptari,Rajbiraj Municipality
+15,14,Saptari,Mahadewa Gaunpalika
+15,15,Saptari,Tirahut Gaunpalika
+15,16,Saptari,Hanumannagar Kankalini Municipality
+15,17,Saptari,Tilathi Koiladi Gaunpalika
+15,18,Saptari,Chhinnamasta Gaunpalika
+16,1,Siraha,Lahan Municipality
+16,2,Siraha,Dhangadhimai Municipality
+16,3,Siraha,Golbazar Municipality
+16,4,Siraha,Mirchaiya Municipality
+16,5,Siraha,Karjanha Municipality
+16,6,Siraha,Kalyanpur Municipality
+16,7,Siraha,Naraha Gaunpalika
+16,8,Siraha,Bishnupur Gaunpalika
+16,9,Siraha,Arnama Gaunpalika
+16,10,Siraha,Sukhipur Municipality
+16,11,Siraha,Laxmipur Patari Gaunpalika
+16,12,Siraha,Sakhuwa Nankarkatti Gaunpalika
+16,13,Siraha,Bhagawanpur Gaunpalika
+16,14,Siraha,Nawarajpur Gaunpalika
+16,15,Siraha,Bariyarpatti Gaunpalika
+16,16,Siraha,Aurahi Gaunpalika
+16,17,Siraha,Siraha Municipality
+17,1,Dhanusa,Ganeshman Charnath Municipality
+17,2,Dhanusa,Dhanushadham Municipality
+17,3,Dhanusa,Mithila Municipality
+17,4,Dhanusa,Bateshwor Gaunpalika
+17,5,Dhanusa,Chhireshwornath Municipality
+17,6,Dhanusa,Laxminiya Gaunpalika
+17,7,Dhanusa,Mithila Bihari Municipality
+17,8,Dhanusa,Hansapur Municipality
+17,9,Dhanusa,Sabaila Municipality
+17,10,Dhanusa,Shahidnagar Municipality
+17,11,Dhanusa,Kamala Municipality
+17,12,Dhanusa,Janak Nandini Gaunpalika
+17,13,Dhanusa,Bideha Municipality
+17,14,Dhanusa,Aurahi Gaunpalika
+17,15,Dhanusa,Janakpurdham Sub-Metropolitian City
+17,16,Dhanusa,Dhanauji Gaunpalika
+17,17,Dhanusa,Nagarain Municipality
+17,18,Dhanusa,Mukhiyapatti Musaharmiya Gaunpalika
+18,1,Mahottari,Bardibas Municipality
+18,2,Mahottari,Gaushala Municipality
+18,3,Mahottari,Sonama Gaunpalika
+18,4,Mahottari,Aurahi Municipality
+18,5,Mahottari,Bhangaha Municipality
+18,6,Mahottari,Loharpatti Municipality
+18,7,Mahottari,Balawa Municipality
+18,8,Mahottari,Ram Gopalpur Municipality
+18,9,Mahottari,Samsi Gaunpalika
+18,10,Mahottari,Manara Shisawa Municipality
+18,11,Mahottari,Ekadara Gaunpalika
+18,12,Mahottari,Mahottari Gaunpalika
+18,13,Mahottari,Pipara Gaunpalika
+18,14,Mahottari,Matihani Municipality
+18,15,Mahottari,Jaleshwor Municipality
+19,1,Sarlahi,Lalbandi Municipality
+19,2,Sarlahi,Hariwan Municipality
+19,3,Sarlahi,Bagmati Municipality
+19,4,Sarlahi,Barahathawa Municipality
+19,5,Sarlahi,Haripur Municipality
+19,6,Sarlahi,Ishworpur Municipality
+19,7,Sarlahi,Haripurwa Municipality
+19,8,Sarlahi,Parsa Gaunpalika
+19,9,Sarlahi,Brahmapuri Gaunpalika
+19,10,Sarlahi,Chandranagar Gaunpalika
+19,11,Sarlahi,Kabilashi Municipality
+19,12,Sarlahi,Chakraghatta Gaunpalika
+19,13,Sarlahi,Basbariya Gaunpalika
+19,14,Sarlahi,Dhanakaul Gaunpalika
+19,15,Sarlahi,Ramnagar Gaunpalika
+19,16,Sarlahi,Balara Municipality
+19,17,Sarlahi,Godaita Municipality
+19,18,Sarlahi,Bishnu Gaunpalika
+19,19,Sarlahi,Kaudena Gaunpalika
+19,20,Sarlahi,Malangawa Municipality
+20,1,Rautahat,Chandrapur Municipality
+20,2,Rautahat,Gujara Municipality
+20,3,Rautahat,Phatuwa Bijayapur Municipality
+20,4,Rautahat,Katahariya Municipality
+20,5,Rautahat,Brindaban Municipality
+20,6,Rautahat,Gadhimai Municipality
+20,7,Rautahat,Madhav Narayan Municipality
+20,8,Rautahat,Garuda Municipality
+20,9,Rautahat,Dewahi Gonahi Municipality
+20,10,Rautahat,Maulapur Municipality
+20,11,Rautahat,Boudhimai Municipality
+20,12,Rautahat,Paroha Municipality
+20,13,Rautahat,Rajpur Municipality
+20,14,Rautahat,Yamunamai Gaunpalika
+20,15,Rautahat,Durga Bhagawati Gaunpalika
+20,16,Rautahat,Rajdevi Municipality
+20,17,Rautahat,Gaur Municipality
+20,18,Rautahat,Ishanath Municipality
+21,1,Bara,Nijagadh Municipality
+21,2,Bara,Kolhabi Municipality
+21,3,Bara,Jitpur Simara Sub-Metropolitian City
+21,4,Bara,Parawanipur Gaunpalika
+21,5,Bara,Prasauni Gaunpalika
+21,6,Bara,Bishrampur Gaunpalika
+21,7,Bara,Pheta Gaunpalika
+21,8,Bara,Kalaiya Sub-Metropolitian City
+21,9,Bara,Karaiyamai Gaunpalika
+21,10,Bara,Baragadhi Gaunpalika
+21,11,Bara,Aadarsha Kotwal Gaunpalika
+21,12,Bara,Simroungadh Municipality
+21,13,Bara,Pacharauta Municipality
+21,14,Bara,Mahagadhimai Municipality
+21,15,Bara,Devtal Gaunpalika
+21,16,Bara,Subarna Gaunpalika
+22,1,Parsa,Thori Gaunpalika
+22,2,Parsa,Jirabhawani Gaunpalika
+22,3,Parsa,Jagarnathpur Gaunpalika
+22,4,Parsa,Paterwa Sugauli Gaunpalika
+22,5,Parsa,Sakhuwa Prasauni Gaunpalika
+22,6,Parsa,Parsagadhi Municipality
+22,7,Parsa,Birgunj Metropolitian City
+22,8,Parsa,Bahudarmai Municipality
+22,9,Parsa,Pokhariya Municipality
+22,10,Parsa,Kalikamai Gaunpalika
+22,11,Parsa,Dhobini Gaunpalika
+22,12,Parsa,Chhipaharmai Gaunpalika
+22,13,Parsa,Pakaha Mainpur Gaunpalika
+22,14,Parsa,Bindabasini Gaunpalika
+23,1,Dolakha,Gaurishankar Gaunpalika
+23,2,Dolakha,Bigu Gaunpalika
+23,3,Dolakha,Kalinchowk Gaunpalika
+23,4,Dolakha,Baiteshwor Gaunpalika
+23,5,Dolakha,Jiri Municipality
+23,6,Dolakha,Tamakoshi Gaunpalika
+23,7,Dolakha,Melung Gaunpalika
+23,8,Dolakha,Shailung Gaunpalika
+23,9,Dolakha,Bhimeshwor Municipality
+24,1,Sindhupalchok,Bhotekoshi Gaunpalika
+24,2,Sindhupalchok,Jugal Gaunpalika
+24,3,Sindhupalchok,Panchpokhari Thangpal Gaunpalika
+24,4,Sindhupalchok,Helambu Gaunpalika
+24,5,Sindhupalchok,Melanchi Municipality
+24,6,Sindhupalchok,Indrawoti Gaunpalika
+24,7,Sindhupalchok,Choutara Sangachowkgadhi Municipality
+24,8,Sindhupalchok,Balephi Gaunpalika
+24,9,Sindhupalchok,Bahrabise Municipality
+24,10,Sindhupalchok,Tripurasundari Gaunpalika
+24,11,Sindhupalchok,Lisankhu Pakhar Gaunpalika
+24,12,Sindhupalchok,Sunkoshi Gaunpalika
+25,1,Rasuwa,Gosaikunda Gaunpalika
+25,2,Rasuwa,Aamachhodingmo Gaunpalika
+25,3,Rasuwa,Uttargaya Gaunpalika
+25,4,Rasuwa,Kalika Gaunpalika
+25,5,Rasuwa,Naukunda Gaunpalika
+26,1,Dhading,Rubi Valley Gaunpalika
+26,2,Dhading,Khaniyabas Gaunpalika
+26,3,Dhading,Ganga Jamuna Gaunpalika
+26,4,Dhading,Tripurasundari Gaunpalika
+26,5,Dhading,Netrawati Dabjong Gaunpalika
+26,6,Dhading,Nilkhantha Municipality
+26,7,Dhading,Jwalamukhi Gaunpalika
+26,8,Dhading,Siddhalek Gaunpalika
+26,9,Dhading,Benighat Rorang Gaunpalika
+26,10,Dhading,Gajuri Gaunpalika
+26,11,Dhading,Galchhi Gaunpalika
+26,12,Dhading,Thakre Gaunpalika
+26,13,Dhading,Dhunibenshi Municipality
+27,1,Nuwakot,Dupcheshwor Gaunpalika
+27,2,Nuwakot,Tadi Gaunpalika
+27,3,Nuwakot,Suryagadhi Gaunpalika
+27,4,Nuwakot,Bidur Municipality
+27,5,Nuwakot,Kispang Gaunpalika
+27,6,Nuwakot,Myagang Gaunpalika
+27,7,Nuwakot,Tarakeshwor Gaunpalika
+27,8,Nuwakot,Belkotgadhi Municipality
+27,9,Nuwakot,Likhu Gaunpalika
+27,10,Nuwakot,Panchakanya Gaunpalika
+27,11,Nuwakot,Shivapuri Gaunpalika
+27,12,Nuwakot,Kakani Gaunpalika
+28,1,Kathmandu,Shankharapur Municipality
+28,2,Kathmandu,Kageshwori Manahara Municipality
+28,3,Kathmandu,Gokarneshwor Municipality
+28,4,Kathmandu,Budhanilkhantha Municipality
+28,5,Kathmandu,Tokha Municipality
+28,6,Kathmandu,Tarakeshwor Municipality
+28,7,Kathmandu,Nagarjun Municipality
+28,8,Kathmandu,Kathmandu Metropolitian City
+28,9,Kathmandu,Kirtipur Municipality
+28,10,Kathmandu,Chandragiri Municipality
+28,11,Kathmandu,Dakshinkali Municipality
+29,1,Bhaktapur,Changunarayan Municipality
+29,2,Bhaktapur,Bhaktapur Municipality
+29,3,Bhaktapur,Madhyapur Thimi Municipality
+29,4,Bhaktapur,Suryabinayak Municipality
+30,1,Lalitpur,Mahalaxmi Municipality
+30,2,Lalitpur,Lalitpur Metropolitian City
+30,3,Lalitpur,Godawari Municipality
+30,4,Lalitpur,Konjyosom Gaunpalika
+30,5,Lalitpur,Mahankal Gaunpalika
+30,6,Lalitpur,Bagmati Gaunpalika
+31,1,Kavrepalanchok,Chauri Deurali Gaunpalika
+31,2,Kavrepalanchok,Bhumlu Gaunpalika
+31,3,Kavrepalanchok,Mandan Deupur Municipality
+31,4,Kavrepalanchok,Banepa Municipality
+31,5,Kavrepalanchok,Dhulikhel Municipality
+31,6,Kavrepalanchok,Panchkhal Municipality
+31,7,Kavrepalanchok,Temal Gaunpalika
+31,8,Kavrepalanchok,Namobuddha Municipality
+31,9,Kavrepalanchok,Panauti Municipality
+31,10,Kavrepalanchok,Bethanchowk Gaunpalika
+31,11,Kavrepalanchok,Roshi Gaunpalika
+31,12,Kavrepalanchok,Mahabharat Gaunpalika
+31,13,Kavrepalanchok,Khanikhola Gaunpalika
+32,1,Ramechhap,Umakunda Gaunpalika
+32,2,Ramechhap,Gokulganga Gaunpalika
+32,3,Ramechhap,Likhu Tamakoshi Gaunpalika
+32,4,Ramechhap,Ramechhap Municipality
+32,5,Ramechhap,Manthali Municipality
+32,6,Ramechhap,Khandadevi Gaunpalika
+32,7,Ramechhap,Doramba Gaunpalika
+32,8,Ramechhap,Sunapati Gaunpalika
+33,1,Sindhuli,Dudhouli Municipality
+33,2,Sindhuli,Phikkal Gaunpalika
+33,3,Sindhuli,Tinpatan Gaunpalika
+33,4,Sindhuli,Golanjor Gaunpalika
+33,5,Sindhuli,Kamalamai Municipality
+33,6,Sindhuli,Sunkoshi Gaunpalika
+33,7,Sindhuli,Ghyanglekha Gaunpalika
+33,8,Sindhuli,Marin Gaunpalika
+33,9,Sindhuli,Hariharpurgaghi Gaunpalika
+34,1,Makwanpur,Indrasarowar Gaunpalika
+34,2,Makwanpur,Thaha Municipality
+34,3,Makwanpur,Kailash Gaunpalika
+34,4,Makwanpur,Raksirang Gaunpalika
+34,5,Makwanpur,Manahari Gaunpalika
+34,6,Makwanpur,Hetauda Sub-Metropolitian City
+34,7,Makwanpur,Bhimphedi Gaunpalika
+34,8,Makwanpur,Makawanpurgadhi Gaunpalika
+34,9,Makwanpur,Bakaiya Gaunpalika
+34,10,Makwanpur,Bagmati Gaunpalika
+35,1,Chitawan,Rapti Municipality
+35,2,Chitawan,Kalika Municipality
+35,3,Chitawan,Ichchha Kamana Gaunpalika
+35,4,Chitawan,Bharatpur Metropolitian City
+35,5,Chitawan,Ratnanagar Municipality
+35,6,Chitawan,Khairahani Municipality
+35,7,Chitawan,Madi Municipality
+36,1,Gorkha,Chumanubri Gaunpalika
+36,2,Gorkha,Ajirkot Gaunpalika
+36,3,Gorkha,Barpak Sulikot Gaunpalika
+36,4,Gorkha,Dharche Gaunpalika
+36,5,Gorkha,Aarughat Gaunpalika
+36,6,Gorkha,Bhimsenthapa Gaunpalika
+36,7,Gorkha,Siranchowk Gaunpalika
+36,8,Gorkha,Palungtar Municipality
+36,9,Gorkha,Gorkha Municipality
+36,10,Gorkha,Shahid Lakhan Gaunpalika
+36,11,Gorkha,Gandaki Gaunpalika
+37,1,Manang,Narpa Bhumi Gaunpalika
+37,2,Manang,Manang Ngisyang Gaunpalika
+37,3,Manang,Chame Gaunpalika
+37,4,Manang,Nason Gaunpalika
+38,1,Mustang,Lo Ghekar Damodarkunda Gaunpalika
+38,2,Mustang,Gharpajhong Gaunpalika
+38,3,Mustang,Varagung Muktichhetra Gaunpalika
+38,4,Mustang,Lomanthang Gaunpalika
+38,5,Mustang,Thasang Gaunpalika
+39,1,Myagdi,Annapurna Gaunpalika
+39,2,Myagdi,Raghuganga Gaunpalika
+39,3,Myagdi,Dhawalagiri Gaunpalika
+39,4,Myagdi,Malika Gaunpalika
+39,5,Myagdi,Mangala Gaunpalika
+39,6,Myagdi,Beni Municipality
+40,1,Kaski,Madi Gaunpalika
+40,2,Kaski,Machhapuchchhre Gaunpalika
+40,3,Kaski,Annapurna Gaunpalika
+40,4,Kaski,Pokhara Metropolitian City
+40,5,Kaski,Rupa Gaunpalika
+41,1,Lamjung,Dordi Gaunpalika
+41,2,Lamjung,Marshyangdi Gaunpalika
+41,3,Lamjung,Kwhola Sothar Gaunpalika
+41,4,Lamjung,Madhya Nepal Municipality
+41,5,Lamjung,Bensishahar Municipality
+41,6,Lamjung,Sundarbazar Municipality
+41,7,Lamjung,Rainas Municipality
+41,8,Lamjung,Dudhapokhari Gaunpalika
+42,1,Tanahu,Bhanu Municipality
+42,2,Tanahu,Byas Municipality
+42,3,Tanahu,Myagde Gaunpalika
+42,4,Tanahu,Shuklagandaki Municipality
+42,5,Tanahu,Bhimad Municipality
+42,6,Tanahu,Ghiring Gaunpalika
+42,7,Tanahu,Rhishing Gaunpalika
+42,8,Tanahu,Devghat Gaunpalika
+42,9,Tanahu,Bandipur Gaunpalika
+42,10,Tanahu,Aanbu Khaireni Gaunpalika
+43,1,Nawalparasi (East),Gaidakot Municipality
+43,2,Nawalparasi (East),Bulingtar Gaunpalika
+43,3,Nawalparasi (East),Baudikali Gaunpalika
+43,4,Nawalparasi (East),Hupsekot Gaunpalika
+43,5,Nawalparasi (East),Devchuli Municipality
+43,6,Nawalparasi (East),Kawasoti Municipality
+43,7,Nawalparasi (East),Madhya Bindu Municipality
+43,8,Nawalparasi (East),Binayi Tribeni Gaunpalika
+44,1,Syangja,Putalibazar Municipality
+44,2,Syangja,Phedikhola Gaunpalika
+44,3,Syangja,Aandhikhola Gaunpalika
+44,4,Syangja,Arjun Choupari Gaunpalika
+44,5,Syangja,Bhirkot Municipality
+44,6,Syangja,Biruwa Gaunpalika
+44,7,Syangja,Harinas Gaunpalika
+44,8,Syangja,Chapakot Municipality
+44,9,Syangja,Walling Municipality
+44,10,Syangja,Galyang Municipality
+44,11,Syangja,Kaligandaki Gaunpalika
+45,1,Parbat,Modi Gaunpalika
+45,2,Parbat,Jaljala Gaunpalika
+45,3,Parbat,Kushma Municipality
+45,4,Parbat,Phalebas Municipality
+45,5,Parbat,Mahashila Gaunpalika
+45,6,Parbat,Bihadi Gaunpalika
+45,7,Parbat,Paiyu Gaunpalika
+46,1,Baglung,Baglung Municipality
+46,2,Baglung,Kathekhola Gaunpalika
+46,3,Baglung,Tarakhola Gaunpalika
+46,4,Baglung,Tamankhola Gaunpalika
+46,5,Baglung,Dhorpatan Municipality
+46,6,Baglung,Nisikhola Gaunpalika
+46,7,Baglung,Badigad Gaunpalika
+46,8,Baglung,Galkot Municipality
+46,9,Baglung,Bareng Gaunpalika
+46,10,Baglung,Jaimuni Municipality
+47,1,Rukum (East),Putha Uttanganga Gaunpalika
+47,2,Rukum (East),Sisne Gaunpalika
+47,3,Rukum (East),Bhoome Gaunpalika
+48,1,Rolpa,Sunchhahari Gaunpalika
+48,2,Rolpa,Thawang Gaunpalika
+48,3,Rolpa,Pariwartan Gaunpalika
+48,4,Rolpa,Gangadev Gaunpalika
+48,5,Rolpa,Madi Gaunpalika
+48,6,Rolpa,Tribeni Gaunpalika
+48,7,Rolpa,Rolpa Municipality
+48,8,Rolpa,Runtigadhi Gaunpalika
+48,9,Rolpa,Sunil Smriti Gaunpalika
+48,10,Rolpa,Lungri Gaunpalika
+49,1,Pyuthan,Gaumukhi Gaunpalika
+49,2,Pyuthan,Naubahini Gaunpalika
+49,3,Pyuthan,Jhimaruk Gaunpalika
+49,4,Pyuthan,Pyuthan Municipality
+49,5,Pyuthan,Sworgadwari Municipality
+49,6,Pyuthan,Mandavi Gaunpalika
+49,7,Pyuthan,Mallarani Gaunpalika
+49,8,Pyuthan,Aairawati Gaunpalika
+49,9,Pyuthan,Sarumarani Gaunpalika
+50,1,Gulmi,Kali Gandaki Gaunpalika
+50,2,Gulmi,Satyawoti Gaunpalika
+50,3,Gulmi,Chandrakot Gaunpalika
+50,4,Gulmi,Musikot Municipality
+50,5,Gulmi,Isma Gaunpalika
+50,6,Gulmi,Malika Gaunpalika
+50,7,Gulmi,Madane Gaunpalika
+50,8,Gulmi,Dhurkot Gaunpalika
+50,9,Gulmi,Resunga Municipality
+50,10,Gulmi,Gulmi Durbar Gaunpalika
+50,11,Gulmi,Chhatrakot Gaunpalika
+50,12,Gulmi,Ruruchhetra Gaunpalika
+51,1,Arghakhanchi,Chhatradev Gaunpalika
+51,2,Arghakhanchi,Malarani Gaunpalika
+51,3,Arghakhanchi,Bhumikasthan Municipality
+51,4,Arghakhanchi,Sandhikharka Municipality
+51,5,Arghakhanchi,Panini Gaunpalika
+51,6,Arghakhanchi,Shitaganga Municipality
+52,1,Palpa,Rampur Municipality
+52,2,Palpa,Purbakhola Gaunpalika
+52,3,Palpa,Rambha Gaunpalika
+52,4,Palpa,Baganaskali Gaunpalika
+52,5,Palpa,Tansen Municipality
+52,6,Palpa,Ribdikot Gaunpalika
+52,7,Palpa,Rainadevi Chhahara Gaunpalika
+52,8,Palpa,Tinau Gaunpalika
+52,9,Palpa,Mathagadhi Gaunpalika
+52,10,Palpa,Nisdi Gaunpalika
+53,1,Nawalparasi (West),Bardaghat Municipality
+53,2,Nawalparasi (West),Sunawal Municipality
+53,3,Nawalparasi (West),Ramgram Municipality
+53,4,Nawalparasi (West),Palhinandan Gaunpalika
+53,5,Nawalparasi (West),Sarawal Gaunpalika
+53,6,Nawalparasi (West),Pratapapur Gaunpalika
+53,7,Nawalparasi (West),Susta Gaunpalika
+54,1,Rupandehi,Devdaha Municipality
+54,2,Rupandehi,Butwal Sub-Metropolitian City
+54,3,Rupandehi,Sainamaina Municipality
+54,4,Rupandehi,Kanchan Gaunpalika
+54,5,Rupandehi,Gaidahawa Gaunpalika
+54,6,Rupandehi,Suddhodhan Gaunpalika
+54,7,Rupandehi,Siyari Gaunpalika
+54,8,Rupandehi,Tilottama Municipality
+54,9,Rupandehi,Om Satiya Gaunpalika
+54,10,Rupandehi,Rohini Gaunpalika
+54,11,Rupandehi,Siddharthanagar Municipality
+54,12,Rupandehi,Mayadevi Gaunpalika
+54,13,Rupandehi,Lumbini Sanskritik Municipality
+54,14,Rupandehi,Kotahimai Gaunpalika
+54,15,Rupandehi,Sammarimai Gaunpalika
+54,16,Rupandehi,Marchawari Gaunpalika
+55,1,Kapilbastu,Banganga Municipality
+55,2,Kapilbastu,Buddhabhumi Municipality
+55,3,Kapilbastu,Shivaraj Municipality
+55,4,Kapilbastu,Bijayanagar Gaunpalika
+55,5,Kapilbastu,Krishnanagar Municipality
+55,6,Kapilbastu,Maharajganj Municipality
+55,7,Kapilbastu,Kapilbastu Municipality
+55,8,Kapilbastu,Yasodhara Gaunpalika
+55,9,Kapilbastu,Mayadevi Gaunpalika
+55,10,Kapilbastu,Shuddhodhan Gaunpalika
+56,1,Dang,Bangalachuli Gaunpalika
+56,2,Dang,Ghorahi Sub-Metropolitian City
+56,3,Dang,Tulsipur Sub-Metropolitian City
+56,4,Dang,Shantinagar Gaunpalika
+56,5,Dang,Babai Gaunpalika
+56,6,Dang,Dangisharan Gaunpalika
+56,7,Dang,Lamahi Municipality
+56,8,Dang,Rapti Gaunpalika
+56,9,Dang,Gadhawa Gaunpalika
+56,10,Dang,Rajpur Gaunpalika
+57,1,Banke,Rapti Sonari Gaunpalika
+57,2,Banke,Kohalpur Municipality
+57,3,Banke,Baijanath Gaunpalika
+57,4,Banke,Khajura Gaunpalika
+57,5,Banke,Janaki Gaunpalika
+57,6,Banke,Nepalganj Sub-Metropolitian City
+57,7,Banke,Duduwa Gaunpalika
+57,8,Banke,Narainapur Gaunpalika
+58,1,Bardiya,Bansgadhi Municipality
+58,2,Bardiya,Barbardiya Municipality
+58,3,Bardiya,Thakurbaba Municipality
+58,4,Bardiya,Geruwa Gaunpalika
+58,5,Bardiya,Rajapur Municipality
+58,6,Bardiya,Madhuwan Municipality
+58,7,Bardiya,Gulariya Municipality
+58,8,Bardiya,Badhaiyatal Gaunpalika
+59,1,Dolpa,Dolpo Buddha Gaunpalika
+59,2,Dolpa,Shey Phoksundo Gaunpalika
+59,3,Dolpa,Jagadulla Gaunpalika
+59,4,Dolpa,Mudkechula Gaunpalika
+59,5,Dolpa,Tripurasundari Municipality
+59,6,Dolpa,Thulibheri Municipality
+59,7,Dolpa,Kaike Gaunpalika
+59,8,Dolpa,Chharka Tangsong Gaunpalika
+60,1,Mugu,Mugumakarmarog Gaunpalika
+60,2,Mugu,Chhayanath Rara Municipality
+60,3,Mugu,Soru Gaunpalika
+60,4,Mugu,Khatyad Gaunpalika
+61,1,Humla,Chankheli Gaunpalika
+61,2,Humla,Kharpunath Gaunpalika
+61,3,Humla,Simkot Gaunpalika
+61,4,Humla,Namkha Gaunpalika
+61,5,Humla,Sarkegad Gaunpalika
+61,6,Humla,Adanchuli Gaunpalika
+61,7,Humla,Tanjakot Gaunpalika
+62,1,Jumla,Patarasi Gaunpalika
+62,2,Jumla,Kanaka Sundari Gaunpalika
+62,3,Jumla,Sinja Gaunpalika
+62,4,Jumla,Chandannath Municipality
+62,5,Jumla,Guthichaur Gaunpalika
+62,6,Jumla,Tatopani Gaunpalika
+62,7,Jumla,Tila Gaunpalika
+62,8,Jumla,Hima Gaunpalika
+63,1,Kalikot,Palata Gaunpalika
+63,2,Kalikot,Pachal Jharana Gaunpalika
+63,3,Kalikot,Raskot Municipality
+63,4,Kalikot,Sanni Tribeni Gaunpalika
+63,5,Kalikot,Naraharinath Gaunpalika
+63,6,Kalikot,Khandachakra Municipality
+63,7,Kalikot,Tilagupha Municipality
+63,8,Kalikot,Mahawai Gaunpalika
+63,9,Kalikot,Shuva Kalika Gaunpalika
+64,1,Dailekh,Naumule Gaunpalika
+64,2,Dailekh,Mahabu Gaunpalika
+64,3,Dailekh,Bhairabi Gaunpalika
+64,4,Dailekh,Thantikandh Gaunpalika
+64,5,Dailekh,Aathbis Municipality
+64,6,Dailekh,Chamunda Bindrasaini Municipality
+64,7,Dailekh,Dullu Municipality
+64,8,Dailekh,Narayan Municipality
+64,9,Dailekh,Bhagawatimai Gaunpalika
+64,10,Dailekh,Dungeshwor Gaunpalika
+64,11,Dailekh,Gurans Gaunpalika
+65,1,Jajarkot,Barekot Gaunpalika
+65,2,Jajarkot,Kuse Gaunpalika
+65,3,Jajarkot,Junichande Gaunpalika
+65,4,Jajarkot,Chhedagad Municipality
+65,5,Jajarkot,Shivalaya Gaunpalika
+65,6,Jajarkot,Bheri Malika Municipality
+65,7,Jajarkot,Nalgad Municipality
+66,1,Rukum (West),Aathabisakot Municipality
+66,2,Rukum (West),Sanibheri Gaunpalika
+66,3,Rukum (West),Banphikot Gaunpalika
+66,4,Rukum (West),Musikot Municipality
+66,5,Rukum (West),Tribeni Gaunpalika
+66,6,Rukum (West),Chaurjahari Municipality
+67,1,Salyan,Darma Gaunpalika
+67,2,Salyan,Kumakh Gaunpalika
+67,3,Salyan,Banagad Kupinde Municipality
+67,4,Salyan,Siddha Kumakh Gaunpalika
+67,5,Salyan,Bagachour Municipality
+67,6,Salyan,Chhatreshwori Gaunpalika
+67,7,Salyan,Sharada Municipality
+67,8,Salyan,Kalimati Gaunpalika
+67,9,Salyan,Tribeni Gaunpalika
+67,10,Salyan,Kapurkot Gaunpalika
+68,1,Surkhet,Simta Gaunpalika
+68,2,Surkhet,Chingad Gaunpalika
+68,3,Surkhet,Lekabeshi Municipality
+68,4,Surkhet,Gurbhakot Municipality
+68,5,Surkhet,Bheriganga Municipality
+68,6,Surkhet,Birendranagar Municipality
+68,7,Surkhet,Barahatal Gaunpalika
+68,8,Surkhet,Panchapuri Municipality
+68,9,Surkhet,Chaukune Gaunpalika
+69,1,Bajura,Himali Gaunpalika
+69,2,Bajura,Gaumul Gaunpalika
+69,3,Bajura,Budhinanda Municipality
+69,4,Bajura,Swamikartik Khapar Gaunpalika
+69,5,Bajura,Jagannath Gaunpalika
+69,6,Bajura,Badimalika Municipality
+69,7,Bajura,Khaptad Chhededaha Gaunpalika
+69,8,Bajura,Budhiganga Municipality
+69,9,Bajura,Tribeni Municipality
+70,1,Bajhang,Saipal Gaunpalika
+70,2,Bajhang,Bungal Municipality
+70,3,Bajhang,Surma Gaunpalika
+70,4,Bajhang,Talkot Gaunpalika
+70,5,Bajhang,Masta Gaunpalika
+70,6,Bajhang,Jayaprithbi Municipality
+70,7,Bajhang,Chhabis Pathibhara Gaunpalika
+70,8,Bajhang,Durgathali Gaunpalika
+70,9,Bajhang,Kedarsyun Gaunpalika
+70,10,Bajhang,Bitthadchir Gaunpalika
+70,11,Bajhang,Thalara Gaunpalika
+70,12,Bajhang,Khaptad Chhanna Gaunpalika
+71,1,Darchula,Byas Gaunpalika
+71,2,Darchula,Duhun Gaunpalika
+71,3,Darchula,Mahakali Municipality
+71,4,Darchula,Naugad Gaunpalika
+71,5,Darchula,Apihimal Gaunpalika
+71,6,Darchula,Marma Gaunpalika
+71,7,Darchula,Shailyashikhar Municipality
+71,8,Darchula,Malikarjun Gaunpalika
+71,9,Darchula,Lekam Gaunpalika
+72,1,Baitadi,Dilasaini Gaunpalika
+72,2,Baitadi,Dogada Kedar Gaunpalika
+72,3,Baitadi,Puchaundi Municipality
+72,4,Baitadi,Surnaya Gaunpalika
+72,5,Baitadi,Dasharathchand Municipality
+72,6,Baitadi,Pancheshwor Gaunpalika
+72,7,Baitadi,Shivanath Gaunpalika
+72,8,Baitadi,Melauli Municipality
+72,9,Baitadi,Patan Municipality
+72,10,Baitadi,Sigas Gaunpalika
+73,1,Dadeldhura,Nawadurga Gaunpalika
+73,2,Dadeldhura,Amargadhi Municipality
+73,3,Dadeldhura,Ajayameru Gaunpalika
+73,4,Dadeldhura,Bhageshwor Gaunpalika
+73,5,Dadeldhura,Parashuram Municipality
+73,6,Dadeldhura,Aalital Gaunpalika
+73,7,Dadeldhura,Ganyapdhura Gaunpalika
+74,1,Doti,Purbichouki Gaunpalika
+74,2,Doti,Sayal Gaunpalika
+74,3,Doti,Aadarsha Gaunpalika
+74,4,Doti,Shikhar Municipality
+74,5,Doti,Dipayal Silgadhi Municipality
+74,6,Doti,K.I. Singh Gaunpalika
+74,7,Doti,Bogatan Phudsil Gaunpalika
+74,8,Doti,Badi Kedar Gaunpalika
+74,9,Doti,Jorayal Gaunpalika
+75,1,Achham,Panchdebal Binayak Municipality
+75,2,Achham,Ramaroshan Gaunpalika
+75,3,Achham,Mellekh Gaunpalika
+75,4,Achham,Sanphebagar Municipality
+75,5,Achham,Chaurpati Gaunpalika
+75,6,Achham,Mangalsen Municipality
+75,7,Achham,Bannigadhi Jayagadh Gaunpalika
+75,8,Achham,Kamal bazar Municipality
+75,9,Achham,Dhakari Gaunpalika
+75,10,Achham,Turmakhand Gaunpalika
+76,1,Kailali,Mohanyal Gaunpalika
+76,2,Kailali,Chure Gaunpalika
+76,3,Kailali,Godawari Municipality
+76,4,Kailali,Gauriganga Municipality
+76,5,Kailali,Ghodaghodi Municipality
+76,6,Kailali,Bardagoriya Gaunpalika
+76,7,Kailali,Lamki Chuha Municipality
+76,8,Kailali,Janaki Gaunpalika
+76,9,Kailali,Joshipur Gaunpalika
+76,10,Kailali,Tikapur Municipality
+76,11,Kailali,Bhajani Municipality
+76,12,Kailali,Kailari Gaunpalika
+76,13,Kailali,Dhangadhi Sub-Metropolitian City
+77,1,Kanchanpur,Krishnapur Municipality
+77,2,Kanchanpur,Shuklaphanta Municipality
+77,3,Kanchanpur,Bedkot Municipality
+77,4,Kanchanpur,Bhimdatta Municipality
+77,5,Kanchanpur,Dodhara Chandani Municipality
+77,6,Kanchanpur,Laljhadi Gaunpalika
+77,7,Kanchanpur,Punarbas Municipality
+77,8,Kanchanpur,Belouri Municipality
+77,9,Kanchanpur,Beldandi Gaunpalika
