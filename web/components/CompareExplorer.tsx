@@ -608,7 +608,7 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
         <section className="comparison-result" aria-label="Comparison results">
           {contained.length > 0 && (
             <p className="comparison-note">
-              {contained.join(". ")}. These totals overlap. Avoid adding them together.
+              {contained.join(". ")}, so do not add their totals.
             </p>
           )}
           <CompareStories

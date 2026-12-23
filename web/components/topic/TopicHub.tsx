@@ -117,7 +117,7 @@ const VIEW: Record<string, View> = {
     trend: "electricity_access_pct",
     differ: {
       census: "households_by_lighting",
-      why: "the first is the World Bank's modelled share of people with access to electricity; the second is the census count of private households whose main source of light is electricity, so a household lit mainly by solar is not in it",
+      why: "the first is a World Bank model, the second counts households lit mainly by electricity, so not those on solar",
     },
   },
   environment: { headline: "protected_areas_pct", disasters: true, rainfall: true },
@@ -143,7 +143,7 @@ const VIEW: Record<string, View> = {
         { id: "current_account_balance_pct_gdp", title: "Current account balance" },
       ],
       title: "Growth and the external balance",
-      sub: "Real growth from NSO's national accounts, and the current account from NRB's balance of payments, as ADB's Key Indicators Database compiles them. By fiscal year, mid-July to mid-July.",
+      sub: "By fiscal year, mid-July to mid-July.",
     },
   },
   elections: {
@@ -271,7 +271,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
     : undefined;
   const sexGapFinding =
     widest && literacyGap.every((r) => r.men > r.women)
-      ? `Men are more literate than women in all ${literacyGap.length} provinces. The gap is widest in ${widest.name}, at ${(widest.men - widest.women).toFixed(1)} percentage points.`
+      ? `Men lead in all ${literacyGap.length} provinces, by most in ${widest.name}: ${(widest.men - widest.women).toFixed(1)} points.`
       : undefined;
 
   const trend = view.trend ? figById.get(view.trend) : map ? undefined : lead;
@@ -339,7 +339,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           title="By district"
           sub={
             mapRanked.length > 1
-              ? `${mapLead.label} runs from ${exactValue(mapRanked.at(-1)![1], mapLead.unit)} in ${byId.get(mapRanked.at(-1)![0])?.name_en} to ${exactValue(mapRanked[0][1], mapLead.unit)} in ${byId.get(mapRanked[0][0])?.name_en}. 2021 census.`
+              ? `${mapLead.label}: ${exactValue(mapRanked.at(-1)![1], mapLead.unit)} in ${byId.get(mapRanked.at(-1)![0])?.name_en} to ${exactValue(mapRanked[0][1], mapLead.unit)} in ${byId.get(mapRanked[0][0])?.name_en}. 2021 census.`
               : undefined
           }
         >

@@ -180,8 +180,8 @@ export async function PlacePoverty({
   const finding = isNepal
     ? undefined
     : standing === "unclear"
-      ? `The likely range overlaps Nepal's, so ${place.name_en} is not clearly above or below the national rate.`
-      : `Even allowing for the margin of error, ${place.name_en} is ${standing} Nepal's rate of ${pct(nepal.rate.value)}.`;
+      ? `Not clearly above or below Nepal's rate of ${pct(nepal.rate.value)}.`
+      : `Clearly ${standing} Nepal's rate of ${pct(nepal.rate.value)}.`;
   const people = own.people
     ? `, about ${formatNumber(Number(own.people.value.toPrecision(2)))} people`
     : "";
@@ -192,7 +192,7 @@ export async function PlacePoverty({
       accent={readerBlue}
       source={SOURCE}
       status="Estimates"
-      finding="Where two ranges overlap, the difference between the places may not be real."
+      finding="Places whose ranges overlap may not really differ."
       about={<About />}
       table={
         <RangeTable
@@ -216,7 +216,7 @@ export async function PlacePoverty({
       id="poverty"
       title="Poverty"
       preview={{
-        text: `An estimated ${pct(own.rate.value)} of people were below the poverty line in ${own.label}${people}. The likely range is ${rangeText(own.rate)}.`,
+        text: `An estimated ${pct(own.rate.value)} of people were below the poverty line in ${own.label}${people} (likely range ${rangeText(own.rate)}).`,
       }}
       link={{ href: "/indicators/poverty-rate/", label: "Poverty across Nepal" }}
     >
@@ -277,12 +277,12 @@ export async function PovertySection({ title = "Poverty" }: { title?: string } =
     <Section
       id="poverty"
       title={title}
-      sub={`An estimated ${pct(nepal.rate.value)} of people in Nepal were below the poverty line in ${nepal.label}. The likely range is ${rangeText(nepal.rate)}.`}
+      sub={`An estimated ${pct(nepal.rate.value)} of people were below the poverty line in ${nepal.label} (likely range ${rangeText(nepal.rate)}).`}
     >
       <div className="grid gap-16">
         <ChartFrame
           title={`Poverty by province, ${nepal.label}`}
-          finding={`${provinceRows[0].place.name_en} has the highest estimate, ${pct(provinceRows[0].poverty.rate.value)}, and ${provinceRows.at(-1)!.place.name_en} the lowest, ${pct(provinceRows.at(-1)!.poverty.rate.value)}.`}
+          finding={`Highest in ${provinceRows[0].place.name_en}, lowest in ${provinceRows.at(-1)!.place.name_en}.`}
           accent={readerBlue}
           source={SOURCE}
           status="Survey estimates"
@@ -306,10 +306,9 @@ export async function PovertySection({ title = "Poverty" }: { title?: string } =
           <div>
             <h3 className="cf-title">Poverty by district, {nepal.label}</h3>
             <p className="cf-finding">
-              Modelled estimates, from {pct(low.poverty.rate.value)} in{" "}
-              {low.place.name_en} to {pct(high.poverty.rate.value)} in{" "}
-              {high.place.name_en}. Neighbouring shades can overlap once the margin of
-              error is counted.
+              From {pct(low.poverty.rate.value)} in {low.place.name_en} to{" "}
+              {pct(high.poverty.rate.value)} in {high.place.name_en}. Districts in
+              neighbouring shades may not really differ.
             </p>
             <ProvinceExplorer
               features={shapes.features}
@@ -343,7 +342,7 @@ export async function PovertySection({ title = "Poverty" }: { title?: string } =
 
         <ChartFrame
           title={`Local governments against Nepal's rate, ${nepal.label}`}
-          finding={`${formatNumber(tally.unclear)} of ${formatNumber(localRows.length)} local governments cannot be told apart from the national rate.`}
+          finding={`${formatNumber(tally.unclear)} of ${formatNumber(localRows.length)} are too close to the national rate to tell apart.`}
           accent={readerBlue}
           source={SOURCE}
           status="Modelled estimates"

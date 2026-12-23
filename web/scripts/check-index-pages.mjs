@@ -136,7 +136,7 @@ if (!indicators) {
 
     const topics = Number(stated[2]);
     // One hub link per topic section.
-    const sections = (indicators.match(/charts and rankings/g) ?? []).length;
+    const sections = (indicators.match(/View topic →/g) ?? []).length;
     if (sections !== topics) {
       fail("indicators", `${sections} topic sections for ${topics} topics`);
     }

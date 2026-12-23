@@ -15,6 +15,7 @@ import { hrefOf } from "@/lib/editorial";
 import { exactValue } from "@/lib/findings";
 import { headlineOf, sourcesOfIndicator } from "@/lib/indicator";
 import { LOCAL_TYPES } from "@/lib/place";
+import { introductionOf } from "@/lib/introductions";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { RankList } from "@/components/kit/RankList";
@@ -148,16 +149,15 @@ export async function BudgetIndicatorProfile({
         }
         title={ind.name_en}
         titleNe={ind.name_ne}
-        lede="How much funding Nepal sets aside for local governments and how much it actually releases each fiscal year."
+        lede={introductionOf(ind)}
       />
 
       {national.years.at(-1)?.label === "FY 2082/83" && (
         <p className="text-ink-soft mt-4 max-w-prose text-[15px]">
-          Covers allocations to FY 2082/83; the{" "}
           <a href="https://www.mof.gov.np/content/1751/intergovernmental-financial-transfer-2083-84/">
-            FY 2083/84 book
+            FY 2083/84 allocations
           </a>{" "}
-          is not yet added.
+          are not added yet.
         </p>
       )}
       <BudgetSection
@@ -172,24 +172,6 @@ export async function BudgetIndicatorProfile({
         isLocal={false}
       />
 
-      {national.years.some((y) => y.label === "FY 2080/81" && y.released == null) && (
-        <p className="text-ink-soft my-5 max-w-prose text-[15px]">
-          FY 2080/81: Rs 263.4 billion released nationally (
-          <a href="https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%8F%E0%A4%95%E0%A5%80%E0%A4%95%E0%A5%83%E0%A4%A4%20%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%AF%20%E0%A4%B5%E0%A4%BF%E0%A4%B5%E0%A4%B0%E0%A4%A3_%E0%A4%B8%E0%A4%82%E0%A4%98%2C%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6%20%E0%A4%B0%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A5%80%E0%A4%AF%20%E0%A4%B8%E0%A4%B0%E0%A4%95%E0%A4%BE%E0%A4%B0%E0%A4%B9%E0%A4%B0%E0%A5%81_2081.82_fko2id3.pdf#page=9">
-            FCGO
-          </a>
-          ); no breakdown by local government.
-        </p>
-      )}
-      {overYears.map(([label, c]) => (
-        <p key={label} className="text-ink-soft my-5 max-w-prose text-[15px]">
-          {label}: {c.over} of {c.of} local governments got more than their original
-          allocation, because budgets were raised during the year
-          {CHECKED_AGAINST_NET_BUDGET.has(label) &&
-            " (none exceeded the revised budget)"}
-          .
-        </p>
-      ))}
       <ShareChart />
       <details className="indicator-more">
         <summary>Explore districts and local governments</summary>
@@ -202,7 +184,7 @@ export async function BudgetIndicatorProfile({
           <Section
             id="districts"
             title="By district"
-            sub={`Share of the ${rel.label} allocation released to the local governments of each of the ${districts.length} districts, summed.`}
+            sub={`Share of the ${rel.label} allocation released.`}
           >
             <div className="max-w-3xl">
               <RankList
@@ -269,6 +251,26 @@ export async function BudgetIndicatorProfile({
         <summary>Sources and methodology</summary>
         <div className="methods">
           <p>{ind.definition}</p>
+          {national.years.some(
+            (y) => y.label === "FY 2080/81" && y.released == null,
+          ) && (
+            <p className="max-w-prose">
+              FY 2080/81: Rs 263.4 billion released nationally (
+              <a href="https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%8F%E0%A4%95%E0%A5%80%E0%A4%95%E0%A5%83%E0%A4%A4%20%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%AF%20%E0%A4%B5%E0%A4%BF%E0%A4%B5%E0%A4%B0%E0%A4%A3_%E0%A4%B8%E0%A4%82%E0%A4%98%2C%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6%20%E0%A4%B0%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A5%80%E0%A4%AF%20%E0%A4%B8%E0%A4%B0%E0%A4%95%E0%A4%BE%E0%A4%B0%E0%A4%B9%E0%A4%B0%E0%A5%81_2081.82_fko2id3.pdf#page=9">
+                FCGO
+              </a>
+              ); no breakdown by local government.
+            </p>
+          )}
+          {overYears.map(([label, c]) => (
+            <p key={label} className="max-w-prose">
+              {label}: {c.over} of {c.of} local governments got more than their original
+              allocation, because budgets were raised during the year
+              {CHECKED_AGAINST_NET_BUDGET.has(label) &&
+                " (none exceeded the revised budget)"}
+              .
+            </p>
+          ))}
           <dl className="grid max-w-3xl gap-x-10 gap-y-5 text-[14px] sm:grid-cols-[10rem_minmax(0,1fr)]">
             <dt className="text-ink-faint">Unit</dt>
             <dd className="text-ink m-0">{unit?.name_en ?? "Not stated"}</dd>

@@ -608,7 +608,7 @@ export function ProvinceExplorer({
           <div ref={barsRef} data-hide-mobile={mobilePanel === "Map" || undefined}>
             <p className="text-ink-faint mb-3 text-[12px]">
               {collapsed && !focusBeyond
-                ? `Top ${previewRows} ${noun} by ${metricLower}`
+                ? `Top ${previewRows} ${noun}`
                 : phrase.rankedBy(noun1, metricLower)}
             </p>
             {/*

@@ -10,6 +10,7 @@ import {
 } from "@/lib/data";
 import { exactValue } from "@/lib/findings";
 import { headlineOf, sourcesOfIndicator } from "@/lib/indicator";
+import { introductionOf } from "@/lib/introductions";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
@@ -86,7 +87,7 @@ export async function GdpIndicatorProfile({
         }
         title={ind.name_en}
         titleNe={ind.name_ne}
-        lede="The value of goods and services produced in Nepal each fiscal year, measured in rupees at current prices."
+        lede={introductionOf(ind)}
       />
 
       <GdpSection title="By fiscal year and by province" />

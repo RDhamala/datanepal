@@ -34,8 +34,8 @@ export function ProvinceBars({
   const first = rows[0],
     last = rows[rows.length - 1];
   const finding = percent
-    ? `The gap between ${first.label} and ${last.label} is ${points(first.value - last.value)} percentage points.`
-    : `${first.label} has the highest count (${first.text}), followed by ${rows[1]?.label} (${rows[1]?.text}).`;
+    ? `${points(first.value - last.value)} points separate ${first.label} and ${last.label}.`
+    : undefined;
   const title = `${label} by province`;
   return (
     <Section id="provinces" title="Compare provinces">
@@ -92,7 +92,8 @@ export function SexBars({
         source={source}
         accent={accent}
         status={`${year} census`}
-        finding={`The widest gap is in ${rows[0].name} at ${points(rows[0].gap)} percentage points. Each percentage uses the total for that sex.`}
+        finding={`Widest gap: ${rows[0].name}, ${points(rows[0].gap)} points.`}
+        about="Each percentage uses the total for that sex."
         table={
           <KitTable
             caption={label}
