@@ -1,0 +1,17 @@
+version: 2
+
+seeds:
+  - name: nso_longform_district_names
+    description: >
+      Two NSO district spellings that differ between NSO's own files. The
+      longform CSVs write "Nawalparasi (Bardaghat Susta East)" and "(... West)";
+      the per-province XLSX tables, and so the census crosswalk, write
+      "Nawalparasi (East)" and "Nawalparasi (West)". Applied in the
+      longform staging models so those rows reach the existing crosswalk rather
+      than adding a second spelling to it. Every other (district, base name,
+      type) key in the longform files matched the XLSX exactly when checked.
+    columns:
+      - name: longform_name
+        tests: [unique, not_null]
+      - name: census_name
+        tests: [unique, not_null]

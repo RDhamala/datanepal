@@ -1,0 +1,2 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+population_cod,population,cod-ps-npl,persons,year,age_band=all|sex=all,0,2,annual_population,2

@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw_ecn_hor
+    schema: raw_ecn_hor
+    description: >
+      Nepal House of Representatives election results, 2082 BS (2026),
+      Election Commission Nepal. gov-open. FPTP seats per party (complete,
+      165 total) and PR vote counts/shares per party -- not PR seats, which
+      this project does not compute; see ingestion/sources/ecn_hor.py.
+    tables:
+      - name: hor_2026
+        description: One row per (party, result_type).
+      - name: hor_2026_constituencies
+        description: >
+          One row per (FPTP constituency, party): votes, an elected flag, and
+          the elected member's name on the winning row only. Candidate rows
+          are reduced to this in the connector and never stored; see
+          docs/adr/0010.
+      - name: ecn_districts
+        description: >
+          ECN's own district lookup (id, Nepali name, province). ECN's ids are
+          not P-code digits; ecn_district_crosswalk maps them.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

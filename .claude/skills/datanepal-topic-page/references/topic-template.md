@@ -16,7 +16,7 @@ cannot read & write / not stated, as a share of population aged 5+).
 
 Deriving the national-level figures this page needed (national literacy rate,
 national literacy composition) required new dbt models — see
-`transform/models/intermediate/int_observations.sql`
+`transform/models/intermediate/observations/`
 (`census_literacy_national`, `census_literacy_composition_national`) — because
 NSO's published tables start at province level with no country row. Both were
 built by summing the additive components (population, literate population) at

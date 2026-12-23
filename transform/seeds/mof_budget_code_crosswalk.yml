@@ -1,0 +1,45 @@
+version: 2
+
+seeds:
+  - name: mof_budget_code_crosswalk
+    description: >
+      The Ministry of Finance's eight-digit local-government codes, mapped to
+      the spine's local-unit P-codes. The code is 801, then the province, then
+      the unit's kind and a sequence: 01x metropolitan, 03x sub-metropolitan,
+      1xx municipality, 3xx rural municipality. So province and type check
+      against the P-code, but the sequence follows the old CBS district order,
+      not the COD one, and no positional rule reaches a unit.
+
+      Built once from MoF's intergovernmental fiscal transfer books for
+      2081/82 and 2082/83. Both carry the same 753 codes and yield an
+      identical mapping. The names in those PDFs are set in a legacy font that
+      garbles conjuncts and the i-matra, so a name cannot be read off reliably.
+      Each code is therefore placed in three steps, recorded in `method`:
+
+      first, the district, from the PDF's own district subtotal rows, accepted
+      only where that block's count of each unit type equals the spine
+      district's exactly (77 of 77);
+
+      then, within (district, type), `name`: the Devanagari consonants of
+      MoF's name equal one spine unit's and no other's (378); or
+      `elimination`: the last unit left in its district and type (44);
+
+      the remaining 331 are `reviewed`: units in small groups of two to eight
+      that share a district and type. Candidates were proposed by aligning
+      common characters, and each pairing was then read against MoF's
+      garbled name. The proposing step is not committed, and nothing in the
+      pipeline matches names. A reviewer who reads Nepali should treat these
+      331 rows as the part of the file worth a second look.
+      `python -m ingestion.crosswalks.mof_budget_codes` re-derives the
+      districts, the `name` and `elimination` rows and the code set from
+      MoF's PDF, and fails if the seed disagrees with any of them.
+    columns:
+      - name: budget_code
+        tests: [unique, not_null]
+      - name: ocha_pcode
+        tests: [unique, not_null]
+      - name: method
+        tests:
+          - not_null
+          - accepted_values:
+              values: [name, elimination, reviewed]

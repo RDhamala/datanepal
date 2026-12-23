@@ -20,39 +20,13 @@ insert into series_rule select * from rule_file;
 -- A breakdown is a set of independently selectable series. Match the entire
 -- dimension key, including sex=all for person tables. Do not sum the categories
 -- or substitute a subgroup for the source table's own total.
-create table breakdown_rule as
-select * from (values
-    ('households_by_drinking_water','drinking_water_source','households','private_households'),
-    ('households_by_cooking_fuel','cooking_fuel','households','private_households'),
-    ('households_by_lighting','lighting_source','households','private_households'),
-    ('households_by_toilet','toilet_type','households','private_households'),
-    ('households_by_facility','household_facility','households','private_households'),
-    ('households_by_house_ownership','house_ownership','households','private_households'),
-    ('households_by_wall_material','outer_wall_material','households','private_households'),
-    ('households_by_roof_material','roof_material','households','private_households'),
-    ('households_by_size','household_size','households','household_size_table'),
-    ('population_by_disability','disability','persons','disability_table'),
-    ('population_by_religion','religion','persons','resident_population'),
-    ('population_by_mother_tongue','mother_tongue','persons','resident_population'),
-    ('population_by_caste_ethnicity','caste_ethnicity','persons','resident_population'),
-    ('population_by_education_level','education_level','persons','education_table_18'),
-    ('population_by_economic_activity','economic_activity','persons','ages_10_plus'),
-    ('population_by_industry','industry','persons','worked_in_year'),
-    ('population_by_employment_status','employment_status','persons','worked_in_year'),
-    ('households_by_female_property','female_property','households','private_households'),
-    ('absent_population_by_country','absence_country','persons','absent_abroad'),
-    ('absent_population_by_reason','absence_reason','persons','absent_abroad'),
-    ('hor_fptp_seats_won','party','count','direct_seats'),
-    ('hor_pr_votes_received','party','count','proportional_votes'),
-    ('hor_pr_vote_share_pct','party','percent','proportional_votes'),
-    ('hor_fptp_votes_received','party','count','constituency'),
-    ('hor_fptp_elected_member','party','name','constituency'),
-    -- Foods are separate prices, never parts of a total. The unit goes with the food.
-    ('retail_food_price','food','npr_per_kg','market'),
-    ('retail_food_price','food','npr_per_litre','market'),
-    ('retail_food_price','food','npr_per_dozen','market'),
-    ('retail_food_price','food','npr_each','market')
-) t(indicator_id, axis, unit_id, universe);
+create table breakdown_rule (
+    indicator_id varchar not null,
+    axis varchar not null,
+    unit_id varchar not null,
+    universe varchar not null
+);
+insert into breakdown_rule select * from breakdown_file;
 
 create table series_member as
 with slices as (

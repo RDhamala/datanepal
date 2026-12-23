@@ -1,0 +1,2 @@
+unit_id,unit_kind,symbol,name_en,currency_code,price_basis,notes,name_ne,symbol_ne,ne_reviewed
+name,label,,Name,,,"A name rather than a quantity, carried in value_text. Never summed, averaged or compared.",नाम,,false

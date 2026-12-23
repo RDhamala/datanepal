@@ -6,7 +6,6 @@ description: >
   levels -- 7 provinces, 77 districts, and 775 local units and protected areas
   -- as GeoJSON MultiPolygon strings in lon/lat, joined to canonical place
   identifiers.
-sources: [cod-ab-npl]
 grain: One row per place with geometry.
 geography_level: mixed
 caveats:

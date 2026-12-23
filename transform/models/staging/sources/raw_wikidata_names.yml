@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: raw_wikidata_names
+    schema: raw_wikidata_names
+    description: >
+      Nepali names for districts and local units, from Wikidata (CC0).
+      Preferred over OpenStreetMap on licensing grounds: OSM is ODbL, whose
+      share-alike terms would propagate to the published database.
+    tables:
+      - name: place_names
+        description: Candidate local units with English and Nepali labels and coordinates.
+      - name: district_names
+        description: >
+          Nepal's districts with English and Nepali labels. 79 rows: the 77
+          current districts plus the two abolished pre-2017 ones, Nawalparasi
+          and Rukum, which Wikidata still holds items for.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

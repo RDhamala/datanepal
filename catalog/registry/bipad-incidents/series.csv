@@ -1,0 +1,9 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+disaster_incidents,disaster_incidents,bipad-incidents,count,year,hazard=all,0,2,recorded_disasters,1
+disaster_incidents_local,disaster_incidents,bipad-incidents,count,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1
+disaster_deaths,disaster_deaths,bipad-incidents,persons,year,hazard=all,0,2,recorded_disasters,1
+disaster_deaths_local,disaster_deaths,bipad-incidents,persons,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1
+disaster_injuries,disaster_injuries,bipad-incidents,persons,year,hazard=all,0,2,recorded_disasters,1
+disaster_injuries_local,disaster_injuries,bipad-incidents,persons,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1
+disaster_houses_destroyed,disaster_houses_destroyed,bipad-incidents,count,year,hazard=all,0,2,recorded_disasters,1
+disaster_houses_destroyed_local,disaster_houses_destroyed,bipad-incidents,count,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1

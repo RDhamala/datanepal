@@ -1,0 +1,2 @@
+org_id,name_en,name_ne,org_type,jurisdiction,homepage,source_tier,default_licence_id,status,notes
+ecn,Election Commission Nepal,निर्वाचन आयोग नेपाल,constitutional_body,nepal,https://election.gov.np,A,gov-open,active,Election results and candidate data. The voter-list application (voterlist.election.gov.np) is Disallow: / and holds personal data; not a source.

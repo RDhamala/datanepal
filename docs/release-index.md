@@ -49,7 +49,7 @@ imputed by this check.
 ## Shared indicator history
 
 The local index also materializes a reviewed subset of the facts. The CSV
-in quality/series.csv fixes the source, measure, unit, date type, exact
+in catalog/registry/*/series.csv fixes the source, measure, unit, date type, exact
 dimension slice and administrative levels. Add rules only after checking
 coverage. No new observations come from the prototype.
 

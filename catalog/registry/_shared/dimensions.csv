@@ -1,0 +1,5 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+sex,Sex,लिङ्ग,"Sex as recorded by the source. 'all' is the total, not a third category.",false
+age_band,Age band,उमेर समूह,Five-year age bands with an open-ended top band.,false
+grant_type,Grant type,अनुदानको प्रकार,"The four federal grants to a sub-national government named in the Intergovernmental Fiscal Management Act, 2074 (sections 8 to 11). 'all' is their sum.",false
+expenditure_class,Current or capital,चालु वा पुँजीगत,Whether a budget amount is for current (recurrent) or capital spending. 'all' is their sum.,false

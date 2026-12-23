@@ -229,13 +229,18 @@ whether something looks right. Use the Chrome DevTools MCP.
 0. Check `robots.txt`, and check whether the data is already inside a file you
    download. Local-unit geometry sat in the COD archive we had been fetching
    monthly; a crosswalk was nearly built before anyone looked.
-1. Connector in `ingestion/sources/`, registered in `ingestion/run.py`
-2. Declare raw tables in `transform/models/staging/_sources.yml`
+1. Connector in `ingestion/sources/<name>.py`, defining `<name>_source`
+2. Declare raw tables in `transform/models/staging/sources/raw_<name>.yml`
 3. Staging model — rename, type, trim; no joins
 4. Conform to the spine (P-code, or a tested crosswalk)
-5. Union into `int_observations` in the canonical shape
-6. Mart + tests
-7. `catalog/datasets/<table>.yml`, or the export rejects it
+5. `transform/models/intermediate/observations/obs_<name>.sql`, in the canonical
+   shape
+6. Indicators, dimensions, units and series rules in `catalog/registry/<folder>/`
+7. Tests, and `catalog/sources/<dataset>.yml`, or the export rejects it
+
+A dataset adds files and edits none of the shared lists: the seeds, the union
+and the table sources are generated from these and are not in git
+([ADR-0022](docs/adr/0022-a-dataset-owns-its-files.md)).
 
 Step 4 is the one that matters. A dataset that does not conform to the spine
 cannot be joined against anything, which defeats the point of centralising it.

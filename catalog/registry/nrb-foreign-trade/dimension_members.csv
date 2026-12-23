@@ -1,0 +1,16 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+trade_partner,all,All partners,,0,
+trade_partner,india,India,,1,all
+trade_partner,china,China,,2,all
+trade_partner,other_countries,Other countries,,3,all
+goods_group,all,All goods,,0,
+goods_group,food_live_animals,Food and live animals,,1,all
+goods_group,beverages_tobacco,Beverages and tobacco,,2,all
+goods_group,crude_materials,"Crude materials, not food or fuel",,3,all
+goods_group,mineral_fuels,Fuels and lubricants,,4,all
+goods_group,oils_fats,Animal and vegetable oils and fats,,5,all
+goods_group,chemicals,"Chemicals, including medicines and fertiliser",,6,all
+goods_group,manufactured_by_material,"Materials such as metal, textiles and cement",,7,all
+goods_group,machinery_transport,Machinery and vehicles,,8,all
+goods_group,miscellaneous_manufactured,"Clothing, footwear and other finished goods",,9,all
+goods_group,not_classified,Not classified by kind,,10,all

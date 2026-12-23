@@ -1,0 +1,2 @@
+unit_id,unit_kind,symbol,name_en,currency_code,price_basis,notes,name_ne,symbol_ne,ne_reviewed
+households,count,,Households,,,Counted dwelling units. An institutional facility counts as one household in census tables.,घरपरिवार,,false

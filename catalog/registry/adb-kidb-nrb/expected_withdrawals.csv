@@ -1,0 +1,4 @@
+dataset_id,indicator_id,period_start,reason
+adb-kidb-nrb,merchandise_exports_npr,,"Not lost: the same figures now come from NRB's own workbooks (nrb-foreign-trade), a year fresher and split by partner. assert_nrb_trade_agrees_with_adb holds the two copies to each other."
+adb-kidb-nrb,merchandise_imports_npr,,"Not lost: the same figures now come from NRB's own workbooks (nrb-foreign-trade), a year fresher and split by partner. assert_nrb_trade_agrees_with_adb holds the two copies to each other."
+adb-kidb-nrb,merchandise_trade_balance_npr,,"Not lost: the same figures now come from NRB's own workbooks (nrb-foreign-trade), a year fresher and split by partner. assert_nrb_trade_agrees_with_adb holds the two copies to each other."

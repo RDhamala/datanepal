@@ -11,7 +11,9 @@
     "acquisition_method",
     "url",
     "licence_id",
-    "contains_personal_data"
+    "contains_personal_data",
+    "raw_schemas",
+    "feeds"
   ],
   "additionalProperties": false,
   "properties": {
@@ -176,6 +178,25 @@
     "raw_artifact_sha256": {
       "type": "string",
       "description": "Checksum of the immutable raw artifact, where one is retained."
+    },
+    "raw_schemas": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^raw_[a-z][a-z0-9_]*$"
+      },
+      "description": "The warehouse schemas this dataset is loaded into, one per connector (raw_<connector>). Its retrieval date is the oldest of their latest loads."
+    },
+    "feeds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "description": "Published tables this dataset contributes rows to, each with an entry in catalog/tables/. Their licence and attribution are computed from it."
     },
     "ingestion_difficulty": {
       "type": "string",

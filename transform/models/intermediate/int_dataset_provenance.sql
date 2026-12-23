@@ -23,43 +23,9 @@
                  was retrieved.
 */
 
-{#- A raw schema maps to one dataset, or to a list when one connector feeds
-    several datasets (ADB's KIDB lands one table that splits by producer). -#}
-{% set raw_schemas = {
-    'raw_adb_kidb':       ['adb-kidb-nso', 'adb-kidb-nrb'],
-    'raw_bipad_incidents': 'bipad-incidents',
-    'raw_ecn_hor':        'ecn-hor-2026',
-    'raw_hdx_admin':      'cod-ab-npl',
-    'raw_hdx_boundaries': 'cod-ab-npl',
-    'raw_hdx_population': 'cod-ps-npl',
-    'raw_mohp_facilities': 'mohp-nhfr',
-    'raw_mof_transfers':  'mof-intergovernmental-transfers',
-    'raw_nrb_cpi':            'nrb-cpi',
-    'raw_nrb_foreign_trade':  'nrb-foreign-trade',
-    'raw_nrb_provincial_gdp': 'nrb-provincial-gdp',
-    'raw_fcgo_statements': 'fcgo-consolidated-financial-statements',
-    'raw_nso_census':     'nso-nphc-2021',
-    'raw_nso_estimates':  'nso-poverty-2023',
-    'raw_nso_population_groups': 'nso-nphc-2021',
-    'raw_nso_wards':      'nso-nphc-2021',
-    'raw_nso_work':       'nso-nphc-2021',
-    'raw_wfp_food_prices': 'wfp-food-prices',
-    'raw_wfp_rainfall':   'wfp-rainfall-npl',
-    'raw_wikidata_names': 'wikidata-np-places',
-    'raw_worldbank':      'worldbank-npl',
-} %}
-
 with loads as (
-    {% set selects = [] %}
-    {% for schema, datasets in raw_schemas.items() %}
-    {% for dataset_id in (datasets if datasets is not string else [datasets]) %}
-    {% do selects.append(
-        "select '" ~ dataset_id ~ "' as dataset_id, max(inserted_at) as last_load from "
-        ~ source(schema, '_dlt_loads') ~ " where status = 0"
-    ) %}
-    {% endfor %}
-    {% endfor %}
-    {{ selects | join('\n    union all\n    ') }}
+    -- Written by catalog/sync_seeds.py from each source's `raw_schemas`.
+    select * from {{ ref('gen_dataset_loads') }}
 ),
 
 retrieved as (

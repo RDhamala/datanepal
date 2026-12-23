@@ -1,0 +1,9 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+hazard,all,All,सबै,0,
+hazard,fire,Fire,आगलागी,1,
+hazard,flood,Flood,बाढी,2,
+hazard,landslide,Landslide,पहिरो,3,
+hazard,heavy_rain,Heavy rain,भारीवर्षा,4,
+hazard,lightning,Lightning,चट्याङ्ग,5,
+hazard,wind_storm,Wind storm,हुरी बतास,6,
+hazard,earthquake,Earthquake,भूकम्प,7,

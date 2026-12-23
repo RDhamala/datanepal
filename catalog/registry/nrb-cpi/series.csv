@@ -1,0 +1,2 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+inflation_fy,cpi_inflation_fiscal_year,nrb-cpi,percent,fiscal_year,cpi_group=all,0,0,national,1

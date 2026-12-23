@@ -1,0 +1,5 @@
+indicator_id,axis,unit_id,universe
+retail_food_price,food,npr_per_kg,market
+retail_food_price,food,npr_per_litre,market
+retail_food_price,food,npr_per_dozen,market
+retail_food_price,food,npr_each,market

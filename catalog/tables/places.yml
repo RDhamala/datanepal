@@ -6,7 +6,7 @@ description: >
   country, provinces, districts, local units, the 6,743 wards, protected
   areas, the 165 House of Representatives constituencies and 25 market towns.
   Keyed by a stable internal place_id with explicit parent relationships.
-sources: [cod-ab-npl, wikidata-np-places, datanepal-internal, ecn-hor-2026, nso-nphc-2021, wfp-food-prices]
+sources: [datanepal-internal]
 grain: One row per place.
 geography_level: mixed
 caveats:

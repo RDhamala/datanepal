@@ -37,7 +37,7 @@ caveats:
     spine through a committed crosswalk. The books set names in a legacy font
     that garbles them, so 331 of the 753 code-to-place pairings rest on a
     reviewed reading of the garbled name rather than a mechanical match. See
-    transform/seeds/schema.yml, mof_budget_code_crosswalk.
+    transform/seeds/mof_budget_code_crosswalk.yml.
   - >
     The books are not laid out alike. 2081/82 and 2082/83 print one row per
     local government across a table; 2079/80 and 2080/81 print each row as a
@@ -61,5 +61,7 @@ caveats:
   - >
     MoF states no reuse licence. `gov-open` and attribution are the standing
     project decision already recorded against the `mof` organisation in
-    transform/seeds/seed_organisations.csv: official budget allocations,
+    catalog/registry: official budget allocations,
     republished as aggregates with attribution, not a term MoF has offered.
+raw_schemas: [raw_mof_transfers]
+feeds: [observation_dimensions, observations, place_identifiers]

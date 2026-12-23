@@ -38,3 +38,5 @@ caveats:
 
   '
 - Community-maintained, so names are not authoritative.
+raw_schemas: [raw_wikidata_names]
+feeds: [geography, place_identifiers, place_names, places]
