@@ -408,6 +408,7 @@
   }
   a:hover > .geo-district,
   a:focus-visible > .geo-district {
+    fill: var(--color-selected);
     stroke: var(--color-ink);
     stroke-width: 2;
   }

@@ -50,9 +50,13 @@
 .dn-viewport svg { max-width:none; display:block; user-select:none; }
 .dn-shape { fill:#92b7dc; stroke:#f7fbff; stroke-width:1.3; stroke-linejoin:round; transition:fill .18s; }
 .dn-viewport a[data-active=true] path { fill:#bb2440; }
-/* Crimson is the chosen place. Hover and keyboard focus draw an outline in the
-   place's own shape, over its neighbours, and never a second fill. */
-.dn-ring { fill:none; stroke:var(--ink); stroke-width:2.5; stroke-linejoin:round; vector-effect:non-scaling-stroke; pointer-events:none; }
+/* Crimson is the chosen place, and stays so under the pointer. Any other place
+   turns the darker blue on hover, on both maps, with no border. */
+.dn-local-map a path { transition:fill .18s; }
+:is(.dn-viewport,.dn-local-map) a:not([data-active=true]):is(:hover,:focus-visible,[data-over=true]) path { fill:#275b9d; }
+/* Keyboard only: the fill alone would not show focus on the chosen place. */
+.dn-ring { display:none; fill:none; stroke:#275b9d; stroke-width:3; stroke-linejoin:round; vector-effect:non-scaling-stroke; pointer-events:none; }
+html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
 .dn-home :is(.dn-viewport,.dn-local-map) a:focus-visible { outline:none; }
 .dn-viewport text,.dn-local-map text { paint-order:stroke fill; stroke:white; stroke-linejoin:round; }
 .dn-labels text,.dn-local-map text { stroke-width:4; }
@@ -156,7 +160,7 @@
 .dn-list { padding:22px 40px 0 0; }
 .dn-list > small { margin-bottom:16px; }
 .dn-list button { justify-content:space-between; text-align:left; color:var(--ink); width:100%; gap:12px; min-height:48px; padding:10px 14px; font-size:15px; border-top:1px solid var(--rule); }
-.dn-list small { font-size:13px; margin-top:3px; }
+.dn-home :is(.dn-list,.dn-results) strong small { display:inline; font-size:13px; font-weight:400; }
 .dn-list button strong { text-align:right; font-weight:500; font-size:17px; }
 .dn-list button[aria-pressed=true] { background:#f3f7fc; font-weight:600; box-shadow:inset 2px 0 var(--blue); color:var(--blue); }
 .dn-list a { font-size:14px; margin-top:10px; }

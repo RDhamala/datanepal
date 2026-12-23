@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { type Place, type Story } from "@/lib/place-stories";
 
 const icons = {
@@ -43,6 +43,7 @@ type FigureProps = {
   story: Story;
   select: (s: Story) => void;
   storyKey: (s: Story) => string;
+  figure: (s: Story) => ReactNode;
 };
 
 function label(s: Story) {
@@ -66,6 +67,7 @@ export function MobileFigures({
   story,
   select,
   storyKey,
+  figure,
 }: FigureProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const rail = useRef<HTMLDivElement>(null);
@@ -166,7 +168,7 @@ export function MobileFigures({
                       {s.title}
                       <small>{period(s)}</small>
                     </span>
-                    <strong>{value(s)}</strong>
+                    <strong>{s.id === "gdp_current_npr" ? value(s) : figure(s)}</strong>
                   </button>
                 ))}
               </section>

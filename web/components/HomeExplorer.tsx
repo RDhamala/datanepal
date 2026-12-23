@@ -20,6 +20,7 @@ import {
   type Story,
 } from "@/lib/place-stories";
 import { groupTopics } from "@/lib/group-topics";
+import { leadIds, leadOf, type Leads } from "@/lib/leads";
 import places from "@/generated/home.json";
 import { MobileFigures, MobileNav } from "./MobileExplorer";
 
@@ -305,6 +306,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   }, []);
   const [locals, setLocals] = useState<Place[]>([]);
   const [failed, setFailed] = useState(false);
+  const [leads, setLeads] = useState<Leads[]>([]);
   const [hover, setHover] = useState<Place>();
   const [topic, setTopic] = useState("Overview");
   const [key, setKeyOnly] = useState("");
@@ -382,9 +384,30 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   }
   function pick(p: Place) {
     request.current++;
-    const keep =
-      isCensus(story) || story.topic === "Budget" || story.id === "poverty_rate";
-    select(p, keep ? keyOf(story) : "", topic);
+    // The same topic and indicator, wherever the new place has it.
+    select(p, keyOf(story), topic);
+  }
+  const local = Number(place.level === 3);
+  useEffect(() => {
+    if (leads[local]) return;
+    (local ? import("@/generated/leads-local.json") : import("@/generated/leads.json"))
+      .then((m) =>
+        setLeads((all) => Object.assign([...all], { [local]: m.default as Leads })),
+      )
+      // The list still works without them.
+      .catch(() => {});
+  }, [local, leads]);
+  // One figure for the list: a table's largest group, never its total.
+  function figure(s: Story) {
+    if (!leadIds.includes(s.id)) return s.text;
+    const lead = leadOf(leads[local], place.id, s.id);
+    return (
+      lead && (
+        <>
+          <small>{lead.name}</small> {lead.share}
+        </>
+      )
+    );
   }
   useEffect(() => {
     if (place.level < 2 || locals.length) return;
@@ -728,6 +751,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           story={story}
           select={showFigure}
           storyKey={keyOf}
+          figure={figure}
         />
       )}
       <section id="indicators">
@@ -754,11 +778,22 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           <button onClick={openDirectory}>Change place</button>
           <a href={"/compare/?p=" + place.path}>Compare</a>
         </nav>
-        {place.level > 0 && topic !== "Census" && (
+        {place.level > 0 && (
           <div className="dn-place-scope">
-            <span>{place.name}</span>
-            <button onClick={() => pick(nepal)}>Nepal only</button>
-            {stories.some((s) => s.period !== "2021 Census") && (
+            {/* The place, its district and Nepal. The trail has the province. */}
+            {crumbs
+              .filter((p) => p === place || p.level !== 1)
+              .reverse()
+              .map((p) =>
+                p === place ? (
+                  <span key={p.id}>{p.name}</span>
+                ) : (
+                  <button key={p.id} onClick={() => pick(p)}>
+                    {p.name}
+                  </button>
+                ),
+              )}
+            {topic !== "Census" && stories.some((s) => s.period !== "2021 Census") && (
               <small>Mixed reference periods</small>
             )}
           </div>
@@ -824,7 +859,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
                 onClick={() => setKey(keyOf(s))}
               >
                 {s.title}
-                {topic === "Census" && <strong>{s.text}</strong>}
+                <strong>{figure(s)}</strong>
               </button>
             ))}
           </div>
