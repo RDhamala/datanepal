@@ -1,0 +1,26 @@
+table: ward_observations
+title: Ward observations
+title_ne: वडा तथ्याङ्क
+description: >
+  Census 2021 figures for all 6,743 wards of Nepal: households, population by
+  sex and five-year age group, literacy, house ownership, wall and roof
+  material, drinking water, cooking fuel, lighting and toilet. Uses the same
+  indicators, units and dimension keys as observations.
+sources: [nso-nphc-2021]
+grain: One row per (indicator, ward, dimension combination).
+geography_level: ward
+caveats:
+  - >
+    Separate from observations because of its size. It carries no
+    observation_id and no revision history; its key is (dataset_id,
+    indicator_id, place_id, period_start, period_end, dimension_key).
+  - >
+    Figures cover people living in households. The 239,098 people in barracks,
+    hostels, prisons and hospitals are reported by district and belong to no
+    ward, so wards sum to 28,925,480 people, not the national 29,164,578.
+  - >
+    Wards are small: 91 have fewer than 500 residents. A rate in a small ward
+    moves a lot with a few people, so read it beside its count.
+  - >
+    Totals coexist with their components. Filter by dimension_key; never sum
+    blindly, and never average literacy_rate across wards.

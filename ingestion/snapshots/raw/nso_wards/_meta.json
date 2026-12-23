@@ -1,0 +1,11 @@
+{
+  "source": "nso_wards",
+  "retrieved_at": "2026-12-23T05:29:27.739654+00:00",
+  "fingerprint": "da69bc8cb0e28735b60aec3a33bd5174ecadbd11c336b008bef5e3dbabc00ad0",
+  "tables": {
+    "ward_age_sex": 121374,
+    "ward_household_characteristics": 357379,
+    "ward_literacy": 20229,
+    "ward_population": 6743
+  }
+}

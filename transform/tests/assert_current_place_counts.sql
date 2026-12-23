@@ -15,7 +15,7 @@
   the data it is checking.
 
   22 protected areas: the type-5 P-codes that make the local-unit count 753
-  rather than 775.
+  rather than 775. 6,743 wards: the number the 2021 census enumerated.
 */
 
 with expected(place_type_group, expected_n) as (
@@ -25,7 +25,8 @@ with expected(place_type_group, expected_n) as (
         ('district', 77),
         ('local_unit', 753),
         ('protected_area', 22),
-        ('electoral_constituency', 165)
+        ('electoral_constituency', 165),
+        ('ward', 6743)
 ),
 
 actual as (

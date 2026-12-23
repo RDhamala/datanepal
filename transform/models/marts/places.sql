@@ -16,12 +16,50 @@
 
 -- Names are cleaned here, once, for every mart that reads places: NFC, no
 -- zero-width characters, single spaces. See macros/names.sql.
-with places as (
+with spine_places as (
     select * replace (
         {{ clean_name('name_en') }} as name_en,
         {{ clean_name('name_ne') }} as name_ne
     )
     from {{ ref('int_places') }}
+),
+
+/*
+  Wards join here for the same reason local units' Nepali names do: they reach
+  their local unit through the census crosswalk, which reads int_places.
+
+  A ward has a number, not a name, so its name is composed from its local
+  unit's: "Phungling Ward 5", "फुङलिङ्ग नगरपालिका वडा नं. ५". Where the unit has
+  no Nepali name neither do its wards. No boundary, area or centre is held.
+*/
+wards as (
+    select
+        w.place_id,
+        'ward'                                as place_type,
+        4                                     as admin_level,
+        u.name_en || ' Ward ' || w.ward_no    as name_en,
+        coalesce({{ clean_name('ln.name_ne') }}, u.name_ne) || ' वडा नं. '
+            || translate(cast(w.ward_no as varchar), '0123456789', '०१२३४५६७८९')
+                                              as name_ne,
+        cast(null as varchar)                 as source_pcode,
+        w.parent_place_id,
+        cast(null as double)                  as area_sqkm,
+        cast(null as double)                  as center_lat,
+        cast(null as double)                  as center_lon,
+        v.valid_from,
+        v.valid_to,
+        false                                 as is_historical,
+        'nso-nphc-2021'                       as dataset_id
+    from {{ ref('int_wards') }} w
+    inner join spine_places u on u.place_id = w.parent_place_id
+    left join {{ ref('int_local_unit_names') }} ln on ln.place_id = u.place_id
+    left join {{ ref('place_validity') }} v on v.place_type = 'ward'
+),
+
+places as (
+    select * from spine_places
+    union all by name
+    select * from wards
 ),
 
 /*
@@ -40,7 +78,12 @@ sole_successor as (
 slugs as (
     select
         place_id,
-        trim(both '-' from regexp_replace(lower(name_en), '[^a-z0-9]+', '-', 'g')) as slug
+        -- A ward's slug is its number alone: the unit is already its parent.
+        trim(both '-' from regexp_replace(
+            lower(case when place_type = 'ward'
+                       then regexp_extract(name_en, 'Ward [0-9]+$') else name_en end),
+            '[^a-z0-9]+', '-', 'g'
+        )) as slug
     from places
 )
 

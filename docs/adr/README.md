@@ -19,3 +19,4 @@ routine choices belong in code comments, not here.
 | [0012](0012-nepali-mode.md) | Nepali is a parallel static site under `/ne/`, and nothing in it is guessed | Superseded by [0014](0014-english-only.md) |
 | [0013](0013-per-topic-accent-colour.md) | Each topic has one accent colour, held as a second channel to the palette gate | Accepted |
 | [0014](0014-english-only.md) | The site is English, with Nepali names; the Nepali edition is withdrawn | Accepted |
+| [0015](0015-ward-identity-and-storage.md) | A ward is its local unit and a number; ward figures live in their own table | Accepted |

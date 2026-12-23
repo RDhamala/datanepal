@@ -25,7 +25,8 @@
 */
 
 with n as (select * from {{ ref('place_names') }}),
-p as (select * from {{ ref('places') }} where is_current),
+-- Wards carry composed names and are not in place_names; see that model.
+p as (select * from {{ ref('places') }} where is_current and place_type <> 'ward'),
 
 display_counts as (
     select p.place_id, l.lang, count(n.name) as k

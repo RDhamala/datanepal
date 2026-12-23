@@ -25,11 +25,15 @@
   nothing is romanised: a place with no Nepali display name has none here
   either. That rule is what makes this usable as a join target -- every row is
   a string a real source printed.
+
+  Wards are left out for that reason. No source prints a ward's name, only its
+  local unit's name and a number, and `places` composes one from those.
 */
 
 with places as (
     select place_id, place_type, parent_place_id, name_en, name_ne, dataset_id
     from {{ ref('places') }}
+    where place_type <> 'ward'
 ),
 
 -- Which spelling to display is DataNepal's choice, so display rows are
