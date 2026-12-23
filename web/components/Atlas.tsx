@@ -71,7 +71,7 @@ export function CountryMap({
   zoom,
 }: {
   districts: Place[];
-  /** Filled crimson. The one under the pointer is outlined instead. */
+  /** Filled crimson. The one under the pointer is the darker blue instead. */
   chosen: Place;
   preview: Place;
   pick: Pick;
@@ -122,6 +122,7 @@ export function CountryMap({
               href={"/np/" + p.path + "/"}
               aria-label={p.name + " district"}
               data-active={p.id === chosen.id}
+              data-over={p.id === preview.id}
               onPointerEnter={(e) => {
                 if (e.pointerType !== "touch") hover(p);
               }}
@@ -151,7 +152,7 @@ export function CountryMap({
             <path key={p.id} d={shapes[p.path].d} />
           ))}
         </g>
-        {preview !== chosen && shapes[preview.path] && (
+        {shapes[preview.path] && (
           <path className="dn-ring" d={shapes[preview.path].d} />
         )}
         <g

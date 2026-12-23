@@ -49,6 +49,26 @@ export function SiteHeader() {
     !path.startsWith("/np/") && !["/", "/places/", "/not-found-render/"].includes(path);
 
   useEffect(() => setPanel(null), [path]);
+  // Browsers bring the focus outline back on a control clicked with a mouse as
+  // soon as any key is pressed, a screenshot shortcut included. Keep it for
+  // people moving with the keyboard.
+  useEffect(() => {
+    const root = document.documentElement;
+    const mark = (e: Event) => {
+      if (e.type === "pointerdown") root.dataset.pointer = "";
+      else if (
+        ["Tab", "Enter", " "].includes((e as KeyboardEvent).key) ||
+        /^Arrow/.test((e as KeyboardEvent).key)
+      )
+        delete root.dataset.pointer;
+    };
+    document.addEventListener("pointerdown", mark, true);
+    document.addEventListener("keydown", mark, true);
+    return () => {
+      document.removeEventListener("pointerdown", mark, true);
+      document.removeEventListener("keydown", mark, true);
+    };
+  }, []);
   useEffect(() => {
     if (!panel) return;
     if (panel === "search") header.current?.querySelector("input")?.focus();
