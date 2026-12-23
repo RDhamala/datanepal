@@ -156,8 +156,16 @@ const TYPES = {
   ".png": "image/png",
   ".xml": "application/xml",
 };
-const server = http.createServer((req, res) => {
+// Set to a page's HTML, the server answers as 3G would: first what that HTML
+// names, then the code it loads later (the map), then the next page's data.
+let slowAfter = null;
+const server = http.createServer(async (req, res) => {
   const url = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  if (slowAfter !== null) {
+    const late = url.endsWith(".js") && !slowAfter.includes(path.basename(url));
+    const ms = url.endsWith(".txt") ? 2000 : late ? 500 : 0;
+    if (ms) await new Promise((r) => setTimeout(r, ms));
+  }
   let file = path.join(OUT, url);
   if (!file.startsWith(OUT)) return res.writeHead(403).end();
   if (fs.existsSync(file) && fs.statSync(file).isDirectory())
@@ -571,6 +579,23 @@ async function checkRestored() {
   return false;
 }
 
+// A place page draws its profile, then swaps in the map. A link tapped between
+// the two was dropped: the map wrote its own address on arrival, and Next takes
+// that for a newer navigation. Tap as soon as the links work, before the map.
+async function tapWhileLoading() {
+  const footer = () => document.querySelector('.site-footer a[href="/about/"]');
+  const ready = (a) => a && Object.keys(a).some((k) => k.startsWith("__reactProps"));
+  for (let i = 0; i < 2000 && !ready(footer()); i++)
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  if (document.querySelector(".dn-home")) return "the map was drawn before the tap";
+  footer().click();
+  for (let i = 0; i < 100; i++) {
+    if (location.pathname === "/about/") return "";
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return "the tap was dropped";
+}
+
 function measure() {
   const sel =
     'a[href], button, select, input:not([type=hidden]), summary, [role=button], [role=tab], [role=slider], [role=combobox], [tabindex]:not([tabindex="-1"])';
@@ -662,6 +687,18 @@ try {
     if (bad) throw new Error(bad + " census views failed");
   }
   const page = await openPage();
+  for (const p of placesWidth === null ? ["/np/", ...profiles] : []) {
+    slowAfter = fs.readFileSync(path.join(OUT, p, "index.html"), "utf8");
+    await page.send("Page.navigate", { url: origin + p });
+    const { result } = await page.send("Runtime.evaluate", {
+      expression: `(${tapWhileLoading})()`,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (result.value !== "")
+      throw new Error(`${p} About link while loading: ${result.value ?? result.description}`);
+  }
+  slowAfter = null;
   for (const width of placesWidth === null ? WIDTHS : []) {
     await page.send("Emulation.setDeviceMetricsOverride", {
       width,
