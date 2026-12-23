@@ -53,6 +53,39 @@ async function exercise(p, titles) {
     await wait(() => text(".dn-reader h3") === "Population" && location.search.includes("measure=population"), "population");
     check(text(".dn-figure") === values[5], "population reader");
     checkWidth("population");
+    const before = p.prior[5], after = p.values[5];
+    const years = ["2011", "2021"];
+    const counts = [format(before, 5), values[5]];
+    const bars = all(".dn-reader .dn-bar");
+    check(bars.length === 2 && bars.every((bar, i) =>
+      bar.querySelector("span").textContent === years[i] &&
+      bar.querySelector("strong").textContent === counts[i]), "population history");
+    const summary = text(".dn-reader .dn-change") || "";
+    const delta = after - before;
+    const pct = Number(summary.match(/[(]([0-9.]+)%[)]/)?.[1]);
+    const expected = Math.abs(100 * delta / before);
+    check(!delta ? summary.includes("unchanged") :
+      summary.includes(delta > 0 ? "grew" : "fell") &&
+      summary.includes(format(Math.abs(delta), 5)) && pct > 0 &&
+      Math.abs(pct - expected) <= (expected < 0.1 ? 0.00501 : 0.05001), "growth");
+    check(one('.dn-reader a[href*="population-2011"]') &&
+      one('.dn-reader a[href*="censusresults"]'), "population sources");
+    if (p.level === 3) check(text(".dn-reader").includes("exclude institutions"), "local count basis");
+    one(".dn-reader .dn-rule button").click();
+    await wait(() => one(".dn-reader tbody"), "population table");
+    check(all(".dn-reader tbody tr").length === 2 && all(".dn-reader tbody tr").every((row, i) =>
+      row.cells[0].textContent === years[i] && row.cells[1].textContent === counts[i]), "population table values");
+    const modes = all(".dn-reader .dn-tools button[aria-pressed]");
+    modes[1].click();
+    await wait(() => modes[1].getAttribute("aria-pressed") === "true", "compare parent");
+    check(all(".dn-reader tbody td")[1]?.textContent === format(p.parentPopulation, 5) &&
+      text(".dn-reader .dn-change").includes(p.parentName), "parent population");
+    checkWidth("parent table");
+    one(".dn-reader .dn-rule button").click();
+    await wait(() => one(".dn-reader .dn-bar"), "parent chart");
+    checkWidth("parent chart");
+    modes[0].click();
+    await wait(() => text(".dn-reader .dn-bar span") === "2011", "history restored");
 
     // Search from a different selection, including names shared by several parents.
     one(".dn-map .dn-between button").click();
@@ -115,14 +148,15 @@ export async function checkCensus(page, origin, width) {
     throw new Error("Incomplete census places");
   const failed = [];
   for (const [i, p] of places.entries()) {
-    const parentName = parents.find(x => x.id === p.parent).name;
+    const parent = parents.find(x => x.id === p.parent);
+    const parentName = parent.name, parentPopulation = parent.values[5];
     const context = (p.level === 2 ? "District " : "Local government ") + parentName;
     const url = origin + "/np/" + p.path + "/?measure=literacy_rate&view=Census#indicators";
     const ready = page.once("Page.loadEventFired");
     await page.send("Page.navigate", { url });
     await ready;
     const run = await page.send("Runtime.evaluate", {
-      expression: "(" + exercise.toString() + ")(" + JSON.stringify({ ...p, parentName, context }) + "," + JSON.stringify(measures) + ")",
+      expression: "(" + exercise.toString() + ")(" + JSON.stringify({ ...p, parentName, parentPopulation, context }) + "," + JSON.stringify(measures) + ")",
       awaitPromise: true, returnByValue: true,
     });
     if (run.exceptionDetails) throw new Error(run.exceptionDetails.exception?.description);

@@ -460,6 +460,7 @@ async function exerciseExplorer() {
   await wait(() => find(".dn-summary h2").textContent === "Kathmandu" && find(".dn-local-map") &&
     find(".dn-reader h3").textContent === "Population", "Kathmandu population");
   checkOrder(["population", "literacy_rate", "households", "absent_population_abroad"]);
+  await wait(() => find(".dn-change")?.textContent.includes("297,347"), "Kathmandu district growth");
   censusTab().click();
   await wait(() => switcher().options.length === 16, "Census measures");
   checkOrder(["population", "literacy_rate"]);
@@ -619,6 +620,7 @@ try {
       // Client components (charts, explorers) render after hydration.
       await new Promise((r) => setTimeout(r, 600));
       if (profiles.includes(p)) {
+        await capture(page, p.split("/").filter(Boolean).pop() + "-population", width);
         const reader = await page.send("Runtime.evaluate", {
           expression: `(async () => {
             for (let n = 0; n < 100; n++) {
