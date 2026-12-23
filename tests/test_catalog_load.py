@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -104,3 +105,16 @@ def test_generated_files_are_not_fingerprinted() -> None:
     assert all(
         path in ignored or path.startswith("transform/models/generated/") for path in written
     )
+
+
+def test_nothing_ignored_is_still_tracked() -> None:
+    """Ignoring a file git already tracks does nothing, so builds keep changing it."""
+    root = Path(__file__).resolve().parents[1]
+    listed = subprocess.run(
+        ["git", "ls-files", "--cached", "--ignored", "--exclude-standard"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert listed.stdout.splitlines() == []

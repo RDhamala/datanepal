@@ -1,4 +1,4 @@
-import { townsIn } from "./food-prices";
+import placeData from "../generated/place-data";
 import {
   allPlaces,
   OWN_VIEW_INDICATORS,
@@ -13,23 +13,12 @@ import {
   type Unit,
   benchmarksFor,
   budgetFor,
-  disasterObservations,
-  disastersFor,
-  povertyFor,
-  healthFor,
-  budgetObservations,
   compositionFor,
   facilitiesFor,
   country,
   districtsOf,
   distributionsFor,
-  gdpObservations,
-  povertyObservations,
-  healthObservations,
-  foodPriceObservations,
-  rainfallFor,
-  rainfallObservations,
-  fiscalObservations,
+  heldObservations,
   indicators,
   liveTopics,
   localUnitMapFor,
@@ -264,17 +253,7 @@ export async function geographyScale(): Promise<GeographyScale> {
   ]);
   // Include the fiscal-year pages, just as the indicator catalogue does.
   const coverage = coverageByIndicator(
-    [
-      ...(await observations()),
-      ...(await budgetObservations()),
-      ...(await gdpObservations()),
-      ...(await povertyObservations()),
-      ...(await healthObservations()),
-      ...(await disasterObservations()),
-      ...(await foodPriceObservations()),
-      ...(await rainfallObservations()),
-      ...(await fiscalObservations()),
-    ],
+    [...(await observations()), ...(await heldObservations())],
     // Market towns are not in places().
     await allPlaces(),
   );
@@ -1158,15 +1137,9 @@ export async function editorialPlace(
     used.add("fcgo-consolidated-financial-statements");
   }
 
-  if ((await townsIn(place)).length) used.add("wfp-food-prices");
-
-  // Poverty and rainfall read through their own accessors, for the same reason.
-  if (await povertyFor(place.place_id)) used.add("nso-poverty-2023");
-  if (await healthFor(place.place_id)) used.add("mohp-nhfr");
-  // A local government with no record shows its district's.
-  for (const id of [place.place_id, ...ancestors.map((a) => a.place_id)])
-    if (await disastersFor(id)) used.add("bipad-incidents");
-  if (await rainfallFor(place.place_id)) used.add("wfp-rainfall-npl");
+  // Other datasets with a section here read through accessors of their own too.
+  for (const d of placeData)
+    if (await d.onPlace(place, ancestors)) d.datasets.forEach((id) => used.add(id));
 
   /* ---- Nepal only: the other eight domains ---- */
   const isCountry = place.place_type === "country";

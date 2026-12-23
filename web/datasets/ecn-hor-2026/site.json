@@ -1,0 +1,15 @@
+{
+  "datasets": {
+    "ecn-hor-2026": {
+      "title": "House of Representatives election results"
+    }
+  },
+  "indicators": {
+    "hor_fptp_votes_received": {
+      "reaches": "constituency"
+    },
+    "hor_fptp_elected_member": {
+      "reaches": "constituency"
+    }
+  }
+}

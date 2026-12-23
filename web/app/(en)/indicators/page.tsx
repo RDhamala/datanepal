@@ -2,23 +2,16 @@ import { breakdowns, censusShare } from "@/lib/breakdowns";
 import type { Metadata } from "next";
 import {
   budgetFor,
-  budgetObservations,
   country,
   distributionsFor,
   formatWithUnit,
   numericAt,
   gdpFor,
-  gdpObservations,
-  disasterObservations,
   disastersFor,
   povertyFor,
-  povertyObservations,
-  healthObservations,
   rainfallFor,
-  foodPriceObservations,
   allPlaces,
-  rainfallObservations,
-  fiscalObservations,
+  heldObservations,
   indicatorSlug,
   indicators,
   nationalHeadline,
@@ -96,17 +89,7 @@ export default async function IndicatorsIndex() {
     byTopic.set(i.topic_id, [...(byTopic.get(i.topic_id) ?? []), i]);
   }
 
-  const records = [
-    ...obs,
-    ...(await budgetObservations()),
-    ...(await gdpObservations()),
-    ...(await povertyObservations()),
-    ...(await healthObservations()),
-    ...(await disasterObservations()),
-    ...(await foodPriceObservations()),
-    ...(await rainfallObservations()),
-    ...(await fiscalObservations()),
-  ];
+  const records = [...obs, ...(await heldObservations())];
   const coverage = coverageByIndicator(records, everywhere);
   const levels = new Map<string, Set<string>>();
   const geo = new Map(everywhere.map((p) => [p.place_id, p]));

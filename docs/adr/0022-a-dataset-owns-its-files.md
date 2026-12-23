@@ -30,6 +30,7 @@ put together from them:
 | `int_observations.sql` | `intermediate/observations/obs_<name>.sql` |
 | `_sources.yml`, `seeds/schema.yml` | one file per raw schema, one per seed |
 | `SOURCES` in `ingestion/run.py` | found by module name |
+| on the website: the names on the sources page, the sets of held figures in `lib/data.ts` and two scripts, search words, the sections on topic and place pages, the indicator pages, the coverage counts in four tests | `web/datasets/<name>/site.json`, `data.ts` and `sections.tsx` |
 
 `catalog/sync_seeds.py` writes the combined seeds and two small models, and
 every build runs it first. None of its output is committed.
@@ -54,5 +55,12 @@ and the site's 948 built pages differ in no text. Three things cost more:
 - A list readers see in a deliberate order carries that order as a number,
   `list_order`, because folders sort by name.
 
-What the website keeps per dataset (its topic section, search words and
-accessors) is a separate change.
+The tests used to hold totals, such as 89 indicators and 36 below the national
+level, which every dataset changed. They now compare the exact set: each
+dataset states how deep each of its indicators reaches, and coverage computed
+from the published rows has to equal that. A load that loses its districts
+still fails, and names the indicator.
+
+A few shared places remain, because they are choices about the whole site: a
+topic's headline figure, the leading figure for an indicator with its own page,
+the comparison page and the rankings.

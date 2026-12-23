@@ -1,8 +1,8 @@
 # DataNepal pilot
 
-Visitors can send one fixed answer from Feedback in the footer. Share a link
-ending in `#pilot` to open it directly. The optional checkbox enables search
-and profile counts for the current tab. It starts off. Do Not Track and Global
+Visitors can send one fixed answer from the form on the About page. Feedback in
+every page's footer opens it, and so does a shared link to `/about/#pilot`.
+The optional checkbox enables search and profile counts for the current tab. It starts off. Do Not Track and Global
 Privacy Control suppress optional counts. Explicit feedback works independently.
 
 ## Enable collection
@@ -16,7 +16,7 @@ Privacy Control suppress optional counts. Explicit feedback works independently.
    the id in that file and deploy. Both project roots (repository and web) have
    an entry point for the Pages Function, but the bindings are read only when
    the project root is `web`, as it is now.
-3. Open a page with `#pilot`, send an answer and verify a 204 from POST
+3. Open `/about/#pilot`, send an answer and verify a 204 from POST
    `/api/pilot`. A missing binding or table returns 503. There is no offline
    queue and no success message on failure. A GET to `/api/pilot` reads the
    table without counting and answers 204 or 503; the daily watchdog

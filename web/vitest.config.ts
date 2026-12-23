@@ -10,6 +10,9 @@ export default defineConfig({
     // Node environment: everything under test is build-time data code, not
     // browser code. Component rendering is verified in the browser instead.
     environment: "node",
+    // The first test in a file also reads the published tables. On a CI runner
+    // that is 4 to 5 seconds, against a default limit of 5 for the test itself.
+    testTimeout: 20_000,
     include: ["lib/**/*.test.ts"],
     coverage: { include: ["lib/**/*.ts"], exclude: ["lib/**/*.test.ts"] },
   },
