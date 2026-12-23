@@ -64,6 +64,14 @@ transfer_release,federal_transfers_to_local_governments,fcgo-consolidated-financ
 transfer_allocation,federal_transfers_to_local_governments,mof-intergovernmental-transfers,npr_current,fiscal_year,expenditure_class=all|grant_type=all,0,3,allocated,2
 poverty_rate,poverty_rate,nso-poverty-2023,percent,multi_year,none,0,3,resident_population,1
 people_in_poverty,people_in_poverty,nso-poverty-2023,persons,multi_year,none,2,3,resident_population,1
+disaster_incidents,disaster_incidents,bipad-incidents,count,year,hazard=all,0,2,recorded_disasters,1
+disaster_incidents_local,disaster_incidents,bipad-incidents,count,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1
+disaster_deaths,disaster_deaths,bipad-incidents,persons,year,hazard=all,0,2,recorded_disasters,1
+disaster_deaths_local,disaster_deaths,bipad-incidents,persons,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1
+disaster_injuries,disaster_injuries,bipad-incidents,persons,year,hazard=all,0,2,recorded_disasters,1
+disaster_injuries_local,disaster_injuries,bipad-incidents,persons,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1
+disaster_houses_destroyed,disaster_houses_destroyed,bipad-incidents,count,year,hazard=all,0,2,recorded_disasters,1
+disaster_houses_destroyed_local,disaster_houses_destroyed,bipad-incidents,count,multi_year,hazard=all,3,3,recorded_disasters_2018_2022,1
 rainfall_annual,rainfall_annual,wfp-rainfall-npl,millimetres,year,none,0,2,area_average,1
 rainfall_monsoon,rainfall_monsoon,wfp-rainfall-npl,millimetres,season,none,0,2,area_average,1
 rainfall_normal:01,rainfall_normal,wfp-rainfall-npl,millimetres,multi_year,calendar_month=01,0,2,area_average,1

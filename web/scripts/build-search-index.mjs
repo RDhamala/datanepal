@@ -43,6 +43,9 @@ async function read(file) {
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts. An
 // indicator whose every observation is held has no page, so no entry either.
 const HELD_PERIOD_TYPES = new Set(["fiscal_year", "multi_year", "season"]);
+const OWN_VIEW_DATASETS = new Set(["bipad-incidents"]);
+const isHeld = (o) =>
+  HELD_PERIOD_TYPES.has(o.period_type) || OWN_VIEW_DATASETS.has(o.dataset_id);
 // Held indicators that do have a page, drawn by a renderer of their own (the
 // budget from budgetFor, provincial GDP from gdpFor). Kept in step with
 // OWN_VIEW_INDICATORS in lib/data.ts by data.test.ts.
@@ -51,6 +54,7 @@ const OWN_VIEW_INDICATORS = new Set([
   "gdp_current_npr",
   "local_government_expenditure",
   "poverty_rate",
+  "disaster_deaths",
   "rainfall_annual",
 ]);
 
@@ -82,6 +86,7 @@ const SECTION_IDS = [
   "economy",
   "budget",
   "poverty",
+  "disasters",
   "rainfall",
 ];
 const AMENITY_INDICATORS = new Set([
@@ -145,6 +150,7 @@ const INDICATOR_SECTION = {
   absent_population_abroad: "abroad",
   gdp_current_npr: "economy",
   poverty_rate: "poverty",
+  disaster_deaths: "disasters",
   rainfall_annual: "rainfall",
   federal_transfers_to_local_governments: "budget",
   local_government_expenditure: "budget",
@@ -182,7 +188,7 @@ const [places, topics, allIndicators, observations, placeNames, manifest] =
 const heldOnly = new Set();
 const shownIds = new Set();
 for (const o of observations) {
-  (HELD_PERIOD_TYPES.has(o.period_type) ? heldOnly : shownIds).add(o.indicator_id);
+  (isHeld(o) ? heldOnly : shownIds).add(o.indicator_id);
 }
 /*
   National fiscal-year series, found by the rule nationalFiscalSeries in
@@ -223,7 +229,7 @@ for (const o of observations) {
   // The budget is a fiscal-year series drawn by its own renderer, so the
   // reader-page hold on fiscal years does not apply to it (OWN_VIEW_INDICATORS).
   const held =
-    HELD_PERIOD_TYPES.has(o.period_type) &&
+    isHeld(o) &&
     !OWN_VIEW_INDICATORS.has(o.indicator_id) &&
     !FISCAL_SERIES.has(o.indicator_id);
   if (held) continue;
@@ -240,6 +246,8 @@ for (const o of observations) {
 const maskOf = (placeId) => {
   const set = sectionsOf.get(placeId);
   if (!set) return 0;
+  // Every place page has this one: where nothing is recorded, it says so.
+  set.add("disasters");
   return SECTION_IDS.reduce((m, id, i) => (set.has(id) ? m | (1 << i) : m), 0);
 };
 

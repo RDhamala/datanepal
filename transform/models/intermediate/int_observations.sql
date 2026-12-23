@@ -1310,6 +1310,26 @@ poverty_estimates as (
 ),
 
 /*
+  Disaster records from the BIPAD portal. Districts and above by year; local
+  governments as one total for 2018 to 2022 (ADR-0018).
+*/
+disaster_records as (
+    select
+        'bipad-incidents'                            as dataset_id,
+        indicator_id,
+        place_id,
+        period_start,
+        period_end,
+        period_type,
+        value_numeric,
+        cast(null as varchar)                        as value_text,
+        unit_id,
+        'actual'                                     as status,
+        [struct_pack(dimension_id := 'hazard', member_id := hazard)] as dimensions
+    from {{ ref('int_disaster_records') }}
+),
+
+/*
   WFP's rainfall averages of the CHIRPS grid. Estimates: satellite images
   corrected with rain gauges, not a gauge's own reading. The monsoon is a
   'season', four months of a year, so no total for part of a year is ever
@@ -1394,6 +1414,8 @@ unioned as (
     select * from fcgo_local_expenditure
     union all by name
     select * from poverty_estimates
+    union all by name
+    select * from disaster_records
     union all by name
     select * from rainfall
 ),

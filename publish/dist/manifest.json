@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T15:43:59.662186+00:00",
-  "code_fingerprint": "8352673536353f93fa60196bef69beb7b73a69c5253357595295976916f76826",
+  "generated_at": "2026-12-23T16:42:14.235864+00:00",
+  "code_fingerprint": "b4d2488c8fd5299c5368ec2a4f9ca0d960254094890d71c104c9101d5323d4cb",
   "table_count": 20,
   "tables": [
     {
@@ -20,10 +20,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 16,
+      "row_count": 17,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 9816
+      "bytes": 9989
     },
     {
       "table": "dimension_members",
@@ -42,10 +42,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 589,
+      "row_count": 597,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 20827
+      "bytes": 21077
     },
     {
       "table": "dimensions",
@@ -64,10 +64,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 31,
+      "row_count": 32,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 5998
+      "bytes": 6143
     },
     {
       "table": "geography",
@@ -116,10 +116,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 89,
+      "row_count": 93,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 20756
+      "bytes": 21444
     },
     {
       "table": "licences",
@@ -158,6 +158,7 @@
         "fcgo-consolidated-financial-statements",
         "nrb-cpi",
         "nrb-foreign-trade",
+        "bipad-incidents",
         "wfp-rainfall-npl"
       ],
       "effective_licence": "nso-official-statistics",
@@ -175,15 +176,16 @@
         "Ministry of Finance",
         "Financial Comptroller General Office",
         "Nepal Rastra Bank",
+        "National Disaster Risk Reduction and Management Authority",
         "World Food Programme"
       ],
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 1040371,
+      "row_count": 1070455,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 10982782
+      "bytes": 11504110
     },
     {
       "table": "observation_intervals",
@@ -230,6 +232,7 @@
         "nrb-cpi",
         "nrb-foreign-trade",
         "nso-poverty-2023",
+        "bipad-incidents",
         "wfp-rainfall-npl",
         "adb-kidb-nso",
         "adb-kidb-nrb"
@@ -251,6 +254,7 @@
         "Ministry of Finance",
         "Financial Comptroller General Office",
         "Nepal Rastra Bank",
+        "National Disaster Risk Reduction and Management Authority",
         "World Food Programme",
         "Asian Development Bank: Key Indicators Database Online (https://kidb.adb.org)"
       ],
@@ -260,10 +264,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 555546,
+      "row_count": 585630,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 11533895
+      "bytes": 12143321
     },
     {
       "table": "organisations",
@@ -285,10 +289,10 @@
         "source_tier records provenance authority, not data quality. A Tier A ministry publishing a badly-formatted PDF is more authoritative than a Tier C aggregator's clean CSV of the same numbers.\n",
         "The National Statistics Office was called the Central Bureau of Statistics until 2022. Aggregator records still use the old name; both resolve to nso.\n"
       ],
-      "row_count": 26,
+      "row_count": 27,
       "parquet": "organisations.parquet",
       "json": "organisations.json",
-      "bytes": 5776
+      "bytes": 5935
     },
     {
       "table": "place_boundaries",
@@ -510,10 +514,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 51,
+      "row_count": 53,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 1061
+      "bytes": 1087
     },
     {
       "table": "topics",
@@ -595,9 +599,9 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 556142,
+    "row_count": 586226,
     "parquet": "observation_history.parquet",
-    "bytes": 11671754
+    "bytes": 12247829
   },
   "sources": [
     {
@@ -667,6 +671,41 @@
         "Growth rates are at constant 2010/11 prices. Sector shares are of gross value added at basic prices, not of GDP. ADB's \"Household final consumption (%)\" includes non-profit institutions serving households, and is published here as private final consumption.\n",
         "GDP at current prices is not published from this dataset; NRB's copy (nrb-provincial-gdp) is, and the build checks the two agree.\n",
         "Shown by fiscal year on its own indicator pages, labelled \"FY 2081/82\" and never on the axis of a calendar-year series (ADR-0011).\n"
+      ]
+    },
+    {
+      "dataset_id": "bipad-incidents",
+      "title": "Nepal — Disaster Incidents (BIPAD Portal)",
+      "publisher": "National Disaster Risk Reduction and Management Authority",
+      "publisher_org_id": "ndrrma",
+      "publisher_name_ne": null,
+      "publisher_homepage": "https://bipad.gov.np",
+      "source_tier": "A",
+      "acquired_from": "National Disaster Risk Reduction and Management Authority",
+      "acquired_from_org_id": "ndrrma",
+      "acquisition_method": "official_api",
+      "acquisition_url": "https://bipadportal.gov.np/api/v1/incident/",
+      "acquired_indirectly": false,
+      "url": "https://bipadportal.gov.np/",
+      "licence": "gov-open",
+      "licence_statement_url": null,
+      "commercial_reuse": "permitted_with_attribution",
+      "rights_review_status": "reviewed_ok",
+      "retrieved": "2026-12-23",
+      "vintage": "2018-2025",
+      "time_coverage": "2018-2025",
+      "geographic_granularity": "municipality",
+      "methodology_url": null,
+      "update_frequency": "daily",
+      "revises_published_values": true,
+      "caveats": [
+        "We found no reuse terms on the portal or its API. Recording it as reusable with attribution is a DataNepal decision, as for other government publications, not a term the authority has offered. Anyone relying on these figures commercially should confirm terms with the authority.\n",
+        "These are records, not a survey. A place or year with no record may have had disasters nobody entered, so it is shown as having no record and never as zero.\n",
+        "More incidents in later years partly means fuller recording. Deaths are the steadiest measure to compare over time.\n",
+        "Local figures stop at 2022. Before late 2017, and for about half the records since 2023, an incident is filed under one fixed ward of its district whatever its real location. District figures are not affected.\n",
+        "Seven kinds of disaster are published. Drowning, snake bite, cold waves, epidemics and avalanches are left out because the portal records them in some years and hardly in others: 346 people drowned in the 2018 records and none in any later year. Animal attacks, high-altitude illness and transport accidents are left out as a different kind of event.\n",
+        "The records start in 2018, so the 2015 earthquakes are not in these totals. The portal records 8,962 deaths in them.\n",
+        "The estimated money lost is not published. It is missing from about half the records, and more of them each year.\n"
       ]
     },
     {

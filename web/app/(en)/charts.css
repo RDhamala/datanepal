@@ -198,6 +198,9 @@
 .dn-ranges [data-track] { grid-column:1/-1; margin:2px 7px 0; }
 .dn-chart .dn-axis { display:flex; justify-content:space-between; margin:0 7px; font-size:13px; color:var(--soft); }
 .dn-bar-plain:first-child i { background:var(--blue); }
+/* A longest word that fits a phone, and tracks that end at one line. */
+.dn-bar-counts { grid-template-columns:minmax(82px,22%) 1fr minmax(6ch,auto); }
+.dn-bar-counts strong { text-align:right; }
 @media (min-width:64rem) { .dn-ranges-wide .dn-ranges { columns:2; column-gap:56px; } .dn-ranges-wide li { break-inside:avoid; } .dn-ranges-wide .dn-axis { width:calc(50% - 42px); } }
 .district-explorer [data-map-only] { grid-template-columns:minmax(0,840px); }
 .cf-finding+.district-explorer { margin-top:20px; }

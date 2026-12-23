@@ -24,6 +24,7 @@ import dlt
 
 from ingestion import fallback, snapshot
 from ingestion.sources.adb_kidb import adb_kidb_source
+from ingestion.sources.bipad_incidents import bipad_incidents_source
 from ingestion.sources.ecn_hor import ecn_hor_source
 from ingestion.sources.fcgo_statements import fcgo_statements_source
 from ingestion.sources.hdx_admin import hdx_admin_source
@@ -50,6 +51,7 @@ WAREHOUSE = Path(__file__).resolve().parent.parent / "warehouse" / "datanepal.du
 # Adding a source means adding one entry here and one module in sources/.
 SOURCES = {
     "adb_kidb": adb_kidb_source,
+    "bipad_incidents": bipad_incidents_source,
     "ecn_hor": ecn_hor_source,
     "hdx_admin": hdx_admin_source,
     "hdx_boundaries": hdx_boundaries_source,
@@ -74,7 +76,7 @@ SOURCES = {
 # the copy to fall back to; only these are read from it when nothing is wrong.
 # Keep source selection here so the existing snapshot fingerprints (which
 # include the replay implementation) stay valid.
-REPLAY_SOURCES = (*snapshot.SNAPSHOT_SOURCES, "wikidata_names", "nso_wards")
+REPLAY_SOURCES = (*snapshot.SNAPSHOT_SOURCES, "wikidata_names", "nso_wards", "bipad_incidents")
 
 # A source that needs longer than fallback.DEADLINE_SECONDS on a good day. The
 # 70 ward workbooks, ten seconds apart as NSO's site asks, take 13 to 14

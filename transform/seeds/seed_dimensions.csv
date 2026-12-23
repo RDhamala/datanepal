@@ -29,4 +29,5 @@ goods_group,Kind of goods,,"The ten sections of the Standard International Trade
 industry,Industry,,"The industry of a person's work, in the census's 21 sections. Exhaustive and disjoint; 'all' is everyone aged 10 and over who worked in the year before the census.",false
 employment_status,Employment status,,"Whether a person worked as an employee, employer, on their own account or for their family. Exhaustive and disjoint; 'all' is everyone aged 10 and over who worked in the year before the census.",false
 female_property,Women's ownership of house or land,,"Whether a female member of the household owns the house, land, both or neither. Exhaustive and disjoint; 'all' is the private-household total.",false
+hazard,Type of disaster,,"The kind of disaster, in the BIPAD portal's own types. Fire includes forest fire, and wind storm includes storm. Disjoint; 'all' is the sum of these seven, not of every type the portal has.",false
 calendar_month,Calendar month,महिना,"Month of the Gregorian calendar, 01 to 12. Used for averages over many years, which belong to a month but to no single year.",false
