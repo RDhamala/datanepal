@@ -84,9 +84,11 @@ export function SexBars({
   source,
   year,
   rows,
-}: Frame & { label: string; rows: SexRow[] }) {
+  youth = false,
+}: Frame & { label: string; rows: SexRow[]; youth?: boolean }) {
+  const [female, male]: [string, string] = youth ? ["Girls", "Boys"] : ["Women", "Men"];
   return (
-    <Section id="sex" title="Women and men">
+    <Section id="sex" title={`${female} and ${male.toLowerCase()}`}>
       <ChartFrame
         title={`${label} by province`}
         source={source}
@@ -99,8 +101,8 @@ export function SexBars({
             caption={label}
             columns={[
               { label: "Province" },
-              { label: "Women", numeric: true },
-              { label: "Men", numeric: true },
+              { label: female, numeric: true },
+              { label: male, numeric: true },
             ]}
             rows={rows.map((r) => ({
               key: r.name,
@@ -110,7 +112,8 @@ export function SexBars({
         }
       >
         <Dumbbell
-          caption={label + " among women and men, by province"}
+          caption={`${label} among ${female.toLowerCase()} and ${male.toLowerCase()}, by province`}
+          names={[female, male]}
           items={rows.map((r) => ({ name: r.name, women: r.female, men: r.male }))}
         />
       </ChartFrame>

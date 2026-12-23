@@ -69,6 +69,13 @@ export const EDUCATION_GROUPS = [
   { label: "Graduate or above", ids: ["graduate", "postgraduate"] },
 ];
 
+/** School attendance, with "not stated" left out of the bar. */
+export const ATTENDANCE_GROUPS = [
+  { label: "Attending school", ids: ["attending"] },
+  { label: "Attended before", ids: ["attended_before"] },
+  { label: "Never attended", ids: ["never_attended"] },
+];
+
 export const ACTIVITY_GROUPS = [
   { label: "Employed", ids: ["employed"] },
   { label: "Unemployed", ids: ["unemployed"] },

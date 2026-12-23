@@ -94,6 +94,7 @@ export async function SexComparison({
       source={source}
       year={year}
       rows={rows}
+      youth={id === "population_by_school_attendance"}
     />
   );
 }

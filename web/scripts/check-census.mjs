@@ -172,6 +172,7 @@ async function exercise(p, titles) {
       await wait(() => women.getAttribute("aria-pressed") === "true", "women by " + id);
       check(one(".dn-groups tfoot td").textContent === count(rows.reduce((n, r) => n + r.women, 0)), id + " women total");
       checkWidth(id + " table");
+      if (!query) continue;
       const find = one(".dn-groups input");
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(find, query);
       find.dispatchEvent(new Event("input", { bubbles: true }));
@@ -248,6 +249,8 @@ export async function checkCensus(pages, origin, width) {
     ["population_by_mother_tongue", "mother-tongue", "Others", "other", "Others"],
     ["population_by_caste_ethnicity", "caste-ethnicity", "Others", "other", "Others"],
     ["population_by_industry", "industry", "Not stated", "agri", "Agriculture, forestry and fishing", 14983310],
+    // Four answers, too few to need a search.
+    ["population_by_school_attendance", "school-attendance", "Not stated", "", "", 5676292],
   ].map(([id, file, residual, query, found, whole = 29164578]) => {
     const data = read("groups/" + file);
     const national = data.places[read("home").find(p => p.level === 0).id];
@@ -266,7 +269,7 @@ export async function checkCensus(pages, origin, width) {
       .map(r => [r.male, r.female]);
     const ranked = topics.map(({ data, inNepal, ...topic }) => {
       const flat = data.places[p.id];
-      return { ...topic, base: topic.id === "population_by_industry" ? p.workers : p.values[5], rows: flat.filter((_, i) => i % 3 === 0)
+      return { ...topic, base: { population_by_industry: p.workers, population_by_school_attendance: p.children }[topic.id] ?? p.values[5], rows: flat.filter((_, i) => i % 3 === 0)
         .map((g, i) => ({ name: data.names[g], people: flat[3 * i + 1], women: flat[3 * i + 2], nepal: inNepal.get(g) })) };
     });
     const parent = parents.find(x => x.id === p.parent);

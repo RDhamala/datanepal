@@ -26,6 +26,14 @@ const topics = [
     split: true,
     national: 14983310,
   },
+  // Every child aged 5 to 14, and nobody older.
+  {
+    file: "school-attendance",
+    indicator: "population_by_school_attendance",
+    dimension: "school_attendance",
+    split: true,
+    national: 5676292,
+  },
 ];
 const PLACES = 838;
 
