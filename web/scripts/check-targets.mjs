@@ -454,6 +454,15 @@ async function exerciseExplorer() {
   await wait(() => find(".dn-summary").hidden, "Zoom");
   find('.dn-controls button:last-child').click();
   await wait(() => !find(".dn-summary").hidden, "Reset zoom");
+  // The name in the header starts the homepage again after a place is chosen.
+  find('a[aria-label="Humla district"]').dispatchEvent(
+    new MouseEvent("click", { bubbles: true, cancelable: true })
+  );
+  await confirmPlace("Humla");
+  await wait(() => find(".dn-local-map path"), "Humla before restart");
+  find(".masthead .wordmark").click();
+  await wait(() => find(".dn-viewport") && find(".dn-heading h2").textContent === "National indicators" &&
+    location.search === "" && scrollY === 0, "Restart from the site name");
   find('a[aria-label="Kathmandu district"]').dispatchEvent(
     new MouseEvent("click", { bubbles: true, cancelable: true })
   );

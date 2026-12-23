@@ -20,7 +20,7 @@ import {
 } from "@/lib/place-stories";
 import { groupTopics } from "@/lib/group-topics";
 import places from "@/generated/home.json";
-import { MobileFigures, MobileNav, PlaceSheet } from "./MobileExplorer";
+import { MobileFigures, MobileNav } from "./MobileExplorer";
 
 type Props = {
   initial?: Place;
@@ -35,6 +35,7 @@ const RankedGroups = dynamic(() =>
 const LocalMap = dynamic(() => import("./LocalMap").then((m) => m.LocalMap), {
   loading: () => <p>Loading local boundaries…</p>,
 });
+const PlaceSheet = dynamic(() => import("./PlaceSheet").then((m) => m.PlaceSheet));
 const levels = ["National", "Province", "District", "Local government"];
 const nepal = places.find((p) => p.level === 0)!;
 const alphabetical = (a: Place, b: Place) => a.name.localeCompare(b.name, "en");
@@ -448,6 +449,16 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     document.getElementById("atlas")?.scrollIntoView();
     return true;
   }
+  useEffect(() => {
+    function restart() {
+      request.current++;
+      select(nepal);
+      window.history.replaceState(null, "", "/");
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("dn-home", restart);
+    return () => window.removeEventListener("dn-home", restart);
+  });
   function choose(group: string) {
     const first = options(group)[0];
     setTopic(group);
@@ -568,6 +579,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           ) : (
             <CountryMap
               districts={districts}
+              chosen={place.level ? place : example}
               preview={preview}
               pick={inspect}
               hover={setHover}
