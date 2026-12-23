@@ -174,6 +174,7 @@ const TABLE: [string[], string[]][] = [
     ],
     ["/indicators/disaster-deaths/"],
   ],
+  [["rain", "rainfall", "monsoon", "precipitation"], ["/indicators/rainfall-annual/"]],
   [["cooking", "firewood", "lpg", "cooking gas"], COOKING],
   [["job", "occupation", "farming", "farmer", "self employed"], WORK],
   [

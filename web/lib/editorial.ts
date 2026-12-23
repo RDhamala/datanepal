@@ -22,6 +22,8 @@ import {
   distributionsFor,
   gdpObservations,
   povertyObservations,
+  rainfallFor,
+  rainfallObservations,
   fiscalObservations,
   indicators,
   liveTopics,
@@ -263,6 +265,7 @@ export async function geographyScale(): Promise<GeographyScale> {
       ...(await gdpObservations()),
       ...(await povertyObservations()),
       ...(await disasterObservations()),
+      ...(await rainfallObservations()),
       ...(await fiscalObservations()),
     ],
     all,
@@ -1147,11 +1150,12 @@ export async function editorialPlace(
     used.add("fcgo-consolidated-financial-statements");
   }
 
-  // Poverty reads through povertyFor, for the same reason.
+  // Poverty and rainfall read through their own accessors, for the same reason.
   if (await povertyFor(place.place_id)) used.add("nso-poverty-2023");
   // A local government with no record shows its district's.
   for (const id of [place.place_id, ...ancestors.map((a) => a.place_id)])
     if (await disastersFor(id)) used.add("bipad-incidents");
+  if (await rainfallFor(place.place_id)) used.add("wfp-rainfall-npl");
 
   /* ---- Nepal only: the other eight domains ---- */
   const isCountry = place.place_type === "country";

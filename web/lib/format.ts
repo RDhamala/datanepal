@@ -142,6 +142,7 @@ export function formatWithUnit(value: number, unit: Unit | undefined): string {
     case "duration":
       return join(value.toFixed(1));
     case "area":
+    case "length":
       return join(formatNumber(Math.round(value)));
     default:
       return formatNumber(value);
@@ -196,6 +197,8 @@ export function formatPeriod(o: {
   period_end?: string;
 }): string {
   if (o.period_type === "fiscal_year") return `FY ${fiscalYearLabel(o.period_start)}`;
+  // The monsoon, June to September. Never the bare year, which is all of it.
+  if (o.period_type === "season") return `Monsoon ${o.period_start.slice(0, 4)}`;
   // A survey year, such as July 2022 to June 2023. Not a fiscal year.
   if (o.period_type === "multi_year") {
     const y = Number(o.period_start.slice(0, 4));

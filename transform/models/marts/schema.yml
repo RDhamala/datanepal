@@ -44,7 +44,7 @@ models:
         tests:
           - not_null
           - accepted_values:
-              values: [year, fiscal_year, quarter, month, week, day, instant, multi_year]
+              values: [year, fiscal_year, season, quarter, month, week, day, instant, multi_year]
 
       - name: status
         description: >
@@ -411,7 +411,7 @@ models:
       - name: unit_kind
         tests:
           - not_null
-          - accepted_values: {values: [count, ratio, currency, area, mass, index, duration, label]}
+          - accepted_values: {values: [count, ratio, currency, area, length, mass, index, duration, label]}
       - name: name_en
         tests: [not_null]
       - name: name_ne
