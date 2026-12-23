@@ -888,7 +888,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           <button onClick={openDirectory}>Change place</button>
           <a href={"/compare/?p=" + place.path}>Compare</a>
         </nav>
-        {place.level > 0 && (
+        {place.level > 0 && topic !== "Census" && (
           <div className="dn-place-scope">
             <span>{place.name}</span>
             <button onClick={() => pick(nepal)}>Nepal only</button>

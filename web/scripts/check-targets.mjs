@@ -326,6 +326,8 @@ async function exerciseExplorer() {
   const censusTab = () => [...document.querySelectorAll(".dn-tabs > button")].find(b => b.textContent === "Census");
   const switcher = () => find("#dn-indicator");
   if (!censusTab()?.offsetWidth) throw new Error("Missing Census tab");
+  if (innerWidth >= 375 && !find(".dn-tabs > button:nth-child(4)").offsetWidth)
+    throw new Error("Education should be visible at this width");
   if (innerWidth < 720) {
     const controls = find(".dn-controls").getBoundingClientRect();
     const all = find(".dn-all").getBoundingClientRect();
@@ -404,6 +406,9 @@ async function exerciseExplorer() {
   await verifyHistory("Kathmandu");
   if (!find(".dn-summary").offsetHeight) throw new Error("Place still hidden after selecting city");
   assertWidth();
+  await wait(() => new URLSearchParams(location.search).get("place") === "bagmati/kathmandu/kathmandu",
+    "Kathmandu city link");
+  const city = location.href;
   find(".dn-reader .dn-rule button").click();
   await wait(() => find(".dn-reader tbody")?.rows.length === 2, "Paired history");
   find(".dn-trail > button").click();
@@ -420,7 +425,7 @@ async function exerciseExplorer() {
   const shared = location.href;
   find(".dn-trail > div button:nth-child(2)").click();
   await wait(() => find(".dn-heading h2").textContent === "National indicators" && find(".dn-viewport"), "National reset");
-  return shared;
+  return [shared, city];
 }
 
 async function checkRestored() {
@@ -429,10 +434,12 @@ async function checkRestored() {
     const matches = compare
       ? document.querySelector(".cmp-eyebrow")?.textContent.includes("2011") &&
         document.querySelector(".cmp-chart h2")?.textContent.startsWith("Literacy rate")
-      : document.querySelector(".dn-summary h2")?.textContent === "Simkot" &&
+      : document.querySelector(".dn-summary h2")?.textContent ===
+          (location.search.includes("simkot") ? "Simkot" : "Kathmandu") &&
         Boolean(document.querySelector(".dn-literacy")) &&
         document.querySelector(".dn-tabs > button[aria-pressed=true]")?.textContent === "Census" &&
-        new URLSearchParams(location.search).get("place")?.endsWith("/simkot");
+        document.querySelector(".dn-figure")?.textContent ===
+          (location.search.includes("simkot") ? "66.4%" : "90.5%");
     if (matches && document.documentElement.scrollWidth <= innerWidth + 1) return true;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
@@ -581,18 +588,20 @@ try {
         if (run.exceptionDetails) {
           throw new Error(p + " " + width + "px " + run.exceptionDetails.exception?.description);
         }
-        if (run.result.value) {
+        const links = [run.result.value].flat().filter(Boolean);
+        for (const link of links) {
           const reopened = page.once("Page.loadEventFired");
           await page.send("Page.navigate", { url: "about:blank" });
           await reopened;
           const ready = page.once("Page.loadEventFired");
-          await page.send("Page.navigate", { url: run.result.value });
+          await page.send("Page.navigate", { url: link });
           await ready;
           const restored = await page.send("Runtime.evaluate", {
             expression: `(${checkRestored.toString()})()`, awaitPromise: true,
           });
-          if (!restored.result.value) throw new Error("Failed to restore " + run.result.value + " at " + width);
-          await capture(page, p === "/" ? "simkot-explorer" : "compare-history", width);
+          if (!restored.result.value) throw new Error("Failed to restore " + link + " at " + width);
+          const name = p === "/" ? (link.includes("simkot") ? "simkot-explorer" : "kathmandu-explorer") : "compare-history";
+          await capture(page, name, width);
         }
       }
       checked++;

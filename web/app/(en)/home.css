@@ -229,7 +229,7 @@
  .dn-place-scope { gap:12px; font-size:13px; }
  .dn-place-scope small { font-size:12px; text-align:right; }
  .dn-measure { display:grid; gap:6px; margin-top:16px; font-size:14px; color:var(--ink); font-weight:600; }
- .dn-home .dn-measure select { width:100%; max-width:100%; margin:0; padding:0 12px; border:1px solid #7495b6; border-radius:4px; min-height:48px; background:#f3f7fc; color:var(--blue); font-weight:500; }
+ #indicators .dn-measure select { width:100%; max-width:100%; margin:0; padding:0 12px; border:1px solid #7495b6; border-radius:4px; min-height:48px; background:#f3f7fc; color:var(--blue); font-weight:500; }
  .dn-heading h2 { font-size:clamp(21px,6.3vw,30px); }
  .dn-trail { min-height:46px; }
  .dn-trail>div { flex-direction:row; }
@@ -244,7 +244,7 @@
 
 .dn-periods { font-size:14px; color:var(--soft); margin:16px 0 0; }
 .dn-reader .dn-tools { flex-wrap:wrap; gap:0 18px; }
-@media(min-width:420px) and (max-width:760px) {
+@media(min-width:375px) and (max-width:760px) {
  .dn-tabs>button:nth-child(4):not(.dn-more) { display:inline-flex; }
  .dn-popup [data-extra=false]:first-child { display:none; }
 }
@@ -255,4 +255,9 @@
 @media(max-width:359px) {
  .dn-tabs button { font-size:13px; }
  .dn-tools.dn-tabs { gap:0 6px; }
+}
+
+@media(min-width:375px) and (max-width:409px) {
+ .dn-tools.dn-tabs { column-gap:8px; }
+ .dn-tabs>button { font-size:13.5px; }
 }
