@@ -1,0 +1,10 @@
+{
+  "source": "ecn_hor",
+  "retrieved_at": "2026-12-23T04:13:58.148053+00:00",
+  "fingerprint": "5b3d0b3fed9df5683986eb06f23f2cf931ee95a1559333b1d195cac07794dd99",
+  "tables": {
+    "ecn_districts": 77,
+    "hor_2026": 121,
+    "hor_2026_constituencies": 2400
+  }
+}

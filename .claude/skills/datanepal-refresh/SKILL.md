@@ -12,8 +12,18 @@ wrong here. CI ingests from the network too, except the three slow sources
 `ingestion/snapshots/raw/` that the refresh writes from its live load
 (`ingestion/snapshot.py`). A PR that edits one of those connectors no longer
 matches the snapshot's fingerprint and ingests it live; `make snapshots`
-re-records it. So an upstream outage at NSO or FCGO fails the refresh, not
-every PR.
+re-records it.
+
+Both runs pass `--fallback` (`ingestion/fallback.py`): a source that is down,
+or still going after 15 minutes, loads its last good copy from the same
+directory, keeping its real retrieval date. A source that answers with
+something *wrong* -- a 404, a failed shape guard -- still stops the run, and so
+does one whose connector or `ingestion/http.py` has changed since its copy was
+recorded; the next good refresh records a new one.
+
+**A red refresh may have published.** If only the `report` job failed, the data
+went ahead and the run is red to name the sources that kept their old copy.
+Nothing needs fixing unless the same source is named again next month.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
@@ -58,6 +68,10 @@ Links 4-6 were added in October 2026 and first exercised on 2026-12-15, two
 months later, because links 1-2 had been failing. A step that has never run is
 not known to work; say so when reporting.
 
+If you refresh by hand, commit `ingestion/snapshots/raw` with `publish/dist`
+and `history` (`make ingest` writes it). Otherwise the copies fall behind the
+site, and `publish.retrieval` will stop a later refresh that has to use one.
+
 ## Diagnosing a failed run
 
 ```bash
@@ -72,7 +86,8 @@ Then classify before fixing -- the fix differs completely:
   `Retry-After`. `get_archive` also retries a zip that downloads but does not
   open (`BadZipFile`) -- the 2026-11-03 failure. If a new kind of transient
   fault got through, extend `_is_transient`; do not add a retry loop in a
-  connector.
+  connector. Once the retries are spent the source's copy is used, so this
+  class only fails the run when there is no usable copy.
 - **Upstream changed shape.** A connector's shape guard fails loudly, as it
   should. Read the new upstream format before touching code -- download it and
   look. The COD-AB case (2026-12-08) is the template: P-codes moved from
