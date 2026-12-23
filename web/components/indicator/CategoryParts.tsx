@@ -12,6 +12,10 @@ import {
 } from "@/components/reader/parts";
 import { ShareChart } from "./ShareChart";
 
+/* Language and caste have well over a hundred categories. Past this many the
+   chart keeps the largest and the table keeps them all. */
+const MOST_BARS = 20;
+
 /** What a national census count is made of, in the reader's own drawings. */
 export function CategoryParts({
   rows,
@@ -39,7 +43,12 @@ export function CategoryParts({
         source={source}
         accent={accent}
         status={`${year} census`}
-        finding={`${rows[0].name} is the largest category (${share(rows[0].value, total)}).`}
+        finding={
+          `${rows[0].name} is the largest category (${share(rows[0].value, total)}).` +
+          (rows.length > MOST_BARS
+            ? ` The ${MOST_BARS} largest are shown. The table lists all ${rows.length}.`
+            : "")
+        }
         table={
           <KitTable
             caption={title}
@@ -63,7 +72,7 @@ export function CategoryParts({
           {look !== "ribbon" && (
             <PartList
               look={look === "stack" ? "keys" : "bars"}
-              rows={rows}
+              rows={rows.slice(0, MOST_BARS)}
               whole={total}
             />
           )}

@@ -3,7 +3,9 @@ import {
   groupRows,
   groupSexes,
   groupShare,
+  shareLabel,
   type GroupData,
+  type GroupRow,
   type GroupSex,
   type GroupTopic,
 } from "@/lib/group-topics";
@@ -12,9 +14,9 @@ import { compact } from "@/lib/search-normalize.mjs";
 
 const SHOWN = 6;
 
-type Props = { topic: GroupTopic; place: Place; table: boolean };
+type Props = { topic: GroupTopic; place: Place; nepal: Place; table: boolean };
 
-export function RankedGroups({ topic, place, table }: Props) {
+export function RankedGroups({ topic, place, nepal, table }: Props) {
   const [data, setData] = useState<GroupData>();
   const [failed, setFailed] = useState(false);
   const [sex, setSex] = useState<GroupSex>("All");
@@ -40,7 +42,23 @@ export function RankedGroups({ topic, place, table }: Props) {
     ...named.slice(0, SHOWN),
     ...rows.filter((r) => r.name === topic.residual),
   ];
-  const max = Math.max(1, ...drawn.map((r) => r.people));
+  // Nepal's share of the same sex, for comparison. A residual holds different
+  // groups in different places, so it is not compared.
+  const country =
+    place.id === nepal.id
+      ? null
+      : groupRows(data, nepal.id, nepal.values[5], sex, topic.residual);
+  const countryTotal = country?.reduce((sum, r) => sum + r.people, 0);
+  const inNepal = new Map(
+    country
+      ?.filter((r) => r.name !== topic.residual)
+      .map((r) => [r.name, (100 * r.people) / countryTotal!]),
+  );
+  const shareOf = (r: GroupRow) => (total ? (100 * r.people) / total : 0);
+  const full =
+    topic.scale === "whole"
+      ? 100
+      : Math.max(...drawn.flatMap((r) => [shareOf(r), inNepal.get(r.name) ?? 0])) || 1;
   const base = sex === "All" ? "all residents" : sex.toLowerCase();
   const term = compact(query);
   const matches = rows.filter((r) => compact(r.name).includes(term));
@@ -76,6 +94,7 @@ export function RankedGroups({ topic, place, table }: Props) {
                 <th scope="col">{topic.group}</th>
                 <th scope="col">{sex === "All" ? "People" : sex}</th>
                 <th scope="col">Share</th>
+                {country && <th scope="col">Nepal</th>}
               </tr>
             </thead>
             <tbody>
@@ -84,6 +103,11 @@ export function RankedGroups({ topic, place, table }: Props) {
                   <th scope="row">{r.name}</th>
                   <td>{number.format(r.people)}</td>
                   <td>{groupShare(r.people, total)}</td>
+                  {country && (
+                    <td>
+                      {inNepal.has(r.name) ? shareLabel(inNepal.get(r.name)!) : "–"}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -92,6 +116,7 @@ export function RankedGroups({ topic, place, table }: Props) {
                 <th scope="row">Total</th>
                 <td>{number.format(total)}</td>
                 <td>100%</td>
+                {country && <td>100%</td>}
               </tr>
             </tfoot>
           </table>
@@ -104,7 +129,14 @@ export function RankedGroups({ topic, place, table }: Props) {
               <strong>{number.format(r.people)}</strong>
               <small>{groupShare(r.people, total)}</small>
               <div>
-                <i style={{ width: (100 * r.people) / max + "%" }} />
+                <i style={{ width: (100 * shareOf(r)) / full + "%" }} />
+                {inNepal.has(r.name) && (
+                  <b style={{ left: (100 * inNepal.get(r.name)!) / full + "%" }}>
+                    <span className="sr-only">
+                      Nepal {shareLabel(inNepal.get(r.name)!)}
+                    </span>
+                  </b>
+                )}
               </div>
             </li>
           ))}
@@ -112,6 +144,7 @@ export function RankedGroups({ topic, place, table }: Props) {
       )}
       <p className="dn-caption">
         Share of {base}.{" "}
+        {!table && country && "The dark line on each bar marks Nepal’s share. "}
         {!table &&
           rows.length > drawn.length &&
           `The ${named.length > SHOWN ? SHOWN + " largest are shown" : "chart leaves out groups with nobody recorded"}. The table lists all ${rows.length}.`}

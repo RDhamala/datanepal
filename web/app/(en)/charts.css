@@ -156,8 +156,9 @@
 .dn-groups li span { min-width:0; overflow-wrap:anywhere; }
 .dn-groups li strong { font-weight:500; }
 .dn-groups li small { text-align:right; }
-.dn-groups li div { grid-column:1/-1; height:6px; background:#f2f4f7; }
+.dn-groups li div { grid-column:1/-1; position:relative; height:6px; background:#f2f4f7; }
 .dn-groups li i { display:block; height:100%; background:var(--blue); }
+.dn-groups li b { position:absolute; top:-4px; width:2px; height:14px; margin-left:-1px; background:var(--ink); box-shadow:0 0 0 1px white; }
 .dn-chart .dn-groups input { border:1px solid #87a6c5; border-radius:4px; padding:10px; min-height:44px; margin:14px 0 6px; font-size:16px; }
 .dn-groups tfoot :is(th,td) { font-weight:bold; }
 .dn-chart .dn-groups .dn-caption { font-size:14px; margin:14px 0 0; }
@@ -177,7 +178,6 @@
 
 /* On an indicator page a chart sits alone in a wide column. */
 .indicator-story .dn-chart,.dn-hub { max-width:46rem; font:15px/1.45 "Helvetica Neue",Arial,sans-serif; color:var(--ink); font-variant-numeric:tabular-nums; }
-.indicator-story { --color-women:#148578; --color-men:#185596; }
 @media(min-width:761px) {
   .indicator-story .dn-chart .dn-time svg { max-height:none; font-size:11px; }
 }

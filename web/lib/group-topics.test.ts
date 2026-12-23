@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import groups from "../generated/groups/religion.json";
+import castes from "../generated/groups/caste-ethnicity.json";
+import tongues from "../generated/groups/mother-tongue.json";
 import home from "../generated/home.json";
 import locals from "../generated/home-local.json";
 import { groupRows, groupShare, groupTopics, type GroupData } from "./group-topics";
@@ -86,5 +88,57 @@ describe("religion in the homepage reader", () => {
 
   it("gives each topic its own address", () => {
     expect(new Set(groupTopics.map((t) => t.id)).size).toBe(groupTopics.length);
+  });
+});
+
+describe.each([
+  [
+    "population_by_mother_tongue",
+    tongues as GroupData,
+    126,
+    "Nepali",
+    13084457,
+    "Khash",
+  ],
+  [
+    "population_by_caste_ethnicity",
+    castes as GroupData,
+    145,
+    "Kshetri",
+    4796995,
+    "Bhote",
+  ],
+])("%s", (id, data, groupCount, largest, people, inSimkot) => {
+  const topic = groupTopics.find((t) => t.id === id)!;
+  const at = (p: (typeof places)[number], sex: "All" | "Women" | "Men" = "All") =>
+    groupRows(data, p.id, p.values[5], sex, topic.residual);
+
+  it("sums to the census population in all 838 places, women and men included", () => {
+    for (const p of places) {
+      const sum = (sex: "All" | "Women" | "Men") =>
+        at(p, sex)?.reduce((n, r) => n + r.people, 0);
+      expect(sum("All"), p.path).toBe(p.values[5]);
+      expect(sum("Women")! + sum("Men")!, p.path).toBe(p.values[5]);
+    }
+  });
+
+  it("carries every category NSO publishes for Nepal", () => {
+    const nepal = at(home.find((p) => p.level === 0)!)!;
+    expect(nepal).toHaveLength(groupCount);
+    expect(nepal[0]).toEqual({ name: largest, people });
+    expect(nepal.at(-1)!.name).toBe("Others");
+  });
+
+  it("never lists a named group under ten, and keeps Others last", () => {
+    for (const p of places) {
+      const rows = at(p)!;
+      expect(rows.at(-1)!.name, p.path).toBe("Others");
+      expect(
+        rows.slice(0, -1).every((r) => r.people >= 10),
+        p.path,
+      ).toBe(true);
+    }
+    const simkot = at(places.find((p) => p.path === "karnali/humla/simkot")!)!;
+    expect(simkot.map((r) => r.name)).toContain(inSimkot);
   });
 });

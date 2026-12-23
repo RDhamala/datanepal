@@ -1,6 +1,8 @@
 import { ValueBars } from "./ValueBars";
 import { breakdowns, censusShare } from "@/lib/breakdowns";
-import { Categories, PopulationAge, ProvinceBars, SexComparison } from "./CensusCharts";
+import { Categories, PopulationAge, SexComparison } from "./CensusCharts";
+import { GroupMeasures, type GroupPlace } from "./GroupMeasures";
+import { ProvinceBars } from "./ProvinceCharts";
 import { ShareChart } from "./ShareChart";
 import { ConstituencyFinder } from "@/components/topic/ConstituencyFinder";
 import { finderRow } from "@/components/topic/ElectionDashboard";
@@ -19,7 +21,9 @@ import {
   producerOf,
   topics,
   units,
+  compositionFor,
   type Indicator,
+  type Place,
 } from "@/lib/data";
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 import { hrefOf, nationalFigures } from "@/lib/editorial";
@@ -283,6 +287,36 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   };
 
   const censusWhen = `${districtCmp.period} census`;
+  // Where no one category can stand for the topic, readers pick it, and every
+  // place carries all of them.
+  const pick = breakdown?.pick;
+  const composition =
+    pick && country ? await compositionFor(country, id, breakdown.dimension) : null;
+  const members = (composition?.slices ?? [])
+    .filter((m) => m.id !== pick?.residual)
+    .sort((a, b) => b.value - a.value);
+  const groupPlace = (p: Place): GroupPlace => {
+    const rows = numericAt(obs, p.place_id, id);
+    const read = (sex: "all" | "female") => {
+      const whole = censusShare(id, rows, year, sex, "all");
+      const counts = members.map(
+        (m) => censusShare(id, rows, year, sex, m.id)?.count ?? null,
+      );
+      if (!whole || (!pick?.absent && counts.includes(null)))
+        throw new Error("Incomplete " + id + " at " + p.place_id);
+      return { total: whole.total, counts };
+    };
+    const everyone = read("all"),
+      women = read("female");
+    return {
+      id: p.place_id,
+      name: p.name_en,
+      total: everyone.total,
+      women: women.total,
+      counts: everyone.counts,
+      womenCounts: women.counts,
+    };
+  };
   const mapMetrics = share
     ? [
         {
@@ -328,7 +362,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           <h2 id="answer" className="sr-only">
             Latest figure
           </h2>
-          {share && (
+          {share && !pick && (
             <div className="headline-share">
               <strong>{share.text}</strong>
               <div>
@@ -384,7 +418,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
       {kind === "subnational" && (
         <nav className="dn-indicator-nav" aria-label="On this page">
           <span>On this page</span>
-          <a href="#answer">National view</a>
+          <a href={pick ? "#categories" : "#answer"}>National view</a>
           {map && mapMetrics && <a href="#districts">Rankings</a>}
           <a href="#about">Source and definition</a>
           <Link href={"/compare/?m=" + encodeURIComponent(id)}>Compare places →</Link>
@@ -448,7 +482,36 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
       )}
 
       {/* -------------------------------------------------- subnational */}
-      {kind === "subnational" && map && mapMetrics && (
+      {pick && share && country && map && (
+        <>
+          <Categories {...censusProps} share={share} place={country} />
+          <GroupMeasures
+            {...censusProps}
+            group={pick.group}
+            prefix={pick.label}
+            absent={pick.absent}
+            base={share.base}
+            members={members.map((m) => ({ id: m.id, name: m.label }))}
+            nepal={groupPlace(country)}
+            provinces={all.filter((p) => p.place_type === "province").map(groupPlace)}
+            districts={districts.map((d) => ({
+              ...groupPlace(d),
+              nameNe: d.name_ne,
+              href: hrefOf(d, byId),
+            }))}
+            map={{
+              features: map.features,
+              groups: map.groups,
+              width: map.width,
+              height: map.height,
+            }}
+            unit={districtCmp.unit}
+            ramp={quantileRamp}
+            topic={topic?.slug ?? ""}
+          />
+        </>
+      )}
+      {kind === "subnational" && !pick && map && mapMetrics && (
         <Section
           id="districts"
           title={share ? measure + " by district" : "By district"}
@@ -494,7 +557,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         </Section>
       )}
 
-      {kind === "subnational" && (
+      {kind === "subnational" && !pick && (
         <ProvinceBars
           {...censusProps}
           label={measure}
@@ -513,10 +576,10 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           the district map is the view only this site offers, and leading
           with a national composition put it on the fifth screen of a phone
           (UI improvement plan P3). */}
-      {share && country && (
+      {share && !pick && country && (
         <Categories {...censusProps} share={share} place={country} />
       )}
-      {kind === "subnational" && (
+      {kind === "subnational" && !pick && (
         <SexComparison
           {...censusProps}
           share={share}
@@ -524,7 +587,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         />
       )}
       {id === "population" && <PopulationAge pop={ctx.pop} accent={accent} />}
-      {kind === "subnational" && groups.length > 0 && domain && (
+      {kind === "subnational" && !pick && groups.length > 0 && domain && (
         <details className="indicator-more">
           <summary>
             Explore all {allLocal.length} {levelNoun}
@@ -542,7 +605,6 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
                 "literate_population",
                 "literacy_rate",
                 "population_by_disability",
-                "population_by_religion",
                 "population_by_education_level",
                 "population_by_economic_activity",
                 "households_by_size",
@@ -721,8 +783,8 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         <div className="methods">
           {share && (
             <p>
-              Comparisons show the highlighted category as a share of each place’s
-              total.
+              Comparisons show the {pick ? "chosen" : "highlighted"} category as a share
+              of each place’s total.
             </p>
           )}
           {percent && (

@@ -16,7 +16,7 @@ function tablesFor(id: string): Breakdown[] {
 
 it("provides every indicator and a finite benchmark for each profile", () => {
   const ids = directory.map((i) => i.id).sort();
-  expect(new Set(ids).size).toBe(23);
+  expect(new Set(ids).size).toBe(25);
   const places = profiles.filter((p) => p.level >= 2);
   expect(places.filter((p) => p.level === 2)).toHaveLength(77);
   expect(places.filter((p) => p.level === 3)).toHaveLength(753);

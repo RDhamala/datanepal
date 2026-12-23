@@ -1,10 +1,8 @@
-import { ValueBars } from "./ValueBars";
 import { CategoryParts } from "./CategoryParts";
+import { SexBars } from "./ProvinceCharts";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
 import { PopulationPyramid } from "@/components/PopulationPyramid";
-import { Dumbbell } from "@/components/prototype/Dumbbell";
-import { Deviations } from "@/components/reader/parts";
 import {
   facilitiesFor,
   compositionFor,
@@ -15,7 +13,6 @@ import {
 import { shareText, censusShare } from "@/lib/breakdowns";
 import { formatNumber } from "@/lib/format";
 import type { nationalContext } from "@/lib/indicator";
-import { ShareChart, type GraphicRow } from "./ShareChart";
 
 type Share = NonNullable<ReturnType<typeof censusShare>>;
 type Props = { id: string; accent: string; source: string; year: number };
@@ -60,72 +57,6 @@ export async function Categories({
   );
 }
 
-export function ProvinceBars({
-  accent,
-  source,
-  year,
-  rows,
-  label,
-  percent,
-  share,
-  nepal,
-}: Props & {
-  rows: (GraphicRow & { id: string })[];
-  label: string;
-  percent: boolean;
-  share: boolean;
-  /** The national rate, for a measure that has one. */
-  nepal?: number;
-}) {
-  if (!rows.length) return null;
-  const first = rows[0],
-    last = rows[rows.length - 1];
-  const finding = percent
-    ? `The gap between ${first.label} and ${last.label} is ${(
-        first.value - last.value
-      ).toFixed(1)} percentage points.`
-    : `${first.label} has the highest count (${first.text}), followed by ${rows[1]?.label} (${rows[1]?.text}).`;
-  const title = `${label} by province`;
-  return (
-    <Section id="provinces" title="Compare provinces">
-      <ChartFrame
-        title={title}
-        finding={finding}
-        accent={accent}
-        source={source}
-        status={`${year} census`}
-        table={
-          <KitTable
-            caption={title}
-            columns={[
-              { label: "Province" },
-              { label: percent ? "Share" : "Count", numeric: true },
-            ]}
-            rows={rows.map((r) => ({ key: r.label, cells: [r.label, r.text] }))}
-          />
-        }
-      >
-        {nepal === undefined ? (
-          <ValueBars rows={rows} accent={accent} />
-        ) : (
-          <div className="dn-chart">
-            <p className="dn-note">Dashed line: Nepal {shareText(nepal)}</p>
-            <Deviations
-              nepal={nepal}
-              rows={rows.map((r) => ({
-                place: { id: r.id, name: r.label },
-                value: r.value,
-                text: r.text,
-              }))}
-            />
-          </div>
-        )}
-      </ChartFrame>
-      {!share && <ShareChart />}
-    </Section>
-  );
-}
-
 export async function SexComparison({
   id,
   accent,
@@ -156,38 +87,14 @@ export async function SexComparison({
     })
     .sort((a, b) => b.gap - a.gap);
   if (!rows.length) return null;
-  const title = share?.label ?? "Literacy rate";
   return (
-    <Section id="sex" title="Women and men">
-      <ChartFrame
-        title={`${title} by province`}
-        source={source}
-        accent={accent}
-        status={`${year} census`}
-        finding={`The widest gap is in ${rows[0].name} at ${rows[0].gap.toFixed(
-          1,
-        )} percentage points. Each percentage uses the total for that sex.`}
-        table={
-          <KitTable
-            caption={title}
-            columns={[
-              { label: "Province" },
-              { label: "Women", numeric: true },
-              { label: "Men", numeric: true },
-            ]}
-            rows={rows.map((r) => ({
-              key: r.name,
-              cells: [r.name, shareText(r.female), shareText(r.male)],
-            }))}
-          />
-        }
-      >
-        <Dumbbell
-          caption={title + " among women and men, by province"}
-          items={rows.map((r) => ({ name: r.name, women: r.female, men: r.male }))}
-        />
-      </ChartFrame>
-    </Section>
+    <SexBars
+      label={share?.label ?? "Literacy rate"}
+      accent={accent}
+      source={source}
+      year={year}
+      rows={rows}
+    />
   );
 }
 

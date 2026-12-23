@@ -157,7 +157,7 @@ function Reader({
               Show as {table ? "chart" : "table"}
             </button>
           </div>
-          <RankedGroups topic={groups} place={place} table={table} />
+          <RankedGroups topic={groups} place={place} nepal={nepal} table={table} />
         </>
       ) : (
         <ReaderCharts
