@@ -208,3 +208,13 @@
 .dn-chart .dn-order button[aria-pressed=true]::after { content:none; }
 /* A long list of wards splits in two where the reader has the width for it. */
 @media (min-width:80rem) { .dn-columns ul { columns:2; column-gap:44px; } .dn-columns li { break-inside:avoid; } .dn-columns .dn-axis { width:calc(50% - 36px); } }
+
+/* Merchandise trade: one bar to 100% per fiscal year, split by partner. */
+.dn-trade-key { list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 22px; font-size:15px; }
+.dn-trade-key i { display:inline-block; width:10px; height:10px; margin-right:7px; }
+.dn-trade { list-style:none; margin:12px 0; padding:0; font-size:15px; font-variant-numeric:tabular-nums; }
+.dn-trade li { display:grid; grid-template-columns:104px minmax(0,1fr) 52px; align-items:center; gap:12px; padding:8px 0; border-top:1px solid var(--rule); }
+.dn-trade li:first-child { border-top:0; }
+.dn-trade small { display:block; }
+.dn-trade [data-bar] { display:flex; gap:1px; height:18px; }
+.dn-trade strong { text-align:right; }

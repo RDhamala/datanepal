@@ -495,6 +495,7 @@ export const dimensionMembers = () =>
     member_id: string;
     name_en: string;
     name_ne: string | null;
+    sort_order: number;
   }>("dimension_members.parquet");
 // The export counts every indicator and observation, held ones included; a
 // topic card must count what its pages actually show.
@@ -972,6 +973,89 @@ export async function fiscalSeriesFor(
       years: list.sort(byStart).map(point),
     })),
   };
+}
+
+export type TradeSplit = {
+  /** India, China and other countries, each with every year, oldest first. */
+  partners: { memberId: string; name: string; years: FiscalPoint[] }[];
+  /** The newest year's kinds of goods, largest first, over all partners and
+   *  with each. Null where the source does not split it. */
+  goods: {
+    memberId: string;
+    name: string;
+    value: number;
+    byPartner: { memberId: string; value: number | null }[];
+  }[];
+  latest: FiscalPoint;
+};
+
+/*
+  What a merchandise trade series is made of: partners in every year, and
+  kinds of goods in the newest. Null for an indicator without partners.
+
+  Goods are read for the newest year only, and must add up to that year's
+  total. A missing kind of goods would otherwise read as one Nepal does not
+  trade.
+*/
+export async function tradeSplitFor(indicatorId: string): Promise<TradeSplit | null> {
+  const [series, byIndicator, members] = await Promise.all([
+    fiscalSeriesFor(indicatorId),
+    fiscalRows(),
+    dimensionMembers(),
+  ]);
+  const rows = byIndicator.get(indicatorId);
+  if (!series || !rows) return null;
+  const latest = series.latest;
+  const cells = new Map(
+    rows.map((o) => {
+      const at = Object.fromEntries(
+        o.dimension_key.split("|").map((kv) => kv.split("=")),
+      );
+      return [`${o.period_start}/${at.trade_partner}/${at.goods_group ?? "all"}`, o];
+    }),
+  );
+  const cell = (start: string, partner: string, goods: string) =>
+    cells.get(`${start}/${partner}/${goods}`);
+  const inOrder = (dimension: string) =>
+    members
+      .filter((m) => m.dimension_id === dimension && m.member_id !== "all")
+      .sort((a, b) => a.sort_order - b.sort_order);
+
+  const partners = inOrder("trade_partner").map((m) => ({
+    memberId: m.member_id,
+    name: m.name_en,
+    years: series.years.flatMap((y) => {
+      const o = cell(y.periodStart, m.member_id, "all");
+      return o ? [{ ...y, value: o.value_numeric! }] : [];
+    }),
+  }));
+  if (partners.every((p) => p.years.length === 0)) return null;
+  if (partners.some((p) => p.years.length !== series.years.length))
+    throw new Error(`${indicatorId}: a trade partner is missing a year`);
+
+  const goods = inOrder("goods_group")
+    .flatMap((m) => {
+      const o = cell(latest.periodStart, "all", m.member_id);
+      if (!o) return [];
+      return [
+        {
+          memberId: m.member_id,
+          name: m.name_en,
+          value: o.value_numeric!,
+          byPartner: partners.map((p) => ({
+            memberId: p.memberId,
+            value:
+              cell(latest.periodStart, p.memberId, m.member_id)?.value_numeric ?? null,
+          })),
+        },
+      ];
+    })
+    .sort((a, b) => b.value - a.value);
+  const sum = goods.reduce((n, g) => n + g.value, 0);
+  // Rs 1 million, the rounding NRB's own totals carry.
+  if (goods.length && Math.abs(sum - latest.value) > 1e6)
+    throw new Error(`${indicatorId}: goods do not add up to ${latest.label}`);
+  return { partners, goods, latest };
 }
 
 /** Rupees as the English pages write them, "Rs", where the unit's own
