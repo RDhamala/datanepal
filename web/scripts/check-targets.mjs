@@ -462,11 +462,11 @@ async function exerciseExplorer() {
   checkOrder(["population", "literacy_rate", "households", "absent_population_abroad"]);
   await wait(() => find(".dn-change")?.textContent.includes("297,347"), "Kathmandu district growth");
   censusTab().click();
-  await wait(() => switcher().options.length === 18, "Census measures");
+  await wait(() => switcher().options.length === 19, "Census measures");
   checkOrder(["population", "literacy_rate"]);
   choose(switcher(), s => s === "Literacy rate");
   await wait(() => find(".dn-figure")?.textContent === "89.2%", "Kathmandu literacy");
-  await wait(() => switcher().options.length === 18 && find(".dn-literacy"), "Kathmandu census");
+  await wait(() => switcher().options.length === 19 && find(".dn-literacy"), "Kathmandu census");
   const verifyHistory = async (place) => {
     await wait(() => find(".dn-change")?.textContent.includes("percentage points"), place + " change");
     if (!find(".dn-reader a[href*='population-2011']") || !find(".dn-reader a[href*='censusresults']"))
@@ -624,7 +624,8 @@ try {
         const pyramid = await page.send("Runtime.evaluate", {
           expression: `(async () => {
             for (let n = 0; n < 100; n++) {
-              const button = document.querySelector(".dn-age-link");
+              const button = [...document.querySelectorAll(".dn-views button")]
+                .find(b => b.textContent === "Age & sex");
               if (button) button.click();
               const bands = document.querySelectorAll(".dn-pyramid figure button");
               if (bands.length === 17) {
