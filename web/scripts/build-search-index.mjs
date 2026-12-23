@@ -19,6 +19,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
+import { idsWith, readSite } from "./build-registry.mjs";
 import { publishedAliases, TYPE_CODE } from "../lib/search-normalize.mjs";
 
 const DIST = path.join(process.cwd(), "..", "publish", "dist");
@@ -43,22 +44,13 @@ async function read(file) {
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts. An
 // indicator whose every observation is held has no page, so no entry either.
 const HELD_PERIOD_TYPES = new Set(["fiscal_year", "month", "multi_year", "season"]);
-const OWN_VIEW_DATASETS = new Set(["bipad-incidents", "mohp-nhfr"]);
+const site = readSite();
+const OWN_VIEW_DATASETS = new Set(idsWith(site.datasets, "ownView"));
 const isHeld = (o) =>
   HELD_PERIOD_TYPES.has(o.period_type) || OWN_VIEW_DATASETS.has(o.dataset_id);
 // Held indicators that do have a page, drawn by a renderer of their own (the
-// budget from budgetFor, provincial GDP from gdpFor). Kept in step with
-// OWN_VIEW_INDICATORS in lib/data.ts by data.test.ts.
-const OWN_VIEW_INDICATORS = new Set([
-  "federal_transfers_to_local_governments",
-  "gdp_current_npr",
-  "health_facilities",
-  "local_government_expenditure",
-  "poverty_rate",
-  "disaster_deaths",
-  "rainfall_annual",
-  "retail_food_price",
-]);
+// budget from budgetFor, provincial GDP from gdpFor).
+const OWN_VIEW_INDICATORS = new Set(idsWith(site.indicators, "ownView"));
 
 const LOCAL_TYPES = new Set([
   "metropolitan",
@@ -202,7 +194,7 @@ for (const o of observations) {
   no renderer of its own already. They have a page (FiscalSeriesProfile), so
   they have an entry; data.test.ts checks this index lists what data.ts does.
 */
-const HELD_DATASETS = new Set(["cod-ps-npl", "wfp-rainfall-npl"]);
+const HELD_DATASETS = new Set(idsWith(site.datasets, "held"));
 const countryId = places.find((p) => p.place_type === "country")?.place_id;
 const fiscalOnly = new Set();
 const notFiscal = new Set();

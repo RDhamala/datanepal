@@ -9,6 +9,7 @@
  * hyparquet is pure JavaScript, so there is no native binding to fail in CI.
  */
 
+import { idsWith, siteDatasets, siteIndicators } from "./registry";
 import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
@@ -389,13 +390,12 @@ export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set([
   page only through disastersFor(), which carries the period with every count.
   The health facility register lists private places only once they register, so
   ranking its total would rank paperwork; healthFor() keeps the two apart.
-  The same set is in scripts/build-compare-index.mjs and
-  scripts/build-search-index.mjs, kept in step by data.test.ts.
+  Each says so in its web/datasets/<name>/site.json, which the two index
+  scripts read as well.
 */
-export const OWN_VIEW_DATASETS: ReadonlySet<string> = new Set([
-  "bipad-incidents",
-  "mohp-nhfr",
-]);
+export const OWN_VIEW_DATASETS: ReadonlySet<string> = new Set(
+  idsWith(siteDatasets, "ownView"),
+);
 const isHeld = (o: Pick<Observation, "period_type" | "dataset_id">) =>
   HELD_PERIOD_TYPES.has(o.period_type) || OWN_VIEW_DATASETS.has(o.dataset_id);
 
@@ -405,22 +405,14 @@ const isHeld = (o: Pick<Observation, "period_type" | "dataset_id">) =>
   their figures. The budget indicator is drawn from budgetFor() on place
   pages, on its indicator page and on the Government topic hub; provincial
   GDP is drawn from gdpFor() on its indicator page and the Economy hub.
-  Listing an indicator here without such a renderer would publish an empty
-  page; the same set is in scripts/build-search-index.mjs, and data.test.ts
-  keeps the two in step. National fiscal-year series have a renderer of
+  An indicator marked `ownView` in its web/datasets/<name>/site.json without
+  such a renderer would publish an empty page. National fiscal-year series have a renderer of
   their own too, but are found by shape rather than listed: see
   nationalFiscalSeries below.
 */
-export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
-  "federal_transfers_to_local_governments",
-  "gdp_current_npr",
-  "health_facilities",
-  "local_government_expenditure",
-  "poverty_rate",
-  "disaster_deaths",
-  "rainfall_annual",
-  "retail_food_price",
-]);
+export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set(
+  idsWith(siteIndicators, "ownView"),
+);
 
 /*
   Datasets held back from reader pages (not from publish/dist, which keeps
@@ -439,10 +431,9 @@ export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   without its long-run average, which no generic chart draws. rainfallFor()
   reads it.
 */
-export const HELD_DATASETS: ReadonlySet<string> = new Set([
-  "cod-ps-npl",
-  "wfp-rainfall-npl",
-]);
+export const HELD_DATASETS: ReadonlySet<string> = new Set(
+  idsWith(siteDatasets, "held"),
+);
 
 /*
   National fiscal-year series: indicators every one of whose observations is
@@ -1165,6 +1156,21 @@ const fiscalRows = () =>
 /** Every national fiscal-series observation, held period types included. */
 export const fiscalObservations = async (): Promise<Observation[]> =>
   [...(await fiscalRows()).values()].flat();
+
+/**
+ * Every observation observations() holds back that still reaches a page: those
+ * of indicators with a view of their own, and the national fiscal series. For
+ * lists and coverage, which must count what a reader can open. A new dataset
+ * is in here as soon as its site.json says `ownView`.
+ */
+export const heldObservations = async (): Promise<Observation[]> => [
+  ...(await table<Observation>("observations.parquet")).filter(
+    (o) =>
+      OWN_VIEW_INDICATORS.has(o.indicator_id) &&
+      (isHeld(o) || HELD_DATASETS.has(o.dataset_id)),
+  ),
+  ...(await fiscalObservations()),
+];
 
 export async function fiscalSeriesFor(
   indicatorId: string,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { country, indicators, PARTITION_INDICATORS } from "./data";
+import { siteIndicators } from "./registry";
 import {
   dhadingProfile,
   editorialPlace,
@@ -21,8 +22,11 @@ describe("design-reset data", () => {
   it("counts the geography the platform actually holds", async () => {
     const s = await geographyScale();
     expect([s.provinces, s.districts, s.localGovernments]).toEqual([7, 77, 753]);
-    expect(s.indicators).toBe(89);
-    expect(s.subNationalIndicators).toBe(36);
+    // Each checked one by one in coverage.test.ts and registry.test.ts.
+    expect(s.indicators).toBe((await indicators()).length);
+    expect(s.subNationalIndicators).toBe(
+      Object.values(siteIndicators).filter((i) => i.reaches).length,
+    );
   });
 
   it("leads with the census, not the later projection", async () => {

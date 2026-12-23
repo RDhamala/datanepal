@@ -1,19 +1,8 @@
 import type { Metadata } from "next";
 import { readFileSync } from "node:fs";
 import { grantsReuse, licenceText, requiredCredit, termsUrl } from "@/lib/licence";
-import {
-  budgetObservations,
-  fiscalObservations,
-  gdpObservations,
-  disasterObservations,
-  povertyObservations,
-  healthObservations,
-  foodPriceObservations,
-  rainfallObservations,
-  indicators,
-  manifest,
-  observations,
-} from "@/lib/data";
+import { heldObservations, indicators, manifest, observations } from "@/lib/data";
+import { siteDatasets } from "@/lib/registry";
 import { SourceDirectory, type Dataset } from "@/components/SourceDirectory";
 
 export const metadata: Metadata = {
@@ -21,41 +10,10 @@ export const metadata: Metadata = {
   description: "Sources, publishers and reference years for DataNepal’s statistics.",
 };
 
-const names: Record<string, string> = {
-  "adb-kidb-nrb": "Current account",
-  "adb-kidb-nso": "National accounts",
-  "bipad-incidents": "Disaster records",
-  "cod-ab-npl": "Administrative boundaries",
-  "cod-ps-npl": "Population projections (not shown on pages)",
-  "ecn-hor-2026": "House of Representatives election results",
-  "fcgo-consolidated-financial-statements": "Local spending and transfers received",
-  "mohp-nhfr": "Health facilities",
-  "mof-intergovernmental-transfers": "Federal grants to local governments",
-  "nrb-cpi": "Consumer price index",
-  "nrb-foreign-trade": "Exports and imports",
-  "nrb-provincial-gdp": "Provincial GDP",
-  "nso-nphc-2021": "National Population and Housing Census",
-  "nso-poverty-2023": "Poverty estimates",
-  "wfp-food-prices": "Food prices",
-  "wfp-rainfall-npl": "Rainfall",
-  "wikidata-np-places": "Place names",
-  "worldbank-npl": "World Development Indicators",
-};
-
 export default async function DatasetsIndex() {
   const catalogue = await indicators();
   const linked = new Map<string, Set<string>>();
-  for (const rows of await Promise.all([
-    observations(),
-    budgetObservations(),
-    gdpObservations(),
-    povertyObservations(),
-    healthObservations(),
-    disasterObservations(),
-    foodPriceObservations(),
-    rainfallObservations(),
-    fiscalObservations(),
-  ])) {
+  for (const rows of await Promise.all([observations(), heldObservations()])) {
     for (const row of rows) {
       const ids = linked.get(row.dataset_id) ?? new Set<string>();
       ids.add(row.indicator_id);
@@ -68,7 +26,7 @@ export default async function DatasetsIndex() {
       .map((i) => ({ id: i.indicator_id, name: i.name_en }));
   const sources: Dataset[] = manifest().sources.map((s) => ({
     id: s.dataset_id,
-    name: names[s.dataset_id] ?? s.title,
+    name: siteDatasets[s.dataset_id]?.title ?? s.title,
     title: s.title,
     publisher: s.publisher,
     homepage: s.publisher_homepage,
@@ -133,7 +91,7 @@ export default async function DatasetsIndex() {
           .sources.filter((s) => grantsReuse(s.licence))
           .map((s) => (
             <p key={s.dataset_id}>
-              {names[s.dataset_id] ?? s.title} ·{" "}
+              {siteDatasets[s.dataset_id]?.title ?? s.title} ·{" "}
               <a href={termsUrl(s)}>{licenceText(s.licence)}</a>
               {requiredCredit(s) && <> · Source: {requiredCredit(s)}</>}
             </p>
