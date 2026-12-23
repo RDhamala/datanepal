@@ -20,7 +20,7 @@ async function get(path, status = 200) {
   return response;
 }
 for (const [path, marker] of [
-  ["/", 'id="grain"'],
+  ["/", 'aria-label="Districts of Nepal"'],
   ["/system/", "Design system"],
   ["/indicators/literacy-rate/", "Literacy"],
   ["/indicators/", "/indicators/literacy-rate/"],
