@@ -1,0 +1,77 @@
+name: Verify production
+
+# Pages deploys on its own, 5 to 12 minutes after publish-live pushes. This
+# waits for it and checks the public site, once CI on main has passed.
+#
+# Not a job in ci.yml, where it was: a run on main holds back the next one, so
+# waiting for Cloudflare there delayed publishing whatever had merged since.
+on:
+  # Runs main's copy of this file, never a pull request's, and only reads.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-production:
+    # `branches` matches a fork's branch named main too, so the event and the
+    # repository are named. No deployment credentials are needed.
+    if: >-
+      github.repository == 'RDhamala/datanepal' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      contains(fromJSON('["push", "workflow_dispatch"]'), github.event.workflow_run.event)))
+    runs-on: ubuntu-latest
+    # The wait below is about 17 minutes.
+    timeout-minutes: 25
+    # A newer deploy makes waiting for an older one moot.
+    concurrency:
+      group: public-site-verification
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The commit CI checked: main may have moved on since.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: web/scripts
+          # Every commit but no file contents beyond web/scripts: the next
+          # step reads which paths each commit changed, not what they hold.
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      # scripts/publish_live.sh leaves the live branch alone after a push that
+      # changes nothing the site is made from, and production then rightly
+      # stays on the last commit that did. So accept that commit or any later
+      # one. The paths must match INPUTS in that script; test_ci_scope checks.
+      - name: List the revisions production may be serving
+        id: revisions
+        run: |
+          built=$(git log -1 --first-parent --format=%H -- \
+            web publish transform ingestion catalog history quality functions)
+          test -n "$built" || { echo "::error::No commit changes the site"; exit 1; }
+          later=$(git rev-list --first-parent "$built..HEAD" | xargs)
+          echo "list=$built $later" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the deployed Pages revision, routes and assets
+        env:
+          REVISIONS: ${{ steps.revisions.outputs.list }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          for attempt in {1..24}; do
+            # Unquoted: one argument per revision.
+            if node web/scripts/check-live.mjs https://datanepal.org $REVISIONS; then
+              echo "Verified https://datanepal.org for $COMMIT" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [ "$attempt" -lt 24 ]; then sleep 45; fi
+          done
+          echo "::error::The public site did not pass release verification. Check the Pages deployment and docs/production-release.md."
+          exit 1

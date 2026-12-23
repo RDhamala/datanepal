@@ -22,7 +22,7 @@ Cloudflare Pages should track `live`, the branch CI writes after a merge passes 
 
 The free Pages plan allows 500 builds a month, and a build that fails or shows nothing new still uses one. Settings on the Pages project, under Settings > Build, keep builds for changes readers can see:
 
-- **Build watch paths**: include `*`. Every commit on `live` is one to deploy: scripts/publish_live.sh writes none when a merge changes nothing the site is made from. The verify-production job in ci.yml reads the same list of paths, and a test holds the two together.
+- **Build watch paths**: include `*`. Every commit on `live` is one to deploy: scripts/publish_live.sh writes none when a merge changes nothing the site is made from. The verify-production workflow reads the same list of paths, and a test holds the two together.
 - **Branch control > Preview branch**: Custom branches, include `preview/*`. A branch gets a preview only when its name asks for one. Pull requests from forks never had previews.
 
 A merge deploys itself once its checks on main pass. The Pages build shows a generated commit named "Site built from" and the main commit; check the site against that **main commit**, then run from web/ with the full deployed SHA. The site reads it from web/source-revision.txt.
@@ -33,7 +33,7 @@ node scripts/check-live.mjs https://datanepal.org "$(git rev-parse origin/main)"
 
 Use a freshly fetched origin/main or substitute the exact deployed commit. The check reads eight public pages, verifies their revision and content, requests referenced scripts and styles, and checks the missing-page response and Sources redirect. Repeat the device checks on production. Record the deployment ID and last known good ID.
 
-The verify-production job on main runs this check after the web build. When a merge changes nothing the site is built from, Pages skips it and the job accepts the last revision that did. It reads the public origin without Cloudflare credentials and allows time for Pages to finish. A green PR checks the export only. Confirm the production job on the merge commit before treating the release as live.
+The verify-production workflow runs this check once CI on main passes. When a merge changes nothing the site is built from, nothing is deployed and it accepts the last revision that was. It reads the public origin without Cloudflare credentials and waits up to about 17 minutes for Pages. A green PR checks the export only. Several merges close together share one CI run and one deploy, so confirm the newest production check, for your merge commit or a later one, before treating the release as live.
 
 ## Rollback
 
