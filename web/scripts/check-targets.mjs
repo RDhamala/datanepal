@@ -323,6 +323,18 @@ async function exerciseExplorer() {
   if (viewport.scrollHeight > viewport.clientHeight + 1) {
     throw new Error("Unzoomed country map needs vertical scrolling");
   }
+  const censusTab = () => [...document.querySelectorAll(".dn-tabs > button")].find(b => b.textContent === "Census");
+  const switcher = () => find("#dn-indicator");
+  if (!censusTab()?.offsetWidth) throw new Error("Missing Census tab");
+  if (innerWidth < 720) {
+    const controls = find(".dn-controls").getBoundingClientRect();
+    const all = find(".dn-all").getBoundingClientRect();
+    if (find(".dn-summary").offsetHeight || controls.left < all.right || controls.top < frame.bottom - 1)
+      throw new Error("Mobile map control overlap or default preview");
+    if (switcher().offsetHeight < 44 || !switcher().labels[0]?.offsetWidth ||
+        censusTab().offsetTop !== find(".dn-more").offsetTop)
+      throw new Error("Hidden indicator picker or wrapped topics");
+  }
   const labels = [...viewport.querySelectorAll(".dn-labels text")];
   if (labels.length !== 9 || !find("#grain") || !find(".dn-viewport [data-active=true][aria-label='Kathmandu district']") ||
       find(".dn-summary h2").textContent !== "Kathmandu" || find(".dn-heading h2").textContent !== "National indicators") {
@@ -356,6 +368,32 @@ async function exerciseExplorer() {
     new MouseEvent("click", { bubbles: true, cancelable: true })
   );
   await wait(() => find(".dn-figure")?.textContent === "89.2%", "Kathmandu literacy");
+  censusTab().click();
+  await wait(() => switcher().options.length === 16 && find(".dn-literacy"), "Kathmandu census");
+  const verifyHistory = async (place) => {
+    await wait(() => find(".dn-change")?.textContent.includes("percentage points"), place + " change");
+    if (!find(".dn-reader a[href*='population-2011']") || !find(".dn-reader a[href*='censusresults']"))
+      throw new Error(place + " missing sources");
+    const download = [...document.querySelectorAll(".dn-reader button")].find(b => b.textContent === "Download CSV");
+    const click = HTMLAnchorElement.prototype.click;
+    let file;
+    try {
+      HTMLAnchorElement.prototype.click = function () { file = fetch(this.href).then(r => r.text()); };
+      download.click();
+    } finally {
+      HTMLAnchorElement.prototype.click = click;
+    }
+    const rows = (await file).split("\r\n");
+    if (rows.length !== 3 || !rows[1].includes('"2011"') || !rows[2].includes('"2021"') ||
+        !rows[2].includes('"' + place + '"')) throw new Error(place + " census CSV");
+    choose(switcher(), s => s === "Households");
+    await wait(() => find(".dn-reader h3").textContent === "Households" &&
+      find(".dn-change")?.textContent.includes("%"), place + " household change");
+    choose(switcher(), s => s === "Literacy rate");
+    await wait(() => find(".dn-literacy"), place + " literacy chart");
+    assertWidth();
+  };
+  await verifyHistory("Kathmandu");
   const local = () => find('select[aria-label="Choose local government"]');
   await wait(() => local()?.options.length > 1, "Local bundle failed");
   await wait(() => document.querySelectorAll(".dn-local-map path").length === local().options.length - 1, "Local boundaries");
@@ -363,7 +401,8 @@ async function exerciseExplorer() {
     new MouseEvent("click", { bubbles: true, cancelable: true })
   );
   await wait(() => find(".dn-figure")?.textContent === "90.5%", "City literacy");
-  if (find(".dn-summary").hidden) throw new Error("Place still hidden after selecting city");
+  await verifyHistory("Kathmandu");
+  if (!find(".dn-summary").offsetHeight) throw new Error("Place still hidden after selecting city");
   assertWidth();
   find(".dn-reader .dn-rule button").click();
   await wait(() => find(".dn-reader tbody")?.rows.length === 2, "Paired history");
@@ -375,6 +414,9 @@ async function exerciseExplorer() {
   await wait(() => find(".dn-summary h2").textContent === "Simkot", "Rural selection");
   assertWidth();
   await wait(() => new URLSearchParams(location.search).get("place")?.endsWith("/simkot"), "Simkot URL");
+  await verifyHistory("Simkot");
+  await wait(() => new URLSearchParams(location.search).get("view") === "Census" &&
+    new URLSearchParams(location.search).get("measure") === "literacy_rate", "Simkot census link");
   const shared = location.href;
   find(".dn-trail > div button:nth-child(2)").click();
   await wait(() => find(".dn-heading h2").textContent === "National indicators" && find(".dn-viewport"), "National reset");
@@ -388,7 +430,8 @@ async function checkRestored() {
       ? document.querySelector(".cmp-eyebrow")?.textContent.includes("2011") &&
         document.querySelector(".cmp-chart h2")?.textContent.startsWith("Literacy rate")
       : document.querySelector(".dn-summary h2")?.textContent === "Simkot" &&
-        Boolean(document.querySelector(".dn-figure")?.textContent) &&
+        Boolean(document.querySelector(".dn-literacy")) &&
+        document.querySelector(".dn-tabs > button[aria-pressed=true]")?.textContent === "Census" &&
         new URLSearchParams(location.search).get("place")?.endsWith("/simkot");
     if (matches && document.documentElement.scrollWidth <= innerWidth + 1) return true;
     await new Promise((resolve) => setTimeout(resolve, 50));

@@ -363,6 +363,7 @@ function Trend({
       )}
       {!peers && points.length > 1 && (
         <p className="dn-change">
+          {index >= 0 && !rate && first.value !== 0 && signed(change) + " · "}
           {rate
             ? signed(change) + " percentage points"
             : first.value
@@ -373,6 +374,32 @@ function Trend({
       )}
     </>
   );
+}
+
+const archive = "https://www.nsonepal.gov.np/content/7695/7695-population-2011/";
+
+function downloadCensus(place: Place, story: Story) {
+  const rows = [
+    ["Place", "Level", "Path", "Indicator", "Year", "Value", "Unit", "Note", "Source"],
+    ...story.points.map((point) => [
+      place.name,
+      levels[place.level],
+      place.path,
+      story.title,
+      point.year,
+      point.value,
+      story.status === "Rate" ? "Percent" : "Count",
+      story.note + (point.year === 2011 ? " Uses later geographic boundaries." : ""),
+      point.year === 2011 ? archive : story.url,
+    ]),
+  ];
+  const quote = (v: string | number) => '"' + String(v).replaceAll('"', '""') + '"';
+  const csv = rows.map((row) => row.map(quote).join(",")).join("\r\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  link.download = place.path.replaceAll("/", "-") + "-" + keyOf(story) + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 function Reader({
@@ -400,6 +427,9 @@ function Reader({
         story.status,
         story.source,
         story.url,
+        ...(index >= 0 && story.points.length > 1
+          ? ["2011: " + story.points[0].text, archive]
+          : []),
         "via DataNepal",
         url,
       ].join(" · ");
@@ -435,9 +465,7 @@ function Reader({
       {index >= 0 && index < place.prior.length && (
         <small>
           2011 figures use the later geographic boundaries.{" "}
-          <a href="https://www.nsonepal.gov.np/content/7695/7695-population-2011/">
-            CBS 2011 ↗
-          </a>
+          <a href={archive}>CBS 2011 ↗</a>
         </small>
       )}
       <div className="dn-between dn-rule">
@@ -447,6 +475,9 @@ function Reader({
       <div className="dn-tools">
         <button onClick={() => copy(false)}>Copy link</button>
         <button onClick={() => copy(true)}>Copy citation</button>
+        {index >= 0 && (
+          <button onClick={() => downloadCensus(place, story)}>Download CSV</button>
+        )}
         <span role="status">{message}</span>
       </div>
     </article>
@@ -455,12 +486,15 @@ function Reader({
 
 const groups = [
   "Overview",
+  "Census",
   "Population",
   "Education",
   "Health",
   "Migration",
   "Economy",
 ];
+const isCensus = (s: Story) =>
+  census.some(([id, title]) => id === s.id && title === s.title);
 const keyOf = (s: Story) =>
   s.id === "literate_population" ? s.id + "-" + s.title : s.id;
 function available(place: Place, series: Story[], election: Distribution) {
@@ -485,7 +519,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   const request = useRef(0);
   const stories = available(place, series, election);
   const tabs = Array.from(new Set([...groups, ...stories.map((s) => s.topic)])).filter(
-    (t) => t === "Overview" || stories.some((s) => s.topic === t),
+    (t) => t === "Overview" || t === "Census" || stories.some((s) => s.topic === t),
   );
   const overview = [
     "hor_fptp_seats_won",
@@ -510,8 +544,12 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
         ].includes(s.id),
       )
     : overview.flatMap((id) => stories.filter((s) => s.id === id));
-  const shown =
-    topic === "Overview" ? highlights : stories.filter((s) => s.topic === topic);
+  function options(group: string) {
+    if (group === "Overview") return highlights;
+    if (group === "Census") return stories.filter(isCensus);
+    return stories.filter((s) => s.topic === group);
+  }
+  const shown = options(topic);
   const story = shown.find((s) => keyOf(s) === key) ?? shown[0];
   const index = census.findIndex((c) => c[1] === story.title && c[0] === story.id);
   const district =
@@ -537,7 +575,8 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     const list = available(p, series, election);
     const next = list.find((s) => keyOf(s) === id || s.id === id);
     const useOverview = group === "Overview" && (p.level || overview.includes(id));
-    setTopic(next && !useOverview ? next.topic : "Overview");
+    if (group === "Census" && next && isCensus(next)) setTopic("Census");
+    else setTopic(next && !useOverview ? next.topic : "Overview");
     setKey(next ? keyOf(next) : "");
     setPlace(p);
     setRestored(true);
@@ -585,7 +624,8 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     else url.searchParams.delete("place");
     if (key) url.searchParams.set("measure", key);
     else url.searchParams.delete("measure");
-    if (key && topic === "Overview") url.searchParams.set("view", topic);
+    if (key && (topic === "Overview" || topic === "Census"))
+      url.searchParams.set("view", topic);
     else url.searchParams.delete("view");
     window.history.replaceState(null, "", url);
   }, [place, key, topic, restored, initial.path]);
@@ -614,8 +654,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     return true;
   }
   function choose(group: string) {
-    const first =
-      group === "Overview" ? highlights[0] : stories.find((s) => s.topic === group)!;
+    const first = options(group)[0];
     setTopic(group);
     setKey(keyOf(first));
     setMore(false);
@@ -708,6 +747,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           )}
           <div
             className="dn-summary"
+            data-default={place.level === 0}
             data-long={preview.name.length > 13}
             hidden={zoom > 1}
           >
@@ -892,10 +932,10 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           </button>
           {more && (
             <div className="dn-popup">
-              {tabs.slice(2).map((t, i) => (
+              {tabs.slice(3).map((t, i) => (
                 <button
                   key={t}
-                  data-extra={i >= 4}
+                  data-extra={i >= 3}
                   aria-pressed={topic === t}
                   onClick={() => {
                     choose(t);
@@ -911,6 +951,12 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             </div>
           )}
         </div>
+        {topic === "Census" && (
+          <p className="dn-periods">
+            {place.name} · {levels[place.level]} · 2021 Census
+            {story.points.length > 1 && " with 2011 comparison"}
+          </p>
+        )}
         <div className="dn-split">
           <div className="dn-list">
             {shown.map((s) => (
@@ -920,12 +966,14 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
                 onClick={() => setKey(keyOf(s))}
               >
                 {s.title}
+                {topic === "Census" && <strong>{s.text}</strong>}
               </button>
             ))}
           </div>
           <div className="dn-measure">
-            <span>Indicator</span>
+            <label htmlFor="dn-indicator">Choose an indicator</label>
             <select
+              id="dn-indicator"
               className="dn-switch"
               aria-label="Select indicator"
               value={keyOf(story)}
