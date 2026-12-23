@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "@/components/kit/Link";
 import { usePathname } from "next/navigation";
 import { Search } from "@/components/Search";
@@ -177,6 +177,16 @@ export function SiteFooter() {
     return () => window.removeEventListener("hashchange", reveal);
   }, [path]);
 
+  // Already on the About page, a client-side link changes the address without a
+  // hashchange, and that event is what opens the section or the form.
+  function openHere(e: MouseEvent<HTMLAnchorElement>) {
+    if (!/^\/about\/?$/.test(path)) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    location.hash = e.currentTarget.hash;
+    window.dispatchEvent(new Event("hashchange"));
+  }
+
   return (
     <footer className="site-footer">
       <div className="footer-inner">
@@ -184,8 +194,13 @@ export function SiteFooter() {
         <nav aria-label="About DataNepal">
           <Link href="/about/">About</Link>
           <Link href="/datasets/">Sources</Link>
-          <Link href="/about/#maps">Map credits</Link>
+          <Link href="/about/#maps" onClick={openHere}>
+            Map credits
+          </Link>
           <Link href="/system/">Design system</Link>
+          <Link href="/about/#pilot" onClick={openHere}>
+            Feedback
+          </Link>
           <button
             onClick={() => {
               setError("");

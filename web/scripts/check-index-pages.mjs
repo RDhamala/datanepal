@@ -77,7 +77,7 @@ if (!home) {
     home.match(/<footer\b[^>]*class="site-footer"[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? "";
   const about = render("about") ?? "";
   // The boundary licences ask for credit, and this one link gives it for every map.
-  for (const href of ["/", "/about/", "/about/#maps", "/datasets/", "/system/", "#main"]) {
+  for (const href of ["/", "/about/", "/about/#maps", "/about/#pilot", "/datasets/", "/system/", "#main"]) {
     if (!footer.includes(`href="${href}"`)) fail("", `missing footer link to ${href}`);
   }
   if (!footer.includes("Shared view") || !footer.includes("Back to top")) fail("", "missing footer controls");
