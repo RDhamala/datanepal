@@ -13,15 +13,25 @@ const NAV = [
 ];
 
 function Wordmark({ onClick }: { onClick?: () => void }) {
+  const path = usePathname();
   return (
-    <Link href="/" className="wordmark" onClick={onClick}>
-      <svg width="33" height="38" viewBox="0 0 38 38" aria-hidden="true">
-        <g transform="translate(2 1) scale(1.12)">
-          <path fill="#bb2440" d="M2 1v29h26L11 16h13Z" />
-          <circle fill="#fff" cx="8" cy="11" r="2" />
-          <path fill="#fff" d="m9 19 1 2 2 1-2 1-1 2-1-2-2-1 2-1z" />
-        </g>
-      </svg>
+    <Link
+      href="/"
+      className="wordmark"
+      onClick={(e) => {
+        onClick?.();
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        // A mouse click leaves focus here, and the next key pressed would draw
+        // the keyboard outline round the name.
+        if (e.detail) e.currentTarget.blur();
+        // Already on the homepage, the link changes the address and nothing
+        // else, so the explorer is told to start again.
+        if (path === "/") {
+          e.preventDefault();
+          window.dispatchEvent(new Event("dn-home"));
+        }
+      }}
+    >
       <span style={ROLE.masthead}>DataNepal</span>
       <span lang="ne" className="ne">
         तथ्याङ्क नेपाल
@@ -153,6 +163,7 @@ export function SiteFooter() {
         <nav aria-label="About DataNepal">
           <Link href="/about/">About</Link>
           <Link href="/datasets/">Sources</Link>
+          <Link href="/about/#maps">Map credits</Link>
           <Link href="/system/">Design system</Link>
           <button
             onClick={() => {

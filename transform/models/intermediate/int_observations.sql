@@ -205,14 +205,56 @@ nrb_cpi as (
 ),
 
 
+/* ------------------------------------------------------ merchandise trade */
+
+/*
+  NRB's customs-based merchandise trade: exports and imports by partner and by
+  SITC section, and the balance by partner. A total carries its 'all' members,
+  so nothing here is a bare row that a sum could double-count by accident.
+
+  Exports to China by goods are missing for 2075/76 in NRB's own file; that
+  year's total is present. Amounts arrive in million rupees. Years reach dates
+  through np_fiscal_years on an inner join, as for the CPI.
+*/
+nrb_foreign_trade as (
+    select
+        'nrb-foreign-trade'                         as dataset_id,
+        case s.flow
+            when 'exports' then 'merchandise_exports_npr'
+            when 'imports' then 'merchandise_imports_npr'
+            when 'balance' then 'merchandise_trade_balance_npr'
+        end                                         as indicator_id,
+        pi.place_id,
+        fy.period_start,
+        fy.period_end,
+        'fiscal_year'                               as period_type,
+        s.value_mn_npr * 1000000                    as value_numeric,
+        cast(null as varchar)                       as value_text,
+        'npr_current'                               as unit_id,
+        case when s.flag = 'P' then 'provisional' else 'actual' end as status,
+        case
+            when s.flow = 'balance'
+                then [struct_pack(dimension_id := 'trade_partner', member_id := s.trade_partner)]
+            else [
+                struct_pack(dimension_id := 'trade_partner', member_id := s.trade_partner),
+                struct_pack(dimension_id := 'goods_group', member_id := s.goods_group)
+            ]
+        end                                         as dimensions
+    from {{ ref('stg_nrb__foreign_trade') }} s
+    inner join {{ ref('np_fiscal_years') }} fy using (fiscal_year)
+    inner join {{ ref('int_place_identifiers') }} pi
+        on pi.id_system = 'ocha_pcode' and pi.id_value = 'NP'
+),
+
+
 /* ------------------------------------------- ADB Key Indicators Database */
 
 /*
-  NSO's national accounts and NRB's trade and current account, as ADB's Key
+  NSO's national accounts and NRB's current account, as ADB's Key
   Indicators Database compiles them: one dataset per producing agency
   (adb-kidb-nso, adb-kidb-nrb), with ADB as where the copy came from.
   adb_kidb_series says which codes publish and as what; codes fetched only
-  for checking (GDP, GVA, net taxes) carry publish = false and stop here.
+  for checking (GDP, GVA, net taxes, merchandise trade) carry publish = false and stop here.
 
   National only, no dimensions. Years reach dates through the cited
   np_fiscal_years seed on an inner join, as for NRB's CPI, so years before
@@ -1290,6 +1332,50 @@ food_prices as (
 ),
 
 /*
+  Registered health facilities, one set per dated reading of the registry. The
+  period is the day the list was read: it is a standing register, with no
+  reference date of its own.
+*/
+health_facilities as (
+    select
+        'mohp-nhfr'                                  as dataset_id,
+        'health_facilities'                          as indicator_id,
+        place_id,
+        recorded_on                                  as period_start,
+        recorded_on                                  as period_end,
+        'instant'                                    as period_type,
+        cast(facilities as double)                   as value_numeric,
+        cast(null as varchar)                        as value_text,
+        'count'                                      as unit_id,
+        'actual'                                     as status,
+        [
+            struct_pack(dimension_id := 'facility_type', member_id := facility_type),
+            struct_pack(dimension_id := 'operator', member_id := operator)
+        ]                                            as dimensions
+    from {{ ref('int_health_facilities') }}
+),
+
+/*
+  Disaster records from the BIPAD portal. Districts and above by year; local
+  governments as one total for 2018 to 2022 (ADR-0018).
+*/
+disaster_records as (
+    select
+        'bipad-incidents'                            as dataset_id,
+        indicator_id,
+        place_id,
+        period_start,
+        period_end,
+        period_type,
+        value_numeric,
+        cast(null as varchar)                        as value_text,
+        unit_id,
+        'actual'                                     as status,
+        [struct_pack(dimension_id := 'hazard', member_id := hazard)] as dimensions
+    from {{ ref('int_disaster_records') }}
+),
+
+/*
   WFP's rainfall averages of the CHIRPS grid. Estimates: satellite images
   corrected with rain gauges, not a gauge's own reading. The monsoon is a
   'season', four months of a year, so no total for part of a year is ever
@@ -1322,6 +1408,8 @@ unioned as (
     select * from nrb_provincial_gdp
     union all by name
     select * from nrb_cpi
+    union all by name
+    select * from nrb_foreign_trade
     union all by name
     select * from adb_kidb
     union all by name
@@ -1374,6 +1462,10 @@ unioned as (
     select * from poverty_estimates
     union all by name
     select * from food_prices
+    union all by name
+    select * from health_facilities
+    union all by name
+    select * from disaster_records
     union all by name
     select * from rainfall
 ),

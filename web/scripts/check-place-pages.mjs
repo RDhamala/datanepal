@@ -26,19 +26,8 @@ const OUT = path.join(process.cwd(), "out", "np");
 const EXPECTED = { provinces: 7, districts: 77, localGovernments: 753 };
 
 /** The census measures every place overview draws, as `data-measure`. */
-const MEASURES = [
-  "literacy",
-  "work",
-  "farm",
-  "abroad",
-  "disability",
-  "property",
-  "internet",
-  "water",
-  "lighting",
-  "toilet",
-  "wood",
-];
+const MEASURES = ["literacy", "work", "farm", "abroad", "disability", "property",
+  "internet", "water", "lighting", "toilet", "wood"];
 
 /** As rendered in the eyebrow, from TYPE_LABEL in the local-government page. */
 const TYPE_LABELS = [
@@ -95,13 +84,7 @@ function checkPlaceLinks(page, html) {
 function checkCommon(
   page,
   html,
-  {
-    name,
-    requireBenchmark = true,
-    province = false,
-    localProfile = false,
-    districtSize,
-  },
+  { name, requireBenchmark = true, province = false, localProfile = false, districtSize },
 ) {
   if (!new RegExp(`<h1[^>]*>${name}`).test(html)) {
     fail(page, `h1 does not open with "${name}"`);
@@ -134,84 +117,48 @@ function checkCommon(
       html,
     );
   if (localProfile) {
-    const overview =
-      html.split('id="profile-metrics"')[1]?.split('id="local-list"')[0] ?? "";
-    const benchmarks = [
-      ...overview.matchAll(/class="lp-bench"><span>([^<]+) <\/span>(\d+\.\d)%</g),
-    ];
-    if (
-      benchmarks.length !== MEASURES.length ||
-      benchmarks.some((m) => Number(m[2]) > 100)
-    )
+    const overview = html.split('id="profile-metrics"')[1]?.split('id="local-list"')[0] ?? "";
+    const benchmarks = [...overview.matchAll(/class="lp-bench"><span>([^<]+) <\/span>(\d+\.\d)%</g)];
+    if (benchmarks.length !== MEASURES.length || benchmarks.some((m) => Number(m[2]) > 100))
       fail(page, "expected eleven labelled percentage benchmarks");
     const district = page.split("/").length === 3;
     const ranks = [...overview.matchAll(/class="lp-rank">Rank (\d+) of (\d+)</g)];
     const peerCount = district ? EXPECTED.districts : districtSize;
-    if (
-      ranks.length !== MEASURES.length ||
-      ranks.some(
-        (m) =>
-          Number(m[2]) !== peerCount || Number(m[1]) < 1 || Number(m[1]) > peerCount,
-      )
-    )
+    if (ranks.length !== MEASURES.length || ranks.some((m) =>
+      Number(m[2]) !== peerCount || Number(m[1]) < 1 || Number(m[1]) > peerCount))
       fail(page, "wrong rank or comparison group");
     if (benchmarks.some((m) => (m[1] === "Nepal") !== district))
       fail(page, "expected Nepal for districts and the district for local governments");
     for (const key of MEASURES)
-      if (!overview.includes('data-measure="' + key + '"'))
-        fail(page, "missing overview measure " + key);
-    if (
-      !html.includes('aria-label="Profile views"') ||
-      !html.includes("Indicators<small>28</small>")
-    )
+      if (!overview.includes('data-measure="' + key + '"')) fail(page, "missing overview measure " + key);
+    if (!html.includes('aria-label="Profile views"') || !html.includes('Indicators<small>28</small>'))
       fail(page, "missing profile navigation or indicator count");
     if (overview.includes('aria-label="Indicator topics"'))
       fail(page, "topic filters should only appear in Indicators");
-    if (!html.includes('class="lp-reference"') || !html.includes('class="lp-views"'))
+    if (!html.includes('class="lp-reference"') ||
+        !html.includes('class="lp-views"'))
       fail(page, "missing place context or primary views");
-    if (
-      !html.includes('id="local-list"') ||
-      !html.includes('class="place-content lp-panels"')
-    )
+    if (!html.includes('id="local-list"') || !html.includes('class="place-content lp-panels"'))
       fail(page, "missing local rankings or chart panels");
     const places = html.split('<section id="places"')[1]?.split("</section>")[0];
-    if (
-      !places?.includes('aria-label="Local governments ranked by Population"') ||
-      !/<a [^>]*class="rank-link/.test(places) ||
-      !places.includes("2021 census")
-    )
+    if (!places?.includes('aria-label="Local governments ranked by Population"') ||
+        !/<a [^>]*class="rank-link/.test(places) || !places.includes("2021 census"))
       fail(page, "missing census ranking with links to local governments");
     if (html.includes('class="lp-full"') || html.includes('aria-label="Sections"'))
       fail(page, "duplicate profile navigation");
     if (!html.includes('class="lp-return"') || !html.includes('href="#sources"'))
       fail(page, "missing profile return or sources link");
   } else {
-    const overview =
-      html
-        .split('id="profile-metrics"')[1]
-        ?.split('class="place-content lp-panels"')[0] ?? "";
-    if (
-      !html.includes('aria-label="Profile views"') ||
-      (overview.match(/class="lp-card" data-measure=/g) ?? []).length !==
-        MEASURES.length
-    )
+    const overview = html.split('id="profile-metrics"')[1]?.split('class="place-content lp-panels"')[0] ?? "";
+    if (!html.includes('aria-label="Profile views"') ||
+        (overview.match(/class="lp-card" data-measure=/g) ?? []).length !== MEASURES.length)
       fail(page, "missing profile views or census measures");
     if (province) {
       const ranks = [...overview.matchAll(/class="lp-rank">Rank (\d+) of (\d+)/g)];
-      if (
-        ranks.length !== MEASURES.length ||
-        ranks.some(
-          (m) =>
-            Number(m[2]) !== EXPECTED.provinces ||
-            Number(m[1]) < 1 ||
-            Number(m[1]) > EXPECTED.provinces,
-        )
-      )
+      if (ranks.length !== MEASURES.length || ranks.some((m) => Number(m[2]) !== EXPECTED.provinces ||
+          Number(m[1]) < 1 || Number(m[1]) > EXPECTED.provinces))
         fail(page, "wrong province ranking");
-      if (
-        (overview.match(/class="lp-bench"><span>Nepal <\/span>\d+\.\d%/g) ?? [])
-          .length !== MEASURES.length
-      )
+      if ((overview.match(/class="lp-bench"><span>Nepal <\/span>\d+\.\d%/g) ?? []).length !== MEASURES.length)
         fail(page, "expected eleven national benchmarks");
     } else if (/class="lp-(bench|rank)"/.test(overview)) {
       fail(page, "Nepal must not rank or benchmark itself");
@@ -221,14 +168,8 @@ function checkCommon(
     fail(page, "benchmarks itself against the national figure");
   }
 
-  if (!html.includes("All indicators and their coverage"))
-    fail(page, "coverage link missing");
-  for (const label of [
-    "Household size",
-    "Amenities and assets owned",
-    "Where they are",
-    "Why they left",
-  ]) {
+  if (!html.includes("All indicators and their coverage")) fail(page, "coverage link missing");
+  for (const label of ["Household size", "Amenities and assets owned", "Where they are", "Why they left"]) {
     if (!html.includes(label)) fail(page, "missing census chart " + label);
   }
   if (/Not yet covered/i.test(html)) fail(page, 'renders a "Not yet covered" section');
@@ -268,21 +209,12 @@ function checkCommon(
   // A topic must have a name, an at-a-glance fact, and a direct link. Every
   // topic but Sources shows its first chart open: six closed topics read as a
   // list of sentences and no data.
-  const topics = [
-    "population",
-    "education",
-    "households",
-    "work",
-    "abroad",
-    "poverty",
-    "budget",
-    "sources",
-  ];
+  const topics = ["population", "education", "households", "work", "abroad", "health", "poverty", "disasters", "budget", "sources"];
   if (province) topics.push("economy");
+  if (districtSize) topics.push("wards");
   // Rainfall stops at districts; a local page must not carry its district's.
   if (districtSize === undefined) topics.push("rainfall");
-  else if (html.includes('<section id="rainfall"'))
-    fail(page, "rainfall on a local page");
+  else if (html.includes('<section id="rainfall"')) fail(page, "rainfall on a local page");
   for (const id of topics) {
     // Local profiles link straight to the dataset list, with no second disclosure.
     if (localProfile && id === "sources") {
@@ -297,10 +229,7 @@ function checkCommon(
       continue;
     }
     const topic = html.slice(at, html.indexOf("</section>", at));
-    if (
-      !/<div class="profile-head"><h2[^>]*>[^<]+<\/h2><p>[^<]+<\/p><\/div>/.test(topic)
-    )
-      fail(page, `incomplete topic heading: ${id}`);
+    if (!/<div class="profile-head"><h2[^>]*>[^<]+<\/h2><p>[^<]+<\/p><\/div>/.test(topic)) fail(page, `incomplete topic heading: ${id}`);
     const lead = topic.indexOf('class="profile-lead"');
     const more = topic.indexOf('class="profile-more"');
     const visible = topic.slice(0, more < 0 ? topic.length : more);
@@ -310,28 +239,17 @@ function checkCommon(
       fail(page, `topic shows no chart before "More": ${id}`);
     }
   }
-  if (!html.includes("Household members living abroad, by sex"))
-    fail(page, "missing household members abroad");
-  if ((html.match(/class="place-facts"/g) ?? []).length !== 1)
-    fail(page, "expected one overview");
-  for (const [, body] of html.matchAll(
-    /<summary class="profile-summary">([\s\S]*?)<\/summary>/g,
-  )) {
-    if (
-      !/^(More on [A-Z][^<]+|Show sources and coverage|Show the other \d+ foods)$/.test(
-        body.trim(),
-      )
-    )
-      fail(page, `unrecognised topic disclosure "${body}"`);
+  if (!html.includes("Household members living abroad, by sex")) fail(page, "missing household members abroad");
+  if ((html.match(/class="place-facts"/g) ?? []).length !== 1) fail(page, "expected one overview");
+  for (const [, body] of html.matchAll(/<summary class="profile-summary">([\s\S]*?)<\/summary>/g)) {
+    if (!/^(More on [A-Z][^<]+|Show sources and coverage|Show the other \d+ foods)$/.test(body.trim())) fail(page, `unrecognised topic disclosure "${body}"`);
   }
   // One disclosure vocabulary. Five labels for the same control was the defect.
   // "Change place" and "About this place" are the place header's two: the
   // phone's switcher and the P-code with the plain description behind it.
-  const summaries = [
-    ...html.matchAll(
-      /<summary(?! class="profile-summary")[^>]*>([\s\S]*?)<\/summary>/g,
-    ),
-  ].map((m) => m[1].replace(/<[^>]*>/g, "").trim());
+  const summaries = [...html.matchAll(/<summary(?! class="profile-summary")[^>]*>([\s\S]*?)<\/summary>/g)].map(
+    (m) => m[1].replace(/<[^>]*>/g, "").trim(),
+  );
   for (const s of summaries) {
     if (
       !/^(Counts, definitions and source|Exact amounts and sources|View all \d+ [a-z ]+|View the numbers|What these measure|About this data\s*›?|Change place\s*›?|About this place\s*›?|\d+ more)$/.test(
@@ -405,8 +323,7 @@ function checkChildLinks(page, html, children) {
   }
 }
 
-if (fs.existsSync(countryFile))
-  checkChildLinks("np", render(countryFile), provinceDirs);
+if (fs.existsSync(countryFile)) checkChildLinks("np", render(countryFile), provinceDirs);
 
 let districtCount = 0;
 let localCount = 0;
@@ -488,11 +405,7 @@ for (const prov of provinceDirs) {
       const lHtml = render(lFile);
       const lName = (lHtml.match(/<h1[^>]*>([^<]+)</) ?? [])[1] ?? "";
 
-      checkCommon(lPage, lHtml, {
-        name: lName,
-        localProfile: true,
-        districtSize: locals.length,
-      });
+      checkCommon(lPage, lHtml, { name: lName, localProfile: true, districtSize: locals.length });
 
       // The eyebrow carries the legal type. A municipality and a rural
       // municipality are different kinds of thing, and the ranking this page
@@ -521,8 +434,7 @@ for (const prov of provinceDirs) {
 
       // The locator map and the sibling ranking beside it. At this level the
       // comparison is the page: 58,828 means nothing without its neighbours.
-      if (!/<h2[^>]*>Local governments in [^<]+ District/.test(lHtml))
-        fail(lPage, "locator section missing");
+      if (!/<h2[^>]*>Local governments in [^<]+ District/.test(lHtml)) fail(lPage, "locator section missing");
 
       // 22 local-government names are shared across districts, which is why
       // URLs are hierarchical. The breadcrumb has to carry both parents, or

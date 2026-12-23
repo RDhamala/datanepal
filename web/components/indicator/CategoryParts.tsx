@@ -5,11 +5,11 @@ import { formatNumber } from "@/lib/format";
 import {
   PartList,
   pooled,
-  Ribbon,
   share,
   StackRail,
   type Part,
 } from "@/components/reader/parts";
+import { Ribbon } from "@/components/reader/shapes";
 import { ShareChart } from "./ShareChart";
 
 /* Language and caste have well over a hundred categories. Past this many the

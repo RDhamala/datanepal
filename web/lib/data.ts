@@ -339,10 +339,10 @@ export const allPlaces = () => table<Place>("places.parquet");
  * or statically generate a page for a district abolished in 2015.
  *
  * Wards are left out too, for the same reason: 6,743 of them share this table
- * and no page shows them yet. Their figures are in ward_observations.parquet
- * (docs/adr/0015); a page that wants wards should ask for them by name. So are
- * the 25 market towns, which are points with a price list and no page of their
- * own (docs/adr/0018); lib/food-prices.ts reads them.
+ * and are shown inside their local government, not on pages of their own.
+ * scripts/build-wards.mjs reads their figures from ward_observations.parquet
+ * (docs/adr/0015). Nor are the 25 market towns, which are points with a price
+ * list and no page of their own (docs/adr/0020); lib/food-prices.ts reads them.
  *
  * Filtered once, cached separately, so the cost is a single pass per build.
  */
@@ -382,6 +382,24 @@ export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /*
+  Datasets drawn only by a view of their own. Disaster records are yearly like
+  a World Bank series, but a generic page would read a missing year as nothing
+  having happened, rank places by how well they report, and set a local
+  government's five-year total beside its district's single year. They reach a
+  page only through disastersFor(), which carries the period with every count.
+  The health facility register lists private places only once they register, so
+  ranking its total would rank paperwork; healthFor() keeps the two apart.
+  The same set is in scripts/build-compare-index.mjs and
+  scripts/build-search-index.mjs, kept in step by data.test.ts.
+*/
+export const OWN_VIEW_DATASETS: ReadonlySet<string> = new Set([
+  "bipad-incidents",
+  "mohp-nhfr",
+]);
+const isHeld = (o: Pick<Observation, "period_type" | "dataset_id">) =>
+  HELD_PERIOD_TYPES.has(o.period_type) || OWN_VIEW_DATASETS.has(o.dataset_id);
+
+/*
   Indicators whose held observations have a renderer of their own, and so are
   listed, searched and given a page even though no generic accessor shows
   their figures. The budget indicator is drawn from budgetFor() on place
@@ -396,8 +414,10 @@ export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set([
 export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   "federal_transfers_to_local_governments",
   "gdp_current_npr",
+  "health_facilities",
   "local_government_expenditure",
   "poverty_rate",
+  "disaster_deaths",
   "rainfall_annual",
   "retail_food_price",
 ]);
@@ -467,9 +487,7 @@ export const fiscalSeriesIndicators = (): Promise<ReadonlySet<string>> =>
 let shownObservations: Promise<Observation[]> | undefined;
 export const observations = (): Promise<Observation[]> =>
   (shownObservations ??= table<Observation>("observations.parquet").then((rows) =>
-    rows.filter(
-      (o) => !HELD_PERIOD_TYPES.has(o.period_type) && !HELD_DATASETS.has(o.dataset_id),
-    ),
+    rows.filter((o) => !isHeld(o) && !HELD_DATASETS.has(o.dataset_id)),
   ));
 
 // An indicator whose every observation is held would otherwise get a page,
@@ -483,8 +501,7 @@ export const indicators = (): Promise<Indicator[]> =>
   ]).then(([all, obs, fiscal]) => {
     const held = new Set<string>();
     const shown = new Set<string>();
-    for (const o of obs)
-      (HELD_PERIOD_TYPES.has(o.period_type) ? held : shown).add(o.indicator_id);
+    for (const o of obs) (isHeld(o) ? held : shown).add(o.indicator_id);
     return all.filter(
       (i) =>
         shown.has(i.indicator_id) ||
@@ -500,6 +517,7 @@ export const dimensionMembers = () =>
     member_id: string;
     name_en: string;
     name_ne: string | null;
+    sort_order: number;
   }>("dimension_members.parquet");
 // The export counts every indicator and observation, held ones included; a
 // topic card must count what its pages actually show.
@@ -515,7 +533,7 @@ export const topics = (): Promise<Topic[]> =>
     const topicOf = new Map(allIndicators.map((i) => [i.indicator_id, i.topic_id]));
     const heldObs = new Map<string, number>();
     for (const o of obs) {
-      if (!HELD_PERIOD_TYPES.has(o.period_type)) continue;
+      if (!isHeld(o)) continue;
       if (OWN_VIEW_INDICATORS.has(o.indicator_id)) continue;
       if (fiscal.has(o.indicator_id)) continue;
       const t = topicOf.get(o.indicator_id);
@@ -812,6 +830,211 @@ export async function povertyFor(placeId: string): Promise<Poverty | null> {
   return (await povertyRows()).get(placeId) ?? null;
 }
 
+/* ------------------------------------------------- health facilities */
+
+export const HEALTH_INDICATOR = "health_facilities";
+
+export type Health = {
+  /** "December 2026": when the register was read. */
+  label: string;
+  all: number;
+  government: number;
+  /** Public health posts, basic health centres and the like. */
+  primaryCare: number;
+  types: { id: string; name: string; all: number; government: number; other: number }[];
+};
+
+let healthIndex: Promise<Map<string, Health>> | undefined;
+const healthRows = () =>
+  (healthIndex ??= Promise.all([healthObservations(), healthTypes()]).then(
+    ([rows, types]) => {
+      // Every reading of the register is published; pages show the newest.
+      const latest = rows.reduce(
+        (d, o) => (o.period_start > d ? o.period_start : d),
+        "",
+      );
+      const label = new Date(`${latest.slice(0, 10)}T00:00:00Z`).toLocaleDateString(
+        "en-GB",
+        { month: "long", year: "numeric", timeZone: "UTC" },
+      );
+      const cells = new Map<string, Map<string, number>>();
+      for (const o of rows) {
+        if (o.period_start !== latest || !o.place_id || o.value_numeric == null)
+          continue;
+        const own = cells.get(o.place_id) ?? new Map<string, number>();
+        own.set(o.dimension_key, o.value_numeric);
+        cells.set(o.place_id, own);
+      }
+      const out = new Map<string, Health>();
+      for (const [id, own] of cells) {
+        const at = (type: string, operator: string) => {
+          const v = own.get(`facility_type=${type}|operator=${operator}`);
+          if (v === undefined)
+            throw new Error(`Health facilities: ${id} lacks ${type}, ${operator}`);
+          return v;
+        };
+        out.set(id, {
+          label,
+          all: at("all", "all"),
+          government: at("all", "government"),
+          primaryCare: at("primary_care", "government"),
+          types: types.map((t) => ({
+            id: t.member_id,
+            name: t.name_en,
+            all: at(t.member_id, "all"),
+            government: at(t.member_id, "government"),
+            other: at(t.member_id, "non_government"),
+          })),
+        });
+      }
+      return out;
+    },
+  ));
+
+const healthTypes = async () =>
+  (await dimensionMembers()).filter(
+    (m) => m.dimension_id === "facility_type" && m.member_id !== "all",
+  );
+
+/** Every registered-facility count, held from the generic accessors. */
+export const healthObservations = async (): Promise<Observation[]> =>
+  (await table<Observation>("observations.parquet")).filter(
+    (o) => o.indicator_id === HEALTH_INDICATOR,
+  );
+
+export async function healthFor(placeId: string): Promise<Health | null> {
+  return (await healthRows()).get(placeId) ?? null;
+}
+
+/* ---------------------------------------------------------- disasters */
+
+/** The page all four counts are shown on. */
+export const DISASTER_INDICATOR = "disaster_deaths";
+
+export type DisasterCount = {
+  incidents: number;
+  deaths: number;
+  injuries: number;
+  houses: number;
+};
+type Hazard = {
+  id: string;
+  name: string;
+  /** Opens a sentence: "Landslides", "Lightning". */
+  plural: string;
+  /** Ends one: "landslides", "lightning". */
+  phrase: string;
+  count: DisasterCount;
+};
+
+export type Disasters = {
+  /** "2018 to 2025". Local governments: "2018 to 2022" (ADR-0018). */
+  label: string;
+  /** Oldest first. Empty for a local government, which has one total. */
+  years: { year: number; all: DisasterCount; hazards: Hazard[] }[];
+  total: DisasterCount;
+  /** Only the kinds with a record. A kind left out has none, which is not 0. */
+  hazards: Hazard[];
+};
+
+const DISASTER_COUNT: Record<string, keyof DisasterCount> = {
+  disaster_incidents: "incidents",
+  disaster_deaths: "deaths",
+  disaster_injuries: "injuries",
+  disaster_houses_destroyed: "houses",
+};
+/** Kinds whose plural is not the name with an "s". */
+const HAZARD_PLURAL: Record<string, string> = {
+  lightning: "Lightning",
+  heavy_rain: "Heavy rain",
+};
+const noDisasters = (): DisasterCount => ({
+  incidents: 0,
+  deaths: 0,
+  injuries: 0,
+  houses: 0,
+});
+
+let disasterIndex: Promise<Map<string, Disasters>> | undefined;
+const disasterRows = () =>
+  (disasterIndex ??= Promise.all([
+    table<Observation>("observations.parquet"),
+    dimensionMembers(),
+  ]).then(([rows, members]) => {
+    const hazards = members.filter(
+      (m) => m.dimension_id === "hazard" && m.member_id !== "all",
+    );
+    // place -> period -> hazard -> counts
+    const byPlace = new Map<string, Map<string, Map<string, DisasterCount>>>();
+    for (const o of rows) {
+      const key = DISASTER_COUNT[o.indicator_id];
+      if (!key || !o.place_id || o.value_numeric == null) continue;
+      const periods = byPlace.get(o.place_id) ?? new Map();
+      byPlace.set(o.place_id, periods);
+      const period = `${o.period_start.slice(0, 4)}-${o.period_end.slice(0, 4)}`;
+      const kinds: Map<string, DisasterCount> = periods.get(period) ?? new Map();
+      periods.set(period, kinds);
+      const hazard = o.dimension_key.replace("hazard=", "");
+      const count = kinds.get(hazard) ?? noDisasters();
+      count[key] = o.value_numeric;
+      kinds.set(hazard, count);
+    }
+    const listed = (kinds: Map<string, DisasterCount>): Hazard[] =>
+      hazards.flatMap((h) => {
+        const count = kinds.get(h.member_id);
+        const plural = HAZARD_PLURAL[h.member_id] ?? `${h.name_en}s`;
+        return count
+          ? [
+              {
+                id: h.member_id,
+                name: h.name_en,
+                plural,
+                phrase: plural.toLowerCase(),
+                count,
+              },
+            ]
+          : [];
+      });
+    const out = new Map<string, Disasters>();
+    for (const [place, periods] of byPlace) {
+      const sums = new Map<string, DisasterCount>();
+      const years: Disasters["years"] = [];
+      const keys = [...periods.keys()].sort();
+      for (const period of keys) {
+        const kinds = periods.get(period)!;
+        const all = kinds.get("all");
+        if (!all)
+          throw new Error(`Disaster records without a total: ${place} ${period}`);
+        const [from, to] = period.split("-");
+        if (from === to)
+          years.push({ year: Number(from), all, hazards: listed(kinds) });
+        for (const [hazard, count] of kinds) {
+          const sum = sums.get(hazard) ?? noDisasters();
+          for (const k of Object.values(DISASTER_COUNT)) sum[k] += count[k];
+          sums.set(hazard, sum);
+        }
+      }
+      out.set(place, {
+        label: `${keys[0].slice(0, 4)} to ${keys.at(-1)!.slice(-4)}`,
+        years,
+        total: sums.get("all")!,
+        hazards: listed(sums),
+      });
+    }
+    return out;
+  }));
+
+/** Every recorded death count, held from the generic accessors. */
+export const disasterObservations = async (): Promise<Observation[]> =>
+  (await table<Observation>("observations.parquet")).filter(
+    (o) => o.indicator_id === DISASTER_INDICATOR,
+  );
+
+/** Null where the register has no record at all: six local governments. */
+export async function disastersFor(placeId: string): Promise<Disasters | null> {
+  return (await disasterRows()).get(placeId) ?? null;
+}
+
 /* ----------------------------------------------------------- rainfall */
 
 export const RAINFALL_INDICATOR = "rainfall_annual";
@@ -987,6 +1210,89 @@ export async function fiscalSeriesFor(
       years: list.sort(byStart).map(point),
     })),
   };
+}
+
+export type TradeSplit = {
+  /** India, China and other countries, each with every year, oldest first. */
+  partners: { memberId: string; name: string; years: FiscalPoint[] }[];
+  /** The newest year's kinds of goods, largest first, over all partners and
+   *  with each. Null where the source does not split it. */
+  goods: {
+    memberId: string;
+    name: string;
+    value: number;
+    byPartner: { memberId: string; value: number | null }[];
+  }[];
+  latest: FiscalPoint;
+};
+
+/*
+  What a merchandise trade series is made of: partners in every year, and
+  kinds of goods in the newest. Null for an indicator without partners.
+
+  Goods are read for the newest year only, and must add up to that year's
+  total. A missing kind of goods would otherwise read as one Nepal does not
+  trade.
+*/
+export async function tradeSplitFor(indicatorId: string): Promise<TradeSplit | null> {
+  const [series, byIndicator, members] = await Promise.all([
+    fiscalSeriesFor(indicatorId),
+    fiscalRows(),
+    dimensionMembers(),
+  ]);
+  const rows = byIndicator.get(indicatorId);
+  if (!series || !rows) return null;
+  const latest = series.latest;
+  const cells = new Map(
+    rows.map((o) => {
+      const at = Object.fromEntries(
+        o.dimension_key.split("|").map((kv) => kv.split("=")),
+      );
+      return [`${o.period_start}/${at.trade_partner}/${at.goods_group ?? "all"}`, o];
+    }),
+  );
+  const cell = (start: string, partner: string, goods: string) =>
+    cells.get(`${start}/${partner}/${goods}`);
+  const inOrder = (dimension: string) =>
+    members
+      .filter((m) => m.dimension_id === dimension && m.member_id !== "all")
+      .sort((a, b) => a.sort_order - b.sort_order);
+
+  const partners = inOrder("trade_partner").map((m) => ({
+    memberId: m.member_id,
+    name: m.name_en,
+    years: series.years.flatMap((y) => {
+      const o = cell(y.periodStart, m.member_id, "all");
+      return o ? [{ ...y, value: o.value_numeric! }] : [];
+    }),
+  }));
+  if (partners.every((p) => p.years.length === 0)) return null;
+  if (partners.some((p) => p.years.length !== series.years.length))
+    throw new Error(`${indicatorId}: a trade partner is missing a year`);
+
+  const goods = inOrder("goods_group")
+    .flatMap((m) => {
+      const o = cell(latest.periodStart, "all", m.member_id);
+      if (!o) return [];
+      return [
+        {
+          memberId: m.member_id,
+          name: m.name_en,
+          value: o.value_numeric!,
+          byPartner: partners.map((p) => ({
+            memberId: p.memberId,
+            value:
+              cell(latest.periodStart, p.memberId, m.member_id)?.value_numeric ?? null,
+          })),
+        },
+      ];
+    })
+    .sort((a, b) => b.value - a.value);
+  const sum = goods.reduce((n, g) => n + g.value, 0);
+  // Rs 1 million, the rounding NRB's own totals carry.
+  if (goods.length && Math.abs(sum - latest.value) > 1e6)
+    throw new Error(`${indicatorId}: goods do not add up to ${latest.label}`);
+  return { partners, goods, latest };
 }
 
 /** Rupees as the English pages write them, "Rs", where the unit's own
@@ -2205,6 +2511,10 @@ export function nationalHeadline(
     gdp?: Gdp | null;
     /** Nepal's povertyFor(), an estimate held for its margin of error. */
     poverty?: Poverty | null;
+    /** Nepal's healthFor(), held so public and private stay apart. */
+    health?: Health | null;
+    /** Nepal's disastersFor(). */
+    disasters?: Disasters | null;
     /** Nepal's rainfallFor(), held so no chart draws it without its average. */
     rainfall?: Rainfall | null;
     /** fiscalSeriesFor() of every national fiscal-year series, by indicator. */
@@ -2272,6 +2582,35 @@ export function nationalHeadline(
           status: statusLabel("estimate"),
           datasetId: "nso-poverty-2023",
           points: [],
+        }
+      : null;
+  }
+  if (indicatorId === HEALTH_INDICATOR) {
+    return ctx.health
+      ? {
+          value: ctx.health.all,
+          unit: undefined,
+          period: ctx.health.label.slice(-4),
+          status: "registry",
+          datasetId: "mohp-nhfr",
+          points: [],
+        }
+      : null;
+  }
+  if (indicatorId === DISASTER_INDICATOR) {
+    const latest = ctx.disasters?.years.at(-1);
+    return latest
+      ? {
+          value: latest.all.deaths,
+          unit: ctx.units.find((u) => u.unit_id === "persons"),
+          period: String(latest.year),
+          status: "recorded",
+          datasetId: "bipad-incidents",
+          points: ctx.disasters!.years.map((y) => ({
+            year: y.year,
+            value: y.all.deaths,
+            status: "actual",
+          })),
         }
       : null;
   }

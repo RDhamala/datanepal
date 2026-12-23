@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import { DataTable } from "./table";
 import { optionsFor, type Breakdown, type Context, type View } from "./views";
 
 type File = Record<string, Breakdown>;
@@ -19,39 +20,6 @@ function useBreakdown(place: Context["place"], wanted: boolean) {
   }, [file, wanted, loaded]);
   const ready = loaded?.file === file;
   return { data: ready ? loaded.data?.[place.id] : undefined, failed: ready };
-}
-
-export function DataTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
-  return (
-    <div className="dn-scroll">
-      <table>
-        <thead>
-          <tr>
-            {head.map((h) => (
-              <th key={h} scope="col">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((cells, i) => (
-            <tr key={i}>
-              {cells.map((cell, j) =>
-                j ? (
-                  <td key={j}>{cell}</td>
-                ) : (
-                  <th key={j} scope="row">
-                    {cell}
-                  </th>
-                ),
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 type Props = Omit<Context, "table"> & {

@@ -8,19 +8,20 @@ import { colors, Seats } from "./reader/Seats";
 import { ReaderCharts } from "./reader/ReaderCharts";
 import { populationChange } from "./reader/views";
 import { Search } from "@/components/Search";
-import { CountryMap, LocalMap } from "@/components/Atlas";
+import { CountryMap } from "@/components/Atlas";
 import {
   census,
   censusStory,
   display,
   fiscalStories,
   number,
+  povertyStory,
   type Place,
   type Story,
 } from "@/lib/place-stories";
 import { groupTopics } from "@/lib/group-topics";
 import places from "@/generated/home.json";
-import { MobileFigures, MobileNav, PlaceSheet } from "./MobileExplorer";
+import { MobileFigures, MobileNav } from "./MobileExplorer";
 
 type Props = {
   initial?: Place;
@@ -32,6 +33,10 @@ type Props = {
 const RankedGroups = dynamic(() =>
   import("./RankedGroups").then((m) => m.RankedGroups),
 );
+const LocalMap = dynamic(() => import("./LocalMap").then((m) => m.LocalMap), {
+  loading: () => <p>Loading local boundaries…</p>,
+});
+const PlaceSheet = dynamic(() => import("./PlaceSheet").then((m) => m.PlaceSheet));
 const levels = ["National", "Province", "District", "Local government"];
 const nepal = places.find((p) => p.level === 0)!;
 const alphabetical = (a: Place, b: Place) => a.name.localeCompare(b.name, "en");
@@ -109,7 +114,9 @@ function Reader({
           : []),
         "via DataNepal",
         url,
-      ].join(" · ");
+      ]
+        .filter(Boolean)
+        .join(" · ");
       if (share && navigator.share) {
         await navigator.share({ title: story.title, text: citation });
         return;
@@ -134,9 +141,12 @@ function Reader({
       {!seats && <strong className="dn-figure">{story.text}</strong>}
       {seats && <p>{story.note}</p>}
       <small>
-        {story.period} · {story.status}
+        {story.period}
+        {/* A census count or rate says so itself. Estimates, provisional
+            figures and allocations have to be told apart. */}
+        {!["Count", "Rate"].includes(story.status) && " · " + story.status}
       </small>
-      {!seats && <p>{story.note}</p>}
+      {!seats && story.note && <p>{story.note}</p>}
       {seats ? (
         <>
           <div className="dn-between dn-rule">
@@ -211,6 +221,7 @@ const overview = [
   "life_expectancy_at_birth",
   "households",
   "absent_population_abroad",
+  "poverty_rate",
   "remittances_percent_gdp",
   "hor_fptp_seats_won",
   "age_sex",
@@ -258,7 +269,7 @@ function available(place: Place, series: Story[], election: Distribution) {
     text: number.format(place.education),
     points: [],
   });
-  const fiscal = fiscalStories(place);
+  const fiscal = [povertyStory(place), ...fiscalStories(place)];
   // Constituencies do not follow municipal boundaries, so results stop here.
   const seats: Story[] =
     place.seats && place.level > 0
@@ -371,7 +382,8 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   }
   function pick(p: Place) {
     request.current++;
-    const keep = isCensus(story) || story.topic === "Budget";
+    const keep =
+      isCensus(story) || story.topic === "Budget" || story.id === "poverty_rate";
     select(p, keep ? keyOf(story) : "", topic);
   }
   useEffect(() => {
@@ -440,6 +452,16 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     document.getElementById("atlas")?.scrollIntoView();
     return true;
   }
+  useEffect(() => {
+    function restart() {
+      request.current++;
+      select(nepal);
+      window.history.replaceState(null, "", "/");
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("dn-home", restart);
+    return () => window.removeEventListener("dn-home", restart);
+  });
   function choose(group: string) {
     const first = options(group)[0];
     setTopic(group);
@@ -450,9 +472,14 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   const [query, setQuery] = useState("");
   const example = districts.find((p) => p.name === "Kathmandu")!;
   const preview = hover ?? (place.level ? place : example);
-  const matches = [nepal, ...provinces, ...districts, ...locals].filter((p) =>
-    p.name.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  // Names first, then what lies inside a province or district of that name.
+  const everywhere = [nepal, ...provinces, ...districts, ...locals];
+  const named = (p?: Place) =>
+    !!p?.name.toLowerCase().includes(query.trim().toLowerCase());
+  const matches = [
+    ...everywhere.filter(named),
+    ...everywhere.filter((p) => p.level > 1 && !named(p) && named(byId.get(p.parent!))),
+  ];
   function openDirectory() {
     setQuery("");
     directory.current?.showModal();
@@ -555,6 +582,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           ) : (
             <CountryMap
               districts={districts}
+              chosen={place.level ? place : example}
               preview={preview}
               pick={inspect}
               hover={setHover}
@@ -575,7 +603,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
               <strong>{display(preview.values[0], 0)}</strong> literacy · ages 5+
             </p>
             <a className="dn-source" href={censusStory(preview, 0).url}>
-              2021 Census · Rate
+              2021 Census
             </a>
             {district && (
               <label>
@@ -682,30 +710,6 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <select
-          aria-label="Choose province"
-          value={province?.id ?? ""}
-          onChange={(e) => goTo(byId.get(e.target.value) ?? nepal)}
-        >
-          <option value="">All provinces</option>
-          {provinces.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Find a district on the map"
-          value={district?.id ?? ""}
-          onChange={(e) => goTo(byId.get(e.target.value) ?? nepal)}
-        >
-          <option value="">All districts</option>
-          {districts.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
         {matches.slice(0, 90).map((p) => (
           <button key={p.id} onClick={() => goTo(p)}>
             {p.name}
@@ -754,11 +758,9 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           <div className="dn-place-scope">
             <span>{place.name}</span>
             <button onClick={() => pick(nepal)}>Nepal only</button>
-            <small>
-              {stories.some((s) => s.period !== "2021 Census")
-                ? "Mixed reference periods"
-                : "2021 Census"}
-            </small>
+            {stories.some((s) => s.period !== "2021 Census") && (
+              <small>Mixed reference periods</small>
+            )}
           </div>
         )}
         <div className="dn-between dn-heading">
@@ -813,12 +815,6 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             </div>
           )}
         </div>
-        {topic === "Census" && (
-          <p className="dn-periods">
-            {place.name} · {levels[place.level]} · 2021 Census
-            {story.points.length > 1 && " with 2011 comparison"}
-          </p>
-        )}
         <div className="dn-split">
           <div className="dn-list">
             {shown.map((s) => (
@@ -867,7 +863,6 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           />
         </div>
         <div className="dn-between dn-rule">
-          <a href="/about/#maps">Map credits</a>
           <a href={href(place) + "#profile"}>{place.name} · All data →</a>
           <Link href="/indicators/">Browse indicators →</Link>
         </div>

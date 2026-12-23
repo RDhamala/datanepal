@@ -161,6 +161,17 @@ const TABLE: [string[], string[]][] = [
   ],
   [
     [
+      "health post",
+      "hospital",
+      "clinic",
+      "health centre",
+      "health center",
+      "health facility",
+    ],
+    ["/indicators/health-facilities/"],
+  ],
+  [
+    [
       "food prices",
       "food price",
       "rice price",
@@ -172,6 +183,20 @@ const TABLE: [string[], string[]][] = [
     ["/indicators/retail-food-price/"],
   ],
   [["poverty", "poor", "poverty line", "poverty rate"], ["/indicators/poverty-rate/"]],
+  [
+    [
+      "disaster",
+      "flood",
+      "landslide",
+      "earthquake",
+      "fire",
+      "lightning",
+      "storm",
+      "bipad",
+      "houses destroyed",
+    ],
+    ["/indicators/disaster-deaths/"],
+  ],
   [["rain", "rainfall", "monsoon", "precipitation"], ["/indicators/rainfall-annual/"]],
   [["cooking", "firewood", "lpg", "cooking gas"], COOKING],
   [["job", "occupation", "farming", "farmer", "self employed"], WORK],

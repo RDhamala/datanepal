@@ -1,4 +1,4 @@
-# ADR-0018: A market is a place inside a local unit, and its prices stay with it
+# ADR-0020: A market is a place inside a local unit, and its prices stay with it
 
 **Status:** Accepted · 2026-12-23 · Extends [ADR-0002](0002-canonical-geography-identity.md) and [ADR-0003](0003-canonical-observation-model.md)
 
@@ -55,7 +55,7 @@ Bharatpur on the evidence of one market there.
 this project does not guess at the rest.
 
 **A separate table, as wards have.** ADR-0015 split wards off because they would
-have quadrupled what every build worker loads. This adds 43,633 rows to 554,841
+have quadrupled what every build worker loads. This adds 43,633 rows to 603,228
 and about 600 a month, so the split would cost clarity and buy little.
 
 **Dropping suspicious prices.** About 49 prices jump for one month and return,

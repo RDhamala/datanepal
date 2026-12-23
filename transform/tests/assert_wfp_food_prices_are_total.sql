@@ -11,7 +11,7 @@
   - Each market's point lies within half a degree of its local unit's centre, and all
     seven provinces have one. The exact check, that WFP's point falls inside the
     local unit's boundary and in the district WFP names, was made for all 25
-    when the crosswalk was written (docs/adr/0018).
+    when the crosswalk was written (docs/adr/0020).
 */
 
 with prices as (select * from {{ ref('stg_wfp__food_prices') }}),

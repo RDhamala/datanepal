@@ -3,7 +3,7 @@ import type { Observation, Place } from "./data";
 import { hrefOf } from "./editorial";
 
 /*
-  The World Food Programme's monthly food prices, by market town (ADR-0018).
+  The World Food Programme's monthly food prices, by market town (ADR-0020).
 
   A price belongs to its town. The local government, district and province a
   town lies in list it by name; none is given a price of its own. The "middle"

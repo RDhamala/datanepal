@@ -11,7 +11,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { againstNepal } from "@/components/economy/PovertySection";
+import { againstNepal } from "@/lib/estimate";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
 import { describe, expect, it } from "vitest";
 import { exactValue } from "./findings";
@@ -21,6 +21,8 @@ import { fiscalYearLabel, formatDensity, formatPeriod } from "./format";
 import {
   HELD_DATASETS,
   HELD_PERIOD_TYPES,
+  HEALTH_INDICATOR,
+  healthFor,
   OWN_VIEW_INDICATORS,
   BUDGET_INDICATOR,
   SPENDING_INDICATOR,
@@ -28,6 +30,9 @@ import {
   POVERTY_INDICATOR,
   FOOD_PRICE_INDICATOR,
   povertyFor,
+  disastersFor,
+  OWN_VIEW_DATASETS,
+  DISASTER_INDICATOR,
   RAINFALL_INDICATOR,
   rainfallFor,
   gdpFor,
@@ -35,6 +40,7 @@ import {
   fiscalSeriesIndicators,
   producerOf,
   nationalFiscalSeries,
+  tradeSplitFor,
   AGE_BANDS,
   allPlaces,
   asPercentValue,
@@ -51,6 +57,7 @@ import {
   placeBySlug,
   metricMapFor,
   places,
+  provinces,
   populationOf,
   seriesFor,
   datasetsOf,
@@ -58,6 +65,7 @@ import {
   sourcesFor,
   statusLabel,
   tablesFor,
+  nationalHeadline,
   units,
   topics,
   liveTopics,
@@ -783,12 +791,13 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const dist = path.join(__dirname, "..", "..", "publish", "dist");
     const raw = (await parquetReadObjects({
       file: await asyncBufferFromFile(path.join(dist, "observations.parquet")),
-      columns: ["indicator_id", "dataset_id", "period_type", "status"],
+      columns: ["indicator_id", "dataset_id", "period_type", "status", "period_start"],
     })) as {
-      indicator_id: string;
       dataset_id: string;
+      indicator_id: string;
       period_type: string;
       status: string;
+      period_start: string | Date;
     }[];
     const fiscal = raw.filter((o) => o.period_type === "fiscal_year");
     // Allocations: 838 places x 7 figures x 4 years. Releases (FCGO): 838
@@ -797,40 +806,67 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // provinces and Nepal) x 8 years, of which the newest year's 8 are
     // provisional. NRB national CPI: Nepal x 3 groups x the 8 years the
     // fiscal-year seed can date. ADB's KIDB (NSO national accounts, NRB
-    // trade and current account): Nepal x 21 series x the 7 dateable years
-    // ADB reaches (2075/76-2081/82). In the export, each with its status.
+    // current account): Nepal x 18 series x the 7 dateable years ADB reaches
+    // (2075/76-2081/82). NRB's trade: 92 rows a year (exports and imports for
+    // 4 partners x 11 goods rows, and 4 balances) x 8 years, less the 10 kinds
+    // of goods missing for exports to China in 2075/76; the newest year is
+    // provisional. In the export, each with its status.
+    const trade = 92 * 8 - 10;
     const count = (status: string) => fiscal.filter((o) => o.status === status).length;
     expect(count("allocation")).toBe(838 * 7 * 4);
-    expect(count("actual")).toBe(838 * 2 + 838 * 3 + 56 + 24 + 21 * 7);
-    expect(count("provisional")).toBe(8);
-    expect(fiscal.length).toBe(838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24 + 21 * 7);
+    expect(count("actual")).toBe(838 * 2 + 838 * 3 + 56 + 24 + 18 * 7 + trade - 92);
+    expect(count("provisional")).toBe(8 + 92);
+    expect(fiscal.length).toBe(
+      838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24 + 18 * 7 + trade,
+    );
 
     // NSO's poverty estimates: a rate for 838 places, and a count of people for
     // the 830 modelled ones. Held because no generic chart shows a range.
     const rain = raw.filter((o) => o.dataset_id === "wfp-rainfall-npl");
     const survey = raw.filter(
-      (o) => o.period_type === "multi_year" && o.dataset_id !== "wfp-rainfall-npl",
+      (o) =>
+        o.period_type === "multi_year" &&
+        !["bipad-incidents", "wfp-rainfall-npl"].includes(o.dataset_id),
     );
     expect(survey.length).toBe(838 + 830);
 
+    // The health facility register: 838 places x 7 types x 3 operators, a reading.
+    const register = raw.filter((o) => o.dataset_id === "mohp-nhfr");
+    const readings = new Set(register.map((o) => String(o.period_start))).size;
+    expect(register.length).toBe(838 * 21 * readings);
+
+    // Disaster records: every place's own counts, held because a yearly total
+    // of reports would read as a trend (ADR-0018).
+    const disasters = raw.filter((o) => o.dataset_id === "bipad-incidents");
+    expect(disasters.length).toBe(30_084);
     // Market prices, which grow by about 600 a month. 43,633 on 23 December 2026.
     const monthly = raw.filter((o) => o.period_type === "month");
     expect(monthly.length).toBeGreaterThanOrEqual(43_633);
 
     const shown = await observations();
+    expect(shown.some((o) => OWN_VIEW_DATASETS.has(o.dataset_id))).toBe(false);
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
     // UNFPA's 2023 projection (4,590 rows, 85 places) is held too (F1).
     // So is rainfall, which rainfallFor() draws against its average.
     expect(shown.length).toBe(
-      raw.length - fiscal.length - 4590 - survey.length - rain.length - monthly.length,
+      raw.length -
+        fiscal.length -
+        4590 -
+        survey.length -
+        disasters.length -
+        monthly.length -
+        rain.length -
+        register.length,
     );
     // The budget indicator is held from the generic accessors, but it has a
     // renderer of its own, so it is listed and gets a page.
     const ids = new Set((await indicators()).map((i) => i.indicator_id));
     expect(ids.has(BUDGET_INDICATOR)).toBe(true);
     expect([...OWN_VIEW_INDICATORS].sort()).toEqual([
+      DISASTER_INDICATOR,
       BUDGET_INDICATOR,
       GDP_INDICATOR,
+      HEALTH_INDICATOR,
       SPENDING_INDICATOR,
       POVERTY_INDICATOR,
       RAINFALL_INDICATOR,
@@ -1022,7 +1058,8 @@ describe("fiscal years and allocations (ADR-0011)", () => {
 
   it("finds exactly the national fiscal-year series, and fails closed", async () => {
     const ids = await fiscalSeriesIndicators();
-    // NRB's fiscal-year CPI and the 21 series ADB's KIDB compiles. GDP and the
+    // NRB's fiscal-year CPI and the 18 series ADB's KIDB compiles, and
+    // NRB's exports, imports and trade balance. GDP and the
     // budget have renderers of their own and are not among them.
     expect(ids.size).toBe(22);
     expect(ids.has("cpi_inflation_fiscal_year")).toBe(true);
@@ -1111,6 +1148,36 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect(trade.unit?.symbol).toBe("Rs ");
   });
 
+  it("splits merchandise trade by partner and kind of goods", async () => {
+    const exports = (await tradeSplitFor("merchandise_exports_npr"))!;
+    const imports = (await tradeSplitFor("merchandise_imports_npr"))!;
+    for (const t of [exports, imports]) {
+      expect(t.partners.map((p) => p.memberId)).toEqual([
+        "india",
+        "china",
+        "other_countries",
+      ]);
+      expect(t.partners.every((p) => p.years.length === 8)).toBe(true);
+      expect(t.goods).toHaveLength(10);
+      expect(t.latest.label).toBe("FY 2082/83");
+      expect(t.latest.status).toBe("provisional");
+      const partners = t.partners.reduce((n, p) => n + p.years.at(-1)!.value, 0);
+      expect(Math.abs(partners - t.latest.value)).toBeLessThan(1e6);
+    }
+    // NRB's workbook: Rs 2,096,379.07 million in, Rs 315,290.47 million out,
+    // led by machinery and by vegetable oils.
+    expect(imports.latest.value / 1e6).toBeCloseTo(2_096_379.07, 1);
+    expect(exports.latest.value / 1e6).toBeCloseTo(315_290.47, 1);
+    expect(imports.goods[0].memberId).toBe("machinery_transport");
+    expect(exports.goods[0].memberId).toBe("oils_fats");
+    // A balance has partners and no kinds of goods; other series have neither.
+    const balance = (await tradeSplitFor("merchandise_trade_balance_npr"))!;
+    expect(balance.goods).toEqual([]);
+    expect(balance.partners[0].years.at(-1)!.value).toBeLessThan(0);
+    expect(await tradeSplitFor("cpi_inflation_fiscal_year")).toBeNull();
+    expect(await tradeSplitFor("gdp_growth_real")).toBeNull();
+  });
+
   it("lists every fiscal series in the search index", async () => {
     const file = path.join(__dirname, "..", "public", "search-index.json");
     const index = JSON.parse(fs.readFileSync(file, "utf8")) as {
@@ -1128,6 +1195,12 @@ describe("fiscal years and allocations (ADR-0011)", () => {
         path.join(__dirname, "..", "scripts", file),
         "utf8",
       );
+      const views = script.match(
+        /const OWN_VIEW_DATASETS = new Set\(\[([^\]]*)\]\)/,
+      )![1];
+      expect([...views.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1])).toEqual([
+        ...OWN_VIEW_DATASETS,
+      ]);
       const block = script.match(
         /const HELD_PERIOD_TYPES = new Set\(\[([^\]]*)\]\)/,
       )![1];
@@ -1272,6 +1345,82 @@ describe("metricMapFor, group outlines", () => {
     const locals = all.filter((p) => p.parent_place_id === humla.place_id);
     const local = await metricMapFor(locals, ["population"], frame);
     expect(local!.groups).toHaveLength(0);
+  });
+});
+
+describe("health facility register", () => {
+  it("gives every place each type, public and private, adding up", async () => {
+    const measured = (await places()).filter(
+      (p) => !["protected_area", "electoral_constituency"].includes(p.place_type),
+    );
+    let locals = 0;
+    for (const p of measured) {
+      const h = (await healthFor(p.place_id))!;
+      expect(h, p.name_en).not.toBeNull();
+      expect(
+        h.types.reduce((n, t) => n + t.all, 0),
+        p.name_en,
+      ).toBe(h.all);
+      for (const t of h.types) expect(t.government + t.other).toBe(t.all);
+      expect(h.primaryCare, p.name_en).toBeGreaterThan(0);
+      if (p.admin_level === 3) locals += h.all;
+    }
+    const nepal = (await healthFor((await country())!.place_id))!;
+    expect(locals).toBe(nepal.all);
+    expect(nepal.label).toMatch(/^[A-Z][a-z]+ 20\d\d$/);
+  });
+});
+
+describe("disaster records (ADR-0018)", () => {
+  it("gives a local government one total to 2022, and says nothing where none exists", async () => {
+    const all = await places();
+    const local = all.filter((p) => LOCAL_TYPES.has(p.place_type));
+    const missing: string[] = [];
+    for (const p of local) {
+      const d = await disastersFor(p.place_id);
+      if (!d) missing.push(p.name_en!);
+      else {
+        expect(d.label, p.name_en!).toBe("2018 to 2022");
+        expect(d.years, p.name_en!).toEqual([]);
+      }
+    }
+    // Remote, thinly populated places; no record is not a zero.
+    expect(missing.sort()).toEqual([
+      "Chharka Tangsong",
+      "Dolpo Buddha",
+      "Kaike",
+      "Lomanthang",
+      "Narpa Bhumi",
+      "Ngisyang",
+    ]);
+  });
+
+  it("holds the 2023 Jajarkot earthquake and the national total", async () => {
+    const nepal = (await disastersFor((await country())!.place_id))!;
+    expect(nepal.years[0].year).toBe(2018);
+    // The government's count for the November 2023 earthquake was 154 deaths.
+    const quake = nepal.years
+      .find((y) => y.year === 2023)!
+      .hazards.find((h) => h.id === "earthquake")!;
+    expect(quake.count.deaths).toBeGreaterThanOrEqual(154);
+    expect(quake.count.deaths).toBeLessThan(165);
+    // Kinds add up to the total in every year.
+    for (const y of nepal.years)
+      expect(y.hazards.reduce((n, h) => n + h.count.deaths, 0)).toBe(y.all.deaths);
+    // Reports, not a census, wherever the latest year is quoted.
+    const h = nationalHeadline(DISASTER_INDICATOR, {
+      pop: null,
+      series: [],
+      profile: [],
+      units: await units(),
+      disasters: nepal,
+    } as unknown as Parameters<typeof nationalHeadline>[1])!;
+    expect(h.status).toBe("recorded");
+    expect(h.value).toBe(nepal.years.at(-1)!.all.deaths);
+    let provincial = 0;
+    for (const p of await provinces())
+      provincial += (await disastersFor(p.place_id))!.total.deaths;
+    expect(provincial).toBe(nepal.total.deaths);
   });
 });
 

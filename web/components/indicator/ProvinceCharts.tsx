@@ -2,7 +2,7 @@ import { ValueBars } from "./ValueBars";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
-import { Deviations } from "@/components/reader/parts";
+import { Deviations } from "@/components/reader/shapes";
 import { shareText } from "@/lib/breakdowns";
 import { ShareChart, type GraphicRow } from "./ShareChart";
 

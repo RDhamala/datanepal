@@ -174,7 +174,7 @@ constituencies as (
 ),
 
 /*
-  Market towns the World Food Programme prices each month (docs/adr/0018). A
+  Market towns the World Food Programme prices each month (docs/adr/0020). A
   market is a point inside a local unit, not a level of government, so it has
   no admin_level and no area. The local unit comes from wfp_market_crosswalk.
   The name is WFP's own spelling, and WFP prints no Nepali one.

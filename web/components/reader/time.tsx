@@ -53,7 +53,9 @@ type Props = {
   /** For series that state one status for every point. */
   status: string;
   /** Money at each year's own prices: a change would read as real growth. */
-  nominal?: boolean;
+  /** "count": yearly counts, where one event sets a year and a change says
+   *  nothing about a trend. */
+  nominal?: boolean | "count";
 };
 
 const [left, right, top, base] = [64, 422, 35, 189];
@@ -244,7 +246,7 @@ export function Timeline({ name, points, style, status: basis, nominal }: Props)
                 ? delta + " since " + when(points[at - 1])
                 : at === 0
                   ? "First period shown"
-                  : nominal && "At that year’s prices"}
+                  : nominal === true && "At that year’s prices"}
             </small>
           </div>
           <button

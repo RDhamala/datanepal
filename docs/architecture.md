@@ -148,7 +148,7 @@ per-capita figure across places.
 | Election candidate results | yes | constituency places, `candidate`/`party` dimensions, `value_text` for a winning party |
 | School counts by type | yes | `level`/`management` dimensions |
 | Health facility counts | yes | `facility_type`/`ownership` dimensions |
-| Commodity prices over time | loaded | `market` places, a `food` dimension, one unit per food, monthly periods ([ADR-0018](adr/0018-a-market-is-a-place-inside-a-local-unit.md)) |
+| Commodity prices over time | loaded | `market` places, a `food` dimension, one unit per food, monthly periods ([ADR-0020](adr/0020-a-market-is-a-place-inside-a-local-unit.md)) |
 
 Two of these need work beyond the schema, and the schema does not block either:
 electoral constituencies are a place *type* not yet loaded, and

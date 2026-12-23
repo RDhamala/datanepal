@@ -1,5 +1,8 @@
 // Run against the static export. Each navigation starts with a fresh document,
 // including hydration and the lazy local-government data and boundary bundles.
+//
+// All 830 places are opened, by several tabs at once drawing from one queue.
+// One tab took 17 minutes of a pull request's 20 (December 2026).
 import fs from "node:fs";
 
 const measures = [
@@ -219,6 +222,7 @@ async function exercise(p, titles) {
       check(box.left >= svg.left - 1 && box.right <= svg.right + 1 && box.top >= svg.top - 1 &&
         box.bottom <= svg.bottom + 1, "clipped label " + label.textContent);
     }
+    check(all(".dn-local-map text").length === all(".dn-local-map path").length, "every place named");
     if (p.level === 3) {
       check(mapLink()?.querySelector("path").getAttribute("fill") === "#bb2440", "highlight");
       check(all(".dn-local-map text").some(t => t.textContent === p.name), "selected label");
@@ -229,7 +233,7 @@ async function exercise(p, titles) {
   return issues;
 }
 
-export async function checkCensus(page, origin, width) {
+export async function checkCensus(pages, origin, width) {
   const read = name => JSON.parse(fs.readFileSync("generated/" + name + ".json", "utf8"));
   const parents = read("home");
   const districts = parents.filter(p => p.level === 2);
@@ -253,7 +257,9 @@ export async function checkCensus(page, origin, width) {
     return { id, residual, query, found, data, inNepal };
   });
   const failed = [];
-  for (const [i, p] of places.entries()) {
+  let next = 0;
+  let checked = 0;
+  async function checkPlace(page, p) {
     const census = read("profiles/" + p.id).find(t => t.id === "population" && t.status === "actual" && t.start.startsWith("2021-"));
     const bands = census.rows.filter(r => r.member.startsWith("age_band=")).sort((a,b) => parseInt(a.member.slice(9)) - parseInt(b.member.slice(9)))
       .map(r => [r.male, r.female]);
@@ -282,10 +288,16 @@ export async function checkCensus(page, origin, width) {
     if (issues.length) {
       failed.push(p.path);
       if (failed.length <= 30) console.error("Census issue", width, p.path, issues.join(", "));
-      if (i === 4 && failed.length === 5) throw new Error("First five census checks failed");
     }
-    if ((i + 1) % 100 === 0) console.log("Census", width, i + 1, "checked");
+    checked++;
+    if (checked === 5 && failed.length === 5) throw new Error("First five census checks failed");
+    if (checked % 100 === 0) console.log("Census", width, checked, "checked");
   }
+  await Promise.all(pages.map(async (page) => {
+    while (next < places.length) await checkPlace(page, places[next++]);
+  }));
+  // A tab that stopped early must not read as places that passed.
+  if (checked !== places.length) throw new Error("Checked " + checked + " of " + places.length + " places");
   console.log("Census", width, "77 districts, 753 local governments,", failed.length, "failed");
   return failed.length;
 }
