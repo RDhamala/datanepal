@@ -102,7 +102,9 @@ between them): `ReferenceMap` for administrative navigation (fill = identity),
 `MetricMap` for magnitude (fill = quantile-classed value, switchable metric).
 Labels stay inside the frame — no margin band, no leader lines; the sequence is
 full size → smaller → drop type word → wrap → offset with anchor dot → dot only,
-named in the table. Abbreviations come only from the reviewed `SHORT_NAMES`
+named in the table. The explorer's district map is the exception: it names every
+local government, with a line to the ones beside the district
+(`web/lib/local-labels.ts`). Abbreviations come only from the reviewed `SHORT_NAMES`
 table (`web/lib/maplabels.ts`) — never derive one on the fly; a generated
 abbreviation once produced "Nawal…" for two different districts.
 
