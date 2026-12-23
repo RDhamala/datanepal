@@ -63,7 +63,8 @@ export function writeProfileTables(dir, profiles, observations, members, dataset
     // The age chart uses the census, never the later projection.
     const census = result.find(t => t.id === "population" && t.status === "actual" && t.start.startsWith("2021-"));
     if (!census) throw new Error("Missing 2021 population for " + place);
-    const [total, ...bands] = census.rows;
+    const total = census.rows.find(r => r.member === "all");
+    const bands = census.rows.filter(r => r.member.startsWith("age_band="));
     const cells = Array.from({ length: 17 }, (_, i) => {
       const age = i === 16 ? "80+" : (5 * i) + "-" + (5 * i + 4);
       const row = bands.find(b => b.member === "age_band=" + age);
@@ -73,7 +74,7 @@ export function writeProfileTables(dir, profiles, observations, members, dataset
     });
     if (bands.length !== 17 || cells.reduce((sum, r) => sum + r[0], 0) !== total.male ||
         cells.reduce((sum, r) => sum + r[1], 0) !== total.female ||
-        total.male + total.female !== total.all) throw new Error("Invalid age totals " + place);
+        total.male + total.female !== total.all) throw new Error("Invalid age totals " + place + " " + JSON.stringify({total, bands: bands.length, male: cells.reduce((n,r) => n+r[0],0), female: cells.reduce((n,r) => n+r[1],0)}));
     pyramids[place] = cells;
     fs.writeFileSync(path.join(dir, place + ".json"), JSON.stringify(result));
   }

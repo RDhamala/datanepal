@@ -187,7 +187,7 @@ export async function checkCensus(page, origin, width) {
   const failed = [];
   for (const [i, p] of places.entries()) {
     const census = read("profiles/" + p.id).find(t => t.id === "population" && t.status === "actual" && t.start.startsWith("2021-"));
-    const bands = census.rows.slice(1).sort((a,b) => parseInt(a.member.slice(9)) - parseInt(b.member.slice(9)))
+    const bands = census.rows.filter(r => r.member.startsWith("age_band=")).sort((a,b) => parseInt(a.member.slice(9)) - parseInt(b.member.slice(9)))
       .map(r => [r.male, r.female]);
     const parent = parents.find(x => x.id === p.parent);
     const parentName = parent.name, parentPopulation = parent.values[5];
