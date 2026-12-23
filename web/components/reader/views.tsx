@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import {
   censusStory,
   display,
@@ -13,36 +13,30 @@ import groups from "@/lib/breakdown-groups.json";
 import { PopulationPyramid } from "../PopulationPyramid";
 import * as P from "./parts";
 import * as T from "./time";
+import { onDemand } from "./on-demand";
 
 // These drawings sit behind tabs or a data file, so they load with the first
 // one chosen and stay out of every page's opening download.
 const drawings = () => import("./later");
-const ProvinceCircles = lazy(() =>
-  drawings().then((m) => ({ default: m.ProvinceCircles })),
-);
-const ProvinceScatter = lazy(() =>
-  drawings().then((m) => ({ default: m.ProvinceScatter })),
-);
-const DistrictMap = lazy(() => drawings().then((m) => ({ default: m.DistrictMap })));
-const SexRows = lazy(() => drawings().then((m) => ({ default: m.SexRows })));
-const Lines = lazy(() => drawings().then((m) => ({ default: m.Lines })));
-const YearStacks = lazy(() => drawings().then((m) => ({ default: m.YearStacks })));
-const GrantPairs = lazy(() => drawings().then((m) => ({ default: m.GrantPairs })));
-const SeatSquares = lazy(() => drawings().then((m) => ({ default: m.SeatSquares })));
-const Endpoints = lazy(() => drawings().then((m) => ({ default: m.Endpoints })));
+const ProvinceCircles = onDemand(drawings, "ProvinceCircles");
+const ProvinceScatter = onDemand(drawings, "ProvinceScatter");
+const DistrictMap = onDemand(drawings, "DistrictMap");
+const SexRows = onDemand(drawings, "SexRows");
+const Lines = onDemand(drawings, "Lines");
+const YearStacks = onDemand(drawings, "YearStacks");
+const GrantPairs = onDemand(drawings, "GrantPairs");
+const SeatSquares = onDemand(drawings, "SeatSquares");
+const Endpoints = onDemand(drawings, "Endpoints");
 const ranges = () => import("./ranges");
-const Poverty = lazy(() => ranges().then((m) => ({ default: m.Poverty })));
-const Wards = lazy(() => ranges().then((m) => ({ default: m.Wards })));
+const Poverty = onDemand(ranges, "Poverty");
+const Wards = onDemand(ranges, "Wards");
 const shapes = () => import("./shapes");
-const Ribbon = lazy(() => shapes().then((m) => ({ default: m.Ribbon })));
-const SexGap = lazy(() => shapes().then((m) => ({ default: m.SexGap })));
-const Slope = lazy(() => shapes().then((m) => ({ default: m.Slope })));
-const LevelDots = lazy(() => shapes().then((m) => ({ default: m.LevelDots })));
-const PeerRanks = lazy(() => shapes().then((m) => ({ default: m.PeerRanks })));
-const Deviations = lazy(() => shapes().then((m) => ({ default: m.Deviations })));
-const later = (chart: ReactNode) => (
-  <Suspense fallback={<p role="status">Loading the chart…</p>}>{chart}</Suspense>
-);
+const Ribbon = onDemand(shapes, "Ribbon");
+const SexGap = onDemand(shapes, "SexGap");
+const Slope = onDemand(shapes, "Slope");
+const LevelDots = onDemand(shapes, "LevelDots");
+const PeerRanks = onDemand(shapes, "PeerRanks");
+const Deviations = onDemand(shapes, "Deviations");
 
 export type Bands = number[][];
 /** The parts behind one place, from generated/breakdowns. */
@@ -187,7 +181,7 @@ function peers(
           r.text,
           P.against(r, own, rate),
         ]),
-        chart: later(<PeerRanks rows={rows} own={own} rate={rate} pick={c.pick} />),
+        chart: <PeerRanks rows={rows} own={own} rate={rate} pick={c.pick} />,
         note:
           `${place.name} ranks ${P.rankOf(rows, own.value)} of ${rows.length}. ` +
           "The dashed mark repeats its value on each row." +
@@ -215,7 +209,7 @@ function provinceRates(c: Context, i: number): Option {
       label: "Dashed line: Nepal " + display(nepal, i),
       head: ["Province", c.story.title, "Against Nepal"],
       rows: rows.map((r) => [r.place.name, r.text, T.signed(r.value - nepal) + " pp"]),
-      chart: later(<Deviations rows={rows} nepal={nepal} />),
+      chart: <Deviations rows={rows} nepal={nepal} />,
       note: "Select a row to see its distance from the national rate.",
     }),
   };
@@ -243,7 +237,7 @@ function districtMap(c: Context, i: number): Option[] {
           r.text,
           T.signed(r.value - nepal) + " pp",
         ]),
-        chart: later(<DistrictMap rows={rows} nepal={nepal} pick={c.pick} />),
+        chart: <DistrictMap rows={rows} nepal={nepal} pick={c.pick} />,
         note: "Darker districts have higher rates. Select one on the map or in the list.",
       }),
     },
@@ -349,11 +343,11 @@ function rateLevels(c: Context, i: number): Option[] {
           display(p.values[i], i),
           p === c.nepal ? "—" : T.signed(p.values[i] - c.nepal.values[i]) + " pp",
         ]),
-        chart: later(
+        chart: (
           <LevelDots
             pick={c.pick}
             rows={chain.map((place) => ({ place, value: place.values[i] }))}
-          />,
+          />
         ),
         note:
           c.place.name +
@@ -414,13 +408,11 @@ function history(c: Context): Option {
       ]),
       chart:
         index === 0 ? (
-          later(
-            <Slope
-              place={place}
-              points={story.points}
-              nepal={paired ? national : undefined}
-            />,
-          )
+          <Slope
+            place={place}
+            points={story.points}
+            nepal={paired ? national : undefined}
+          />
         ) : (
           <P.PeriodBars
             max={rate ? 100 : Math.max(a.value, b.value)}
@@ -474,7 +466,7 @@ function bySex(c: Context): Option {
       ),
       chart: (
         <>
-          {later(<SexGap women={women} all={all} men={men} />)}
+          <SexGap women={women} all={all} men={men} />
           {others.length > 1 && (
             <>
               <p className="dn-read">
@@ -483,13 +475,11 @@ function bySex(c: Context): Option {
                   : "The seven provinces"}
                 , widest gap first
               </p>
-              {later(
-                <SexRows
-                  rows={others.slice(start, start + 7)}
-                  own={place}
-                  pick={c.pick}
-                />,
-              )}
+              <SexRows
+                rows={others.slice(start, start + 7)}
+                own={place}
+                pick={c.pick}
+              />
             </>
           )}
         </>
@@ -614,7 +604,7 @@ function flows(name: "destinations" | "reasons"): Option[] {
           label: "Width shows the number abroad",
           head: [label, "People", "Share"],
           rows: shareRows(rows),
-          chart: later(<Ribbon rows={pooled(rows)} noun="people reported abroad" />),
+          chart: <Ribbon rows={pooled(rows)} noun="people reported abroad" />,
           note,
         };
       },
@@ -757,7 +747,7 @@ function censusOptions(c: Context): Option[] {
             view: () => ({
               ...table,
               label: "Circle area shows population",
-              chart: later(<ProvinceCircles rows={rows} whole={v[5]} />),
+              chart: <ProvinceCircles rows={rows} whole={v[5]} />,
             }),
           },
           {
@@ -766,7 +756,7 @@ function censusOptions(c: Context): Option[] {
             view: () => ({
               ...table,
               label: "Population and literacy",
-              chart: later(<ProvinceScatter rows={rows} />),
+              chart: <ProvinceScatter rows={rows} />,
               note: "Seven provinces cannot show whether one figure drives the other.",
             }),
           },
@@ -905,7 +895,7 @@ function fiscalOptions(c: Context): Option[] | undefined {
                 number.format(r.planned),
                 r.actual == null ? "Not reported" : number.format(r.actual),
               ]),
-              chart: later(<GrantPairs rows={rows} format={npr} />),
+              chart: <GrantPairs rows={rows} format={npr} />,
               note:
                 "Actual transfers are reported for two of the four years. A missing amount is not zero." +
                 (place.level < 3 ? " " + localSum(place) : ""),
@@ -932,7 +922,7 @@ function fiscalOptions(c: Context): Option[] | undefined {
                 n,
                 ...years.map((y) => number.format(y.parts[j].value)),
               ]),
-              chart: later(<YearStacks years={years} noun="Allocated" format={npr} />),
+              chart: <YearStacks years={years} noun="Allocated" format={npr} />,
               note: "Allocations are planned transfers.",
             };
           },
@@ -972,8 +962,8 @@ function fiscalOptions(c: Context): Option[] | undefined {
                       p.name,
                       ...years.map((y) => number.format(Math.round(y.parts[i].value))),
                     ]),
-                    chart: later(
-                      <YearStacks years={years} noun="Amount and share" format={npr} />,
+                    chart: (
+                      <YearStacks years={years} noun="Amount and share" format={npr} />
                     ),
                     note: localSum(place),
                   };
@@ -1007,8 +997,8 @@ function fiscalOptions(c: Context): Option[] | undefined {
                 T.when(p),
                 ...lines.map((l) => l.values[i].toFixed(2) + "%"),
               ]),
-              chart: later(
-                <Lines years={story.points.map((p) => short(p.label))} lines={lines} />,
+              chart: (
+                <Lines years={story.points.map((p) => short(p.label))} lines={lines} />
               ),
               note: "Food includes beverages. Non-food includes services.",
             };
@@ -1046,7 +1036,7 @@ function seriesOptions(c: Context): Option[] {
         label: "Life expectancy at birth, years",
         head: ["Year", "Life expectancy"],
         rows: [story.points[0], last].map((p) => [p.year, p.text]),
-        chart: later(<Endpoints points={story.points} />),
+        chart: <Endpoints points={story.points} />,
         note: "The bar marks the difference between two estimates, not the years between them.",
       }),
     });
@@ -1061,7 +1051,7 @@ function povertyOptions(c: Context): Option[] {
     name,
     view: () => ({
       label: lineage ? "People below the poverty line" : name,
-      chart: later(<Poverty {...c} list={list} lineage={lineage} />),
+      chart: <Poverty {...c} list={list} lineage={lineage} />,
     }),
   });
   if (!parent) return [view("provinces", "By province", c.provinces)];
@@ -1104,7 +1094,7 @@ function seatOptions(c: Context): Option[] {
           label: "One square per constituency",
           head: ["Constituency", "Winning party"],
           rows: seats.map(([seat, , name]) => [seat, name]),
-          chart: later(<SeatSquares rows={P.ranked([...counts.values()])} />),
+          chart: <SeatSquares rows={P.ranked([...counts.values()])} />,
           note: "Directly elected seats only.",
         };
       },
@@ -1136,13 +1126,13 @@ export function optionsFor(c: Context): Option[] {
         name: "Wards",
         view: () => ({
           label: story.title + " by ward",
-          chart: later(
+          chart: (
             <Wards
               place={c.place}
               index={c.index}
               title={story.title}
               table={c.table}
-            />,
+            />
           ),
         }),
       });
