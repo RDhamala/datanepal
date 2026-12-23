@@ -525,5 +525,20 @@
 	{"dimension_id":"caste_ethnicity","member_id":"nurang","name_en":"Nurang","name_ne":"नुराङ","sort_order":142,"parent_member_id":null},
 	{"dimension_id":"caste_ethnicity","member_id":"other","name_en":"Others","name_ne":"अन्य","sort_order":143,"parent_member_id":null},
 	{"dimension_id":"caste_ethnicity","member_id":"foreigner","name_en":"Foreigner","name_ne":"विदेशी","sort_order":144,"parent_member_id":null},
-	{"dimension_id":"caste_ethnicity","member_id":"not_stated","name_en":"Not stated","name_ne":"उल्लेख नभएको","sort_order":145,"parent_member_id":null}
+	{"dimension_id":"caste_ethnicity","member_id":"not_stated","name_en":"Not stated","name_ne":"उल्लेख नभएको","sort_order":145,"parent_member_id":null},
+	{"dimension_id":"trade_partner","member_id":"all","name_en":"All partners","name_ne":null,"sort_order":0,"parent_member_id":null},
+	{"dimension_id":"trade_partner","member_id":"india","name_en":"India","name_ne":null,"sort_order":1,"parent_member_id":"all"},
+	{"dimension_id":"trade_partner","member_id":"china","name_en":"China","name_ne":null,"sort_order":2,"parent_member_id":"all"},
+	{"dimension_id":"trade_partner","member_id":"other_countries","name_en":"Other countries","name_ne":null,"sort_order":3,"parent_member_id":"all"},
+	{"dimension_id":"goods_group","member_id":"all","name_en":"All goods","name_ne":null,"sort_order":0,"parent_member_id":null},
+	{"dimension_id":"goods_group","member_id":"food_live_animals","name_en":"Food and live animals","name_ne":null,"sort_order":1,"parent_member_id":"all"},
+	{"dimension_id":"goods_group","member_id":"beverages_tobacco","name_en":"Beverages and tobacco","name_ne":null,"sort_order":2,"parent_member_id":"all"},
+	{"dimension_id":"goods_group","member_id":"crude_materials","name_en":"Crude materials, not food or fuel","name_ne":null,"sort_order":3,"parent_member_id":"all"},
+	{"dimension_id":"goods_group","member_id":"mineral_fuels","name_en":"Fuels and lubricants","name_ne":null,"sort_order":4,"parent_member_id":"all"},
+	{"dimension_id":"goods_group","member_id":"oils_fats","name_en":"Animal and vegetable oils and fats","name_ne":null,"sort_order":5,"parent_member_id":"all"},
+	{"dimension_id":"goods_group","member_id":"chemicals","name_en":"Chemicals, including medicines and fertiliser","name_ne":null,"sort_order":6,"parent_member_id":"all"},
+	{"dimension_id":"goods_group","member_id":"manufactured_by_material","name_en":"Materials such as metal, textiles and cement","name_ne":null,"sort_order":7,"parent_member_id":"all"},
+	{"dimension_id":"goods_group","member_id":"machinery_transport","name_en":"Machinery and vehicles","name_ne":null,"sort_order":8,"parent_member_id":"all"},
+	{"dimension_id":"goods_group","member_id":"miscellaneous_manufactured","name_en":"Clothing, footwear and other finished goods","name_ne":null,"sort_order":9,"parent_member_id":"all"},
+	{"dimension_id":"goods_group","member_id":"not_classified","name_en":"Not classified by kind","name_ne":null,"sort_order":10,"parent_member_id":"all"}
 ]

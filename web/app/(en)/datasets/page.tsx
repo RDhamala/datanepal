@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 const names: Record<string, string> = {
-  "adb-kidb-nrb": "Merchandise trade and current account",
+  "adb-kidb-nrb": "Current account",
   "adb-kidb-nso": "National accounts",
   "cod-ab-npl": "Administrative boundaries",
   "cod-ps-npl": "Population projections (not shown on pages)",
@@ -26,6 +26,7 @@ const names: Record<string, string> = {
   "fcgo-consolidated-financial-statements": "Local spending and transfers received",
   "mof-intergovernmental-transfers": "Federal grants to local governments",
   "nrb-cpi": "Consumer price index",
+  "nrb-foreign-trade": "Exports and imports",
   "nrb-provincial-gdp": "Provincial GDP",
   "nso-nphc-2021": "National Population and Housing Census",
   "nso-poverty-2023": "Poverty estimates",

@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T06:30:39.770252+00:00",
-  "code_fingerprint": "dcc5d20dc2ffb89c1524e082f201bdd67595159dfa23d8dee3ddf42b1a458f7e",
+  "generated_at": "2026-12-23T15:08:23.729350+00:00",
+  "code_fingerprint": "61eab300c79d27a05012f682bfc71b0475a50b03dd1a9c1bf4f7b0a7b1c50a2d",
   "table_count": 20,
   "tables": [
     {
@@ -20,10 +20,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 14,
+      "row_count": 15,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 9322
+      "bytes": 9570
     },
     {
       "table": "dimension_members",
@@ -42,10 +42,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 527,
+      "row_count": 542,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 19147
+      "bytes": 19687
     },
     {
       "table": "dimensions",
@@ -64,10 +64,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 25,
+      "row_count": 27,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 5295
+      "bytes": 5547
     },
     {
       "table": "geography",
@@ -119,7 +119,7 @@
       "row_count": 83,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 19102
+      "bytes": 19329
     },
     {
       "table": "licences",
@@ -156,7 +156,8 @@
         "ecn-hor-2026",
         "mof-intergovernmental-transfers",
         "fcgo-consolidated-financial-statements",
-        "nrb-cpi"
+        "nrb-cpi",
+        "nrb-foreign-trade"
       ],
       "effective_licence": "nso-official-statistics",
       "share_alike": false,
@@ -176,10 +177,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 887091,
+      "row_count": 888511,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 9359557
+      "bytes": 9370379
     },
     {
       "table": "observation_intervals",
@@ -224,6 +225,7 @@
         "fcgo-consolidated-financial-statements",
         "nrb-provincial-gdp",
         "nrb-cpi",
+        "nrb-foreign-trade",
         "nso-poverty-2023",
         "adb-kidb-nso",
         "adb-kidb-nrb"
@@ -253,10 +255,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 468152,
+      "row_count": 468857,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 9767683
+      "bytes": 9785955
     },
     {
       "table": "organisations",
@@ -503,10 +505,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 47,
+      "row_count": 49,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 1018
+      "bytes": 1037
     },
     {
       "table": "topics",
@@ -530,7 +532,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3123
+      "bytes": 3122
     },
     {
       "table": "units",
@@ -588,14 +590,14 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 468727,
+    "row_count": 469453,
     "parquet": "observation_history.parquet",
-    "bytes": 9875391
+    "bytes": 9912529
   },
   "sources": [
     {
       "dataset_id": "adb-kidb-nrb",
-      "title": "Nepal — Merchandise Trade and Current Account (NRB, via ADB Key Indicators Database)",
+      "title": "Nepal — Current Account (NRB, via ADB Key Indicators Database)",
       "publisher": "Nepal Rastra Bank",
       "publisher_org_id": "nrb",
       "publisher_name_ne": "नेपाल राष्ट्र बैंक",
@@ -623,6 +625,7 @@
         "Rights decision, recorded 2026-12-21: DataNepal treats NRB's series as covered by ADB's grant, as for adb-kidb-nso. This is the project's reading, not a statement from ADB. See docs/research/adb-kidb-source.md.\n",
         "Fiscal years (mid-July to mid-July), from 2075/76 (2018/19) only, for the same reason as adb-kidb-nso. ADB's newest year is 2081/82 (2024/25), a year behind NRB's own releases.\n",
         "Several of ADB's NRB balance-of-payments series were deliberately left out: its overall balance carries the opposite sign to NRB's own reporting, and direct investment switches sign convention in 2022/23. Secondary income credits are mostly workers' remittances but are broader than the World Bank's remittances series, and the two are never spliced.\n",
+        "ADB's copy of NRB's merchandise exports, imports and trade balance is fetched for checking only. The published figures come from NRB's own workbooks (nrb-foreign-trade), which are a year fresher.\n",
         "Shown by fiscal year on its own indicator pages, labelled \"FY 2081/82\" and never on the axis of a calendar-year series (ADR-0011).\n"
       ]
     },
@@ -868,6 +871,43 @@
         "Only fiscal years from 2075/76 (2018/19) are published, because the platform dates fiscal years from a cited seed that starts there. The workbook reaches back to 1972/73; earlier years stay in staging until their start and end dates are cited.\n",
         "The workbook chains older bases into the 2023/24 base. For 2008/09 to 2013/14 its printed changes differ from those recomputed on the chained index by up to 0.3 percentage points; the connector accepts that named era and publishes NRB's printed change, requiring agreement within 0.006 points everywhere else.\n",
         "Shown by fiscal year on its own indicator pages, labelled \"FY 2081/82\" and never on the axis of a calendar-year series (ADR-0011).\n",
+        "NRB states no reuse licence; the site footer claims all rights reserved. `gov-open` and attribution are the standing project decision recorded against the `nrb` organisation in transform/seeds/seed_organisations.csv. See docs/research/nrb-economy-source.md.\n"
+      ]
+    },
+    {
+      "dataset_id": "nrb-foreign-trade",
+      "title": "Nepal — Merchandise Trade by Partner and Kind of Goods (NRB Database on Nepalese Economy)",
+      "publisher": "Nepal Rastra Bank",
+      "publisher_org_id": "nrb",
+      "publisher_name_ne": "नेपाल राष्ट्र बैंक",
+      "publisher_homepage": "https://www.nrb.org.np",
+      "source_tier": "A",
+      "acquired_from": "Nepal Rastra Bank",
+      "acquired_from_org_id": "nrb",
+      "acquisition_method": "official_download",
+      "acquisition_url": null,
+      "acquired_indirectly": false,
+      "url": "https://www.nrb.org.np/database-on-nepalese-economy/external-sector/",
+      "licence": "gov-open",
+      "licence_statement_url": null,
+      "commercial_reuse": "permitted_with_attribution",
+      "rights_review_status": "reviewed_ok",
+      "retrieved": "2026-12-23",
+      "vintage": "2018-2026",
+      "time_coverage": "2018-2026",
+      "geographic_granularity": "country",
+      "methodology_url": null,
+      "update_frequency": "annual",
+      "revises_published_values": true,
+      "caveats": [
+        "Goods crossing the border as customs records them. Services, such as tourism and transport, are not included, and neither is unrecorded trade.\n",
+        "Exports are valued free on board and imports with cost, insurance and freight, so the balance overstates the gap in the goods themselves.\n",
+        "Exports count goods made from imported materials at full value. In 2082/83 NRB's list of major exports to India has Rs 129 billion of soybean oil, and its list of imports from other countries has Rs 122 billion of crude soybean oil. A rise in exports is not a rise in what Nepal produces by the same amount.\n",
+        "Only India and China are named. All other countries are one group.\n",
+        "The kinds of goods exported to China in 2075/76 are missing: NRB's sheet has no row for that year. China's total for the year is published, from NRB's table by partner.\n",
+        "In 2076/77 NRB's sheet for all partners counts Rs 1.57 billion of exports as crude materials that its sheets by partner count as food. Both are published as printed.\n",
+        "The newest year is provisional, and NRB revises earlier years.\n",
+        "Only fiscal years from 2075/76 (2018/19) are published, because the platform dates fiscal years from a cited seed that starts there. Earlier years, from 2069/70, stay in staging.\n",
         "NRB states no reuse licence; the site footer claims all rights reserved. `gov-open` and attribution are the standing project decision recorded against the `nrb` organisation in transform/seeds/seed_organisations.csv. See docs/research/nrb-economy-source.md.\n"
       ]
     },

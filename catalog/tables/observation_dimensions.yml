@@ -3,7 +3,7 @@ title: Observation dimension members
 description: >
   Long-format dimension assignments for each observation. Joining this to
   observations reconstructs the full key of a measurement.
-sources: [cod-ps-npl, nso-nphc-2021, ecn-hor-2026, mof-intergovernmental-transfers, fcgo-consolidated-financial-statements, nrb-cpi]
+sources: [cod-ps-npl, nso-nphc-2021, ecn-hor-2026, mof-intergovernmental-transfers, fcgo-consolidated-financial-statements, nrb-cpi, nrb-foreign-trade]
 grain: One row per (observation, dimension, member).
 geography_level: none
 caveats:

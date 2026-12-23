@@ -1,0 +1,8 @@
+{
+  "source": "nrb_foreign_trade",
+  "retrieved_at": "2026-12-23T15:03:23.055064+00:00",
+  "fingerprint": "0caf32d0423350d60b7e033ce7a0d27b235b093a3e7dd03f3ca1f6434bbfa00f",
+  "tables": {
+    "merchandise_trade": 1278
+  }
+}

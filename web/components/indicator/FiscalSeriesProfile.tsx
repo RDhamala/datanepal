@@ -1,5 +1,11 @@
 import { ShareChart } from "./ShareChart";
-import { indicatorSlug, indicatorsOfTopic, topics, type Indicator } from "@/lib/data";
+import {
+  indicatorSlug,
+  indicatorsOfTopic,
+  topics,
+  tradeSplitFor,
+  type Indicator,
+} from "@/lib/data";
 import { exactValue } from "@/lib/findings";
 import { headlineOf, sourcesOfIndicator } from "@/lib/indicator";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
@@ -11,6 +17,7 @@ import {
   fiscalChartData,
   fiscalSource,
 } from "@/components/economy/FiscalSeries";
+import { TradeGoodsChart, TradePartnersChart } from "@/components/economy/Trade";
 import { SourceNote } from "@/components/ui";
 
 /*
@@ -30,10 +37,11 @@ export async function FiscalSeriesProfile({
   indicator: Indicator;
 }) {
   const id = ind.indicator_id;
-  const [data, allTopics, { sources }] = await Promise.all([
+  const [data, allTopics, { sources }, trade] = await Promise.all([
     fiscalChartData(id),
     topics(),
     sourcesOfIndicator([id]),
+    tradeSplitFor(id),
   ]);
   // The page router sends only fiscal series here, so this cannot be null
   // unless the export changed under it -- and then the build should stop.
@@ -96,6 +104,21 @@ export async function FiscalSeriesProfile({
         </div>
       </Section>
 
+      {trade && trade.goods.length > 0 && (
+        <Section id="goods" title="By kind of goods">
+          <div className="max-w-3xl">
+            <TradeGoodsChart id={id} trade={trade} source={fiscalSource(series)} />
+          </div>
+        </Section>
+      )}
+      {trade && (
+        <Section id="partners" title="By partner">
+          <div className="max-w-3xl">
+            <TradePartnersChart id={id} trade={trade} source={fiscalSource(series)} />
+          </div>
+        </Section>
+      )}
+
       <ShareChart />
 
       {related.length > 0 && topic && (
@@ -131,7 +154,10 @@ export async function FiscalSeriesProfile({
               {ind.is_additive
                 ? "An amount for one fiscal year. Comparing years at current prices mixes real change with price change."
                 : "A rate or a share: fiscal years are compared, never summed."}
-              {series.parts.length > 0 &&
+              {trade &&
+                " India, China and other countries add up to the total, and so do the kinds of goods."}
+              {!trade &&
+                series.parts.length > 0 &&
                 ` The ${series.parts.map((p) => p.name.toLowerCase()).join(" and ")} groups are shown beside the overall figure, not added to it.`}
             </dd>
             <dt className="text-ink-faint">Fiscal years</dt>

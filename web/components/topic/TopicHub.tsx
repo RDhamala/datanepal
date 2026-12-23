@@ -34,6 +34,7 @@ import { fiveShades, readerBlue } from "@/components/kit/topic";
 import { GdpSection } from "@/components/economy/GdpSection";
 import { PovertySection } from "@/components/economy/PovertySection";
 import { FiscalSeriesSection } from "@/components/economy/FiscalSeries";
+import { TradeSection } from "@/components/economy/Trade";
 import { ElectionDashboard } from "@/components/topic/ElectionDashboard";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
 import { PopulationPyramid } from "@/components/PopulationPyramid";
@@ -77,6 +78,8 @@ type View = {
   gdp?: boolean;
   /** Poverty estimates with their ranges, from povertyFor. */
   poverty?: boolean;
+  /** Exports and imports by kind of goods, from tradeSplitFor. */
+  trade?: boolean;
   /** National fiscal-year series drawn beside each other, from fiscalSeriesFor.
    *  Never on the axis of a calendar-year series. */
   fiscal?: { charts: { id: string; title: string }[]; title: string; sub: string };
@@ -116,6 +119,7 @@ const VIEW: Record<string, View> = {
     headline: "gdp_per_capita_usd",
     gdp: true,
     poverty: true,
+    trade: true,
     fiscal: {
       charts: [
         { id: "gdp_growth_real", title: "Real GDP growth" },
@@ -374,6 +378,8 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       {view.poverty && <PovertySection />}
 
       {view.fiscal && <FiscalSeriesSection {...view.fiscal} />}
+
+      {view.trade && <TradeSection />}
 
       {/* ---------------------------------------------- lead: national line */}
       {seriesLead && (
