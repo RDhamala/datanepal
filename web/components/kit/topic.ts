@@ -19,16 +19,16 @@ export const fallToRise = ["#b3541e", "#efb58c", "#eceef0", "#98c1e2", "#215a9a"
 /** The one mark a chart is about: the year or province being read, or a gain. */
 export const gold = "#cc7a0a";
 
-/** Different groups, never a ranking. Neighbours stay apart without full colour
- *  vision (npm run palette), and every use prints the names. */
+/** Different groups, never a ranking, and none in the gold above. Neighbours stay
+ *  apart without full colour vision (npm run palette). Every use prints the names. */
 export const hues = [
   "#205c9f",
-  "#cc7a0a",
   "#2d9a7f",
   "#8f7db3",
   "#864427",
   "#37525c",
   "#5a97c4",
+  "#a8577e",
   "#7d7a35",
   "#8a919e",
 ];

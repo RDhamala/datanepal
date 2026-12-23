@@ -13,8 +13,8 @@ a district's local governments. Each is 660 px on its longer side.
 - Made on 2026-12-23. Elevation was placed on the atlas drawing
   (`lib/atlas/districts.json`) with an affine fit to the 77 district boxes, median
   error 0.3 of a drawing unit, then shaded from the north-west. Ground above about
-  4,700 m is lightened, and lit slopes above about 3,300 m are warmed to gold, as
-  at sunrise. The gold is decoration and carries no figure.
+  4,700 m is lightened. A gold light on the peaks was tried and taken out: on a page of
+  figures a colour that means nothing misleads.
 - Each district picture is placed by fitting the boxes of its local governments in
   `lib/atlas/locals.json` to their published boundaries, within 1.5 units of 600.
   Boxes changed by a cut-out national park are left out of the fit.

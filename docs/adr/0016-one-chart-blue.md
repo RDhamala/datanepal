@@ -30,7 +30,8 @@ approved pyramid, replacing ADR-0013's purple and green.
 nothing on a chart stood out, and the owner asked whether it felt monotonous.
 Marigold (`gold` in `components/kit/topic.ts`) now marks the one thing a
 chart is about: the year being read, a gain between censuses, the selected
-province, or actual beside allocated spending. Groups that are not a ranking take nine calm colours (`hues` in
+province, or actual beside allocated spending. It never colours a group or
+decorates a map. Groups that are not a ranking take nine calm colours (`hues` in
 the same file), always with their names. Crimson, which used to
 mark any selection, now means the chosen place and nothing else. Both additions
 are checked by `npm run palette`.

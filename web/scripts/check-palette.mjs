@@ -146,12 +146,12 @@ const LIGHT = {
   // hues in components/kit/topic.ts, for groups that are not a ranking.
   groups: [
     "#205c9f",
-    "#cc7a0a",
     "#2d9a7f",
     "#8f7db3",
     "#864427",
     "#37525c",
     "#5a97c4",
+    "#a8577e",
     "#7d7a35",
     "#8a919e",
   ],
