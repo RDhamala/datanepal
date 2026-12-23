@@ -115,7 +115,7 @@ export const phrase = {
   ) => string,
   /** The hint under a strip of every peer. */
   stripHint: ((n, noun) =>
-    `Each dot is one of Nepal's ${n} ${noun}. Hover or tap a dot to see which.`) satisfies (
+    `Each dot is one of Nepal's ${n} ${noun}. Tap one to see which.`) satisfies (
     ...a: [count: string, noun: string]
   ) => string,
 };

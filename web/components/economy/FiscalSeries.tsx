@@ -65,7 +65,7 @@ function tableHeading(unit: Unit | undefined) {
 
 const statusWord = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const when = (p: FiscalPoint) =>
-  p.status === "actual" ? p.label : `${p.label} · ${p.status}`;
+  p.status === "actual" ? p.label : `${p.label} (${p.status})`;
 
 /**
  * The producer, then any credit the source's terms require in their own words:
@@ -114,13 +114,13 @@ export function FiscalYearStems({
   );
 }
 
-/** One sentence from the data: the newest year, and the range it sits in. */
+/** The range the series sits in. The newest year is read out under the chart. */
 function findingOf(s: FiscalSeries, unit: Unit | undefined) {
-  const latest = `${fiscalValue(s.latest.value, unit)} in ${when(s.latest)}, the newest year published.`;
-  if (s.years.length < 3) return latest;
+  if (s.years.length < 3) return undefined;
   const lo = s.years.reduce((a, b) => (b.value < a.value ? b : a));
   const hi = s.years.reduce((a, b) => (b.value > a.value ? b : a));
-  return `${latest} Across the ${s.years.length} fiscal years shown it ranged from ${fiscalValue(lo.value, unit)} in ${lo.label} to ${fiscalValue(hi.value, unit)} in ${hi.label}.`;
+  const at = (p: FiscalPoint) => `${fiscalValue(p.value, unit)} in ${when(p)}`;
+  return `Lowest ${at(lo)}, highest ${at(hi)}.`;
 }
 
 function aboutOf(ind: Indicator, unit: Unit | undefined) {

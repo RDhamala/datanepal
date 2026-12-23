@@ -434,9 +434,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   />
                 )}
                 <p className="border-line text-ink-faint border-t pt-2 text-[12px]">
-                  {
-                    "Source: National Statistics Office, 2021 census · Census count. People per household is population divided by households."
-                  }
+                  {"National Statistics Office · 2021 census"}
                 </p>
                 {place.place_type === "district" && (
                   <ResidenceNote place={place} mode="children" className="mt-2" />
@@ -543,9 +541,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   within={within(litPeers)}
                 />
                 <p className="border-line text-ink-faint border-t pt-2 text-[12px]">
-                  {
-                    "Source: National Statistics Office, 2021 census · Census count. Share of people aged 5 and over who can read and write."
-                  }
+                  {"National Statistics Office · 2021 census"}
                 </p>
               </div>
             )}
@@ -714,8 +710,8 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               level
                 ? "NSO · 2021 census"
                 : children
-                  ? `${children.rows.length} ${children.noun}. By population, 2021 census.`
-                  : `Where ${place.name_en} sits among the ${siblings?.rows.length} local governments of ${parent?.name_en}. By population, 2021 census.`
+                  ? `${children.rows.length} ${children.noun}, 2021 census.`
+                  : `By population, 2021 census.`
             }
             link={{ href: "/places/", label: "All places" }}
           >
@@ -788,7 +784,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           <Section
             id="domains"
             title={"Every domain"}
-            sub={"Explore national trends by topic."}
+
             link={{ href: "/indicators/", label: "Indicator index" }}
           >
             <div className="grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">

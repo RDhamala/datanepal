@@ -30,6 +30,7 @@ import { hrefOf, nationalFigures } from "@/lib/editorial";
 import { formatNumber, formatWithUnit } from "@/lib/format";
 import { scriptAttrs } from "@/lib/lang";
 import { exactValue } from "@/lib/findings";
+import { introductionOf } from "@/lib/introductions";
 import { canRank } from "@/lib/rankings";
 import { TrendExplorer } from "./TrendExplorer";
 import {
@@ -50,29 +51,6 @@ import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
 import { Seats } from "@/components/reader/Seats";
 import { SourceNote } from "@/components/ui";
 import { ResidenceNote } from "@/components/place/ResidenceNote";
-
-// Use short explanations up front and retain the publisher's full definition
-// in Sources and methodology.
-const introductions: Partial<Record<string, string>> = {
-  literacy_rate: "Share of people aged five and older who can read and write.",
-  population: "The census counts residents. Figures for later years are projections.",
-  absent_population_abroad:
-    "People living abroad on census day whose households in Nepal reported them as members.",
-  hor_fptp_elected_member:
-    "Search by place, elected member or party to see who won each of the 165 seats in 2026.",
-  hor_fptp_votes_received:
-    "Search the 165 constituencies to compare the winning vote count and margin in the 2026 election.",
-  hor_pr_vote_share_pct:
-    "Each party’s share of the national proportional vote in the 2026 House of Representatives election.",
-  hor_pr_votes_received:
-    "Votes for each party on the proportional ballot in Nepal’s 2026 election.",
-  hor_fptp_seats_won:
-    "How Nepal’s 165 directly elected seats were divided among parties and independents in 2026.",
-  maternal_mortality_ratio:
-    "Estimated pregnancy-related deaths during pregnancy or within 42 days of its end, per 100,000 live births.",
-  life_expectancy_at_birth:
-    "How long a newborn would live if current death rates at each age stayed the same.",
-};
 
 const STATUS_WORD: Record<string, string> = {
   actual: "",
@@ -226,21 +204,14 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
     if (kind === "distribution" && parties[0] && headline?.leading) {
       const total = parties.reduce((s, p) => s + p.value, 0);
       return id === "hor_pr_vote_share_pct"
-        ? `${
-            parties[0].name
-          } took the largest share of the proportional vote, ${formatWithUnit(
-            parties[0].value,
-            unit,
-          )}, in ${headline.period}.`
+        ? `${parties[0].name} led with ${formatWithUnit(parties[0].value, unit)}.`
         : id === "hor_fptp_seats_won"
           ? `${parties[0].name} won ${formatNumber(
               parties[0].value,
-            )} of the ${formatNumber(total)} directly elected seats in ${
-              headline.period
-            }.`
+            )} of ${formatNumber(total)} seats.`
           : `${parties[0].name} received ${formatNumber(
               parties[0].value,
-            )} of ${formatNumber(total)} proportional votes in ${headline.period}.`;
+            )} of ${formatNumber(total)} votes.`;
     }
     return null;
   })();
@@ -352,7 +323,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         ]}
         eyebrow={{ label: "Indicator · Nepal" }}
         title={share?.heading ?? ind.name_en}
-        lede={share?.intro ?? introductions[id] ?? ind.definition}
+        lede={share?.intro ?? introductionOf(ind)}
       />
 
       {/* ------------------------------------------------------- answer */}
@@ -430,7 +401,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
         <Section
           id="constituencies"
           title="Find a constituency"
-          sub="Each seat has its own result. The margin is the number of votes separating the winner and runner-up."
+          sub="The margin is the winner’s lead over the runner-up."
         >
           <ConstituencyFinder rows={seats.map(finderRow)} accent={accent} />
           <p>
@@ -443,7 +414,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             accent={accent}
             source="Election Commission Nepal"
             status="2026 election"
-            finding={`${provinceResults[0].label} has the largest total across its constituencies (${provinceResults[0].text}).`}
+            finding={`Most in ${provinceResults[0].label}.`}
             table={
               <KitTable
                 caption={electionTitle}
@@ -515,18 +486,11 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
       {kind === "subnational" && !pick && map && mapMetrics && (
         <Section
           id="districts"
-          title={share ? measure + " by district" : "By district"}
+          title="By district"
           sub={
-            districtsHigh && districtsLow
-              ? percent
-                ? `${districtsHigh.place.name_en} is ${(
-                    districtsHigh.value - districtsLow.value
-                  ).toFixed(1)} percentage points above ${districtsLow.place.name_en}.${
-                    share
-                      ? " Shares are based on " + share.base + " in each district."
-                      : ""
-                  }`
-                : `${districtsHigh.place.name_en} has the largest count and ${districtsLow.place.name_en} the smallest in the ${censusWhen}.`
+            // Without a share the tiles above already name both ends.
+            share && districtsHigh && districtsLow
+              ? `From ${exactValue(districtsLow.value, districtCmp.unit)} in ${districtsLow.place.name_en} to ${exactValue(districtsHigh.value, districtCmp.unit)} in ${districtsHigh.place.name_en}.`
               : undefined
           }
         >
@@ -593,7 +557,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           <Section
             id="within"
             title="Within each province"
-            sub={`Each dot is one of ${allLocal.length} ${levelNoun}, on one scale. Provinces are ordered by their own figure.`}
+            sub={`Each dot is one of ${allLocal.length} ${levelNoun}.`}
           >
             {levelNoun !== "districts" &&
               [
@@ -610,8 +574,8 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
                 "households_by_size",
               ].includes(id) && (
                 <p className="text-ink-soft mb-4 text-[14px]">
-                  Local figures cover private households. District, provincial and
-                  national figures also include institutions.
+                  Local figures leave out people in institutions. Higher levels include
+                  them.
                 </p>
               )}
             <ChartFrame
@@ -621,7 +585,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
               accent={accent}
               source={`${districtSource}, ${censusWhen}`}
               status={percent ? "Census share" : "Census count"}
-              finding={`The middle half of ${levelNoun} falls between ${exactValue(
+              finding={`Half of all ${levelNoun} fall between ${exactValue(
                 quartile(0.25),
                 districtCmp.unit,
               )} and ${exactValue(quartile(0.75), districtCmp.unit)}.`}
@@ -784,8 +748,12 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           {share && (
             <p>
               Comparisons show the {pick ? "chosen" : "highlighted"} category as a share
-              of each place’s total.
+              of {share.base} in each place.
             </p>
+          )}
+          {breakdown?.detail && <p>{breakdown.detail}</p>}
+          {kind === "subnational" && (
+            <p>Percentages for women and men each use the total for that sex.</p>
           )}
           {percent && (
             <p>Gaps are calculated before rounding the displayed percentages.</p>

@@ -37,8 +37,7 @@ export function ConstituencyFinder({
   return (
     <div className="max-w-4xl">
       <p className="text-ink-soft mb-4 text-[14px]">
-        Each independent candidate counts separately when calculating the margin.
-        Results from the{" "}
+        Each independent counts as a separate candidate. Results:{" "}
         <a href="https://result.election.gov.np/">Election Commission</a>.
       </p>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">

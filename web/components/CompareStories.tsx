@@ -332,14 +332,10 @@ function Chart({
       )}
       {item.note && <p className="cmp-note">{item.note}</p>}
       {rate && (
-        <p className="cmp-note">
-          pp means percentage points. Percentages in brackets show relative change.
-        </p>
+        <p className="cmp-note">pp: percentage points. In brackets: relative change.</p>
       )}
       {historicCensus && mode !== "Latest" && (
-        <p className="cmp-note">
-          The 2011 census uses the later geographic boundaries.
-        </p>
+        <p className="cmp-note">2011 figures use later boundaries.</p>
       )}
       <footer>
         {historicCensus && mode !== "Latest" && (
@@ -454,8 +450,7 @@ export function CompareStories(props: Props) {
       )}
       {mixed && (
         <p className="comparison-note">
-          Population totals and household residents have different coverage. Population
-          is omitted here.
+          Population is left out: its coverage differs between these places.
         </p>
       )}
       <nav ref={tabs} className="dn-levels" aria-label="Comparison topics">

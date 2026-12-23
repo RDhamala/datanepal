@@ -142,12 +142,12 @@ export function GroupMeasures({
       </section>
       <Section
         id="districts"
-        title={label + " by district"}
+        title="By district"
         sub={
           high &&
           `From ${shareText(low.value)} in ${low.place.name} to ${shareText(
             high.value,
-          )} in ${high.place.name}. Shares are based on ${base} in each district.`
+          )} in ${high.place.name}.`
         }
       >
         {/* Equal steps, not equal-sized classes: where most districts record

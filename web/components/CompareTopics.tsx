@@ -104,7 +104,7 @@ function poverty({ places, selected }: Props): Drawing {
     source: [story.source, story.url],
     note:
       story.note +
-      " Dot: estimate. Bar: likely range. Where two ranges overlap, the difference may not be real.",
+      " Dot: estimate. Bar: likely range. Places whose ranges overlap may not really differ.",
     chart: (
       <div className="cmp-values">
         {places.map((p, i) => (
@@ -158,7 +158,7 @@ function health({ places, selected, loaded }: Props): Drawing {
   return {
     period: meta.health + " · For every 10,000 people",
     source: meta.sources["mohp-nhfr"],
-    note: "Facilities on the government’s registry, for every 10,000 people of the 2021 census. Private clinics are listed only once they register, so they are left out of the rate. City residents also use hospitals.",
+    note: "Public health posts and centres on the government’s registry. City residents also use hospitals.",
     chart: (
       <Bars
         rows={rows.map((r, i) => ({
@@ -193,9 +193,9 @@ function disasters({ places, selected, loaded }: Props): Drawing {
     period: period + (local ? " · Recorded deaths" : " · A year, per 100,000 people"),
     source: loaded!.meta.sources["bipad-incidents"],
     note:
-      "Fires, floods, landslides, heavy rain, lightning, wind storms and earthquakes on the national register, which depends on someone reporting each one. " +
+      "From the national register, which depends on someone reporting each disaster. " +
       (local
-        ? "Local governments have one total, for 2018 to 2022, so every place here is shown for those years. These are counts, so places with more people tend to have more."
+        ? "These are counts for 2018 to 2022, so places with more people tend to have more."
         : "Where few people live, one disaster can set the rate."),
     chart: (
       <Bars
@@ -248,7 +248,7 @@ function rain({ places, selected, loaded }: Props): Drawing {
   return {
     period: "1989 to 2018 average · Satellite estimates",
     source: meta.sources["wfp-rainfall-npl"],
-    note: "Averages across each whole area. A single town can be far wetter or drier. The monsoon is June to September.",
+    note: "Averages across each area. A single town can be far wetter or drier.",
     chart: (
       <Bars
         rows={rows.map((r, i) => ({

@@ -8,6 +8,7 @@ import {
 } from "@/lib/data";
 import { exactValue } from "@/lib/findings";
 import { headlineOf, sourcesOfIndicator } from "@/lib/indicator";
+import { introductionOf } from "@/lib/introductions";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
@@ -72,7 +73,7 @@ export async function HealthIndicatorProfile({
         }
         title={ind.name_en}
         titleNe={ind.name_ne}
-        lede="Health posts, hospitals, clinics and other facilities on the government's registry, public and private, for every place in Nepal."
+        lede={introductionOf(ind)}
       />
 
       <HealthFacilitiesSection title="Across Nepal" />
