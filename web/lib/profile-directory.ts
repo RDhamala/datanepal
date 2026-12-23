@@ -104,6 +104,18 @@ export const directory: Indicator[] = [
   },
   {
     topic: "Population",
+    id: "population_by_mother_tongue",
+    title: "Mother tongue",
+    subtitle: "Residents",
+  },
+  {
+    topic: "Population",
+    id: "population_by_caste_ethnicity",
+    title: "Caste and ethnicity",
+    subtitle: "Residents",
+  },
+  {
+    topic: "Population",
     id: "population_by_disability",
     title: "Disability by type",
     subtitle: "Reported a disability",

@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-23T04:18:36.237761+00:00",
-  "code_fingerprint": "25ab0b0f9c9fd4a3ff65885bd4c18ff6c26ff0ae55cb5ce04d28deb783399ef9",
-  "table_count": 18,
+  "generated_at": "2026-12-23T05:46:26.158147+00:00",
+  "code_fingerprint": "4ae5fdf7dbe4291357026d7e72c00ff96e50c8ec6f4a4567931fbc9bab26e3ca",
+  "table_count": 19,
   "tables": [
     {
       "table": "datasets",
@@ -23,7 +23,7 @@
       "row_count": 13,
       "parquet": "datasets.parquet",
       "json": "datasets.json",
-      "bytes": 9137
+      "bytes": 9134
     },
     {
       "table": "dimension_members",
@@ -42,10 +42,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 254,
+      "row_count": 527,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 11730
+      "bytes": 19147
     },
     {
       "table": "dimensions",
@@ -64,10 +64,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 23,
+      "row_count": 25,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 4991
+      "bytes": 5295
     },
     {
       "table": "geography",
@@ -116,10 +116,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 79,
+      "row_count": 81,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 17636
+      "bytes": 18570
     },
     {
       "table": "licences",
@@ -176,10 +176,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 625845,
+      "row_count": 887091,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 6604989
+      "bytes": 9359825
     },
     {
       "table": "observations",
@@ -225,10 +225,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 335861,
+      "row_count": 466484,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 7039435
+      "bytes": 9727371
     },
     {
       "table": "organisations",
@@ -316,10 +316,10 @@
         "ecn_district and ecn_constituency are the Election Commission's own keys: its district numbering (which is not P-code order) and \"{district}-{seat}\" as its result file names use it, e.g. 27-1. Use them to join an ECN file without going through DataNepal's names.\n",
         "mof_budget_code is the Ministry of Finance's eight-digit local-government code (e.g. 80103011, Kathmandu), the key its fiscal-transfer tables use, for all 753 local units. 331 of the 753 pairings rest on a reviewed reading of names MoF's PDFs garble; see the mof-intergovernmental-transfers source.\n"
       ],
-      "row_count": 2427,
+      "row_count": 9170,
       "parquet": "place_identifiers.parquet",
       "json": "place_identifiers.json",
-      "bytes": 31693
+      "bytes": 152576
     },
     {
       "table": "place_names",
@@ -391,28 +391,32 @@
       "table": "places",
       "title": "Nepal places",
       "title_ne": "नेपालका स्थानहरू",
-      "description": "Every place DataNepal can attach an observation to, across all types: country, provinces, districts, local units, protected areas, the 165 House of Representatives constituencies, and later wards. Keyed by a stable internal place_id with explicit parent relationships.",
+      "description": "Every place DataNepal can attach an observation to, across all types: country, provinces, districts, local units, the 6,743 wards, protected areas and the 165 House of Representatives constituencies. Keyed by a stable internal place_id with explicit parent relationships.",
       "grain": "One row per place.",
       "geography_level": "mixed",
       "sources": [
         "cod-ab-npl",
         "wikidata-np-places",
         "datanepal-internal",
-        "ecn-hor-2026"
+        "ecn-hor-2026",
+        "nso-nphc-2021"
       ],
-      "effective_licence": "gov-open",
+      "effective_licence": "nso-official-statistics",
       "share_alike": false,
       "contributing_licences": [
         "cc-by-igo-3.0",
         "cc0-1.0",
-        "gov-open"
+        "gov-open",
+        "nso-official-statistics"
       ],
       "attribution": [
         "UN Office for the Coordination of Humanitarian Affairs",
         "Wikidata",
-        "Election Commission Nepal"
+        "Election Commission Nepal",
+        "National Statistics Office"
       ],
       "caveats": [
+        "Wards (place_type ward, admin_level 4) are the 6,743 the 2021 census enumerated, each a child of its local unit. No source publishes a national ward code, so theirs, registered in place_identifiers as datanepal_ward, is composed from the local unit's P-code and the ward number, and so are their names. They have no boundary, area or centre, and no start date: some wards have been redrawn since 2017 and no source held here dates each one.\n",
         "place_id is a DataNepal surrogate, not a source code. Source identifiers (OCHA P-codes, Wikidata QIDs) live in place_identifiers so a place survives a source renumbering its codes.\n",
         "Parent relationships are explicit foreign keys, not derived from P-code substrings. Substring nesting works for the administrative hierarchy and breaks for constituencies and protected areas.\n",
         "Electoral constituencies (place_type electoral_constituency) are the 165 first-past-the-post seats of the 2017 delimitation, each a child of its district. Their names are composed from the district's name and the seat number, not taken from a source; they carry no boundary and no area, and their validity starts open because the delimitation's date of effect is not held. A constituency is not a sum of local units -- seats are drawn from wards, so some local units are split between two.\n",
@@ -422,10 +426,10 @@
         "Local units carry valid_from 2017-03-10, the date 744 were gazetted. The count later rose to 753 and the gazette date for the additional nine, all in Madhesh, is not established — so that date is right for 744 of them and possibly early for nine.\n",
         "Pre-federal districts have a NULL parent_place_id. They nested under zones and development regions, which are not modelled, and old Nawalparasi spanned what are now two provinces, so naming one would be false.\n"
       ],
-      "row_count": 1027,
+      "row_count": 7770,
       "parquet": "places.parquet",
       "json": "places.json",
-      "bytes": 78114
+      "bytes": 321351
     },
     {
       "table": "protected_areas",
@@ -471,10 +475,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 43,
+      "row_count": 45,
       "parquet": "table_sources.parquet",
       "json": "table_sources.json",
-      "bytes": 947
+      "bytes": 988
     },
     {
       "table": "topics",
@@ -498,7 +502,7 @@
       "row_count": 12,
       "parquet": "topics.parquet",
       "json": "topics.json",
-      "bytes": 3121
+      "bytes": 3123
     },
     {
       "table": "units",
@@ -521,15 +525,44 @@
       "parquet": "units.parquet",
       "json": "units.json",
       "bytes": 3911
+    },
+    {
+      "table": "ward_observations",
+      "title": "Ward observations",
+      "title_ne": "वडा तथ्याङ्क",
+      "description": "Census 2021 figures for all 6,743 wards of Nepal: households, population by sex and five-year age group, literacy, house ownership, wall and roof material, drinking water, cooking fuel, lighting and toilet. Uses the same indicators, units and dimension keys as observations.",
+      "grain": "One row per (indicator, ward, dimension combination).",
+      "geography_level": "ward",
+      "sources": [
+        "nso-nphc-2021"
+      ],
+      "effective_licence": "nso-official-statistics",
+      "share_alike": false,
+      "contributing_licences": [
+        "nso-official-statistics"
+      ],
+      "attribution": [
+        "National Statistics Office"
+      ],
+      "caveats": [
+        "Separate from observations because of its size. It carries no observation_id and no revision history; its key is (dataset_id, indicator_id, place_id, period_start, period_end, dimension_key).\n",
+        "Figures cover people living in households. The 239,098 people in barracks, hostels, prisons and hospitals are reported by district and belong to no ward, so wards sum to 28,925,480 people, not the national 29,164,578.\n",
+        "Wards are small: 91 have fewer than 500 residents. A rate in a small ward moves a lot with a few people, so read it beside its count.\n",
+        "Totals coexist with their components. Filter by dimension_key; never sum blindly, and never average literacy_rate across wards.\n"
+      ],
+      "row_count": 869847,
+      "parquet": "ward_observations.parquet",
+      "json": null,
+      "bytes": 3797064
     }
   ],
   "history": {
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 336436,
+    "row_count": 467059,
     "parquet": "observation_history.parquet",
-    "bytes": 7095116
+    "bytes": 9851273
   },
   "sources": [
     {
@@ -864,11 +897,12 @@
       "retrieved": "2026-12-23",
       "vintage": "2021",
       "time_coverage": "2021",
-      "geographic_granularity": "municipality",
+      "geographic_granularity": "ward",
       "methodology_url": null,
       "update_frequency": "decennial",
       "revises_published_values": false,
       "caveats": [
+        "The ward tables print one local unit under two names: Kanchanpur's Dodhara Chandani carries the total and \"Mahakali\", its earlier name, carries the ten wards. They are joined by a one-row committed seed (transform/seeds/nso_ward_name_fixes.csv). Every ward figure published here sums to the local-government figure from NSO's separate tables.\n",
         "The Devanagari name of each local unit is not in any NSO data file. The per-province XLSX tables and the longform CSVs are romanised throughout, so the names are read from the translation bundle embedded in the Nepali edition of the results site, keyed by each unit's romanised name. Four of those names are excluded for a defect -- two carry a legacy-font transcoding artefact, one is truncated, one maps to a different name entirely -- see transform/seeds/nso_name_exclusions.csv.\n",
         "NSO states \"Copyright © National Statistics Office 2023. All rights reserved.\" and publishes no open-licence grant. Recording this as reusable with attribution is a deliberate DataNepal decision, not a term NSO has offered: these are official state statistics published for public use, only aggregates are republished, and every figure names NSO and links to source. Anyone relying on these figures commercially should confirm terms with NSO.\n",
         "Each district carries an INSTITUTIONAL row for population not resident in a household — barracks, hostels, prisons, hospitals. It is 239,098 people nationally and belongs to no local government. Local-unit figures therefore sum to 28,925,480, not to the national 29,164,578; the difference is carried as residence_type = institutional at district level so the hierarchy still reconciles.\n",
@@ -887,6 +921,7 @@
         "Economic activity (Indv53) is usual activity over the 12 months before the census: \"usually active\" means economically active for six months or more. NSO publishes it for males and females only; the both-sexes figure is their sum. No unemployment rate is derived from it, because a census usual-activity rate is not the labour-force-survey rate published elsewhere and would invite exactly that comparison.\n",
         "The age table (Indv04) publishes five-year groups up to 95+. The four oldest (80-84, 85-89, 90-94, 95+) are folded into one '80+' band at ingest, conforming to the age vocabulary the UNFPA projections already use; the fold is asserted against NSO's published sum of those groups (287,523 people). District rows include institutional residents, so a district's bands sum to its total population while a local unit's sum to its household population.\n",
         "Religion uses the ten categories and spellings of NSO's workbook, such as Bouddha and Sikha, for both sexes at every level. The Nepali names are the ones NSO's results site uses. As in the person tables, people in institutions are counted in their district but in no local unit.\n",
+        "Mother tongue and caste/ethnicity use NSO's own categories and spellings: 126 and 145 for Nepal, including Others and Not stated. NSO lists a group only where at least ten of a place's residents belong to it and counts the rest in \"Others\". The workbooks do not say so; it holds without exception in every area and the connector asserts it. A group missing from a place therefore has fewer than ten people there, possibly none. \"Others\" differs in make-up between places and is not comparable: in Narpa Bhumi, Manang, it is 385 of 396 residents by caste/ethnicity. A group's local figures can sum to less than its district's. The floor applies to a group's total, so the count of women or men within one can be lower, or zero.\n",
         "This is the 2021 census, an enumeration rather than a projection. It must never be presented interchangeably with the UNFPA 2023 projections also published here.\n"
       ]
     },

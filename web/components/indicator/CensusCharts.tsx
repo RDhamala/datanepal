@@ -1,4 +1,5 @@
-import { ValueBars, CategoryBars } from "./ValueBars";
+import { CategoryBars } from "./ValueBars";
+import { SexBars } from "./ProvinceCharts";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
 import { Pyramid } from "@/components/prototype/Pyramid";
@@ -12,7 +13,6 @@ import {
 import { shareText, censusShare } from "@/lib/breakdowns";
 import { formatNumber } from "@/lib/format";
 import type { nationalContext } from "@/lib/indicator";
-import { ShareChart, type GraphicRow } from "./ShareChart";
 
 type Share = NonNullable<ReturnType<typeof censusShare>>;
 type Props = { id: string; accent: string; source: string; year: number };
@@ -55,50 +55,6 @@ export async function Categories({
   );
 }
 
-export function ProvinceBars({
-  accent,
-  source,
-  year,
-  rows,
-  label,
-  percent,
-  share,
-}: Props & { rows: GraphicRow[]; label: string; percent: boolean; share: boolean }) {
-  if (!rows.length) return null;
-  const first = rows[0],
-    last = rows[rows.length - 1];
-  const finding = percent
-    ? `The gap between ${first.label} and ${last.label} is ${(
-        first.value - last.value
-      ).toFixed(1)} percentage points.`
-    : `${first.label} has the highest count (${first.text}), followed by ${rows[1]?.label} (${rows[1]?.text}).`;
-  const title = `${label} by province`;
-  return (
-    <Section id="provinces" title="Compare provinces">
-      <ChartFrame
-        title={title}
-        finding={finding}
-        accent={accent}
-        source={source}
-        status={`${year} census`}
-        table={
-          <KitTable
-            caption={title}
-            columns={[
-              { label: "Province" },
-              { label: percent ? "Share" : "Count", numeric: true },
-            ]}
-            rows={rows.map((r) => ({ key: r.label, cells: [r.label, r.text] }))}
-          />
-        }
-      >
-        <ValueBars rows={rows} accent={accent} ceiling={percent ? 100 : undefined} />
-      </ChartFrame>
-      {!share && <ShareChart />}
-    </Section>
-  );
-}
-
 export async function SexComparison({
   id,
   accent,
@@ -129,55 +85,14 @@ export async function SexComparison({
     })
     .sort((a, b) => b.gap - a.gap);
   if (!rows.length) return null;
-  const title = share?.label ?? "Literacy rate";
   return (
-    <Section id="sex" title="Women and men">
-      <ChartFrame
-        title={`${title} by province`}
-        source={source}
-        accent={accent}
-        status={`${year} census`}
-        finding={`The widest gap is in ${rows[0].name} at ${rows[0].gap.toFixed(
-          1,
-        )} percentage points. Each percentage uses the total for that sex.`}
-        table={
-          <KitTable
-            caption={title}
-            columns={[
-              { label: "Province" },
-              { label: "Women", numeric: true },
-              { label: "Men", numeric: true },
-            ]}
-            rows={rows.map((r) => ({
-              key: r.name,
-              cells: [r.name, shareText(r.female), shareText(r.male)],
-            }))}
-          />
-        }
-      >
-        <ul className="paired-bars">
-          {rows.map((r) => (
-            <li key={r.name}>
-              <strong>{r.name}</strong>
-              {[r.female, r.male].map((n, i) => (
-                <div key={i}>
-                  <span>{i ? "Men" : "Women"}</span>
-                  <div>
-                    <div
-                      style={{
-                        width: n + "%",
-                        background: i ? "var(--color-men)" : "var(--color-women)",
-                      }}
-                    />
-                  </div>
-                  <span>{shareText(n)}</span>
-                </div>
-              ))}
-            </li>
-          ))}
-        </ul>
-      </ChartFrame>
-    </Section>
+    <SexBars
+      label={share?.label ?? "Literacy rate"}
+      accent={accent}
+      source={source}
+      year={year}
+      rows={rows}
+    />
   );
 }
 

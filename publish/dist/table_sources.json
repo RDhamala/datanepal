@@ -37,9 +37,11 @@
 	{"table_name":"places","dataset_id":"cod-ab-npl"},
 	{"table_name":"places","dataset_id":"datanepal-internal"},
 	{"table_name":"places","dataset_id":"ecn-hor-2026"},
+	{"table_name":"places","dataset_id":"nso-nphc-2021"},
 	{"table_name":"places","dataset_id":"wikidata-np-places"},
 	{"table_name":"protected_areas","dataset_id":"cod-ab-npl"},
 	{"table_name":"table_sources","dataset_id":"datanepal-internal"},
 	{"table_name":"topics","dataset_id":"datanepal-internal"},
-	{"table_name":"units","dataset_id":"datanepal-internal"}
+	{"table_name":"units","dataset_id":"datanepal-internal"},
+	{"table_name":"ward_observations","dataset_id":"nso-nphc-2021"}
 ]

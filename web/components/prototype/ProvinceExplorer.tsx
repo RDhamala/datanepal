@@ -73,7 +73,14 @@ export function ProvinceExplorer({
   notes,
   mobilePanel,
   groups = [],
+  format,
+  absent = "no data",
 }: {
+  /** How values read, where the unit's own format would lose something: a
+   *  share under 0.05% is not 0.0%. */
+  format?: (value: number) => string;
+  /** What a place without a figure reads as. */
+  absent?: string;
   /** Parent outlines (provinces around districts), drawn as group
    *  boundaries over the shapes so 77 districts read as seven provinces. */
   groups?: string[];
@@ -242,7 +249,7 @@ export function ProvinceExplorer({
   const metricLower = metric.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
 
   const fmt = (v: number | undefined, m: Metric = metric) =>
-    v === undefined ? "no data" : N.withUnit(v, m.unit);
+    v === undefined ? absent : (format?.(v) ?? N.withUnit(v, m.unit));
 
   // Keep the pick visible next to the select, including on an enlarged map.
   // Touch-generated hover on a different shape must not change the result.
