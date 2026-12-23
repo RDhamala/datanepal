@@ -1,0 +1,8 @@
+{
+  "source": "nrb_cpi",
+  "retrieved_at": "2026-12-23T04:14:58.357528+00:00",
+  "fingerprint": "de4c7acbc88f5832f3c5d7c10007646c7f73f6e6478afa91960fb79071e85d4b",
+  "tables": {
+    "cpi_national": 159
+  }
+}

@@ -149,6 +149,22 @@
   .dn-ring span { font-size:14px; }
 }
 
+/* Ranked census groups. One bar per row under its name, count and share. */
+.dn-groups { font-size:15px; font-variant-numeric:tabular-nums; margin:12px 0 20px; }
+.dn-groups ul { list-style:none; margin:0; padding:0; }
+.dn-groups li { display:grid; grid-template-columns:1fr auto 62px; align-items:baseline; gap:5px 9px; padding:9px 0; border-top:1px solid var(--rule); color:var(--ink); }
+.dn-groups li span { min-width:0; overflow-wrap:anywhere; }
+.dn-groups li strong { font-weight:500; }
+.dn-groups li small { text-align:right; }
+.dn-groups li div { grid-column:1/-1; height:6px; background:#f2f4f7; }
+.dn-groups li i { display:block; height:100%; background:var(--blue); }
+.dn-chart .dn-groups input { border:1px solid #87a6c5; border-radius:4px; padding:10px; min-height:44px; margin:14px 0 6px; font-size:16px; }
+.dn-groups tfoot :is(th,td) { font-weight:bold; }
+.dn-chart .dn-groups .dn-caption { font-size:14px; margin:14px 0 0; }
+@media(max-width:480px) {
+  .dn-groups li { font-size:14px; grid-template-columns:1fr auto 50px; gap:6px; }
+}
+
 /* Shaded district map. */
 .dn-shades path { stroke:white; stroke-width:1.2; stroke-linejoin:round; cursor:pointer; }
 .dn-shades path[data-on=true] { stroke:#142336; stroke-width:3; }

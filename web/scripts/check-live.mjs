@@ -1,8 +1,13 @@
 // Read-only verification of a specific Cloudflare Pages release, with no credentials.
-const [origin, revision] = process.argv.slice(2);
-if (!origin || !/^[a-f0-9]{40}$/.test(revision ?? "")) {
-  throw new Error("Usage: node scripts/check-live.mjs https://datanepal.org <full deployed commit SHA>");
+// More than one SHA means any of them is acceptable, because no file the site is
+// built from changed between them. Every page must still be on the same one.
+const [origin, ...accepted] = process.argv.slice(2);
+if (!origin || !accepted.length || !accepted.every((sha) => /^[a-f0-9]{40}$/.test(sha))) {
+  throw new Error(
+    "Usage: node scripts/check-live.mjs https://datanepal.org <full deployed commit SHA> [another SHA...]",
+  );
 }
+let revision;
 const base = new URL(origin);
 const assets = new Set();
 async function get(path, status = 200) {
@@ -26,10 +31,12 @@ for (const [path, marker] of [
 ]) {
   const html = await (await get(path)).text();
   const tag = html.match(/<meta [^>]*name="datanepal-revision"[^>]*>/)?.[0];
-  if (!tag?.includes('content="' + revision + '"')) {
-    const actual = tag?.match(/content="([a-f0-9]{40})"/)?.[1] ?? "missing";
-    throw new Error("Unexpected revision at " + path + ": " + actual + ", expected " + revision);
+  const actual = tag?.match(/content="([a-f0-9]{40})"/)?.[1] ?? "missing";
+  if (revision ? actual !== revision : !accepted.includes(actual)) {
+    const expected = revision ?? accepted.join(" or ");
+    throw new Error("Unexpected revision at " + path + ": " + actual + ", expected " + expected);
   }
+  revision = actual;
   if (!html.includes('class="dn-top"') || !html.includes('href="/system/"')) {
     throw new Error("Missing classic footer at " + path);
   }
