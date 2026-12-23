@@ -12,7 +12,7 @@ import {
   type ProfileRow,
 } from "./profile-measures";
 
-it("matches the census tables behind all eight overview measures", async () => {
+it("matches the census tables behind the overview measures", async () => {
   const obs = await observations();
   const spine = (await places()).filter(onSpine);
   const byId = new Map(profiles.map((p) => [p.id, p]));
@@ -24,6 +24,8 @@ it("matches the census tables behind all eight overview measures", async () => {
       ["internet", "households_by_facility"],
       ["lighting", "households_by_lighting"],
       ["work", "population_by_economic_activity"],
+      ["farm", "population_by_industry"],
+      ["property", "households_by_female_property"],
       ["abroad", "absent_population_by_reason"],
     ] as const) {
       const share = censusShare(id, numericAt(obs, row.id, id), 2021);

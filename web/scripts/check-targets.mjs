@@ -463,11 +463,11 @@ async function exerciseExplorer() {
   checkOrder(["population", "literacy_rate", "households", "absent_population_abroad"]);
   await wait(() => find(".dn-change")?.textContent.includes("297,347"), "Kathmandu district growth");
   censusTab().click();
-  await wait(() => switcher().options.length === 21, "Census measures");
+  await wait(() => switcher().options.length === 22, "Census measures");
   checkOrder(["population", "literacy_rate"]);
   choose(switcher(), s => s === "Literacy rate");
   await wait(() => find(".dn-figure")?.textContent === "89.2%", "Kathmandu literacy");
-  await wait(() => switcher().options.length === 21 && find(".dn-literacy"), "Kathmandu census");
+  await wait(() => switcher().options.length === 22 && find(".dn-literacy"), "Kathmandu census");
   const verifyHistory = async (place) => {
     await wait(() => find(".dn-change")?.textContent.includes("percentage points"), place + " change");
     if (!find(".dn-reader a[href*='population-2011']") || !find(".dn-reader a[href*='censusresults']"))
@@ -640,7 +640,7 @@ try {
         });
         if (!pyramid.result.value) throw new Error("Pyramid layout at " + p + " " + width);
         await capture(page, p.split("/").filter(Boolean).pop() + "-pyramid", width);
-        for (const topic of ["religion", "mother_tongue", "caste_ethnicity"]) {
+        for (const topic of ["religion", "mother_tongue", "caste_ethnicity", "industry"]) {
           const ranked = await page.send("Runtime.evaluate", {
             expression: `(async () => {
               // These are listed under Census, not in the opening Overview.
@@ -666,7 +666,7 @@ try {
           expression: `(async () => {
             for (let n = 0; n < 100; n++) {
               if (document.querySelector(".dn-local-map path") &&
-                  document.querySelector(".dn-reader h3")?.textContent === "Caste and ethnicity") {
+                  document.querySelector(".dn-reader h3")?.textContent === "Work by industry") {
                 const picker = document.querySelector("#dn-indicator");
                 picker.value = "literacy_rate";
                 picker.dispatchEvent(new Event("change", { bubbles: true }));

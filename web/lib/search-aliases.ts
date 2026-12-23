@@ -77,6 +77,12 @@ const COOKING = [
   "/indicators/clean-cooking-fuel-access-pct/",
 ];
 
+const WORK = [
+  "/indicators/population-by-industry/",
+  "/indicators/population-by-employment-status/",
+  "/indicators/population-by-economic-activity/",
+];
+
 const TABLE: [string[], string[]][] = [
   [
     [
@@ -167,6 +173,14 @@ const TABLE: [string[], string[]][] = [
   ],
   [["poverty", "poor", "poverty line", "poverty rate"], ["/indicators/poverty-rate/"]],
   [["cooking", "firewood", "lpg", "cooking gas"], COOKING],
+  [["job", "occupation", "farming", "farmer", "self employed"], WORK],
+  [
+    ["land ownership", "women property", "property", "house ownership"],
+    [
+      "/indicators/households-by-female-property/",
+      "/indicators/households-by-house-ownership/",
+    ],
+  ],
 ];
 
 const BY_WORD = new Map<string, string[]>();

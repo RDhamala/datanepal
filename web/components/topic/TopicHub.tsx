@@ -111,7 +111,11 @@ const VIEW: Record<string, View> = {
   environment: { headline: "protected_areas_pct" },
   labour: {
     headline: "unemployment_rate",
-    map: ["population_by_economic_activity", "absent_population_by_reason"],
+    map: [
+      "population_by_economic_activity",
+      "population_by_industry",
+      "absent_population_by_reason",
+    ],
     trend: "unemployment_rate",
   },
   government: { headline: "government_revenue_pct_gdp" },

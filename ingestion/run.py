@@ -36,6 +36,7 @@ from ingestion.sources.nso_census import nso_census_source
 from ingestion.sources.nso_estimates import nso_estimates_source
 from ingestion.sources.nso_population_groups import nso_population_groups_source
 from ingestion.sources.nso_wards import nso_wards_source
+from ingestion.sources.nso_work import nso_work_source
 from ingestion.sources.wfp_food_prices import wfp_food_prices_source
 from ingestion.sources.wikidata_names import wikidata_names_source
 from ingestion.sources.worldbank import worldbank_source
@@ -60,6 +61,7 @@ SOURCES = {
     "nso_estimates": nso_estimates_source,
     "nso_population_groups": nso_population_groups_source,
     "nso_wards": nso_wards_source,
+    "nso_work": nso_work_source,
     "wfp_food_prices": wfp_food_prices_source,
     "wikidata_names": wikidata_names_source,
     "worldbank": worldbank_source,

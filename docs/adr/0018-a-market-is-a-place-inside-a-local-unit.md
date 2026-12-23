@@ -55,7 +55,7 @@ Bharatpur on the evidence of one market there.
 this project does not guess at the rest.
 
 **A separate table, as wards have.** ADR-0015 split wards off because they would
-have quadrupled what every build worker loads. This adds 43,633 rows to 468,152
+have quadrupled what every build worker loads. This adds 43,633 rows to 546,086
 and about 600 a month, so the split would cost clarity and buy little.
 
 **Dropping suspicious prices.** About 49 prices jump for one month and return,

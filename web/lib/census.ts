@@ -76,6 +76,21 @@ export const ACTIVITY_GROUPS = [
   { label: "Not economically active", ids: ["not_economically_active"] },
 ];
 
+/** Categories of women's ownership, with "not stated" left out of the bar. */
+export const PROPERTY_GROUPS = [
+  { label: "House and land", ids: ["house_and_land"] },
+  { label: "Land only", ids: ["land_only"] },
+  { label: "House only", ids: ["house_only"] },
+  { label: "Neither", ids: ["none"] },
+];
+
+export const STATUS_GROUPS = [
+  { label: "Own-account worker", ids: ["own_account"] },
+  { label: "Employee", ids: ["employee"] },
+  { label: "Family worker", ids: ["family_worker"] },
+  { label: "Employer", ids: ["employer"] },
+];
+
 /** Disability members that are not a disability. */
 export const NOT_DISABLED = new Set(["none", "not_stated"]);
 

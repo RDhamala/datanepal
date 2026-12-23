@@ -2688,6 +2688,7 @@ export const PARTITION_INDICATORS: ReadonlySet<string> = new Set([
   "households_by_house_ownership",
   "households_by_wall_material",
   "households_by_roof_material",
+  "households_by_female_property",
   "households_by_size",
   // Multi-response rather than a partition, but the same hazard: its single
   // national value is only the household total, not a count of anything owned.
@@ -2698,6 +2699,8 @@ export const PARTITION_INDICATORS: ReadonlySet<string> = new Set([
   "population_by_caste_ethnicity",
   "population_by_education_level",
   "population_by_economic_activity",
+  "population_by_industry",
+  "population_by_employment_status",
   "absent_population_by_country",
   "absent_population_by_reason",
 ]);

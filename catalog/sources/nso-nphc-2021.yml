@@ -11,7 +11,9 @@ description: >
   owned (Hhld10), population absent abroad (Hhld18) with destination and
   reason (Hhld19-20), population by five-year age group and sex (Indv04), and
   population by disability (Indv16), educational attainment (Indv18) and usual
-  economic activity (Indv53), population by religion
+  economic activity (Indv53), people who worked by industry (Indv56) and
+  employment status (Indv60), households by women's ownership of house or land
+  (Hhld11), population by religion
   (Religion_NPHC_2021), mother tongue (Mother_Tongues_NPHC_2021) and
   caste/ethnicity (Cast_Ethinicity_NPHC_2021). For all 6,743 wards:
   households and population, age and sex, literacy, housing and household
@@ -144,6 +146,20 @@ caveats:
     their sum. No unemployment rate is derived from it, because a census
     usual-activity rate is not the labour-force-survey rate published
     elsewhere and would invite exactly that comparison.
+  - >
+    Industry (Indv56) and employment status (Indv60) are titled "economically
+    active population", but their total, 14,983,310, is not the usually active
+    population of Indv53. It is everyone aged 10 and over who did any economic
+    work in the 12 months before the census: 9,820,732 for six months or more,
+    2,732,151 for three to five and 2,430,427 for one or two (Indv49), which sum
+    to it exactly. Seasonal farm work is therefore included. Shares are of that
+    total and must not be combined with the usual-activity table. Several of
+    NSO's industry and status names are shortened here for readers; the
+    categories are unchanged.
+  - >
+    Women's ownership of property (Hhld11) counts households in which a female
+    member owns the house, land or both, not women who own property. It records
+    ownership as the household reported it, not a title document.
   - >
     The age table (Indv04) publishes five-year groups up to 95+. The four
     oldest (80-84, 85-89, 90-94, 95+) are folded into one '80+' band at

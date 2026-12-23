@@ -29,6 +29,9 @@ describe("indicator breakdowns", () => {
       "16.4%",
       "28.7%",
       "42.9%",
+      "57.3%",
+      "28.6%",
+      "23.9%",
       "86.0%",
       "52.2%",
       "41.9%",
@@ -39,10 +42,13 @@ describe("indicator breakdowns", () => {
     ]);
     expect(shares[4]?.count).toBe(647744);
     expect(shares[8]?.total).toBe(20408124);
-    expect(shares[13]?.total).toBe(6_666_937);
-    expect(shares[14]?.total).toBe(6_660_841);
-    expect(shares[15]?.total).toBe(2_190_592);
-    expect(shares[16]?.total).toBe(2_190_592);
+    // NSO's own count of women-owned property: house, land or both.
+    expect(shares[12]?.count).toBe(1_588_968);
+    expect(shares[10]?.total).toBe(14_983_310);
+    expect(shares[16]?.total).toBe(6_666_937);
+    expect(shares[17]?.total).toBe(6_660_841);
+    expect(shares[18]?.total).toBe(2_190_592);
+    expect(shares[19]?.total).toBe(2_190_592);
   });
   const cell = (member: string, value: number | null, sex = "all") => ({
     dimension_key: "disability=" + member + "|sex=" + sex,

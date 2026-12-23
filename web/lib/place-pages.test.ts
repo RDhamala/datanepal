@@ -281,7 +281,7 @@ describe("every place page has what it needs", () => {
 
   it("gives every place the census person tables, for each sex, summing to the whole", async () => {
     /*
-      Disability, educational attainment and usual economic activity, at all
+      Disability, educational attainment and the three work tables, at all
       838 places. A place missing one would silently lose a section of its
       page rather than fail, so this counts every place and checks each sex's
       parts sum to its own table total -- and that women and men sum to all.
@@ -293,6 +293,8 @@ describe("every place page has what it needs", () => {
       ["population_by_disability", "disability"],
       ["population_by_education_level", "education_level"],
       ["population_by_economic_activity", "economic_activity"],
+      ["population_by_industry", "industry"],
+      ["population_by_employment_status", "employment_status"],
     ] as const;
     const missing: string[] = [];
     for (const place of [np, ...provs, ...districts, ...locals]) {
