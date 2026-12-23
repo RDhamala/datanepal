@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { indicators, indicatorSlug } from "./data";
 import { siteUrls } from "./sitemap";
 import { SITE_ORIGIN, siteUrl } from "./site";
 
@@ -14,6 +15,7 @@ import { SITE_ORIGIN, siteUrl } from "./site";
 */
 
 const urls = await siteUrls();
+const listed = await indicators();
 const paths = urls.map((e) => e.url.replace(SITE_ORIGIN, ""));
 const count = (depth: number) =>
   paths.filter(
@@ -41,7 +43,12 @@ describe("the sitemap", () => {
     ]) {
       expect(paths).toContain(p);
     }
-    expect(paths.filter((p) => /^\/indicators\/.+/.test(p)).length).toBe(89);
+    // Which indicators have a page is settled in registry.test.ts.
+    const pages = paths.filter((p) => /^\/indicators\/.+/.test(p));
+    expect(pages.length).toBeGreaterThanOrEqual(89);
+    expect(pages.sort()).toEqual(
+      listed.map((i) => `/indicators/${indicatorSlug(i.indicator_id)}/`).sort(),
+    );
     expect(paths.filter((p) => /^\/topics\/.+/.test(p)).length).toBe(10);
   });
 

@@ -237,9 +237,11 @@ whether something looks right. Use the Chrome DevTools MCP.
    shape
 6. Indicators, dimensions, units and series rules in `catalog/registry/<folder>/`
 7. Tests, and `catalog/sources/<dataset>.yml`, or the export rejects it
+8. `web/datasets/<name>/`: its name, how deep its indicators reach, its search
+   words, and any page or section of its own
 
-A dataset adds files and edits none of the shared lists: the seeds, the union
-and the table sources are generated from these and are not in git
+A dataset adds files and edits none of the shared lists: the seeds, the union,
+the table sources and the website's lists are generated from these and are not in git
 ([ADR-0022](docs/adr/0022-a-dataset-owns-its-files.md)).
 
 Step 4 is the one that matters. A dataset that does not conform to the spine

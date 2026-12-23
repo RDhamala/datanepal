@@ -822,11 +822,8 @@ describe("fiscal years and allocations (ADR-0011)", () => {
 
     // NSO's poverty estimates: a rate for 838 places, and a count of people for
     // the 830 modelled ones. Held because no generic chart shows a range.
-    const rain = raw.filter((o) => o.dataset_id === "wfp-rainfall-npl");
     const survey = raw.filter(
-      (o) =>
-        o.period_type === "multi_year" &&
-        !["bipad-incidents", "wfp-rainfall-npl"].includes(o.dataset_id),
+      (o) => o.dataset_id === "nso-poverty-2023" && o.period_type === "multi_year",
     );
     expect(survey.length).toBe(838 + 830);
 
@@ -848,21 +845,22 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     expect(shown.some((o) => HELD_PERIOD_TYPES.has(o.period_type))).toBe(false);
     // UNFPA's 2023 projection (4,590 rows, 85 places) is held too (F1).
     // So is rainfall, which rainfallFor() draws against its average.
+    // The rest is everything not held for its period or its dataset, so a new
+    // dataset is counted by its own flags and not by a line here.
     expect(shown.length).toBe(
-      raw.length -
-        fiscal.length -
-        4590 -
-        survey.length -
-        disasters.length -
-        monthly.length -
-        rain.length -
-        register.length,
+      raw.filter(
+        (o) =>
+          !HELD_PERIOD_TYPES.has(o.period_type) &&
+          !OWN_VIEW_DATASETS.has(o.dataset_id) &&
+          !HELD_DATASETS.has(o.dataset_id),
+      ).length,
     );
+    expect(raw.filter((o) => o.dataset_id === "cod-ps-npl").length).toBe(4590);
     // The budget indicator is held from the generic accessors, but it has a
     // renderer of its own, so it is listed and gets a page.
     const ids = new Set((await indicators()).map((i) => i.indicator_id));
     expect(ids.has(BUDGET_INDICATOR)).toBe(true);
-    expect([...OWN_VIEW_INDICATORS].sort()).toEqual([
+    for (const id of [
       DISASTER_INDICATOR,
       BUDGET_INDICATOR,
       GDP_INDICATOR,
@@ -871,7 +869,8 @@ describe("fiscal years and allocations (ADR-0011)", () => {
       POVERTY_INDICATOR,
       RAINFALL_INDICATOR,
       FOOD_PRICE_INDICATOR,
-    ]);
+    ])
+      expect(OWN_VIEW_INDICATORS.has(id), id).toBe(true);
     // The counts are drawn beside the rate and have no page of their own.
     expect(ids.has(POVERTY_INDICATOR)).toBe(true);
     expect(ids.has("people_in_poverty")).toBe(false);
@@ -1195,32 +1194,12 @@ describe("fiscal years and allocations (ADR-0011)", () => {
         path.join(__dirname, "..", "scripts", file),
         "utf8",
       );
-      const views = script.match(
-        /const OWN_VIEW_DATASETS = new Set\(\[([^\]]*)\]\)/,
-      )![1];
-      expect([...views.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1])).toEqual([
-        ...OWN_VIEW_DATASETS,
-      ]);
       const block = script.match(
         /const HELD_PERIOD_TYPES = new Set\(\[([^\]]*)\]\)/,
       )![1];
       const types = [...block.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort();
       expect(types, file).toEqual([...HELD_PERIOD_TYPES].sort());
     }
-    const search = fs.readFileSync(
-      path.join(__dirname, "..", "scripts", "build-search-index.mjs"),
-      "utf8",
-    );
-    const own = search.match(/const OWN_VIEW_INDICATORS = new Set\(\[([^\]]*)\]\)/)![1];
-    expect([...own.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual(
-      [...OWN_VIEW_INDICATORS].sort(),
-    );
-    // The search index applies the fiscal-series rule with its own copy of
-    // the held datasets.
-    const held = search.match(/const HELD_DATASETS = new Set\(\[([^\]]*)\]\)/)![1];
-    expect([...held.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]).sort()).toEqual(
-      [...HELD_DATASETS].sort(),
-    );
   });
 });
 

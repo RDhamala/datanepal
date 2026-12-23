@@ -51,6 +51,13 @@ per-dataset place first.
    is optional — set it only when the dataset has an edition year that holds
    still (a census year, a projection base year).
 
+9. On the website, `web/datasets/<name>/site.json`: the short name for the
+   sources page, `reaches` for every indicator with figures below the national
+   level (tests compare it with the published rows), `page: false` for one that
+   should have no page, and everyday search words. A dataset the generic charts
+   cannot draw honestly sets `ownView` and brings its page and its topic and
+   place sections in `sections.tsx`. The types are in `web/lib/registry.ts`
+
 ## RAW is immutable
 
 Preserve the original file/response, URL, retrieval timestamp, and source

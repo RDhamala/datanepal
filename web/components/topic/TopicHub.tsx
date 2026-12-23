@@ -30,15 +30,9 @@ import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { SectionTabs } from "@/components/kit/PlaceNav";
 import { Section } from "@/components/kit/Section";
+import datasetSections from "@/generated/sections";
 import { fiveShades, readerBlue } from "@/components/kit/topic";
-import { GdpSection } from "@/components/economy/GdpSection";
-import { HealthFacilitiesSection } from "@/components/health/HealthSection";
-import { FoodPriceSection } from "@/components/economy/FoodPriceSection";
-import { PovertySection } from "@/components/economy/PovertySection";
-import { DisasterSection } from "@/components/environment/DisasterSection";
-import { RainfallSection } from "@/components/environment/RainfallSection";
 import { FiscalSeriesSection } from "@/components/economy/FiscalSeries";
-import { TradeSection } from "@/components/economy/Trade";
 import { ElectionDashboard } from "@/components/topic/ElectionDashboard";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
 import { PopulationPyramid } from "@/components/PopulationPyramid";
@@ -78,20 +72,6 @@ type View = {
   seats?: string;
   /** The full national result below the seat grid: parties, provinces, constituencies. */
   election?: boolean;
-  /** Provincial GDP, from gdpFor: the one economy measure below national level. */
-  gdp?: boolean;
-  /** Poverty estimates with their ranges, from povertyFor. */
-  poverty?: boolean;
-  /** Registered health facilities, from healthFor. */
-  facilities?: boolean;
-  /** Recorded disasters, from disastersFor. */
-  disasters?: boolean;
-  /** Exports and imports by kind of goods, from tradeSplitFor. */
-  trade?: boolean;
-  /** Food prices by market town, from lib/food-prices. */
-  prices?: boolean;
-  /** Rainfall by district and year, from rainfallFor. */
-  rainfall?: boolean;
   /** National fiscal-year series drawn beside each other, from fiscalSeriesFor.
    *  Never on the axis of a calendar-year series. */
   fiscal?: { charts: { id: string; title: string }[]; title: string; sub: string };
@@ -104,7 +84,7 @@ const VIEW: Record<string, View> = {
     pyramid: true,
   },
   education: { headline: "literacy_rate", map: ["literacy_rate"], literacyBySex: true },
-  health: { headline: "life_expectancy_at_birth", facilities: true },
+  health: { headline: "life_expectancy_at_birth" },
   agriculture: { headline: "agriculture_value_added_pct_gdp" },
   infrastructure: {
     headline: "electricity_access_pct",
@@ -120,7 +100,7 @@ const VIEW: Record<string, View> = {
       why: "the first is the World Bank's modelled share of people with access to electricity; the second is the census count of private households whose main source of light is electricity, so a household lit mainly by solar is not in it",
     },
   },
-  environment: { headline: "protected_areas_pct", disasters: true, rainfall: true },
+  environment: { headline: "protected_areas_pct" },
   labour: {
     headline: "unemployment_rate",
     map: [
@@ -133,10 +113,6 @@ const VIEW: Record<string, View> = {
   government: { headline: "government_revenue_pct_gdp" },
   economy: {
     headline: "gdp_per_capita_usd",
-    gdp: true,
-    poverty: true,
-    trade: true,
-    prices: true,
     fiscal: {
       charts: [
         { id: "gdp_growth_real", title: "Real GDP growth" },
@@ -160,6 +136,22 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
     places(),
     nationalContext(),
   ]);
+  const fiscal = view.fiscal;
+  const own = [
+    ...datasetSections
+      .flatMap((d) => d.topicSections ?? [])
+      .filter((s) => s.topic === t.slug),
+    ...(fiscal
+      ? [
+          {
+            id: "fiscal",
+            label: "Growth",
+            order: 70,
+            Section: () => <FiscalSeriesSection {...fiscal} />,
+          },
+        ]
+      : []),
+  ].sort((a, b) => a.order - b.order);
   const byId = new Map(all.map((p) => [p.place_id, p]));
   const ids = inds.map((i) => i.indicator_id);
   const ordered = [
@@ -302,14 +294,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           { id: "constituencies", label: "Constituencies" },
         ]
       : []),
-    ...(view.gdp ? [{ id: "gdp", label: "GDP" }] : []),
-    ...(view.poverty ? [{ id: "poverty", label: "Poverty" }] : []),
-    ...(view.facilities ? [{ id: "facilities", label: "Facilities" }] : []),
-    ...(view.disasters ? [{ id: "disasters", label: "Disasters" }] : []),
-    ...(view.prices ? [{ id: "prices", label: "Food prices" }] : []),
-    ...(view.rainfall ? [{ id: "rainfall", label: "Rainfall" }] : []),
-    ...(view.fiscal ? [{ id: "fiscal", label: "Growth" }] : []),
-    ...(view.trade ? [{ id: "trade", label: "Trade" }] : []),
+    ...own.map(({ id, label }) => ({ id, label })),
     ...(seriesLead ? [{ id: "trend", label: "Over time" }] : []),
     ...(pop && pop.bands.length > 0 ? [{ id: "age", label: "Age and sex" }] : []),
     ...(literacyGap.length > 0 ? [{ id: "women-men", label: "Women and men" }] : []),
@@ -394,19 +379,10 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       {/* --------------------------------------- the full national result */}
       {view.election && <ElectionDashboard accent={readerBlue} />}
 
-      {/* ------------------------------------------- lead: provincial GDP */}
-      {view.gdp && <GdpSection />}
-
-      {view.poverty && <PovertySection />}
-
-      {view.facilities && <HealthFacilitiesSection />}
-      {view.disasters && <DisasterSection />}
-      {view.prices && <FoodPriceSection />}
-      {view.rainfall && <RainfallSection />}
-
-      {view.fiscal && <FiscalSeriesSection {...view.fiscal} />}
-
-      {view.trade && <TradeSection />}
+      {/* ------------------ sections datasets bring, from web/datasets/ */}
+      {own.map(({ id, Section: Own }) => (
+        <Own key={id} />
+      ))}
 
       {/* ---------------------------------------------- lead: national line */}
       {seriesLead && (

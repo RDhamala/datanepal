@@ -1,0 +1,13 @@
+{
+  "datasets": {
+    "nrb-provincial-gdp": {
+      "title": "Provincial GDP"
+    }
+  },
+  "indicators": {
+    "gdp_current_npr": {
+      "ownView": true,
+      "reaches": "province"
+    }
+  }
+}

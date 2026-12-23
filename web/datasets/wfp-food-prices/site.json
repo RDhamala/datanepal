@@ -1,0 +1,27 @@
+{
+  "datasets": {
+    "wfp-food-prices": {
+      "title": "Food prices"
+    }
+  },
+  "indicators": {
+    "retail_food_price": {
+      "ownView": true,
+      "reaches": "market"
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "food prices",
+        "food price",
+        "rice price",
+        "price of rice",
+        "market prices",
+        "vegetable prices",
+        "cooking oil price"
+      ],
+      "pages": ["/indicators/retail-food-price/"]
+    }
+  ]
+}

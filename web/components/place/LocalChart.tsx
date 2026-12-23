@@ -33,6 +33,20 @@ import {
 import { LocalRankings, MeasurePicker, type Local } from "./LocalRankings";
 import { ProfileTables } from "./ProfileTables";
 
+/* Page sections this chart already covers, or that are not topics. The rest,
+   whichever dataset brings them, are linked from it. */
+const DRAWN_ABOVE = [
+  "overview",
+  "population",
+  "education",
+  "households",
+  "work",
+  "abroad",
+  "wards",
+  "places",
+  "sources",
+];
+
 function PeerPicker({
   place,
   peer,
@@ -794,18 +808,7 @@ export function LocalChart({
             {regional ? (
               <div className="lp-links">
                 {regional.topics
-                  .filter((t) =>
-                    [
-                      "health",
-                      "poverty",
-                      "prices",
-                      "disasters",
-                      "economy",
-                      "budget",
-                      "rainfall",
-                      "domains",
-                    ].includes(t.id),
-                  )
+                  .filter((t) => !DRAWN_ABOVE.includes(t.id))
                   .map((t) => (
                     <a key={t.id} href={`#${t.id}`}>
                       {t.label} →
