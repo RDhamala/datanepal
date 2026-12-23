@@ -6,3 +6,4 @@ export function readSite(directory?: string): {
   search: { words: string[]; pages: string[] }[];
 };
 export function idsWith(entries: Record<string, object>, flag: string): string[];
+export function heldIds(entries: Record<string, SiteIndicator>): string[];

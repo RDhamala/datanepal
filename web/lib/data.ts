@@ -9,7 +9,7 @@
  * hyparquet is pure JavaScript, so there is no native binding to fail in CI.
  */
 
-import { idsWith, siteDatasets, siteIndicators } from "./registry";
+import { heldIds, idsWith, siteDatasets, siteIndicators } from "./registry";
 import fs from "node:fs";
 import path from "node:path";
 import { asyncBufferFromFile, parquetReadObjects } from "hyparquet";
@@ -392,12 +392,20 @@ export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set([
   ranking its total would rank paperwork; healthFor() keeps the two apart.
   Each says so in its web/datasets/<name>/site.json, which the two index
   scripts read as well.
+
+  An indicator can be held the same way within a dataset whose others are not:
+  the census counts moves within Nepal in tables that share a total, and only
+  movesFor() (lib/moves.ts) keeps each beside the people it describes. Marking
+  one `ownView` or `page: false` holds it.
 */
 export const OWN_VIEW_DATASETS: ReadonlySet<string> = new Set(
   idsWith(siteDatasets, "ownView"),
 );
-const isHeld = (o: Pick<Observation, "period_type" | "dataset_id">) =>
-  HELD_PERIOD_TYPES.has(o.period_type) || OWN_VIEW_DATASETS.has(o.dataset_id);
+export const HELD_INDICATORS: ReadonlySet<string> = new Set(heldIds(siteIndicators));
+const isHeld = (o: Pick<Observation, "period_type" | "dataset_id" | "indicator_id">) =>
+  HELD_PERIOD_TYPES.has(o.period_type) ||
+  OWN_VIEW_DATASETS.has(o.dataset_id) ||
+  HELD_INDICATORS.has(o.indicator_id);
 
 /*
   Indicators whose held observations have a renderer of their own, and so are

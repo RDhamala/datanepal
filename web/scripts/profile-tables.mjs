@@ -3,7 +3,7 @@ import path from "node:path";
 
 // One private file per page. Neither the browser nor each static worker
 // should have to import every place's detailed census breakdowns.
-export function writeProfileTables(dir, profiles, observations, members, datasets) {
+export function writeProfileTables(dir, profiles, observations, members, datasets, held = new Set()) {
   const byPlace = new Map(profiles.map((p) => [p.id, new Map()]));
   const labels = new Map(members.map((m) => [m.dimension_id + "=" + m.member_id, m]));
   const sources = new Map(datasets.map((d) => [d.dataset_id, {
@@ -14,7 +14,8 @@ export function writeProfileTables(dir, profiles, observations, members, dataset
     const tables = byPlace.get(o.place_id);
     if (!tables) continue;
     const { indicator_id: id, dataset_id: dataset, period_start: start, status } = o;
-    const census = dataset === "nso-nphc-2021" && status === "actual" && start.startsWith("2021-");
+    // A dataset that draws its own section is not repeated in these tables.
+    const census = !held.has(id) && dataset === "nso-nphc-2021" && status === "actual" && start.startsWith("2021-");
     const projection = id === "population" && dataset === "cod-ps-npl" && status === "projection";
     const fiscal = o.period_type === "fiscal_year" &&
       (id === "local_government_expenditure" || id === "federal_transfers_to_local_governments");
