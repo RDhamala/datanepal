@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: raw_wfp_rainfall
+    schema: raw_wfp_rainfall
+    description: >
+      Rainfall by province and district for every ten days since 1981, WFP via
+      HDX, CC BY. Averages of the CHIRPS version 2 grid. Already P-coded, so it
+      joins the geography spine with no crosswalk. No local-government level.
+    tables:
+      - name: rainfall
+        description: Rainfall and its 1989-2018 average by place and dekad.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

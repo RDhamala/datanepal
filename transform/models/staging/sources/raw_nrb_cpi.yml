@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw_nrb_cpi
+    schema: raw_nrb_cpi
+    description: >
+      Nepal Rastra Bank's National Consumer Price Index workbook, sheet
+      CPI_National: the annual average index and its percentage change by
+      fiscal year since 1972/73, overall and for food and non-food. See
+      ingestion/sources/nrb_cpi.py.
+    tables:
+      - name: cpi_national
+        description: One row per (fiscal year, CPI group).
+      - name: _dlt_loads
+        description: dlt load log, read by int_dataset_provenance.

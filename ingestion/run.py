@@ -15,66 +15,43 @@ dbt reads those as sources; nothing downstream touches the loaders directly.
 from __future__ import annotations
 
 import argparse
+import importlib
 import logging
 import os
+import pkgutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import dlt
 
 from ingestion import fallback, snapshot
-from ingestion.sources.adb_kidb import adb_kidb_source
-from ingestion.sources.bipad_incidents import bipad_incidents_source
-from ingestion.sources.ecn_hor import ecn_hor_source
-from ingestion.sources.fcgo_statements import fcgo_statements_source
-from ingestion.sources.hdx_admin import hdx_admin_source
-from ingestion.sources.hdx_boundaries import hdx_boundaries_source
-from ingestion.sources.hdx_population import hdx_population_source
-from ingestion.sources.mof_transfers import mof_transfers_source
-from ingestion.sources.mohp_facilities import mohp_facilities_source
-from ingestion.sources.nrb_cpi import nrb_cpi_source
-from ingestion.sources.nrb_foreign_trade import nrb_foreign_trade_source
-from ingestion.sources.nrb_provincial_gdp import nrb_provincial_gdp_source
-from ingestion.sources.nso_census import nso_census_source
-from ingestion.sources.nso_estimates import nso_estimates_source
-from ingestion.sources.nso_population_groups import nso_population_groups_source
-from ingestion.sources.nso_wards import nso_wards_source
-from ingestion.sources.nso_work import nso_work_source
-from ingestion.sources.wfp_food_prices import wfp_food_prices_source
-from ingestion.sources.wfp_rainfall import wfp_rainfall_source
-from ingestion.sources.wikidata_names import wikidata_names_source
-from ingestion.sources.worldbank import worldbank_source
+from ingestion import sources as connectors
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
 WAREHOUSE = Path(__file__).resolve().parent.parent / "warehouse" / "datanepal.duckdb"
 
-# Adding a source means adding one entry here and one module in sources/.
-SOURCES = {
-    "adb_kidb": adb_kidb_source,
-    "bipad_incidents": bipad_incidents_source,
-    "ecn_hor": ecn_hor_source,
-    "hdx_admin": hdx_admin_source,
-    "hdx_boundaries": hdx_boundaries_source,
-    "hdx_population": hdx_population_source,
-    "mof_transfers": mof_transfers_source,
-    "mohp_facilities": mohp_facilities_source,
-    "fcgo_statements": fcgo_statements_source,
-    "nrb_cpi": nrb_cpi_source,
-    "nrb_foreign_trade": nrb_foreign_trade_source,
-    "nrb_provincial_gdp": nrb_provincial_gdp_source,
-    "nso_census": nso_census_source,
-    "nso_estimates": nso_estimates_source,
-    "nso_population_groups": nso_population_groups_source,
-    "nso_wards": nso_wards_source,
-    "nso_work": nso_work_source,
-    "wfp_food_prices": wfp_food_prices_source,
-    "wfp_rainfall": wfp_rainfall_source,
-    "wikidata_names": wikidata_names_source,
-    "worldbank": worldbank_source,
-}
 
+def discover() -> dict[str, Callable[..., Any]]:
+    """Every connector: sources/<name>.py, which defines <name>_source.
+
+    Adding a source means adding a module there and editing nothing here. A
+    module without its function is an error, so one cannot be left out quietly.
+    """
+    found = {}
+    for module in pkgutil.iter_modules(connectors.__path__):
+        loaded = importlib.import_module(f"{connectors.__name__}.{module.name}")
+        source = getattr(loaded, f"{module.name}_source", None)
+        if source is None:
+            raise RuntimeError(f"sources/{module.name}.py defines no {module.name}_source")
+        found[module.name] = source
+    return found
+
+
+SOURCES = discover()
 
 # The sources CI replays rather than fetches. Every source is snapshotted, as
 # the copy to fall back to; only these are read from it when nothing is wrong.
@@ -94,6 +71,7 @@ def run_source(
     from_snapshot: bool = False,
     write_snapshot: bool = False,
     allow_fallback: bool = False,
+    replay_only: bool = False,
 ) -> str | None:
     """Load one source. Returns a line about it if its copy stood in for it."""
     if name not in SOURCES:
@@ -112,9 +90,14 @@ def run_source(
     # CI, unless the connector has changed since it was recorded.
     replay = (
         snapshot.replay_source(name)
-        if from_snapshot and name in REPLAY_SOURCES
+        if replay_only or (from_snapshot and name in REPLAY_SOURCES)
         else None
     )
+    if replay_only and replay is None:
+        raise RuntimeError(
+            f"{name} has no copy made by its present code. Run "
+            f"`python -m ingestion.run --source {name} --write-snapshots` and commit it."
+        )
     logger.info(
         "Loading source '%s' into %s%s", name, WAREHOUSE, " from its snapshot" if replay else ""
     )
@@ -203,6 +186,11 @@ def main() -> int:
         help="load the slow sources from ingestion/snapshots/raw instead of the network",
     )
     mode.add_argument(
+        "--replay",
+        action="store_true",
+        help="load every source from ingestion/snapshots/raw, never the network",
+    )
+    mode.add_argument(
         "--write-snapshots",
         action="store_true",
         help="after a live load, rewrite the source's snapshot",
@@ -228,6 +216,7 @@ def main() -> int:
         from_snapshot=args.from_snapshots,
         write_snapshot=args.write_snapshots,
         allow_fallback=args.fallback,
+        replay_only=args.replay,
     )
 
 

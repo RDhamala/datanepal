@@ -25,6 +25,15 @@ models:
     intermediate:
       +materialized: table
       +schema: intermediate
+      # One file per dataset, unioned by generated/gen_observation_parts.
+      # Adding a dataset adds a file here and edits none.
+      observations:
+        +materialized: ephemeral
+
+    # Written by catalog/sync_seeds.py on every build; never edited, never
+    # committed.
+    generated:
+      +materialized: ephemeral
 
     # Published aggregates. Everything here is safe to expose publicly and is
     # exported to static Parquet/JSON by publish/export.py.

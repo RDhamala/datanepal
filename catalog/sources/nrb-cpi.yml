@@ -45,5 +45,7 @@ caveats:
   - >
     NRB states no reuse licence; the site footer claims all rights reserved.
     `gov-open` and attribution are the standing project decision recorded
-    against the `nrb` organisation in transform/seeds/seed_organisations.csv.
+    against the `nrb` organisation in catalog/registry.
     See docs/research/nrb-economy-source.md.
+raw_schemas: [raw_nrb_cpi]
+feeds: [observation_dimensions, observations]

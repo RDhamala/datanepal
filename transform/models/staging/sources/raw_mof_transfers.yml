@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: raw_mof_transfers
+    schema: raw_mof_transfers
+    description: >
+      Federal grants allocated to each of the 753 local governments, from the
+      Ministry of Finance's intergovernmental fiscal transfer books for
+      2079/80 to 2082/83. Amounts in rupees, converted from the books' Rs lakh
+      at ingestion. Allocations, not spending (ADR-0011). See
+      ingestion/sources/mof_transfers.py.
+    tables:
+      - name: local_transfers
+        description: One row per (fiscal year, MoF local-government code).
+      - name: _dlt_loads
+        description: dlt load log, read by int_dataset_provenance.

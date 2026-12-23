@@ -1,0 +1,39 @@
+{
+  "datasets": {
+    "bipad-incidents": {
+      "title": "Disaster records",
+      "ownView": true
+    }
+  },
+  "indicators": {
+    "disaster_deaths": {
+      "ownView": true,
+      "reaches": "local"
+    },
+    "disaster_houses_destroyed": {
+      "page": false
+    },
+    "disaster_incidents": {
+      "page": false
+    },
+    "disaster_injuries": {
+      "page": false
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "disaster",
+        "flood",
+        "landslide",
+        "earthquake",
+        "fire",
+        "lightning",
+        "storm",
+        "bipad",
+        "houses destroyed"
+      ],
+      "pages": ["/indicators/disaster-deaths/"]
+    }
+  ]
+}

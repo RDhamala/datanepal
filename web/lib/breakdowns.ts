@@ -8,6 +8,8 @@ type Breakdown = {
   base: string;
   title: string;
   intro: string;
+  /** What the intro leaves out, for "Sources and methodology". */
+  detail?: string;
   /** Set where no category stands for the topic: readers choose one instead. */
   pick?: {
     group: string;
@@ -61,8 +63,8 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     label: "Reported disability",
     base: "people",
     title: "Disability reported in the census",
-    intro:
-      "People reporting multiple disabilities count once. Unstated responses are shown separately.",
+    intro: "People with more than one disability count once.",
+    detail: "Unstated responses are shown separately.",
   },
   population_by_religion: {
     heading: "Religion",
@@ -82,7 +84,8 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     base: "residents",
     title: "Population by mother tongue",
     intro:
-      "The census’s own categories and spellings. Languages with fewer than ten speakers in a place are counted there under Others.",
+      "Languages with fewer than ten speakers in a place are counted under Others.",
+    detail: "Categories and spellings are the census’s own.",
     pick: {
       group: "language",
       label: "Residents whose mother tongue is",
@@ -97,8 +100,8 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     label: "Residents recorded as Kshetri",
     base: "residents",
     title: "Population by caste and ethnicity",
-    intro:
-      "The census’s own categories and spellings. Groups with fewer than ten people in a place are counted there under Others.",
+    intro: "Groups with fewer than ten people in a place are counted under Others.",
+    detail: "Categories and spellings are the census’s own.",
     pick: {
       group: "group",
       label: "Residents recorded as",
@@ -112,7 +115,8 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     label: "Primary as highest level",
     base: "people in the education table",
     title: "Highest level completed",
-    intro:
+    intro: "The highest level each person has completed, ages five and over.",
+    detail:
       "Shares use the total in Table 18 of the NSO census results portal. Grade labels follow Table 25 of the national census report. Literacy uses everyone aged five and over.",
   },
   population_by_economic_activity: {
@@ -122,7 +126,7 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     base: "people aged 10 and over",
     title: "Usual economic activity",
     intro:
-      "The census groups people aged 10 and over by their usual activity. This share uses the whole age group, including people outside the labour force.",
+      "What people aged 10 and over usually do, including those outside the labour force.",
   },
   population_by_industry: {
     heading: "Work by industry",
@@ -131,8 +135,7 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     label: "Working in farming, forestry or fishing",
     base: "people who worked",
     title: "Industries people work in",
-    intro:
-      "Everyone aged 10 and over who did any economic work in the year before the census, including seasonal work.",
+    intro: "People aged 10 and over who did any work in the year before the census.",
   },
   population_by_employment_status: {
     heading: "Employees and own-account workers",
@@ -141,8 +144,7 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     label: "Working as an employee",
     base: "people who worked",
     title: "Employees, employers and own-account workers",
-    intro:
-      "Everyone aged 10 and over who did any economic work in the year before the census, including seasonal work.",
+    intro: "People aged 10 and over who did any work in the year before the census.",
   },
   households_by_female_property: {
     heading: "Women’s property ownership",
@@ -151,8 +153,7 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     label: "Households where a woman owns the house or land",
     base: "private households",
     title: "Whether a woman owns the house or land",
-    intro:
-      "Households are counted once if any woman in them owns the house, land or both.",
+    intro: "Households where any woman owns the house, land or both.",
   },
   households_by_house_ownership: {
     heading: "Home ownership",
@@ -189,7 +190,7 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     base: "households",
     title: "Households by number of members",
     intro:
-      "District, provincial and national figures include institutions, each counted as one household. Local figures cover private households.",
+      "Local figures leave out institutions. Higher levels count each as one household.",
   },
   households_by_facility: {
     heading: "Household amenities",
@@ -199,7 +200,7 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     base: "private households",
     title: "Household amenities and assets",
     intro:
-      "Households could report more than one item, so percentages can add up to more than 100%.",
+      "Households could report several items, so shares can add up to more than 100%.",
   },
   absent_population_by_country: {
     heading: "Household members abroad by destination",

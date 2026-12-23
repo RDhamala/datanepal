@@ -2,28 +2,13 @@ import "../../charts.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
-  BUDGET_INDICATOR,
-  GDP_INDICATOR,
-  HEALTH_INDICATOR,
-  DISASTER_INDICATOR,
-  FOOD_PRICE_INDICATOR,
-  POVERTY_INDICATOR,
-  RAINFALL_INDICATOR,
-  SPENDING_INDICATOR,
   fiscalSeriesIndicators,
   indicatorBySlug,
   indicatorSlug,
   indicators,
 } from "@/lib/data";
-import { BudgetIndicatorProfile } from "@/components/indicator/BudgetIndicatorProfile";
-import { DisasterIndicatorProfile } from "@/components/indicator/DisasterIndicatorProfile";
+import datasetSections from "@/generated/sections";
 import { FiscalSeriesProfile } from "@/components/indicator/FiscalSeriesProfile";
-import { FoodPriceIndicatorProfile } from "@/components/indicator/FoodPriceIndicatorProfile";
-import { GdpIndicatorProfile } from "@/components/indicator/GdpIndicatorProfile";
-import { HealthIndicatorProfile } from "@/components/indicator/HealthIndicatorProfile";
-import { PovertyIndicatorProfile } from "@/components/indicator/PovertyIndicatorProfile";
-import { RainfallIndicatorProfile } from "@/components/indicator/RainfallIndicatorProfile";
-import { SpendingIndicatorProfile } from "@/components/indicator/SpendingIndicatorProfile";
 import { IndicatorProfile } from "@/components/indicator/IndicatorProfile";
 
 /*
@@ -62,25 +47,11 @@ export default async function IndicatorPage({ params }: { params: Promise<Params
   const { indicator } = await params;
   const ind = await indicatorBySlug(indicator);
   if (!ind) notFound();
-  if (ind.indicator_id === SPENDING_INDICATOR)
-    return <SpendingIndicatorProfile indicator={ind} />;
-  if (ind.indicator_id === HEALTH_INDICATOR)
-    return <HealthIndicatorProfile indicator={ind} />;
-  if (ind.indicator_id === POVERTY_INDICATOR)
-    return <PovertyIndicatorProfile indicator={ind} />;
-  if (ind.indicator_id === DISASTER_INDICATOR)
-    return <DisasterIndicatorProfile indicator={ind} />;
-  if (ind.indicator_id === FOOD_PRICE_INDICATOR)
-    return <FoodPriceIndicatorProfile indicator={ind} />;
-  if (ind.indicator_id === RAINFALL_INDICATOR)
-    return <RainfallIndicatorProfile indicator={ind} />;
+  // A dataset whose figures need a page of their own brings it.
+  const Own = datasetSections.find((d) => d.indicatorPages?.[ind.indicator_id])
+    ?.indicatorPages?.[ind.indicator_id];
+  if (Own) return <Own indicator={ind} />;
   if ((await fiscalSeriesIndicators()).has(ind.indicator_id))
     return <FiscalSeriesProfile indicator={ind} />;
-  return ind.indicator_id === BUDGET_INDICATOR ? (
-    <BudgetIndicatorProfile indicator={ind} />
-  ) : ind.indicator_id === GDP_INDICATOR ? (
-    <GdpIndicatorProfile indicator={ind} />
-  ) : (
-    <IndicatorProfile indicator={ind} />
-  );
+  return <IndicatorProfile indicator={ind} />;
 }

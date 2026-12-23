@@ -282,7 +282,6 @@ export function IndicatorIndex({
           rows: list,
           deepestLabel:
             list.find((r) => r.coverageLevel === deepest)?.coverageLabel ?? "National",
-          series: list.filter((r) => r.hasTimeSeries).length,
         };
       });
   }, [shown, topics]);
@@ -388,7 +387,7 @@ export function IndicatorIndex({
           {grouped.length === 0 && (
             <p>No indicators match. Try another name or clear the filters.</p>
           )}
-          {grouped.map(({ topic: t, rows: list, deepestLabel, series }) => (
+          {grouped.map(({ topic: t, rows: list, deepestLabel }) => (
             <section
               key={t.id}
               id={`topic-${t.slug}`}
@@ -411,9 +410,8 @@ export function IndicatorIndex({
                 </h2>
                 <p className="text-ink-faint text-[12px]">
                   {list.length} indicator{list.length === 1 ? "" : "s"} · {deepestLabel}
-                  {series > 0 && ` · ${series} with a time series`}
                   {" · "}
-                  <Link href={`/topics/${t.slug}/`}>charts and rankings →</Link>
+                  <Link href={`/topics/${t.slug}/`}>View topic →</Link>
                 </p>
               </div>
 

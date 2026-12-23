@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: raw_nso_wards
+    schema: raw_nso_wards
+    description: >
+      Census 2021 ward tables, National Statistics Office: one workbook per
+      table and province, 6,743 wards in each. No P-codes and no ward codes, so
+      a ward reaches the spine through its local unit's name and its number --
+      see int_wards.
+    tables:
+      - name: ward_population
+        description: Households and population by sex, one row per ward.
+      - name: ward_age_sex
+        description: >
+          Population by five-year age group and sex, one row per ward and band,
+          with NSO's four oldest groups folded into 80+.
+      - name: ward_literacy
+        description: >
+          Literacy of the population aged 5 and over, one row per ward and sex.
+      - name: ward_household_characteristics
+        description: >
+          Private households by house ownership, outer wall, roof, drinking
+          water, cooking fuel, lighting and toilet, one row per ward and
+          category.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

@@ -25,3 +25,5 @@ routine choices belong in code comments, not here.
 | [0018](0018-disaster-records-by-place.md) | Disaster records are shown only where and when they can be placed | Accepted |
 | [0019](0019-gridded-measurements-on-todays-boundaries.md) | A gridded measurement may be averaged over today's boundary for years before it existed | Accepted |
 | [0020](0020-a-market-is-a-place-inside-a-local-unit.md) | A market is a place inside a local unit; its prices are never lent to another place | Accepted |
+| [0021](0021-published-data-is-built-after-merging.md) | Published data is built from main onto its own branch; history is one file per indicator | Accepted |
+| [0022](0022-a-dataset-owns-its-files.md) | A dataset owns its files; the shared lists are generated from them | Accepted |

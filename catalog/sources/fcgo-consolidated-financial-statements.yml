@@ -99,5 +99,7 @@ caveats:
   - >
     FCGO states no reuse licence. `gov-open` and attribution are the standing
     project decision recorded against the `fcgo` organisation in
-    transform/seeds/seed_organisations.csv, as for the Ministry of Finance:
+    catalog/registry, as for the Ministry of Finance:
     official public accounts, republished as aggregates with attribution.
+raw_schemas: [raw_fcgo_statements]
+feeds: [observation_dimensions, observations]

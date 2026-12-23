@@ -1,0 +1,4 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+cpi_group,all,Overall,समग्र,0,
+cpi_group,food_beverages,Food and beverages,खाद्य तथा पेय पदार्थ,1,all
+cpi_group,non_food_services,Non-food and services,गैरखाद्य तथा सेवा,2,all

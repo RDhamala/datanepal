@@ -215,7 +215,7 @@ export async function BudgetSection({
       }
       accent={ACCENT}
       source={`${MOF} (allocation) · ${FCGO} (release)`}
-      status="Allocations and actual releases, never summed"
+      status="Not to be added together"
       about="An allocation is what the federal budget assigned at the start of the year. A release is what left the federal treasury for these local governments during it, from FCGO's consolidated financial statement. FCGO reports a national release for FY 2080/81. Its scanned ledger has no verified municipal breakdown here. A missing release is not zero."
       table={
         <KitTable
@@ -327,10 +327,10 @@ export async function BudgetSection({
       title={compact ? "Budget" : "Allocation and release"}
       sub={
         place.place_type === "country"
-          ? "Grants to local governments, by fiscal year (mid-July to mid-July)."
+          ? "By fiscal year, mid-July to mid-July."
           : isLocal
-            ? "Federal grants allocated and released, and total spending, by fiscal year."
-            : `Summed over ${place.name_en}'s local governments, by fiscal year.`
+            ? "Federal grants and total spending, by fiscal year."
+            : `All local governments in ${place.name_en}, by fiscal year.`
       }
     >
       {/*
@@ -583,9 +583,7 @@ export async function BudgetSection({
       )}
 
       <p className="border-line text-ink-faint mt-10 border-t pt-2 text-[12px]">
-        Sources: {MOF}, intergovernmental fiscal transfer books (allocations) · {FCGO},
-        consolidated financial statement (releases and expenditure). Rupees at current
-        prices.
+        Rupees at current prices.
       </p>
     </Section>
   );

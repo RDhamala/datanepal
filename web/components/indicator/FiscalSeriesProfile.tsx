@@ -7,6 +7,7 @@ import {
   type Indicator,
 } from "@/lib/data";
 import { exactValue } from "@/lib/findings";
+import { introductionOf } from "@/lib/introductions";
 import { headlineOf, sourcesOfIndicator } from "@/lib/indicator";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
@@ -90,7 +91,7 @@ export async function FiscalSeriesProfile({
         }
         title={ind.name_en}
         titleNe={ind.name_ne}
-        lede={ind.definition ?? undefined}
+        lede={introductionOf(ind)}
       />
 
       <Section id="series" title="By fiscal year">
@@ -138,6 +139,7 @@ export async function FiscalSeriesProfile({
       <details className="indicator-more" id="about">
         <summary>Sources and methodology</summary>
         <div className="methods">
+          <p>{ind.definition}</p>
           <dl className="grid max-w-3xl gap-x-10 gap-y-5 text-[14px] sm:grid-cols-[10rem_minmax(0,1fr)]">
             <dt className="text-ink-faint">Unit</dt>
             <dd className="text-ink m-0">{unit?.name_en ?? "Not stated"}</dd>

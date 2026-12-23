@@ -46,3 +46,5 @@ caveats:
   across places or periods without weighting.
 
   '
+raw_schemas: [raw_worldbank]
+feeds: [observations]

@@ -55,6 +55,28 @@ SUFFIXES = frozenset({".csv", ".json", ".py", ".sql", ".yaml", ".yml"})
 # no manifest ever matched its own tree.
 SKIP = frozenset({"__pycache__", "dist", "dist.partial", "dbt_packages", "logs", "target"})
 
+# What catalog/sync_seeds.py writes. The catalog it is written from is an input;
+# hashing these as well would make a fresh clone differ from a built one.
+GENERATED = frozenset(
+    {
+        "transform/seeds/expected_withdrawals.csv",
+        *(
+            f"transform/seeds/seed_{name}.csv"
+            for name in (
+                "datasets",
+                "dimension_members",
+                "dimensions",
+                "indicators",
+                "organisations",
+                "table_sources",
+                "units",
+            )
+        ),
+        "transform/models/generated/gen_dataset_loads.sql",
+        "transform/models/generated/gen_observation_parts.sql",
+    }
+)
+
 
 def files(root: Path = ROOT) -> list[Path]:
     found: list[Path] = []
@@ -63,7 +85,12 @@ def files(root: Path = ROOT) -> list[Path]:
         candidates = [path] if path.is_file() else path.rglob("*")
         for f in candidates:
             rel = f.relative_to(root)
-            if f.is_file() and f.suffix in SUFFIXES and not SKIP.intersection(rel.parts):
+            if (
+                f.is_file()
+                and f.suffix in SUFFIXES
+                and not SKIP.intersection(rel.parts)
+                and rel.as_posix() not in GENERATED
+            ):
                 found.append(f)
     return sorted(found, key=lambda f: f.relative_to(root).as_posix())
 

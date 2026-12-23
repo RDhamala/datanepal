@@ -19,8 +19,8 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Neither job writes to the repository: build uploads an artifact, which needs
-# no token scope, and web only reads. Stated here so the run does not inherit
+# No job writes to the repository but publish-live, which asks for it itself:
+# uploading an artifact needs no token scope. Stated here so the run does not inherit
 # whatever the repository default happens to be.
 permissions:
   contents: read
@@ -208,6 +208,51 @@ jobs:
           retention-days: 14
         if: needs.scope.outputs.frontend != 'true'
 
+  # What the site publishes, built from committed files alone: the source
+  # copies, the code and the history. `build` above asks a different question,
+  # whether the connectors still work against live sources, and its export
+  # moves whenever an upstream does.
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install the locked environment
+        run: uv sync --locked --extra dev --python 3.12
+
+      - name: Install dbt packages
+        working-directory: transform
+        run: ../.venv/bin/dbt deps
+
+      - name: Build and test the published data
+        run: make data
+
+      # The fold writes only files whose figures moved. Any here means the
+      # change publishes figures its history does not record.
+      - name: Require the history to be committed
+        run: |
+          if [ -n "$(git status --porcelain history)" ]; then
+            git status --short history
+            echo "::error::Run \`make data\` and commit the history/ files it writes."
+            exit 1
+          fi
+
+      - name: Upload the site's data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-data
+          path: publish/dist/
+          if-no-files-found: error
+          retention-days: 7
+
   site:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -245,7 +290,7 @@ jobs:
 
       - name: Format check
         working-directory: web
-        run: npx prettier --check "app/**/*.tsx" "components/**/*.tsx" "lib/**/*.ts"
+        run: npm run format:ci
 
       - name: Test
         working-directory: web
@@ -394,7 +439,49 @@ jobs:
             echo "Running the full data pipeline."
           fi
 
-  # Pages deploys independently on main. Verify the public origin only after
+  # Put what this run checked on the `live` branch. A separate job because it
+  # holds a token that can push: it runs git and one script, and nothing from
+  # PyPI, npm or a government server.
+  publish-live:
+    # Results are named because `places` is skipped on main; see
+    # verify-production.
+    if: >-
+      !cancelled() && github.event_name == 'push' &&
+      github.repository == 'RDhamala/datanepal' && github.ref == 'refs/heads/main' &&
+      needs.build.result == 'success' && needs.web.result == 'success' &&
+      needs.data.result == 'success' && needs.release-index.result == 'success'
+    needs: [build, web, data, release-index]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-live
+      cancel-in-progress: false
+    steps:
+      # Credentials persist here because this job pushes. History without file
+      # contents: the script compares which commits touched the site.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Clear the committed export
+        run: rm -rf publish/dist
+
+      - name: Take the data this run checked
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: site-data
+          path: publish/dist
+
+      - name: Publish to the live branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          scripts/publish_live.sh
+
+  # Pages deploys on its own. Verify the public origin only after
   # merge, never from a PR or a fork. No deployment credentials are needed.
   verify-production:
     # The result is named because `places` is skipped on main, and a skipped
@@ -403,7 +490,9 @@ jobs:
       !cancelled() && needs.web.result == 'success' &&
       github.event_name == 'push' && github.repository == 'RDhamala/datanepal' &&
       github.ref == 'refs/heads/main'
-    needs: web
+    # publish-live is waited for, not required: production is worth checking
+    # even when nothing new reached it.
+    needs: [web, publish-live]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

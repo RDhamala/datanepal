@@ -1,0 +1,13 @@
+{
+  "datasets": {
+    "fcgo-consolidated-financial-statements": {
+      "title": "Local spending and transfers received"
+    }
+  },
+  "indicators": {
+    "local_government_expenditure": {
+      "ownView": true,
+      "reaches": "local"
+    }
+  }
+}

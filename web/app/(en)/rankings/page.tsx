@@ -40,10 +40,7 @@ export default function RankingsPage() {
       <div className="dn-page-title">
         <div>Rankings</div>
         <h1>Rank local governments</h1>
-        <p>
-          Sort all 753 by any census indicator, federal grants or local spending, across
-          Nepal or within one province.
-        </p>
+        <p>Sort all 753 by any census indicator, federal grants or spending.</p>
       </div>
       <script dangerouslySetInnerHTML={{ __html: WAIT }} />
       <noscript>
@@ -59,10 +56,9 @@ export default function RankingsPage() {
         seed={{ ...seed, rows: first.slice(0, 25) }}
       />
       <p className="rankings-note">
-        Poverty, health facilities, disasters and rainfall are not ranked here. Their
-        figures are estimates or uneven records, so an order would mislead. See them on{" "}
-        <Link href="/indicators/">their indicator pages</Link>. Local census figures
-        cover private households. <Link href="/datasets/">Sources</Link>
+        <Link href="/indicators/">Poverty, health, disasters and rainfall</Link> are not
+        ranked, because an order would mislead. Census figures cover private households.{" "}
+        <Link href="/datasets/">Sources</Link>
       </p>
     </>
   );

@@ -1,6 +1,5 @@
 """Validate a completed export and atomically build its local DuckDB index."""
 
-import csv
 import hashlib
 import json
 from pathlib import Path
@@ -8,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 import duckdb
 
+from catalog.load import REGISTRY_DIR, registry
 from census_history import add_history
 from census_social import add_social_history
 
@@ -15,10 +15,20 @@ ROOT = Path(__file__).resolve().parent
 SQL = ROOT / "quality"
 DIST = ROOT / "publish" / "dist"
 INDEX = ROOT / "warehouse" / "release.duckdb"
-WITHDRAWALS = ROOT / "transform" / "seeds" / "expected_withdrawals.csv"
 
 
-def build(dist: Path = DIST, target: Path = INDEX, withdrawals: Path = WITHDRAWALS) -> str:
+def load_rules(db: duckdb.DuckDBPyConnection) -> None:
+    """The series rules and breakdowns every dataset registers, as two tables."""
+    for name, table in (("series", "rule_file"), ("breakdowns", "breakdown_file")):
+        columns, rows = registry(name)
+        db.execute(f"create table {table} ({', '.join(f'{c} varchar' for c in columns)})")
+        db.executemany(
+            f"insert into {table} values ({', '.join('?' for _ in columns)})",
+            [[row[c] or None for c in columns] for row in rows],
+        )
+
+
+def build(dist: Path = DIST, target: Path = INDEX, registry_dir: Path = REGISTRY_DIR) -> str:
     """Leave any prior index intact on validation or database failure."""
     manifest = (dist / "manifest.json").read_bytes()
     meta = json.loads(manifest)
@@ -46,14 +56,13 @@ def build(dist: Path = DIST, target: Path = INDEX, withdrawals: Path = WITHDRAWA
                 "create temp table withdrawals "
                 "(dataset_id varchar, indicator_id varchar, period_start date)"
             )
-            with withdrawals.open(newline="") as stream:
-                for row in csv.DictReader(stream):
-                    if not row["reason"].strip():
-                        raise ValueError("Withdrawal requires a reason")
-                    db.execute(
-                        "insert into withdrawals values (?, ?, ?)",
-                        [row["dataset_id"], row["indicator_id"], row["period_start"] or None],
-                    )
+            for row in registry("expected_withdrawals", registry_dir)[1]:
+                if not row["reason"].strip():
+                    raise ValueError("Withdrawal requires a reason")
+                db.execute(
+                    "insert into withdrawals values (?, ?, ?)",
+                    [row["dataset_id"], row["indicator_id"], row["period_start"] or None],
+                )
 
             errors = db.execute((SQL / "exceptions.sql").read_text()).fetchmany(5)
             if errors:
@@ -66,14 +75,15 @@ def build(dist: Path = DIST, target: Path = INDEX, withdrawals: Path = WITHDRAWA
                 [release_id, meta["generated_at"], meta["code_fingerprint"]],
             )
             db.execute((SQL / "populate.sql").read_text())
-            db.read_csv(str(SQL / "series.csv"), header=True).create_view("rule_file")
+            load_rules(db)
             fiscal = ROOT / "transform" / "seeds" / "np_fiscal_years.csv"
             db.read_csv(str(fiscal), header=True).create_view("fiscal_file")
             db.execute((SQL / "series.sql").read_text())
             if any(s["dataset_id"] == "nso-nphc-2021" for s in meta.get("sources", [])):
                 add_history(db)
                 add_social_history(db)
-            db.execute("drop view rule_file")
+            db.execute("drop table rule_file")
+            db.execute("drop table breakdown_file")
             db.execute("drop view fiscal_file")
             # Relation.create_view can persist a file-backed view. Keep only
             # the materialized index so the database is portable.

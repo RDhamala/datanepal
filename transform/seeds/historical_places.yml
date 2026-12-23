@@ -1,0 +1,21 @@
+version: 2
+
+seeds:
+  - name: historical_places
+    description: >
+      Places that no longer exist. Seeded because no source publishes them: the
+      OCHA COD carries current geography only. Two rows today — the pre-2015
+      Nawalparasi and Rukum districts — which is enough to exercise the whole
+      temporal model against verifiable history. See docs/adr/0008.
+    columns:
+      - name: historical_id
+        description: >
+          Stable identifier in the `datanepal_historical` namespace. Hashed
+          into a place_id the same way a P-code is, so a historical place is
+          keyed exactly like a current one.
+        tests: [unique, not_null]
+      - name: name_en
+        tests: [not_null]
+      - name: valid_to
+        description: The date the place ceased to exist. Required.
+        tests: [not_null]

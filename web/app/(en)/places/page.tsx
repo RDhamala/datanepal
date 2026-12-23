@@ -108,7 +108,7 @@ export default async function PlacesIndex() {
       <Section
         id="every-place"
         title="Browse by province"
-        sub="Choose a province, then a district to see its local governments."
+        sub="Open a province, then a district."
       >
         <ul className="province-directory">
           {[...provs]
@@ -182,11 +182,7 @@ export default async function PlacesIndex() {
       </Section>
 
       {map && (
-        <Section
-          id="districts"
-          title="All 77 districts"
-          sub="2021 census. Switch the measure, or select a district to open it."
-        >
+        <Section id="districts" title="All 77 districts" sub="2021 census.">
           <ProvinceExplorer
             previewRows={6}
             features={map.features}

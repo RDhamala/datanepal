@@ -290,7 +290,7 @@ export function Deviations({ rows, nepal }: { rows: Named[]; nepal: number }) {
         {Math.abs(gap) < 0.05
           ? "Matches Nepal’s rate."
           : Math.abs(gap).toFixed(1) +
-            " percentage points " +
+            " points " +
             (gap > 0 ? "above" : "below") +
             " Nepal’s rate of " +
             nepal.toFixed(1) +

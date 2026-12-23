@@ -1,0 +1,24 @@
+version: 2
+
+seeds:
+  - name: ecn_district_crosswalk
+    description: >
+      The Election Commission's district ids, mapped to the spine's district
+      P-codes. ECN numbers districts in its own order (its 5 is Sankhuwasabha,
+      where NP0105 is Morang), so no positional or substring rule reaches the
+      spine. Built once, spatially and without names: a point inside each of
+      ECN's own district polygons, tested for containment in the COD-AB
+      district polygons, then checked against the province ECN files each
+      district under. `python -m ingestion.crosswalks.ecn_districts` regenerates it.
+      assert_ecn_district_crosswalk_is_total holds it 1:1, total at 77, and
+      province-consistent.
+    columns:
+      - name: ecn_district_id
+        tests: [unique, not_null]
+      - name: ocha_pcode
+        tests: [unique, not_null]
+      - name: ecn_dcode
+        description: >
+          The DCODE property on ECN's district polygon, kept so the spatial
+          match can be rechecked against the file it came from.
+        tests: [not_null]

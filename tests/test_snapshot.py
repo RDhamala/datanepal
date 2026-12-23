@@ -10,7 +10,7 @@ import dlt
 import duckdb
 import pytest
 
-from ingestion import snapshot
+from ingestion import run, snapshot
 
 ROWS = [
     {"row_id": "b", "level": "district", "persons": 7, "share": 0.25, "note": None},
@@ -102,7 +102,7 @@ def test_fingerprint_covers_the_shared_http_client(name):
     assert snapshot.PACKAGE / "http.py" in reached
 
 
-@pytest.mark.parametrize("name", snapshot.SNAPSHOT_SOURCES)
+@pytest.mark.parametrize("name", sorted(run.SOURCES))
 def test_committed_snapshot_matches_its_connector(name):
     """A connector edit merged without `make snapshots` sends every later CI
     run to the government's servers until the monthly refresh re-records it.

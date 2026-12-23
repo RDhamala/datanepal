@@ -1,6 +1,7 @@
 # ADR-0004: Append-only revision history in a committed file
 
-**Status:** Accepted · 2026-08-23
+**Status:** Accepted · 2026-08-23. The single file became one per dataset and
+indicator in [0021](0021-published-data-is-built-after-merging.md).
 
 ## Context
 

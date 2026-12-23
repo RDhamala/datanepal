@@ -48,3 +48,5 @@ caveats:
   - >
     Shown by fiscal year on its own indicator pages, labelled "FY 2081/82"
     and never on the axis of a calendar-year series (ADR-0011).
+raw_schemas: [raw_adb_kidb]
+feeds: [observations]

@@ -1,0 +1,2 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+provincial_gdp,gdp_current_npr,nrb-provincial-gdp,npr_current,fiscal_year,none,1,1,province,1

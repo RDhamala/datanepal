@@ -1,0 +1,2 @@
+org_id,name_en,name_ne,org_type,jurisdiction,homepage,source_tier,default_licence_id,status,notes
+fcgo,Financial Comptroller General Office,महालेखा नियन्त्रक कार्यालय,government_agency,nepal,https://www.fcgo.gov.np,A,gov-open,active,Actual government revenue and expenditure. Distinct from MoF budget allocations.
