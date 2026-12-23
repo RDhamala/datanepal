@@ -1,0 +1,26 @@
+{
+  "datasets": {
+    "nso-projections-2021-2051": {
+      "title": "Population projections to 2051"
+    }
+  },
+  "indicators": {
+    "projected_population": {
+      "ownView": true,
+      "reaches": "district"
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "projection",
+        "population projection",
+        "future population",
+        "population 2030",
+        "population 2050",
+        "ageing"
+      ],
+      "pages": ["/indicators/projected-population/"]
+    }
+  ]
+}

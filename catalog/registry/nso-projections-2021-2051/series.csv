@@ -1,0 +1,2 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+projected_population,projected_population,nso-projections-2021-2051,persons,instant,age_band=all|projection_scenario=medium|sex=all,0,2,projected_population,1

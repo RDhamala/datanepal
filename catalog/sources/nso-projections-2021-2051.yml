@@ -1,0 +1,50 @@
+dataset_id: nso-projections-2021-2051
+title: Nepal — Population Projections 2021 to 2051
+description: >
+  The National Statistics Office's projections from the 2021 census, published
+  in 2025: Nepal every year to 2051 in three scenarios, and the 7 provinces and
+  77 districts every fifth year in the medium scenario, by age and by sex.
+publisher_org_id: nso
+acquired_from_org_id: nso
+acquisition_method: pdf_extraction
+source_tier: A
+url: https://censusresults.nsonepal.gov.np/files/result-folder/Population%20Projections%20for%20Nepal.pdf
+licence_id: gov-open
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+vintage: '2025'
+geographic_granularity: district
+update_frequency: irregular
+revises_published_values: false
+ingestion_difficulty: moderate
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - National Population and Housing Census 2021, Thematic Report VIII. Read from
+#   annexes 2, 5, 6, 8, 11 and 12.
+# - The report states no reuse terms. Recording it as reusable with attribution
+#   is a DataNepal decision, as for NSO's other publications.
+# - NSO starts from 29,356,136 people in 2021 (29,368,020 in the high and low
+#   scenarios), not the 29,164,578 counted: it smooths ages and adds young
+#   children the census missed. That 2021 figure is not published here.
+# - In 2022 and 2023 the low scenario prints more people than the medium one,
+#   because of that different start. From 2024 the order is as named.
+# - Annex 6 prints men and women exchanged in its 2051 columns. They are
+#   exchanged back, which Annex 5 and the seven provinces both confirm.
+# - The report also projects local governments and wards, prints none of them,
+#   and says such figures need cautious interpretation.
+# - UNFPA's 2023 projection (cod-ps-npl) is earlier work from another base and
+#   is on no page.
+caveats:
+  - >-
+    Projections, not counts. They hold only if births, deaths and migration
+    follow the office's assumptions.
+  - >-
+    They start from the 2021 census adjusted for missed young children, about
+    190,000 more people than were counted.
+  - >-
+    High and low scenarios are published for Nepal only.
+  - >-
+    The report states no reuse terms. Reuse with attribution is DataNepal's
+    decision.
+raw_schemas: [raw_nso_projections]
+feeds: [observation_dimensions, observations]

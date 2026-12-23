@@ -1,0 +1,16 @@
+version: 2
+
+seeds:
+  - name: nso_projection_place_names
+    description: >
+      Four places that NSO's population projections report spells differently
+      from its census tables, mapped to the census spelling so the rows reach
+      the existing crosswalk. One written reason a row, and no fuzzy matching.
+      assert_population_projections_are_total fails if any place is left out.
+    columns:
+      - name: report_name
+        tests: [unique, not_null]
+      - name: census_name
+        tests: [unique, not_null]
+      - name: reason
+        tests: [not_null]

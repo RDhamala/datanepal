@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw_nso_projections
+    schema: raw_nso_projections
+    description: >
+      NSO's population projections to 2051, read from the annexes of the 2021
+      census's Thematic Report VIII. See ingestion/sources/nso_projections.py.
+    tables:
+      - name: population_projections
+        description: >
+          One row per place, scenario, year and age group, by sex. Nepal every
+          year and in three scenarios; provinces and districts every fifth year
+          in the medium scenario only. Includes the report's adjusted 2021
+          start, which is not the census count.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.
