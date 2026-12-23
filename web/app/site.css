@@ -1874,16 +1874,8 @@ body:has(.dn-home,.indicator-tools,.comparison,.catalogue) .footer-inner,
 .site-footer .wordmark { margin:0; }
 .site-footer .footer-inner nav { display:flex; justify-content:start; flex-wrap:wrap; gap:0 24px; width:auto; color:var(--color-ink-soft); }
 .site-footer .footer-inner nav a { color:inherit; }
-.site-footer .footer-inner button,.site-footer .dn-top,.dn-about-links a { cursor:pointer; color:#185596; display:inline-flex; align-items:center; min-height:44px; }
+.site-footer .dn-top,.dn-about-links a { cursor:pointer; color:#185596; display:inline-flex; align-items:center; min-height:44px; }
 .site-footer .dn-top { margin-left:auto; }
-.dn-shared { margin:auto; padding:24px; width:min(92%,520px); }
-.dn-shared::backdrop { background:#14233660; }
-.dn-shared h2 { font:32px Georgia,serif; margin-bottom:16px; }
-.dn-shared label { display:block; }
-.dn-shared input { display:block; margin-top:8px; width:100%; border:1px solid #98aabc; min-height:44px; padding:8px; }
-.dn-shared button { cursor:pointer; color:#185596; min-height:44px; }
-.dn-shared button:first-child { float:right; }
-.dn-shared p { color:#bb2440; }
 .dn-about-links,.dn-indicator-nav { display:flex; align-items:center; gap:0 22px; flex-wrap:wrap; border-block:1px solid var(--color-line); font-size:14px; }
 .dn-indicator-nav a,.dn-return { color:#185596; display:inline-flex; min-height:44px; align-items:center; }
 .dn-indicator-nav a:last-child { margin-left:auto; }
