@@ -23,7 +23,7 @@ export function PartsBar({
 }: {
   parts: Part[];
   total: number;
-  /** Five steps, lightest first, from topicRamp(). */
+  /** Five steps, lightest first, from fiveShades. */
   ramp: string[];
   /** The bar's accessible name: what the parts are parts of. */
   label: string;

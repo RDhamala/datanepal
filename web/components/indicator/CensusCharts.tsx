@@ -1,8 +1,8 @@
-import { CategoryBars } from "./ValueBars";
+import { CategoryParts } from "./CategoryParts";
 import { SexBars } from "./ProvinceCharts";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
-import { Pyramid } from "@/components/prototype/Pyramid";
+import { PopulationPyramid } from "@/components/PopulationPyramid";
 import {
   facilitiesFor,
   compositionFor,
@@ -10,7 +10,7 @@ import {
   observations,
   type Place,
 } from "@/lib/data";
-import { shareText, censusShare } from "@/lib/breakdowns";
+import { censusShare } from "@/lib/breakdowns";
 import { formatNumber } from "@/lib/format";
 import type { nationalContext } from "@/lib/indicator";
 
@@ -34,17 +34,19 @@ export async function Categories({
   const slices = [...("items" in data ? data.items : data.slices)].sort(
     (a, b) => b.value - a.value,
   );
-  const rows = slices.map((s) => ({
-    count: s.value,
-    label: s.label,
-    value: (100 * s.value) / data.total,
-    text: shareText((100 * s.value) / data.total),
-  }));
+  const rows = slices.map((s) => ({ name: s.label, value: s.value }));
   const title = share.title;
   return (
     <Section id="categories" title={title}>
-      <CategoryBars
+      <CategoryParts
         rows={rows}
+        look={
+          id.startsWith("absent_")
+            ? "ribbon"
+            : share.dimension === "household_facility" || rows.length > 9
+              ? "bars"
+              : "stack"
+        }
         title={title}
         accent={accent}
         total={share.total}
@@ -145,11 +147,12 @@ export function PopulationAge({
             />
           }
         >
-          <Pyramid
-            bands={pop.bands}
-            caption={`Nepal's population by five-year age group and sex, ${bandYear}`}
-            finding={under15Finding}
-          />
+          <div className="dn-chart">
+            <PopulationPyramid
+              place={{ name: "Nepal" }}
+              census={pop.bands.map((b) => [b.male, b.female])}
+            />
+          </div>
         </ChartFrame>
       </div>
     </Section>

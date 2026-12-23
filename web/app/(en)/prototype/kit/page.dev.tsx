@@ -21,6 +21,7 @@ import { prototypeRobots } from "@/components/design-reset/shared";
 import { ROLE } from "@/components/editorial/system";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { IndicatorRow, QuickStat, QuickStatRow } from "@/components/kit/Stats";
+import { readerBlue, readerRamp } from "@/components/kit/topic";
 import { PlaceHeader } from "@/components/kit/PlaceHeader";
 import { RankList } from "@/components/kit/RankList";
 import { ordinal } from "@/components/kit/ordinal";
@@ -47,7 +48,6 @@ const LOCAL = [
   "municipality",
   "rural_municipality",
 ];
-const topic = (slug: string) => `var(--color-topic-${slug})`;
 const RAMP = (slug?: string) =>
   [1, 2, 3, 4, 5].map((i) =>
     slug ? `var(--color-seq-${slug}-${i})` : `var(--color-seq-${i})`,
@@ -259,7 +259,7 @@ export default async function Kit() {
                 value={pop.value}
                 unit={pop.unit}
                 when={census(pop)}
-                accent={topic("population")}
+                accent={readerBlue}
               />
             )}
             {hh && (
@@ -268,7 +268,7 @@ export default async function Kit() {
                 value={hh.value}
                 unit={hh.unit}
                 when={census(hh)}
-                accent={topic("population")}
+                accent={readerBlue}
               />
             )}
             {size !== undefined && (
@@ -277,7 +277,7 @@ export default async function Kit() {
                 value={size}
                 unit={PER_HOUSEHOLD}
                 when={census(pop)}
-                accent={topic("population")}
+                accent={readerBlue}
                 compare={[
                   { label: district.name_en, value: sizeOf(dm) },
                   { label: "Nepal", value: sizeOf(nm) },
@@ -292,7 +292,7 @@ export default async function Kit() {
                 value={lit.value}
                 unit={lit.unit}
                 when={`${census(lit)}, aged 5 and over`}
-                accent={topic("education")}
+                accent={readerBlue}
                 compare={[
                   { label: district.name_en, value: dm.get("literacy_rate")?.value },
                   { label: province.name_en, value: pm.get("literacy_rate")?.value },
@@ -320,7 +320,7 @@ export default async function Kit() {
               points={pointsOf(popPeers)}
               focusId={place.place_id}
               marks={[]}
-              accent={topic("population")}
+              accent={readerBlue}
               noun="local governments"
               scale="log"
               within={withinDistrict(popPeers)}
@@ -340,7 +340,7 @@ export default async function Kit() {
               ].filter(
                 (c): c is { label: string; value: number } => c.value !== undefined,
               )}
-              accent={topic("population")}
+              accent={readerBlue}
               noun="local governments"
               within={withinDistrict(sizePeers)}
             />
@@ -359,7 +359,7 @@ export default async function Kit() {
               ].filter(
                 (c): c is { label: string; value: number } => c.value !== undefined,
               )}
-              accent={topic("education")}
+              accent={readerBlue}
               noun="local governments"
               within={litWithin}
             />
@@ -378,7 +378,7 @@ export default async function Kit() {
               <ChartFrame
                 title="Literacy rate of women and men"
                 finding={gapFinding}
-                accent={topic("education")}
+                accent={readerBlue}
                 source="National Statistics Office, 2021 census"
                 status="Census count"
                 about="Share of people aged 5 and over who can read and write. The gap is men minus women, in percentage points."
@@ -419,7 +419,7 @@ export default async function Kit() {
                     ? `${in100} in every 100 people can read and write`
                     : undefined
                 }
-                accent={topic("education")}
+                accent={readerBlue}
                 source="National Statistics Office, 2021 census"
                 status="Census count"
                 table={
@@ -450,9 +450,9 @@ export default async function Kit() {
                     color: /cannot/i.test(sl.label)
                       ? "var(--color-ink-faint)"
                       : /write/i.test(sl.label)
-                        ? topic("education")
+                        ? readerBlue
                         : /only/i.test(sl.label)
-                          ? "var(--color-seq-education-2)"
+                          ? readerRamp[1]
                           : "var(--color-line)",
                   }))}
                 />
@@ -479,7 +479,7 @@ export default async function Kit() {
                 }))}
               focusId={place.place_id}
               unit={lit?.unit}
-              accent={topic("education")}
+              accent={readerBlue}
               label={`Local governments in ${district.name_en} ranked by literacy rate`}
             />
           </div>
@@ -506,19 +506,16 @@ export default async function Kit() {
               bins="quantile"
               styles={{
                 population: {
-                  accent: topic("population"),
+                  accent: readerBlue,
                   ramp: RAMP(),
-                  topic: "population",
                 },
                 households: {
-                  accent: topic("population"),
+                  accent: readerBlue,
                   ramp: RAMP(),
-                  topic: "population",
                 },
                 literacy_rate: {
-                  accent: topic("education"),
+                  accent: readerBlue,
                   ramp: RAMP("education"),
-                  topic: "education",
                 },
               }}
             />

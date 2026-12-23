@@ -16,7 +16,7 @@ import { PartsBar } from "@/components/kit/PartsBar";
 import { RankSwitch, type RankMeasure } from "@/components/kit/RankSwitch";
 import { Section } from "@/components/kit/Section";
 import { QuickStat, QuickStatRow } from "@/components/kit/Stats";
-import { topicColor, topicRamp } from "@/components/kit/topic";
+import { fiveShades, readerBlue } from "@/components/kit/topic";
 
 /*
   Federal grants on a place page: what the Ministry of Finance allocated, and
@@ -35,7 +35,7 @@ import { topicColor, topicRamp } from "@/components/kit/topic";
   spending -- stated as that, not as "funded by".
 */
 
-const ACCENT = topicColor("government");
+const ACCENT = readerBlue;
 const MOF = "Ministry of Finance";
 const FCGO = "Financial Comptroller General Office";
 
@@ -321,7 +321,6 @@ export async function BudgetSection({
         !compact
           ? undefined
           : {
-              topic: "government",
               text: `${rupees(latest.allocated)} in federal grants allocated ${isLocal ? "to this local government" : "to local governments here"} for ${latest.label}.`,
             }
       }
@@ -463,7 +462,7 @@ export async function BudgetSection({
                 label={`${latest.label} allocation by grant type`}
                 parts={[...grants].sort((a, b) => b.value - a.value)}
                 total={latest.allocated}
-                ramp={topicRamp("government")}
+                ramp={fiveShades}
               />
             </div>
             <div>
@@ -474,7 +473,7 @@ export async function BudgetSection({
                 label={`${latest.label} allocation by spending class`}
                 parts={classes}
                 total={latest.allocated}
-                ramp={topicRamp("government")}
+                ramp={fiveShades}
               />
             </div>
           </div>

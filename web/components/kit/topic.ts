@@ -1,4 +1,6 @@
+/** The colour every chart uses for its main series, and the marker beside it. */
 export const readerBlue = "#185596";
+/** Map shades, low to high. Checked by `npm run palette`. */
 export const readerRamp = [
   "#e3eefe",
   "#b9d5ff",
@@ -8,19 +10,5 @@ export const readerRamp = [
   "#174ca5",
   "#0c2c68",
 ];
-
-/**
- * A topic's accent and its map ramp, as CSS variables.
- *
- * Topics with a dedicated map ramp use its five steps. The rest share blue. Validated by `npm run palette`.
- */
-export const topicColor = (slug: string) => `var(--color-topic-${slug})`;
-
-const OWN_RAMP = new Set(["education", "infrastructure", "health", "labour"]);
-
-export const topicRamp = (slug?: string) =>
-  [1, 2, 3, 4, 5].map((i) =>
-    slug && OWN_RAMP.has(slug)
-      ? `var(--color-seq-${slug}-${i})`
-      : `var(--color-seq-${i})`,
-  );
+/** Five shades of the same ramp, for drawings that sort into fifths. */
+export const fiveShades = [0, 2, 3, 4, 6].map((i) => readerRamp[i]);

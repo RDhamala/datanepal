@@ -4,7 +4,9 @@ import { formatNumber } from "@/lib/format";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
 import { QuickStat, QuickStatRow } from "@/components/kit/Stats";
-import { topicColor } from "@/components/kit/topic";
+import { readerBlue } from "@/components/kit/topic";
+import { Timeline } from "@/components/reader/time";
+import "@/app/(en)/charts.css";
 import { rupees } from "@/components/place/BudgetSection";
 
 /*
@@ -18,13 +20,13 @@ import { rupees } from "@/components/place/BudgetSection";
   inflation, and saying which part is which needs a deflator this dataset
   does not carry.
 
-  The building blocks (year bars, province bars, source line) are exported so
+  The building blocks (year stems, province bars, source line) are exported so
   the province place pages draw the same chart language from the same code --
   the rule that keeps BudgetSection and the budget indicator page from
   drifting apart applies here too.
 */
 
-const ACCENT = topicColor("economy");
+const ACCENT = readerBlue;
 const NSO = "National Statistics Office";
 export const GDP_SOURCE = "National Statistics Office, via Nepal Rastra Bank";
 
@@ -33,52 +35,24 @@ export const mn = (v: number) => formatNumber(Math.round(v / 1e6));
 export const statusWord = (s: string) =>
   s === "provisional" ? "Provisional" : "Actual";
 
-/** One bar per fiscal year; a provisional year is hollow and says so. */
-export function GdpYearBars({ years }: { years: GdpYear[] }) {
-  const max = Math.max(...years.map((y) => y.value));
-  const hasProvisional = years.some((y) => y.status === "provisional");
+/** One stem per fiscal year; a provisional year is hollow and says so. */
+export function GdpYearStems({ years }: { years: GdpYear[] }) {
   return (
-    <>
-      <ul className="m-0 list-none space-y-2.5 p-0">
-        {years.map((y) => (
-          <li key={y.label} className="flex items-center gap-3">
-            <span className="text-ink w-20 shrink-0 text-[13px] font-semibold">
-              {y.label}
-            </span>
-            <div className="h-4 min-w-0 flex-1" aria-hidden="true">
-              <div
-                className="h-full"
-                style={{
-                  width: `${Math.max((y.value / max) * 100, 0.5)}%`,
-                  background: y.status === "provisional" ? "transparent" : ACCENT,
-                  border:
-                    y.status === "provisional" ? `1.5px solid ${ACCENT}` : undefined,
-                }}
-              />
-            </div>
-            <span className="text-ink-soft tabular w-36 shrink-0 text-right text-[12px]">
-              {rupees(y.value)}
-              {y.status === "provisional" && " · provisional"}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {hasProvisional && (
-        <ul className="mt-5 flex gap-5 text-[12px]" aria-hidden="true">
-          <li className="flex items-center gap-1.5">
-            <span className="h-2.5 w-4" style={{ background: ACCENT }} />
-            <span className="text-ink-soft">Actual</span>
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span
-              className="h-2.5 w-4 border-[1.5px]"
-              style={{ borderColor: ACCENT }}
-            />
-            <span className="text-ink-soft">Provisional</span>
-          </li>
-        </ul>
-      )}
-    </>
+    <div className="dn-chart">
+      <Timeline
+        name="Gross domestic product"
+        style="stems"
+        nominal
+        status="actual"
+        points={years.map((y) => ({
+          label: y.label,
+          status: y.status,
+          year: Number(y.periodStart.slice(0, 4)),
+          value: y.value,
+          text: rupees(y.value),
+        }))}
+      />
+    </div>
   );
 }
 
@@ -240,7 +214,7 @@ export async function GdpSection({
             />
           }
         >
-          <GdpYearBars years={national.years} />
+          <GdpYearStems years={national.years} />
         </ChartFrame>
 
         <ChartFrame

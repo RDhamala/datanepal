@@ -18,7 +18,7 @@ import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { RankList } from "@/components/kit/RankList";
 import { Section } from "@/components/kit/Section";
-import { topicColor } from "@/components/kit/topic";
+import { readerBlue } from "@/components/kit/topic";
 import { BudgetSection, PERCENT, shareOf } from "@/components/place/BudgetSection";
 import { SourceNote } from "@/components/ui";
 
@@ -38,7 +38,7 @@ import { SourceNote } from "@/components/ui";
   spread across all 753 local governments.
 */
 
-const ACCENT = topicColor("government");
+const ACCENT = readerBlue;
 
 /*
   Years in which every local government's release was checked against FCGO's

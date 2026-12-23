@@ -1,6 +1,7 @@
 import { readerData } from "@/lib/reader";
 import { HomeExplorer } from "@/components/HomeExplorer";
 import "./home.css";
+import "./charts.css";
 
 export default async function Home() {
   const data = await readerData();

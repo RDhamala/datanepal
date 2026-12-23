@@ -30,17 +30,17 @@ import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { SectionTabs } from "@/components/kit/PlaceNav";
 import { Section } from "@/components/kit/Section";
-import { topicColor, topicRamp } from "@/components/kit/topic";
+import { fiveShades, readerBlue } from "@/components/kit/topic";
 import { GdpSection } from "@/components/economy/GdpSection";
 import { FiscalSeriesSection } from "@/components/economy/FiscalSeries";
 import { ElectionDashboard } from "@/components/topic/ElectionDashboard";
-import { Columns } from "@/components/prototype/Columns";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
-import { LineCard } from "@/components/prototype/LineCard";
+import { PopulationPyramid } from "@/components/PopulationPyramid";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
-import { Pyramid } from "@/components/prototype/Pyramid";
-import { SeatGrid } from "@/components/prototype/SeatGrid";
+import { Seats } from "@/components/reader/Seats";
+import { Timeline } from "@/components/reader/time";
 import { SourceNote } from "@/components/ui";
+import "@/app/(en)/charts.css";
 
 /*
   Topic hub, Phase 3 of the December 2026 UI plan.
@@ -130,7 +130,6 @@ const VIEW: Record<string, View> = {
 
 export async function TopicHub({ topic: t }: { topic: Topic }) {
   const view: View = VIEW[t.slug] ?? { headline: "" };
-  const accent = topicColor(t.slug);
   const [inds, all, ctx] = await Promise.all([
     indicatorsOfTopic(t.topic_id),
     places(),
@@ -288,13 +287,13 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
   ];
 
   return (
-    <div className="space-y-16">
+    <div className="topic-hub space-y-16">
       <PageHead
         crumbs={[
           { name: "Nepal", href: "/" },
           { name: "Topics", href: "/indicators/" },
         ]}
-        eyebrow={{ label: "Topic", accent }}
+        eyebrow={{ label: "Topic", accent: readerBlue }}
         title={t.name_en}
         titleNe={t.name_ne}
         lede={t.description}
@@ -328,10 +327,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
             noun="districts"
             bins="quantile"
             styles={Object.fromEntries(
-              map.metrics.map((m) => [
-                m.id,
-                { accent, ramp: topicRamp(t.slug), topic: t.slug },
-              ]),
+              map.metrics.map((m) => [m.id, { accent: readerBlue, ramp: fiveShades }]),
             )}
           />
         </Section>
@@ -343,10 +339,10 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
           <ChartFrame
             title="Directly elected seats, House of Representatives"
             finding={`${seats[0].name} won ${seats[0].value} of ${totalSeats} seats.`}
-            accent={accent}
+            accent={readerBlue}
             source="Election Commission Nepal"
             status="Election result"
-            about="First past the post seats only. One square is one seat. Proportional seats are allocated separately."
+            about="First past the post seats only. One dot is one seat. Proportional seats are allocated separately."
             table={
               <KitTable
                 caption="Seats won by party"
@@ -355,21 +351,17 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
               />
             }
           >
-            <SeatGrid
-              caption="Seats won by party"
-              color={accent}
-              parties={seats.map((p) => ({
-                id: p.partyId,
-                name: p.name,
-                seats: p.value,
-              }))}
-            />
+            <div className="dn-chart">
+              <Seats
+                e={{ members: seats.map((p) => ({ memberId: p.partyId, ...p })) }}
+              />
+            </div>
           </ChartFrame>
         </Section>
       )}
 
       {/* --------------------------------------- the full national result */}
-      {view.election && <ElectionDashboard accent={accent} />}
+      {view.election && <ElectionDashboard accent={readerBlue} />}
 
       {/* ------------------------------------------- lead: provincial GDP */}
       {view.gdp && <GdpSection />}
@@ -393,7 +385,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
               seriesLead.points,
               seriesLead.unit,
             )}
-            accent={accent}
+            accent={readerBlue}
             source={seriesLead.source?.publisher ?? ATTRIBUTION_UNAVAILABLE}
             status={seriesLead.rawStatus === "estimate" ? "Estimate" : "Annual series"}
             about={seriesLead.definition ?? undefined}
@@ -418,24 +410,17 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
               />
             }
           >
-            {seriesLead.indicatorId === "cpi_inflation_annual" ? (
-              <Columns
-                points={seriesLead.points}
-                unit={seriesLead.unit}
-                label={seriesLead.label}
-                color={accent}
-                height={240}
+            <div className="dn-chart">
+              <Timeline
+                name={seriesLead.label}
+                style="line"
+                status={seriesLead.rawStatus}
+                points={seriesLead.points.map((p) => ({
+                  ...p,
+                  text: exactValue(p.value, seriesLead.unit),
+                }))}
               />
-            ) : (
-              <LineCard
-                indicatorId={seriesLead.indicatorId}
-                points={seriesLead.points}
-                unit={seriesLead.unit}
-                label={seriesLead.label}
-                color={accent}
-                height={240}
-              />
-            )}
+            </div>
           </ChartFrame>
           {differ && (
             <p className="text-ink-soft mt-4 max-w-prose text-[14px]">{differ}</p>
@@ -450,7 +435,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
             <ChartFrame
               title="Population by age and sex"
               finding={under15Finding}
-              accent={accent}
+              accent={readerBlue}
               source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
               status={
                 bandIsProjection ? `${bandYear} projection` : `${bandYear} census`
@@ -475,11 +460,12 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
                 />
               }
             >
-              <Pyramid
-                bands={pop.bands}
-                caption={`Nepal's population by five-year age group and sex, ${bandYear}`}
-                finding={under15Finding}
-              />
+              <div className="dn-chart">
+                <PopulationPyramid
+                  place={{ name: "Nepal" }}
+                  census={pop.bands.map((b) => [b.male, b.female])}
+                />
+              </div>
             </ChartFrame>
           </div>
         </Section>
@@ -491,7 +477,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
             <ChartFrame
               title="Literacy of women and men, by province"
               finding={sexGapFinding}
-              accent={accent}
+              accent={readerBlue}
               source="National Statistics Office"
               status="2021 census"
               about="Share of people aged 5 and over who can read and write. The gap is men minus women, in percentage points."
@@ -537,7 +523,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       >
         <MeasureList
           items={items}
-          accent={accent}
+          accent={readerBlue}
           label={`Indicators in ${t.name_en}`}
         />
       </Section>

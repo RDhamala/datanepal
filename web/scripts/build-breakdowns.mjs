@@ -159,6 +159,22 @@ export function writeBreakdowns(dir, places, constituencies, members, observatio
   )
     throw new Error("Incomplete breakdowns");
 
+  // Nepal's age bands beside each place, on that place's own basis: local
+  // governments count households only, so theirs is the sum of all 753.
+  const nation = places.find((p) => p.place_type === "country").place_id;
+  const locals = places.filter((p) => Number(p.admin_level) === 3);
+  const households = AGES.map((_, i) =>
+    [0, 1].map((side) =>
+      locals.reduce((n, p) => n + parts[p.place_id].ages[i][side], 0),
+    ),
+  );
+  if (households.flat().reduce((a, b) => a + b, 0) !== 28925480)
+    throw new Error("Household ages do not sum");
+  for (const p of places)
+    if (p.place_id !== nation)
+      parts[p.place_id].nepal =
+        Number(p.admin_level) === 3 ? households : parts[nation].ages;
+
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const write = (name, chosen) =>

@@ -82,23 +82,18 @@ by eye.
 
 - `series` / `seriesAlt` — default single series / a genuine second series.
   Never for sex: any chart split into women and men uses `--color-women` /
-  `--color-men` (purple / green), in every topic. Series-1/2 sit within 10 ΔE
-  of the population and education accents, so a by-sex chart in them reads as
-  two topics (ADR-0013, amended 2026-12-20).
+  `--color-men` (teal / blue), in every topic, with both names printed.
 - `sequential` (5 steps) — magnitude on a map or ordered category. Class with
   `quantileBreaks()`, not equal intervals — Nepal's subnational distributions are
   heavy-tailed enough that equal-interval buries the pattern in one class.
 - `diverging` — defined, deliberately unused until an indicator has a real
   midpoint (budget surplus/deficit). Don't bend `sequential` into a diverging role.
 - `rise` / `fall` — direction only, never "good/bad" (more inflation isn't bad data).
-- **Topic accents are a second channel, never the only one** (ADR-0013, which
-  reversed the earlier rule against per-topic colour). One accent per topic
-  (`--color-topic-<slug>`, via `components/kit/topic.ts`), used for exactly
-  three things: a section/figure marker bar, the focal series of that topic's
-  charts, and that topic's map ramp — never a background, badge or tint, and
-  the topic's name is always printed beside it. Validated by `npm run palette`
-  like every other colour. In-chart series identity still belongs to
-  `series`/`seriesAlt`.
+- **One blue carries every topic** (ADR-0016, which withdrew per-topic accents).
+  The main series, the marker beside a chart's title and the map shades are
+  `readerBlue` and `readerRamp` from `components/kit/topic.ts`. Crimson marks
+  what the reader selected. Political parties keep their own colours, from
+  `components/reader/Seats.tsx`.
 
 ## Maps
 

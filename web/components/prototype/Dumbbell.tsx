@@ -2,10 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Readout, useSeen } from "./motion";
-import { Key } from "./Pyramid";
+import { niceAxis } from "@/lib/chart-scale";
 import { langOf } from "@/lib/lang";
 import { phrase } from "@/lib/phrases";
 import { numbers } from "@/lib/numbers";
+
+function Key({ color, label }: { color: string; label: string }) {
+  return (
+    <span className="text-ink-soft inline-flex items-center gap-1.5">
+      <span
+        aria-hidden="true"
+        className="inline-block h-2.5 w-2.5 rounded-sm"
+        style={{ background: color }}
+      />
+      {label}
+    </span>
+  );
+}
 
 type Item = { id?: string; name: string; women: number; men: number };
 
@@ -74,8 +87,8 @@ export function Dumbbell({
       ? items
       : [...items].sort((a, b) => b.men - b.women - (a.men - a.women));
   const all = rows.flatMap((r) => [r.women, r.men]);
-  const lo = Math.floor(Math.min(...all) / 10) * 10;
-  const hi = Math.ceil(Math.max(...all) / 10) * 10;
+  // A group held by a fraction of one percent needs a scale of its own.
+  const { lo, hi, ticks } = niceAxis(Math.min(...all), Math.max(...all), 6);
 
   // The viewBox follows the box's own width (down to 320), so text keeps its
   // stated size on a phone instead of scaling down to 7px with the drawing.
@@ -99,8 +112,7 @@ export function Dumbbell({
   /* To a tenth of a unit: finer than the chart can draw, and a fifth the
      length of the float written out in full. */
   const x = (v: number) =>
-    Math.round((LABEL + ((v - lo) / (hi - lo)) * (W - LABEL - RIGHT)) * 10) / 10;
-  const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
+    Math.round((LABEL + ((v - lo) / (hi - lo || 1)) * (W - LABEL - RIGHT)) * 10) / 10;
 
   const point = (_e: React.PointerEvent, i: number) => setActive(i);
   const a = active !== null ? rows[active] : null;

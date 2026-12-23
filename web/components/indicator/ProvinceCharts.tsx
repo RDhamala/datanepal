@@ -1,6 +1,8 @@
 import { ValueBars } from "./ValueBars";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
+import { Dumbbell } from "@/components/prototype/Dumbbell";
+import { Deviations } from "@/components/reader/parts";
 import { shareText } from "@/lib/breakdowns";
 import { ShareChart, type GraphicRow } from "./ShareChart";
 
@@ -19,7 +21,15 @@ export function ProvinceBars({
   label,
   percent,
   share,
-}: Frame & { rows: GraphicRow[]; label: string; percent: boolean; share: boolean }) {
+  nepal,
+}: Frame & {
+  rows: (GraphicRow & { id: string })[];
+  label: string;
+  percent: boolean;
+  share: boolean;
+  /** The national rate, for a measure that has one. */
+  nepal?: number;
+}) {
   if (!rows.length) return null;
   const first = rows[0],
     last = rows[rows.length - 1];
@@ -46,7 +56,21 @@ export function ProvinceBars({
           />
         }
       >
-        <ValueBars rows={rows} accent={accent} ceiling={percent ? 100 : undefined} />
+        {nepal === undefined ? (
+          <ValueBars rows={rows} accent={accent} />
+        ) : (
+          <div className="dn-chart">
+            <p className="dn-note">Dashed line: Nepal {shareText(nepal)}</p>
+            <Deviations
+              nepal={nepal}
+              rows={rows.map((r) => ({
+                place: { id: r.id, name: r.label },
+                value: r.value,
+                text: r.text,
+              }))}
+            />
+          </div>
+        )}
       </ChartFrame>
       {!share && <ShareChart />}
     </Section>
@@ -84,27 +108,10 @@ export function SexBars({
           />
         }
       >
-        <ul className="paired-bars">
-          {rows.map((r) => (
-            <li key={r.name}>
-              <strong>{r.name}</strong>
-              {[r.female, r.male].map((n, i) => (
-                <div key={i}>
-                  <span>{i ? "Men" : "Women"}</span>
-                  <div>
-                    <div
-                      style={{
-                        width: n + "%",
-                        background: i ? "var(--color-men)" : "var(--color-women)",
-                      }}
-                    />
-                  </div>
-                  <span>{shareText(n)}</span>
-                </div>
-              ))}
-            </li>
-          ))}
-        </ul>
+        <Dumbbell
+          caption={label + " among women and men, by province"}
+          items={rows.map((r) => ({ name: r.name, women: r.female, men: r.male }))}
+        />
       </ChartFrame>
     </Section>
   );

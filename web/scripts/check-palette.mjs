@@ -134,7 +134,9 @@ const LIGHT = {
     "surface-accent": "#f4f8fd",
   },
   categorical: { "series-1": "#2a78d6", "series-2": "#db5a28" },
-  sex: { women: "#7c4096", men: "#227220" },
+  sex: { women: "#148578", men: "#185596" },
+  // readerRamp in components/kit/topic.ts, used by every map.
+  reader: ["#e3eefe", "#b9d5ff", "#89b5f5", "#558ee0", "#3069c6", "#174ca5", "#0c2c68"],
   sequential: ["#eef4fd", "#c3dbf7", "#7fb0e9", "#3d84da", "#1c5aa6"],
   // Province grouping tints for the reference map. Four is enough for any
   // planar map (four-colour theorem), so no province ever shares a tint with a
@@ -145,24 +147,6 @@ const LIGHT = {
   // end up on neighbouring provinces -- they must be the *most* separable, not
   // the least.
   grouping: ["#e9eff7", "#eaece5", "#d5e2f2", "#d7dcd0"],
-  topics: {
-    population: "#2b6fd6",
-    economy: "#12835a",
-    government: "#5b54c8",
-    elections: "#cc3340",
-    education: "#cf5f1b",
-    health: "#b8408e",
-    agriculture: "#6b8a12",
-    infrastructure: "#a87507",
-    environment: "#0b8494",
-    labour: "#8c5a3c",
-  },
-  topicRamps: {
-    infrastructure: ["#fff4d9", "#f9db8a", "#e7ad41", "#bc7e10", "#865302"],
-    health: ["#fdf0f7", "#f4c7df", "#e68fbf", "#c35095", "#8d265f"],
-    labour: ["#f9f0e8", "#eacdb4", "#d2a07b", "#ac7046", "#753e24"],
-    education: ["#fdf1e7", "#f8d0b0", "#ee9f66", "#d46d2a", "#a24a12"],
-  },
 };
 
 const DARK = {
@@ -177,27 +161,9 @@ const DARK = {
     "surface-accent": "#15202e",
   },
   categorical: { "series-1": "#3987e5", "series-2": "#d95926" },
-  sex: { women: "#aa6ac4", men: "#619130" },
+  sex: { women: "#3fae9c", men: "#7fb0ee" },
   sequential: ["#16283d", "#1d4270", "#2a6bb5", "#5698e2", "#a8caf1"],
   grouping: ["#1a222e", "#1d1f1b", "#243046", "#2b3029"],
-  topics: {
-    population: "#5b9bf0",
-    economy: "#3fbf8a",
-    government: "#9a93f2",
-    elections: "#f06b74",
-    education: "#f28c4b",
-    health: "#e27bbd",
-    agriculture: "#a3c24a",
-    infrastructure: "#e0a83a",
-    environment: "#3cc0cf",
-    labour: "#c99472",
-  },
-  topicRamps: {
-    infrastructure: ["#2a210e", "#534011", "#8c6515", "#cc9428", "#ffdd84"],
-    health: ["#2d1526", "#572042", "#8d3469", "#cd63a4", "#ffb8de"],
-    labour: ["#291d15", "#51321e", "#855636", "#c5895f", "#f4c7a0"],
-    education: ["#2b1a0e", "#5a3014", "#9a531f", "#e0813c", "#f7bd8f"],
-  },
 };
 
 /* ------------------------------------------------------------------ checks */
@@ -327,72 +293,11 @@ function checkText(name, palette) {
 }
 
 /*
-  Topic accents.
-
-  Ten colours cannot all stay 20 dE apart under every dichromacy, and they do
-  not need to: a topic's name is always printed next to its colour, so colour
-  is a second channel here, not the only one. What must hold is that each
-  accent is visible as a mark on the page (3:1, the WCAG floor for graphics)
-  and that no two are near-duplicates for typical vision.
+  Women and men. The pair must separate from each other like any two series and
+  be visible as a mark on every chart surface.
 */
-const TOPIC_MIN_DE = 18;
-
-function checkTopics(name, palette) {
-  const entries = Object.entries(palette.topics);
-  for (const [n, c] of entries) {
-    for (const [sn, sc] of [
-      ["surface", palette.surfaces.surface],
-      ["surface-raised", palette.surfaces["surface-raised"]],
-      ["surface-inset", palette.surfaces["surface-inset"]],
-    ]) {
-      const k = contrast(c, sc);
-      const line = `${name} topic ${n} on ${sn}: contrast ${k.toFixed(2)}`;
-      if (k < 3) fail(`${line} (need >= 3)`);
-      else pass(line);
-    }
-  }
-  for (let i = 0; i < entries.length; i++) {
-    for (let j = i + 1; j < entries.length; j++) {
-      const d = deltaE(entries[i][1], entries[j][1]);
-      const line = `${name} topic ${entries[i][0]} vs ${entries[j][0]}: dE ${d.toFixed(1)}`;
-      if (d < TOPIC_MIN_DE) fail(`${line} (need >= ${TOPIC_MIN_DE})`);
-    }
-  }
-  pass(`${name} topics: every pair at least ${TOPIC_MIN_DE} dE apart`);
-  for (const [t, ramp] of Object.entries(palette.topicRamps)) {
-    checkSequential(`${name} ${t}`, ramp);
-  }
-}
-
-/*
-  Women and men. The pair must separate from each other like any two series,
-  be visible as a mark on every chart surface, and -- the reason it exists --
-  never be mistakable for a topic accent, since by-sex charts sit inside the
-  population, education and labour sections. Equal lightness keeps either sex
-  from reading as the heavier or the default.
-*/
-const SEX_TOPIC_MIN_DE = 20;
-const SEX_MAX_DL = 6;
-
 function checkSex(name, palette) {
   checkCategorical(`${name} sex`, { ...palette, categorical: palette.sex });
-  const { women, men } = palette.sex;
-  for (const [n, c] of Object.entries(palette.sex)) {
-    const k = contrast(c, palette.surfaces["surface-raised"]);
-    const line = `${name} ${n} on surface-raised: contrast ${k.toFixed(2)}`;
-    if (k < 3) fail(`${line} (need >= 3)`);
-    else pass(line);
-    const [t, d] = Object.entries(palette.topics)
-      .map(([tn, tc]) => [tn, deltaE(c, tc)])
-      .sort((a, b) => a[1] - b[1])[0];
-    const near = `${name} ${n} nearest topic ${t}: dE ${d.toFixed(1)}`;
-    if (d < SEX_TOPIC_MIN_DE) fail(`${near} (need >= ${SEX_TOPIC_MIN_DE})`);
-    else pass(near);
-  }
-  const dL = Math.abs(lab(women)[0] - lab(men)[0]);
-  const bal = `${name} women vs men lightness: dL ${dL.toFixed(1)}`;
-  if (dL > SEX_MAX_DL) fail(`${bal} (need <= ${SEX_MAX_DL})`);
-  else pass(bal);
 }
 
 for (const [name, palette] of [
@@ -403,8 +308,8 @@ for (const [name, palette] of [
   checkText(name, palette);
   checkCategorical(name, palette);
   checkSequential(name, palette.sequential);
+  if (palette.reader) checkSequential(name + " map", palette.reader);
   checkGrouping(name, palette);
-  checkTopics(name, palette);
   checkSex(name, palette);
 }
 

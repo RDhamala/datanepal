@@ -13,7 +13,7 @@ import { headlineOf, sourcesOfIndicator } from "@/lib/indicator";
 import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
-import { topicColor } from "@/components/kit/topic";
+import { readerBlue } from "@/components/kit/topic";
 import { GdpSection } from "@/components/economy/GdpSection";
 import { SourceNote } from "@/components/ui";
 
@@ -31,7 +31,7 @@ import { SourceNote } from "@/components/ui";
   drift apart. What this page adds is the measure's own documentation.
 */
 
-const ACCENT = topicColor("economy");
+const ACCENT = readerBlue;
 
 export async function GdpIndicatorProfile({
   indicator: ind,

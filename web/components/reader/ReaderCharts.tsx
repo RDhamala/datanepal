@@ -110,7 +110,7 @@ export function ReaderCharts({ tab, setTab, ...context }: Props) {
         // Picking a neighbour moves the ranking, not the reader's focus.
         <div
           className="dn-chart"
-          key={(active.id === "peers" ? "" : place.id) + story.id + active.id}
+          key={(active.id.startsWith("peers") ? "" : place.id) + story.id + active.id}
         >
           {table && view.rows ? (
             <DataTable head={view.head!} rows={view.rows} />

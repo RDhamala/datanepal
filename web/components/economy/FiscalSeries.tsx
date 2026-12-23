@@ -14,28 +14,31 @@ import { requiredCredit } from "@/lib/licence";
 import type { Unit } from "@/lib/types";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
-import { topicColor } from "@/components/kit/topic";
+import { readerBlue } from "@/components/kit/topic";
+import { Timeline } from "@/components/reader/time";
+import "@/app/(en)/charts.css";
 
 /*
   National fiscal-year series: NRB's fiscal-year CPI, and NSO's national
   accounts and NRB's trade and current account as ADB's KIDB compiles them.
 
   Every period is a fiscal year labelled by formatPeriod ("FY 2081/82"), and a
-  value carries its status wherever it appears. These are drawn as one bar per
+  value carries its status wherever it appears. These are drawn as one stem per
   fiscal year, never as a line on the same axis as a calendar-year series: the
   World Bank's calendar-year inflation and NRB's fiscal-year inflation answer
   the same question over periods that overlap by half, and one axis would
   read the half-year offset as a disagreement (ADR-0011).
 
   Many of these series change sign -- growth in the pandemic year, the current
-  account in most years -- so the bars grow both ways from a zero line rather
-  than from the left edge, which would draw a deficit as a short surplus.
+  account in most years -- so the stems grow both ways from a zero line, which
+  keeps a deficit from reading as a short surplus.
 
   The building blocks are shared by the indicator page and the Economy hub,
   so the two cannot drift apart.
 */
 
-const ACCENT = topicColor("economy");
+// An indicator page sets its own accent; the Economy hub keeps the topic's.
+const ACCENT = readerBlue;
 const MINUS = "\u2212";
 
 /** A figure as the page writes it, with a real minus sign before the symbol:
@@ -82,77 +85,32 @@ export function fiscalSource(series: FiscalSeries) {
     : s.publisher;
 }
 
-/**
- * One bar per fiscal year, from a zero line. A value that is not "actual" is
- * drawn hollow and says its status in words beside the figure.
- */
-export function FiscalYearBars({
+/** One stem per fiscal year, from a zero line. A provisional year is hollow. */
+export function FiscalYearStems({
   years,
   unit,
   label,
 }: {
-  years: FiscalPoint[];
+  years: { label: string; value: number; status: string; periodStart: string }[];
   unit: Unit | undefined;
   label: string;
 }) {
-  const max = Math.max(0, ...years.map((y) => y.value));
-  const min = Math.min(0, ...years.map((y) => y.value));
-  const span = max - min || 1;
-  const zero = (-min / span) * 100;
-  const hollow = years.some((y) => y.status !== "actual");
   return (
-    <>
-      <ol className="m-0 list-none space-y-2.5 p-0" aria-label={label}>
-        {years.map((y) => {
-          const width = Math.max((Math.abs(y.value) / span) * 100, 0.5);
-          const left = y.value < 0 ? zero - width : zero;
-          const actual = y.status === "actual";
-          return (
-            <li key={y.periodStart} className="flex items-center gap-3">
-              <span className="text-ink w-20 shrink-0 text-[13px] font-semibold">
-                {y.label}
-              </span>
-              <div className="relative h-4 min-w-0 flex-1" aria-hidden="true">
-                {min < 0 && (
-                  <span
-                    className="bg-ink-faint absolute inset-y-[-3px] w-px"
-                    style={{ left: `${zero}%` }}
-                  />
-                )}
-                <span
-                  className="absolute inset-y-0"
-                  style={{
-                    left: `${left}%`,
-                    width: `${width}%`,
-                    background: actual ? ACCENT : "transparent",
-                    border: actual ? undefined : `1.5px solid ${ACCENT}`,
-                  }}
-                />
-              </div>
-              <span className="text-ink-soft tabular w-28 shrink-0 text-right text-[12px]">
-                {fiscalValue(y.value, unit)}
-                {!actual && ` · ${y.status}`}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      {hollow && (
-        <ul className="mt-5 flex gap-5 text-[12px]" aria-hidden="true">
-          <li className="flex items-center gap-1.5">
-            <span className="h-2.5 w-4" style={{ background: ACCENT }} />
-            <span className="text-ink-soft">Actual</span>
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span
-              className="h-2.5 w-4 border-[1.5px]"
-              style={{ borderColor: ACCENT }}
-            />
-            <span className="text-ink-soft">Provisional</span>
-          </li>
-        </ul>
-      )}
-    </>
+    <div className="dn-chart">
+      <Timeline
+        name={label}
+        style="stems"
+        nominal={unit?.unit_kind === "currency"}
+        status="actual"
+        points={years.map((y) => ({
+          label: y.label,
+          status: y.status,
+          year: Number(y.periodStart.slice(0, 4)),
+          value: y.value,
+          text: fiscalValue(y.value, unit),
+        }))}
+      />
+    </div>
   );
 }
 
@@ -167,7 +125,7 @@ function findingOf(s: FiscalSeries, unit: Unit | undefined) {
 
 function aboutOf(ind: Indicator, unit: Unit | undefined) {
   const year =
-    "Nepal's fiscal year runs from mid-July to mid-July; each bar is one fiscal year.";
+    "Nepal's fiscal year runs from mid-July to mid-July; each stem is one fiscal year.";
   if (unit?.unit_id === "npr_current")
     return `${year} Rupees at the prices of their own year, so a change between years mixes real change with inflation.`;
   if (unit?.unit_id === "usd_current")
@@ -227,7 +185,7 @@ export function FiscalSeriesChart({
         />
       }
     >
-      <FiscalYearBars
+      <FiscalYearStems
         years={series.years}
         unit={unit}
         label={`${ind.name_en}, Nepal, by fiscal year`}

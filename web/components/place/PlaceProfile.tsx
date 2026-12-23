@@ -24,10 +24,11 @@ import { DataDisclosure, DataGrid } from "@/components/viz/DataDisclosure";
 import { Section } from "@/components/kit/Section";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { IndicatorRow } from "@/components/kit/Stats";
+import { readerBlue, readerRamp } from "@/components/kit/topic";
+import { PopulationPyramid } from "@/components/PopulationPyramid";
+import { Seats } from "@/components/reader/Seats";
 import { Dumbbell } from "@/components/prototype/Dumbbell";
-import { Pyramid } from "@/components/prototype/Pyramid";
 import { ProvinceExplorer } from "@/components/prototype/ProvinceExplorer";
-import { SeatGrid } from "@/components/prototype/SeatGrid";
 import { Waffle } from "@/components/prototype/Waffle";
 import {
   AbroadSection,
@@ -55,7 +56,6 @@ import { numbers } from "@/lib/numbers";
   level below changes.
 */
 
-const topic = (slug: string) => `var(--color-topic-${slug})`;
 const RAMP = (slug?: string) =>
   [1, 2, 3, 4, 5].map((i) =>
     slug ? `var(--color-seq-${slug}-${i})` : `var(--color-seq-${i})`,
@@ -354,7 +354,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           <Section
             id="population"
             preview={{
-              topic: "population",
               text:
                 [
                   shareOfParent !== null && parent
@@ -383,7 +382,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                   {...peersFor(popPeers, "population")}
                   focusId={place.place_id}
                   marks={[]}
-                  accent={topic("population")}
+                  accent={readerBlue}
                   noun={noun}
                   scale={popPeers.size > 20 ? "log" : "linear"}
                   within={within(popPeers)}
@@ -404,7 +403,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                         value: nepalSize,
                       },
                     ])}
-                    accent={topic("population")}
+                    accent={readerBlue}
                     noun={noun}
                     within={within(sizePeers)}
                   />
@@ -428,7 +427,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 <ChartFrame
                   title={"Age and sex structure"}
                   finding={under15Text}
-                  accent={topic("population")}
+                  accent={readerBlue}
                   source={bandIsProjection ? "UNFPA" : "National Statistics Office"}
                   status={phrase.when(
                     String(bandYear ?? ""),
@@ -460,11 +459,12 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                     />
                   }
                 >
-                  <Pyramid
-                    bands={pop.bands}
-                    caption={phrase.pyramidCaption(nm(place), String(bandYear ?? ""))}
-                    finding={under15Text}
-                  />
+                  <div className="dn-chart">
+                    <PopulationPyramid
+                      place={{ name: nm(place) }}
+                      census={pop.bands.map((b) => [b.male, b.female])}
+                    />
+                  </div>
                 </ChartFrame>
               </div>
             )}
@@ -486,7 +486,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
           <Section
             id="education"
             preview={{
-              topic: "education",
               text: `${N.fixed(literacy.value, 1)}% of people aged 5 and over could read and write in ${literacy.period}.`,
             }}
             title={"Education"}
@@ -514,7 +513,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                       },
                     nation && { label: "Nepal", value: nation.value },
                   ])}
-                  accent={topic("education")}
+                  accent={readerBlue}
                   noun={noun}
                   within={within(litPeers)}
                 />
@@ -534,7 +533,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                     : "Literacy of women and men"
                 }
                 finding={sexFindingText}
-                accent={topic("education")}
+                accent={readerBlue}
                 source={"National Statistics Office"}
                 status={phrase.when(String(literacy.period), "census")}
                 about={
@@ -576,7 +575,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               <ChartFrame
                 title={"Literacy, out of every 100 people"}
                 finding={canReadWriteText}
-                accent={topic("education")}
+                accent={readerBlue}
                 source={"National Statistics Office"}
                 status={phrase.when(String(literacy.period), "census")}
                 table={
@@ -607,9 +606,9 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                       r.status === "cannot_read_or_write"
                         ? "var(--color-ink-faint)"
                         : r.status === "can_read_and_write"
-                          ? topic("education")
+                          ? readerBlue
                           : r.status === "can_read_only"
-                            ? "var(--color-seq-education-2)"
+                            ? readerRamp[1]
                             : "var(--color-line)",
                   }))}
                 />
@@ -703,19 +702,16 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
               focusId={children ? undefined : place.place_id}
               styles={{
                 population: {
-                  accent: topic("population"),
+                  accent: readerBlue,
                   ramp: RAMP(),
-                  topic: "population",
                 },
                 households: {
-                  accent: topic("population"),
+                  accent: readerBlue,
                   ramp: RAMP(),
-                  topic: "population",
                 },
                 literacy_rate: {
-                  accent: topic("education"),
+                  accent: readerBlue,
                   ramp: RAMP("education"),
-                  topic: "education",
                 },
               }}
             />
@@ -772,7 +768,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                       <span
                         aria-hidden
                         className="h-3 w-[3px]"
-                        style={{ background: topic(tp.slug) }}
+                        style={{ background: readerBlue }}
                       />
                       {tp.name}
                     </Link>
@@ -804,7 +800,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 <ChartFrame
                   title={`Elections: ${distributions[0].dimensionName.toLowerCase()} results, ${distributions[0].period}`}
                   finding={`${distributions[0].members[0].name} won ${distributions[0].members[0].value} of ${distributions[0].members.reduce((s, m) => s + m.value, 0)}.`}
-                  accent={topic("elections")}
+                  accent={readerBlue}
                   source={"Election Commission Nepal"}
                   status={"Election result"}
                   about={
@@ -826,15 +822,9 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                     />
                   }
                 >
-                  <SeatGrid
-                    caption={"Results by party"}
-                    color={topic("elections")}
-                    parties={distributions[0].members.map((m) => ({
-                      id: m.memberId,
-                      name: m.name,
-                      seats: m.value,
-                    }))}
-                  />
+                  <div className="dn-chart">
+                    <Seats e={distributions[0]} />
+                  </div>
                 </ChartFrame>
               </div>
             )}
@@ -850,7 +840,6 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             level
               ? undefined
               : {
-                  topic: "population",
                   text: "Publishers, dates and geographic coverage.",
                 }
           }
