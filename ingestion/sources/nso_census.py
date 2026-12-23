@@ -1475,25 +1475,6 @@ RELIGIONS: dict[str, tuple[str, int]] = {
     "Sikha": ("sikha", 1_496),
 }
 
-SMALL_GROUP = 10
-SMALL_GROUPS_MEMBER = "small_groups"
-
-
-def _combine_small_groups(values: dict[str, int]) -> set[str]:
-    """The members to publish only as one combined figure, usually none.
-
-    A row saying that three people in a named village hold a named religion is
-    an aggregate in form only. Where any group counts 1 to 9 people, every group
-    under 10 is combined, zeros included: listing the zeros would leave the
-    small group as the only one unlisted. At least two groups are always
-    combined, because one on its own is the total minus the rest.
-    """
-    if not any(0 < v < SMALL_GROUP for v in values.values()):
-        return set()
-    ranked = sorted(values, key=lambda m: values[m])
-    count = max(2, sum(v < SMALL_GROUP for v in values.values()))
-    return set(ranked[:count])
-
 
 def _religion_areas(sheet: Any) -> Iterator[tuple[dict[str, Any], dict[str, list[int]]]]:
     """Each area in the sheet with its [total, *religions] row for each sex.
@@ -1555,13 +1536,12 @@ def _religion_areas(sheet: Any) -> Iterator[tuple[dict[str, Any], dict[str, list
 
 @dlt.resource(name="census_religion", write_disposition="replace", primary_key="row_id")
 def census_religion() -> Iterator[dict[str, Any]]:
-    """Population by religion, both sexes together, every admin level.
+    """Population by religion and sex, every admin level.
 
-    All of NSO's figures are checked before any is combined: categories sum to
-    each total, male plus female is the total, and every level sums to the one
-    above. Only then are groups of under ten people combined, and only the
-    combined figure leaves this function. The split by sex is checked and
-    dropped, since it would divide the same small groups again.
+    One row per area, sex and category, the row total carried as member 'all'.
+    Before anything is yielded, categories must sum to each total, male plus
+    female to both sexes, every level to the one above, and the national row to
+    NSO's published figures.
     """
     with httpx.Client(
         timeout=120,
@@ -1576,7 +1556,7 @@ def census_religion() -> Iterator[dict[str, Any]]:
     members = [member for member, _ in RELIGIONS.values()]
     seen: dict[str, int] = {}
     problems: list[str] = []
-    areas: list[tuple[dict[str, Any], list[int]]] = []
+    areas: list[tuple[dict[str, Any], dict[str, list[int]]]] = []
     # Reported by the parent, and summed from its children.
     reported: dict[tuple, list[int]] = {}
     summed: dict[tuple, list[int]] = {}
@@ -1593,6 +1573,8 @@ def census_religion() -> Iterator[dict[str, Any]]:
         if both != sexes["all"]:
             problems.append(f"{key}: male and female do not sum to the total")
 
+        # Every sex and category at once, so each is summed up the hierarchy.
+        figures = [v for sex in SEX_MEMBERS.values() for v in sexes[sex]]
         path = (area["province_name"], area["district_name"])
         own, parent = {
             "country": ((), None),
@@ -1600,41 +1582,34 @@ def census_religion() -> Iterator[dict[str, Any]]:
             "district": (path, path[:1]),
         }.get(level, (None, path))
         if own is not None:
-            reported[own] = sexes["all"]
+            reported[own] = figures
         if parent is not None:
-            so_far = summed.setdefault(parent, [0] * len(both))
-            summed[parent] = [a + b for a, b in zip(so_far, sexes["all"], strict=True)]
-        areas.append((area, sexes["all"]))
+            so_far = summed.setdefault(parent, [0] * len(figures))
+            summed[parent] = [a + b for a, b in zip(so_far, figures, strict=True)]
+        areas.append((area, sexes))
 
     _check_levels(RELIGION_TABLE, seen, institutional=True)
     for key, values in reported.items():
         if summed.get(key) != values:
             problems.append(f"{key or 'Nepal'} is not the sum of its parts")
     expected = [NATIONAL_POPULATION_2021, *(count for _, count in RELIGIONS.values())]
-    if reported.get(()) != expected:
-        problems.append(f"national row {reported.get(())}, expected {expected}")
+    national = reported[()][: len(expected)]
+    if national != expected:
+        problems.append(f"national row {national}, expected {expected}")
     if problems:
         raise ValueError(f"NSO census {RELIGION_TABLE} load is wrong: " + "; ".join(problems[:20]))
     logger.info("census %s: %s", RELIGION_TABLE, seen)
 
-    for area, (total, *counts) in areas:
-        values = dict(zip(members, counts, strict=True))
-        published: dict[str, int | None] = {"all": total}
-        # Institutional rows are never published. Their total is all staging
-        # needs to reconcile each district.
-        if area["level"] != "institutional":
-            hidden = _combine_small_groups(values)
-            published |= {m: None if m in hidden else v for m, v in values.items()}
-            if hidden:
-                published[SMALL_GROUPS_MEMBER] = sum(values[m] for m in hidden)
-        for member, persons in published.items():
-            yield {
-                "row_id": f"{RELIGION_TABLE}|{_area_key(area)}|{member}",
-                **area,
-                "member_id": member,
-                "persons": persons,
-                "is_combined": persons is None,
-            }
+    for area, sexes in areas:
+        for sex, counts in sexes.items():
+            for member, persons in zip(["all", *members], counts, strict=True):
+                yield {
+                    "row_id": f"{RELIGION_TABLE}|{_area_key(area)}|{sex}|{member}",
+                    **area,
+                    "sex": sex,
+                    "member_id": member,
+                    "persons": persons,
+                }
 
 
 # The romanised unit-type suffixes NSO appends to a local unit's name. Used

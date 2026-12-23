@@ -18,7 +18,6 @@ export function writeProfileTables(dir, profiles, observations, members, dataset
     const projection = id === "population" && dataset === "cod-ps-npl" && status === "projection";
     const fiscal = o.period_type === "fiscal_year" &&
       (id === "local_government_expenditure" || id === "federal_transfers_to_local_governments");
-    // Withheld groups have a status of their own and no figure to tabulate.
     if (!census && !projection && !fiscal) continue;
     const key = [id, start, status, dataset].join("/");
     const source = sources.get(dataset);

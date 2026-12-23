@@ -854,11 +854,7 @@ census_person_characteristics as (
        and coalesce(pl.unit_type, '~') = coalesce(a.unit_type, '~')
 ),
 
-/*
-  Population by religion. A group the connector combined is published as
-  'suppressed' with no value, so a reader can tell it from a group with nobody
-  in it; 'small_groups' carries the combined count.
-*/
+-- Population by religion and sex, in NSO's ten categories.
 census_religion as (
     select
         'nso-nphc-2021'                              as dataset_id,
@@ -870,10 +866,10 @@ census_religion as (
         cast(a.persons as double)                    as value_numeric,
         cast(null as varchar)                        as value_text,
         'persons'                                    as unit_id,
-        case when a.is_combined then 'suppressed' else 'actual' end as status,
+        'actual'                                     as status,
         [
             struct_pack(dimension_id := 'religion', member_id := a.member_id),
-            struct_pack(dimension_id := 'sex', member_id := 'all')
+            struct_pack(dimension_id := 'sex', member_id := a.sex)
         ]                                            as dimensions
     from {{ ref('stg_nso__census_religion') }} a
     inner join {{ ref('stg_nso__census_places') }} pl
@@ -881,6 +877,8 @@ census_religion as (
        and coalesce(pl.district_name, '~') = coalesce(a.district_name, '~')
        and coalesce(pl.base_name, '~') = coalesce(a.base_name, '~')
        and coalesce(pl.unit_type, '~') = coalesce(a.unit_type, '~')
+    -- The crosswalk resolves an institutional row to its district, which
+    -- would publish it as a second set of figures for that district.
     where a.level <> 'institutional'
 ),
 

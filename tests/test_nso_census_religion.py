@@ -1,8 +1,8 @@
 """Offline tests for the NSO religion workbook reader.
 
-The reader combines groups of under ten people before anything is stored, so
-its checks on NSO's own figures are the last time the full table is seen. These
-feed it a small synthetic workbook of the real layout.
+The value is in what the reader refuses to load: a level that no longer sums to
+the one above, two swapped columns, a missing place. These feed it a small
+synthetic workbook of the real layout.
 """
 
 from __future__ import annotations
@@ -18,30 +18,15 @@ from ingestion.sources import nso_census as n
 GROUPS = list(n.RELIGIONS)
 
 
-@pytest.mark.parametrize(
-    ("counts", "combined"),
-    [
-        # Nobody to single out: zeros are published as zeros.
-        ([500, 40, 0, 0], set()),
-        # One small group takes every group under ten with it, zeros included.
-        ([500, 40, 3, 0], {"c", "d"}),
-        # Alone, it would be the total minus the rest, so the next one joins it.
-        ([500, 40, 30, 3], {"c", "d"}),
-        ([500, 10, 10, 10], set()),
-    ],
-)
-def test_small_groups_are_combined(counts, combined):
-    assert n._combine_small_groups(dict(zip("abcd", counts, strict=True))) == combined
-
-
 def _workbook(mutate=None) -> bytes:
     """Nepal, 7 provinces, 77 districts and 753 local units, all reconciling.
 
     One local unit takes up whatever the others leave of NSO's national
-    figures; every other place holds 20 Hindu, 3 Kirat and nobody else.
+    figures; every other place holds 20 Hindu, 4 Kirat and nobody else.
+    The even counts keep the halves used for male and female adding up.
     """
     national = [count for _, count in n.RELIGIONS.values()]
-    small = [20, 0, 0, 3, *[0] * (len(GROUPS) - 4)]
+    small = [20, 0, 0, 4, *[0] * (len(GROUPS) - 4)]
     districts: list[tuple[int, str, list[tuple[str, list[int]]]]] = []
     made = 0
     for d in range(77):
@@ -100,20 +85,18 @@ def _run(monkeypatch, content: bytes):
     return list(n.census_religion())
 
 
-def test_a_complete_workbook_loads_with_small_groups_combined(monkeypatch):
+def test_a_complete_workbook_loads_every_sex_and_category(monkeypatch):
     rows = _run(monkeypatch, _workbook())
+    assert len(rows) == (1 + 7 + 77 + 753 + 77) * 3 * (len(GROUPS) + 1)
     unit = {
-        r["member_id"]: r["persons"]
+        (r["sex"], r["member_id"]): r["persons"]
         for r in rows
         if r["district_name"] == "District1" and r["base_name"] == "Unit1"
     }
-    assert unit["all"] == 23
-    assert unit["hindu"] == 20
-    assert unit["kirat"] is None and unit["islam"] is None
-    assert unit["small_groups"] == 3
-    assert not [r for r in rows if r["persons"] == 3 and r["member_id"] != "small_groups"]
-    # Institutions leave only their total behind.
-    assert {r["member_id"] for r in rows if r["level"] == "institutional"} == {"all"}
+    assert unit["all", "all"] == 24
+    assert unit["all", "hindu"] == 20
+    assert unit["all", "islam"] == 0
+    assert (unit["male", "kirat"], unit["female", "kirat"]) == (2, 2)
     assert "Sudur Paschim" in {r["province_name"] for r in rows}
 
 

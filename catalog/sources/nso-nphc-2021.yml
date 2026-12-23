@@ -144,15 +144,9 @@ caveats:
     its household population.
   - >
     Religion uses the ten categories and spellings of NSO's workbook, such as
-    Bouddha and Sikha. Where a place has a group of one to nine people, every
-    group under ten there is published as one combined figure and its own is
-    marked withheld; at least two groups are always combined. This is
-    DataNepal's choice: NSO publishes the full religion table, though its own
-    language and caste tables fold groups under ten into "Others". It keeps a few
-    residents of a named place from being singled out here, and is not a
-    guarantee of confidentiality. Every figure is checked against NSO's table
-    before anything is combined. NSO's split by sex is checked but not
-    published.
+    Bouddha and Sikha, for both sexes at every level. The Nepali names are the
+    ones NSO's results site uses. As in the person tables, people in
+    institutions are counted in their district but in no local unit.
   - >
     This is the 2021 census, an enumeration rather than a projection. It must
     never be presented interchangeably with the UNFPA 2023 projections also

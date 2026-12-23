@@ -58,11 +58,10 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     heading: "Religion",
     dimension: "religion",
     member: "hindu",
-    label: "Hindu",
+    label: "Residents recorded as Hindu",
     base: "residents",
     title: "Population by religion",
-    intro:
-      "The census’s ten categories and spellings. Where a place has a group of one to nine people, its smallest groups are combined.",
+    intro: "The census’s ten categories and spellings.",
   },
   population_by_education_level: {
     dimension: "education_level",

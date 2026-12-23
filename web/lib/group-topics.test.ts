@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import groups from "@/generated/groups/religion.json";
-import home from "@/generated/home.json";
-import locals from "@/generated/home-local.json";
+import groups from "../generated/groups/religion.json";
+import home from "../generated/home.json";
+import locals from "../generated/home-local.json";
 import { groupRows, groupShare, groupTopics, type GroupData } from "./group-topics";
 
 const religion = groups as GroupData;
@@ -32,27 +32,33 @@ describe("religion in the homepage reader", () => {
       ["Sikha", 1496],
       ["Bahai", 537],
     ]);
-    expect(rowsAt("bagmati/kathmandu/kathmandu").at(-1)).toMatchObject({
+    expect(rowsAt("bagmati/kathmandu/kathmandu").at(-1)).toEqual({
       name: "Bahai",
       people: 16,
     });
   });
 
-  it("combines Simkot's smallest groups and never names one of under ten people", () => {
-    const simkot = rowsAt("karnali/humla/simkot");
-    expect(simkot.slice(0, 4).map((r) => [r.name, r.people])).toEqual([
-      ["Hindu", 9695],
-      ["Bouddha", 2154],
-      ["Christian", 83],
-      ["Smallest groups combined", 3],
-    ]);
-    expect(simkot.slice(4).every((r) => r.people === null)).toBe(true);
+  it("keeps Simkot's small groups and zeros as NSO publishes them", () => {
+    const simkot = Object.fromEntries(
+      rowsAt("karnali/humla/simkot").map((r) => [r.name, r.people]),
+    );
+    expect(simkot).toMatchObject({ Hindu: 9695, Bouddha: 2154, Kirat: 3, Islam: 0 });
+    expect(Object.keys(simkot)).toHaveLength(10);
+  });
+
+  it("splits every place into women and men", () => {
+    const count = (id: string, population: number, sex: "Women" | "Men") =>
+      groupRows(religion, id, population, sex)!.reduce((n, r) => n + r.people, 0);
     for (const p of places) {
-      for (const r of groupRows(religion, p.id, p.values[5])!) {
-        if (r.people !== null && !r.combined)
-          expect(r.people).toBeGreaterThanOrEqual(10);
-      }
+      const [women, men] = [
+        count(p.id, p.values[5], "Women"),
+        count(p.id, p.values[5], "Men"),
+      ];
+      expect(women + men).toBe(p.values[5]);
     }
+    const nepal = home.find((p) => p.level === 0)!;
+    expect(count(nepal.id, nepal.values[5], "Women")).toBe(14911027);
+    expect(groupRows({ ...religion, split: false }, nepal.id, 1, "Women")).toBeNull();
   });
 
   it("refuses a table that does not match the population", () => {
@@ -63,10 +69,10 @@ describe("religion in the homepage reader", () => {
   it("lists a remainder last however large it is", () => {
     const data = {
       names: ["Others", "A", "B"],
-      combined: -1,
+      split: false,
       places: { x: [0, 90, 1, 8, 2, 2] },
     };
-    expect(groupRows(data, "x", 100, "Others")!.map((r) => r.name)).toEqual([
+    expect(groupRows(data, "x", 100, "All", "Others")!.map((r) => r.name)).toEqual([
       "A",
       "B",
       "Others",

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import {
   groupRows,
+  groupSexes,
   groupShare,
   type GroupData,
+  type GroupSex,
   type GroupTopic,
 } from "@/lib/group-topics";
 import { number, type Place } from "@/lib/place-stories";
@@ -15,6 +17,7 @@ type Props = { topic: GroupTopic; place: Place; table: boolean };
 export function RankedGroups({ topic, place, table }: Props) {
   const [data, setData] = useState<GroupData>();
   const [failed, setFailed] = useState(false);
+  const [sex, setSex] = useState<GroupSex>("All");
   const [query, setQuery] = useState("");
   useEffect(() => {
     topic
@@ -23,8 +26,7 @@ export function RankedGroups({ topic, place, table }: Props) {
       .catch(() => setFailed(true));
   }, [topic]);
   if (!data && !failed) return <p>Loading {topic.plural}…</p>;
-  const total = place.values[5];
-  const rows = data && groupRows(data, place.id, total, topic.residual);
+  const rows = data && groupRows(data, place.id, place.values[5], sex, topic.residual);
   if (!rows) {
     return (
       <p>
@@ -32,17 +34,27 @@ export function RankedGroups({ topic, place, table }: Props) {
       </p>
     );
   }
-  const withheld = rows.some((r) => r.people === null);
-  const residual = rows.filter((r) => r.name === topic.residual);
-  const named = rows.filter(
-    (r) => r.people !== null && !r.combined && !residual.includes(r),
-  );
-  const drawn = [...named.slice(0, SHOWN), ...residual];
-  const max = Math.max(1, ...drawn.map((r) => r.people ?? 0));
+  const total = rows.reduce((sum, r) => sum + r.people, 0);
+  const named = rows.filter((r) => r.people > 0 && r.name !== topic.residual);
+  const drawn = [
+    ...named.slice(0, SHOWN),
+    ...rows.filter((r) => r.name === topic.residual),
+  ];
+  const max = Math.max(1, ...drawn.map((r) => r.people));
+  const base = sex === "All" ? "all residents" : sex.toLowerCase();
   const term = compact(query);
   const matches = rows.filter((r) => compact(r.name).includes(term));
   return (
     <div className="dn-groups">
+      {data.split && (
+        <div className="dn-tools">
+          {groupSexes.map((s) => (
+            <button key={s} aria-pressed={sex === s} onClick={() => setSex(s)}>
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
       {table ? (
         // The reader announces its own changes; typing here should not repeat them.
         <div aria-live="off">
@@ -55,14 +67,14 @@ export function RankedGroups({ topic, place, table }: Props) {
           />
           <small role="status">
             {term
-              ? matches.length + " of " + rows.length + " rows"
-              : rows.length + " rows"}
+              ? matches.length + " of " + rows.length + " " + topic.plural
+              : rows.length + " " + topic.plural}
           </small>
           <table aria-label={topic.title + " in " + place.name}>
             <thead>
               <tr>
                 <th scope="col">{topic.group}</th>
-                <th scope="col">People</th>
+                <th scope="col">{sex === "All" ? "People" : sex}</th>
                 <th scope="col">Share</th>
               </tr>
             </thead>
@@ -70,8 +82,8 @@ export function RankedGroups({ topic, place, table }: Props) {
               {matches.map((r) => (
                 <tr key={r.name}>
                   <th scope="row">{r.name}</th>
-                  <td>{r.people === null ? "Combined" : number.format(r.people)}</td>
-                  <td>{r.people === null ? "–" : groupShare(r.people, total)}</td>
+                  <td>{number.format(r.people)}</td>
+                  <td>{groupShare(r.people, total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -85,25 +97,24 @@ export function RankedGroups({ topic, place, table }: Props) {
           </table>
         </div>
       ) : (
-        <ul aria-label={"Largest groups in " + place.name}>
+        <ul aria-label={topic.title + " in " + place.name + ", largest first"}>
           {drawn.map((r) => (
             <li key={r.name}>
               <span>{r.name}</span>
-              <strong>{number.format(r.people!)}</strong>
-              <small>{groupShare(r.people!, total)}</small>
+              <strong>{number.format(r.people)}</strong>
+              <small>{groupShare(r.people, total)}</small>
               <div>
-                <i style={{ width: (100 * r.people!) / max + "%" }} />
+                <i style={{ width: (100 * r.people) / max + "%" }} />
               </div>
             </li>
           ))}
         </ul>
       )}
       <p className="dn-caption">
+        Share of {base}.{" "}
         {!table &&
-          (rows.length > drawn.length
-            ? "Largest groups as a share of all residents. The table lists every group recorded here. "
-            : "Groups as a share of all residents. ")}
-        {withheld && topic.withheld}
+          rows.length > drawn.length &&
+          `The ${named.length > SHOWN ? SHOWN + " largest are shown" : "chart leaves out groups with nobody recorded"}. The table lists all ${rows.length}.`}
       </p>
     </div>
   );

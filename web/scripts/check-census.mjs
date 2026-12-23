@@ -125,24 +125,26 @@ async function exercise(p, titles) {
     picker.dispatchEvent(new Event("change", { bubbles: true }));
     await wait(() => one(".dn-groups li") && location.search.includes("measure=population_by_religion"), "open religion");
     const groupShare = n => { const s = 100 * n / after; return s > 0 && s < 0.05 ? "<0.1%" : s.toFixed(1) + "%"; };
-    const shown = p.religion.filter(r => r.people !== null && r.name !== "Smallest groups combined");
+    const shown = p.religion.filter(r => r.people > 0);
     const largest = shown.slice(0, 6);
     const items = all(".dn-groups li");
-    check(p.religion.reduce((n, r) => n + (r.people ?? 0), 0) === after, "religion total");
+    check(p.religion.reduce((n, r) => n + r.people, 0) === after, "religion total");
     check(items.length === largest.length && items.every((item, i) =>
       item.querySelector("span").textContent === largest[i].name &&
       item.querySelector("strong").textContent === count(largest[i].people) &&
       item.querySelector("small").textContent === groupShare(largest[i].people) &&
       Math.abs(parseFloat(item.querySelector("i").style.width) - 100 * largest[i].people / largest[0].people) < 0.001), "religion bars");
-    const small = p.religion.some(r => r.people === null);
-    check(text(".dn-groups .dn-caption").includes("one combined figure") === small, "combined note");
     checkWidth("religion");
     one(".dn-reader .dn-rule button").click();
     await wait(() => one(".dn-groups tbody tr"), "religion table");
     const cells = new Map(all(".dn-groups tbody tr").map(row => [row.cells[0].textContent, row.cells[1].textContent]));
     check(cells.size === p.religion.length && p.religion.every(r =>
-      cells.get(r.name) === (r.people === null ? "Combined" : count(r.people))), "religion table values");
+      cells.get(r.name) === count(r.people)), "religion table values");
     check(one(".dn-groups tfoot td").textContent === count(after), "religion table total");
+    const women = all(".dn-groups .dn-tools button")[1];
+    women.click();
+    await wait(() => women.getAttribute("aria-pressed") === "true", "women by religion");
+    check(one(".dn-groups tfoot td").textContent === count(p.religion.reduce((n, r) => n + r.women, 0)), "women total");
     checkWidth("religion table");
     const find = one(".dn-groups input");
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(find, "hind");
@@ -219,7 +221,8 @@ export async function checkCensus(page, origin, width) {
     const bands = census.rows.filter(r => r.member.startsWith("age_band=")).sort((a,b) => parseInt(a.member.slice(9)) - parseInt(b.member.slice(9)))
       .map(r => [r.male, r.female]);
     const flat = groups.places[p.id];
-    const religion = flat.filter((_, i) => i % 2 === 0).map((g, i) => ({ name: groups.names[g], people: flat[2 * i + 1] }));
+    const religion = flat.filter((_, i) => i % 3 === 0)
+      .map((g, i) => ({ name: groups.names[g], people: flat[3 * i + 1], women: flat[3 * i + 2] }));
     const parent = parents.find(x => x.id === p.parent);
     const parentName = parent.name, parentPopulation = parent.values[5];
     const context = (p.level === 2 ? "District " : "Local government ") + parentName;
