@@ -210,7 +210,7 @@ async function readParquet<T>(file: string): Promise<T[]> {
   const full = path.join(DIST, file);
   if (!fs.existsSync(full)) {
     throw new Error(
-      `Missing ${file} in publish/dist. Run \`python -m publish.export\` first.`,
+      `Missing ${file} in publish/dist. Run \`make data\` first.`,
     );
   }
   const rows = await parquetReadObjects({ file: await asyncBufferFromFile(full) });

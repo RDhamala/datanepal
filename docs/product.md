@@ -78,7 +78,7 @@ signal:
 |---|---|
 | Stable canonical IDs | `place_id` is a DataNepal surrogate, not a source code; source identifiers live in `place_identifiers`. An API contract can outlive OCHA renumbering a P-code. |
 | Dataset version history, revisions | Revision history is captured in an append-only committed file from the start, even though nothing surfaces it yet. "Historical revisions" as a Pro capability requires the history to exist *now*; it cannot be reconstructed later. |
-| Reproducible exports | `publish/dist` is committed, so any published figure is traceable to the commit that produced it. |
+| Reproducible exports | Every export names the commit it was built from, and `make data` at that commit builds it again. |
 | Licensing boundaries, private/public separation | Provenance and licence attach to the **source dataset**, and published tables declare which sources they draw on. A private or differently-licensed dataset slots in without contaminating the public layer. |
 | Programmatic access, API versioning | The published Parquet + `manifest.json` is already a machine-readable contract — effectively v0 of the API. Versioning it is a naming decision, not a re-architecture. |
 | Auditability, metering | Every observation carries `dataset_id`, `retrieved_at`, `published_at`, and `revision`. |

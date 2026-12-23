@@ -1,6 +1,6 @@
 # Inspect the provenance of a release
 
-Run `make release-index` after setup to check the committed export without
+Run `make release-index` after `make data` to check the export without
 fetching sources or rewriting history. The output is a local DuckDB database
 at `warehouse/release.duckdb`. It contains no external file references.
 Keep it out of git and the web build.
@@ -11,10 +11,10 @@ key from its published members. A changed unit under the same ID needs
 review of the source and the mapping before the fold can proceed.
 
 `make publish` runs the index check after export. The scheduled refresh runs
-it before staging a data PR. Pytest independently checks the committed
-export, which is what the site reads. A failed index rebuild retains the
+it before staging a data PR. CI independently checks the
+export it builds, which is what the site reads. A failed index rebuild retains the
 last good index. It does not revert an export already written locally.
-Do not commit a failed export. Restore or rebuild the affected artifacts.
+Run `make data` to rebuild it.
 
 ## Look up a point
 

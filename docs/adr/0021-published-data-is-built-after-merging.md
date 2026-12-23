@@ -31,7 +31,7 @@ would add history that is not committed.
 
 This is done in two steps. First `live` is published while Pages still deploys
 main and `publish/dist` stays committed. Once Pages deploys `live` and it has
-proven itself, `publish/dist` leaves main.
+proven itself, `publish/dist` leaves main and is ignored there.
 
 ## Consequences
 
