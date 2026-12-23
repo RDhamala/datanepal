@@ -38,11 +38,12 @@ Read its terms in
 [`docs/design/references/README.md`](../../../docs/design/references/README.md)
 before comparing against it: hierarchy, search prominence, map prominence,
 chart prominence and the place-profile sequence are intentional; its numbers
-are not. It reads "5 Indicators available" where the platform publishes 36 and
-labels eight of ten topics "Coming soon" when all ten carry data. Real data,
+are not, and neither are its "Coming soon" labels. Real data,
 accessibility, provenance and maintainability still constrain the build.
 
-Baselines of the live site are in `docs/design/references/current/`, captures
+The live site has moved on since. Match new work to the live page it sits beside,
+and show a material visual change to the owner first. Older baselines of the
+site, from December 2026, are in `docs/design/references/current/`, captures
 of the six external products in `docs/design/references/external/` (indexed
 with what to borrow and reject in `docs/design/reference-index.md`), and the
 "after" set for the component system in `docs/design/references/after/`.

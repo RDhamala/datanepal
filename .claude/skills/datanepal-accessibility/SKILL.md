@@ -30,7 +30,7 @@ to read: `TrendChart`, `Choropleth`, `AgePyramid`. These take `role="img"` plus
 an `aria-label` that states the *finding*, and a `<details>`-wrapped data table.
 
 ```tsx
-// components/charts.tsx:147 — the label carries the number, not just the title
+// components/charts.tsx — the label carries the number, not just the title
 role="img"
 aria-label={`${label}, ${minYear} to ${maxYear}. Latest value ${formatWithUnit(last.value, unit)}.`}
 ```
@@ -40,13 +40,13 @@ announces that a chart exists and withholds what it shows. Say the range and the
 latest value.
 
 *Already text* — the labels and values are real DOM nodes and the bar is just a
-sized `<span>`: `RankedBars` (`components/charts.tsx:236`) is a `<ul>` with an
+sized `<span>`: `RankedBars` (`components/charts.tsx`) is a `<ul>` with an
 `aria-label`, and each row's name and number are read natively. **Do not convert
 these to `role="img"`.** That role tells assistive tech to ignore the subtree,
 so you would be hiding perfectly readable content behind a one-line summary.
 Semantic markup beats a described image whenever it is available.
 
-`components/charts.tsx:31` (`DataDisclosure`) and `components/Choropleth.tsx:277`
+`components/viz/DataDisclosure.tsx` and `components/kit/ChartFrame.tsx`
 are the working table examples — reuse them rather than hand-rolling a new one.
 
 **Make the data table's headers describe the actual rows.** `RankedBars` takes a
@@ -58,7 +58,7 @@ header; it is served only to the person who cannot check it against the chart.
 When you reuse a ranked or tabular component for a new kind of row, pass a
 matching header rather than inheriting the default.
 
-**Every map shape is a real link, and that is deliberate.** `docs/visualization.md:164`
+**Every map shape is a real link, and that is deliberate.** `docs/visualization.md`
 and `datanepal-dataviz` both state it: a shape is a navigation target, not
 decoration. Do not add `tabIndex` to a `<path>` to "make it focusable" — the
 shapes are already wrapped in `<Link>`, and doing so stacks a second tab stop on
@@ -89,12 +89,12 @@ leak as orphan text over the real names. `MapLabels` wraps itself in
 `aria-hidden`, and `MetricMap` marks its own `<text>` the same way.
 
 **Nepali text carries `lang="ne"`.** Without it a screen reader pronounces
-Devanagari with an English voice and produces noise. `SiteHeader.tsx:51` and
-`ui.tsx:49` do this; `app/layout.tsx:43` sets `lang="en"` as the document
+Devanagari with an English voice and produces noise. `SiteHeader.tsx` and
+`Search.tsx` do this; `app/(en)/layout.tsx` sets `lang="en"` as the document
 default. Any bilingual string you add needs the same treatment on the Nepali
 span specifically — not the whole block.
 
-**The skip link at `app/layout.tsx:47` must keep working.** It relies on
+**The skip link in `app/(en)/layout.tsx` must keep working.** It relies on
 `focus:not-sr-only` and on the main landmark keeping its id. If you restructure
 a layout, tab once from a cold page load and confirm it still appears.
 
@@ -105,11 +105,9 @@ series are *distinguishable*; it cannot confirm a reader knows *which is which*.
 Legends need text, map fills need a labelled scale, and a "up is good / down is
 bad" colour needs a word or arrow too.
 
-**Preserve a visible focus indicator.** `Search.tsx:217` sets `outline-none` and
-replaces it with `focus:border-brand` — a border colour change is a thin
-substitute for an outline, and it is the one place worth re-testing when the
-palette moves. If you write `outline-none` anywhere, you owe a replacement with
-comparable visibility, and you should confirm it by tabbing rather than by
+**Preserve a visible focus indicator.** The site-wide `:focus-visible` outline is
+the focus indicator. If you write `outline-none` anywhere, you owe a replacement
+with comparable visibility, and you should confirm it by tabbing rather than by
 reading the class list.
 
 **Every link and control is at least 24 px to hit** (WCAG 2.2 SC 2.5.8),

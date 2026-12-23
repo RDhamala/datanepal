@@ -1,190 +1,139 @@
 # DataNepal
 
-Nepal's public data, centralized: one platform for ingesting, conforming, and
-publishing national datasets.
+Nepal's public statistics in one place: population, poverty, budgets, health,
+prices, elections and more, for the country, its 7 provinces, 77 districts and
+753 local governments.
 
-Nepal's public statistics are scattered across government sites that each use
-their own geography codes, formats, and update cadences — so questions that
-span two datasets are far harder to answer than they should be. This project
-conforms them against a shared geographic spine and publishes the result as
-open, documented data on the site. The site offers no file downloads.
+**[datanepal.org](https://datanepal.org)** · Questions and corrections: info@datanepal.org
 
-## Status
+The figures are published across many government and international sites, each
+with its own place codes, formats and timetable, so a question that spans two
+of them is far harder to answer than it should be. DataNepal joins them to one
+list of places and shows each figure with its source. The site offers no file
+downloads: figures are read on its pages, and each source links to its
+publisher.
 
-**[datanepal.org](https://datanepal.org)** · [Release checks and rollback](docs/production-release.md)
+## What it covers
 
-The static build covers Nepal, 7 provinces, 77 districts and 753 local governments.
-Indicator availability and history depend on the observations for each place.
+| Subject | Source | Detail |
+|---|---|---|
+| Census 2021: people, households, housing, literacy, school, work, migration | National Statistics Office (NSO) | Local government; some tables by ward |
+| Population projections | NSO | District to 2051, local government to 2036 |
+| Poverty estimates | NSO | Local government |
+| Federal grants to local governments | Ministry of Finance | Local government |
+| Local spending and transfers received | Financial Comptroller General Office | Local government |
+| Health facilities | Ministry of Health and Population | Local government |
+| Disaster records | BIPAD Portal | Local government |
+| House of Representatives election 2026 | Election Commission | Constituency |
+| Rainfall | World Food Programme (WFP) | District |
+| Food prices | WFP | 25 market towns |
+| Provincial GDP | Nepal Rastra Bank | Province |
+| Consumer prices, exports and imports | Nepal Rastra Bank | National |
+| National accounts and current account | NSO and Nepal Rastra Bank, through the Asian Development Bank | National |
+| World Development Indicators | World Bank | National |
+| Boundaries and place codes | OCHA | Local government |
+| Nepali place names | NSO, Wikidata | Local government |
 
-| Dataset | Status |
-|---|---|
-| Administrative geography | **live** — 753 local units, 77 districts, 7 provinces |
-| Population (COD-PS) | **live** — country/province/district, by sex and age band |
-| Protected areas | **live** — 22 national parks and reserves |
-| Voter roll aggregates | not used — source disallows crawling, see below |
-| Palika-level population | NSO census household residents, excluding institutions |
-| Economic indicators (NRB) | National series, including fiscal-year inflation |
+The full list, with licences and limits, is on the
+[sources page](https://datanepal.org/datasets/) and in
+[`catalog/sources/`](catalog/sources/).
 
-### How it deploys
-
-```
-GitHub Actions    main -> make data -> tests + site checks -> live branch
-Cloudflare Pages  watches live -> npm run build in web/ -> datanepal.org
-```
-
-Main holds what cannot be derived: the code, a copy of each source and the
-history of every figure. `make data` builds `publish/dist` from those, offline,
-in about a minute, so it is not stored here. The `live` branch carries it, so
-Pages builds with Node alone. See
-[ADR-0021](docs/adr/0021-published-data-is-built-after-merging.md). No deploy credentials live in this repo.
-
-## Design
-
-```
-sources → ingestion (dlt) → warehouse (DuckDB) → transform (dbt) → publish (static Parquet/JSON)
-```
-
-Four decisions shape everything else:
-
-**Aggregates only, never individual records.** This platform does not ingest,
-store, or publish personal data. The voter roll connector fetches counts, not
-voters. This is a hard constraint, not a default — see [Personal data](#personal-data).
-
-**Geography is the spine.** Every dataset joins to one canonical
-province/district/palika table. Nepali sources key geography inconsistently, and
-the 2017 federal restructuring rewrote local boundaries, so conforming once is
-what makes cross-dataset questions answerable.
-
-**No API server.** Published data is static Parquet and JSON on a CDN, queried
-client-side with DuckDB-WASM. Nepal's aggregate data is tens of megabytes —
-small enough to ship to the browser. Nothing to operate, nothing to attack,
-nothing to fall over.
-
-**Provenance is mandatory.** Every published table needs a catalog entry stating
-source, licence, vintage, and caveats. `publish/export.py` refuses to publish a
-table without one. Data nobody can cite is data nobody should trust.
-
-## Layout
+## How it works
 
 ```
-ingestion/       dlt connectors, one module per source
-transform/       dbt project (staging → intermediate → marts)
-publish/         export marts to static Parquet/JSON
-catalog/         dataset provenance metadata + JSON schema
-tests/           catalog validation
+sources → ingestion (dlt) → warehouse (DuckDB) → transform (dbt) → publish (Parquet) → web (Next.js)
 ```
 
-## Quick start
+- **Places come first.** Every dataset joins one table of places by its code,
+  or through a crosswalk tested to be complete and one to one. Names are never
+  matched by similarity.
+- **Provenance is mandatory.** The export refuses a table with no catalog entry
+  stating its source, licence and caveats.
+- **Old values are kept.** When a publisher revises a figure, the earlier one
+  stays in `history/`.
+- **The site is static.** Every page is built ahead of time, with no application
+  server. The one exception is the small endpoint behind the feedback form.
 
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/).
+[Architecture](docs/architecture.md) has the detail, and the
+[decision records](docs/adr/README.md) say why.
+
+## Run it
+
+You need Python 3.12, [uv](https://docs.astral.sh/uv/) and Node 22.
 
 ```bash
-uv sync --locked --extra dev --python 3.12
-cd transform && ../.venv/bin/dbt deps && cd ..
+make setup    # Python and dbt packages
+make data     # build publish/dist from the committed source copies, offline
 
-# Ingest geography (one licensed 243KB download from HDX)
-.venv/bin/python -m ingestion.run --source hdx_admin
-
-# Build and test
-cd transform && ../.venv/bin/dbt build --profiles-dir . && cd ..
-
-# Publish to publish/dist/
-.venv/bin/python -m publish.export
+cd web
+npm ci
+npm run dev   # http://localhost:3000
 ```
 
-Or just `make setup && make data`, which builds the published data from the
-committed source copies without fetching anything. The site needs it: run it
-once before `npm run dev` or `npm test` in `web/`.
+The site reads `publish/dist`, which is not in git, so run `make data` before
+anything in `web/`. `make help` lists the other commands, and `make check` runs
+the linters and tests.
 
-## Join keys
+## Where things are
 
-Everything keys on **OCHA P-codes**, which are hierarchical and positional:
+| Folder | What it holds |
+|---|---|
+| `ingestion/` | One connector per source, and a copy of what each source last sent |
+| `transform/` | The dbt project: staging, intermediate, marts, and the data tests |
+| `catalog/` | Each dataset's source, licence, caveats and indicators |
+| `history/` | Every published value and when it changed |
+| `publish/` | The export the site is built from |
+| `quality/` | Checks on the export, and the 2011 census comparison |
+| `web/` | The website ([guide](web/README.md)) |
+| `docs/` | [All documentation](docs/README.md) |
+
+## How it deploys
 
 ```
-NP 03 27 1 01
-│  │  │  │  └─ sequence within district
-│  │  │  └──── local unit type (1 metro, 2 sub-metro, 3 municipality,
-│  │  │                        4 rural municipality, 5 protected area)
-│  │  └─────── district
-│  └────────── province
-└───────────── country
+GitHub Actions    main → make data → tests and site checks → live branch
+Cloudflare Pages  live → npm run build in web/ → datanepal.org
 ```
 
-A child's code is prefixed by its parent's, so hierarchy joins are substring
-operations rather than lookups. The type digit classifies authoritatively,
-which avoids matching on Nepali name suffixes — those nest as substrings
-(`उपमहानगरपालिका` contains `महानगरपालिका`) and misclassify silently.
-
-Nepal has no universal local-unit identifier, so other sources reach this
-spine through **crosswalk tables**, never by name matching. English/Nepali
-transliteration is not standardised and will not join reliably. Crosswalks are
-built by matching on (district, normalised name), then geometry via
-point-in-polygon, then hand-verifying the residue — and are tested for being
-1:1 and total.
-
-## A note on the Election Commission
-
-An earlier connector scraped `voterlist.election.gov.np`. That source is not
-used, for two reasons:
-
-- Its `robots.txt` is `Disallow: /` for all agents, and the application sets
-  `noindex, nofollow, noarchive`. It asks automated clients to stay away.
-- Nepal's Privacy Act 2075 (2018) names voter identity card details as
-  protected personal information.
-
-The connector has been deleted. Keeping a working scraper for a site that
-forbids crawling is a liability regardless of intent — git history preserves it
-if anyone ever needs to see how that application was structured.
+`main` holds what cannot be derived: the code, the source copies and the
+history. CI builds the export from those and puts it on `live`, one generated
+commit that nobody edits by hand. Sources are refreshed monthly. No deploy
+credentials are kept here. See [releasing and rolling back](docs/production-release.md).
 
 ## Adding a dataset
 
-1. Write a dlt connector in `ingestion/sources/<name>.py`, defining `<name>_source`
-2. Declare the raw tables in `transform/models/staging/sources/raw_<name>.yml`
-3. Add a staging model — rename, type, trim; no joins
-4. Join it to the spine by P-code or a tested crosswalk
-5. Write its observations as `transform/models/intermediate/observations/obs_<name>.sql`
-   and its indicators, dimensions and units in `catalog/registry/<folder>/`
-6. Add tests, and `catalog/sources/<dataset>.yml` — the export will reject it otherwise
+1. Check the source: its terms, its `robots.txt`, and whether a file already
+   fetched contains it.
+2. Write a connector in `ingestion/sources/<name>.py`.
+3. Declare its raw tables in `transform/models/staging/sources/raw_<name>.yml`
+   and add a staging model that only renames, types and trims.
+4. Join it to the places by code or by a tested crosswalk. A dataset that does
+   not join cannot be compared with anything, so this is the step that matters.
+5. Write its figures in `transform/models/intermediate/observations/obs_<name>.sql`,
+   and its indicators, dimensions and units in `catalog/registry/<folder>/`.
+6. Add tests, and `catalog/sources/<dataset>.yml`.
+7. Tell the site about it in `web/datasets/<name>/`.
 
-Step 4 is the one that matters. A dataset that doesn't conform to the spine
-can't be joined against anything, which defeats the point of centralizing it.
+A dataset adds files and edits no shared list
+([ADR-0022](docs/adr/0022-a-dataset-owns-its-files.md)). [`CLAUDE.md`](CLAUDE.md)
+holds the full rules and what each one was learned from.
 
 ## Personal data
 
-This platform publishes aggregates. It does not publish personal data.
+DataNepal publishes totals, never records about people. The one exception is
+the name of an elected member, which is a public-office fact
+([ADR-0010](docs/adr/0010-elected-members-names-are-public-office-facts.md)).
 
-That constraint exists for a concrete reason. The predecessor project served an
-unauthenticated endpoint returning names, voter ID numbers, ages, and parents'
-and spouses' names for any municipality in Nepal — the full national roll,
-enumerable by anyone. It has been removed.
-
-Practical consequences for contributors:
-
-- Connectors fetch counts, not records. Do not add row-level extraction.
-- `.gitignore` blocks voter-roll files. Do not commit source data with personal
-  information, even temporarily — git history is forever.
-- Every catalog entry asserts `contains_personal_data: false`, and the schema
-  requires it to be false. It's an explicit statement, not an assumption.
-- If a source only offers row-level data, aggregate it at ingestion and discard
-  the rows. Aggregation belongs before storage, not after.
-
-## Network-restricted environments
-
-Behind a TLS-inspecting corporate proxy, some tooling needs help:
-
-```bash
-export UV_NATIVE_TLS=1                                    # uv uses the system trust store
-export REQUESTS_CA_BUNDLE=/path/to/corporate-ca-bundle.pem  # dbt deps
-```
-
-DuckDB's `httpfs` and `spatial` extensions download on first use and will fail
-the same way; pre-install them with `duckdb -c "install httpfs; install spatial;"`
-from an unrestricted network. Parquet and JSON are built in and need nothing.
+- If a source offers only rows about people, add them up at ingestion and
+  discard the rows before anything is stored.
+- Never commit source files that hold personal data, even briefly. Git history
+  is permanent.
+- Every catalog entry must state `contains_personal_data: false`.
+- The Election Commission's voter list is not used. Its `robots.txt` closes it
+  to automated clients, and the Privacy Act 2075 (2018) protects voter identity
+  details.
 
 ## Licence
 
-Code: MIT (see `LICENSE`).
-
-Published data: each dataset carries its own licence in its catalog entry.
-Where a source states none, it is recorded as `unknown` rather than guessed —
-check the catalog before reusing.
+The code is MIT ([`LICENSE`](LICENSE)). The data is not covered by it: each
+source keeps its own terms, recorded in its catalog entry. Where a publisher
+states no licence, the entry says so. Check it before reusing a figure.

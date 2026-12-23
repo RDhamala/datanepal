@@ -32,7 +32,7 @@ Full chain, because this is the page whose job *is* provenance:
 - revision/vintage status
 - caveats (verbatim from the catalog entry — don't paraphrase away a caveat's
   specificity)
-- downloads
+- a link to the publisher, never a download
 - methodology notes
 
 ## The test

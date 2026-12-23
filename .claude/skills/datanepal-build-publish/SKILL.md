@@ -109,9 +109,9 @@ replaces after each merge whose checks pass. Never commit to it by hand.
 
 Python 3.12 (3.14 breaks dbt) and `dbt-core` pinned below 1.10; the venv
 currently holds 1.9.11 and the "update available" notice is not an invitation.
-Behind the corporate proxy, connectors honour `UV_NATIVE_TLS` and
-`REQUESTS_CA_BUNDLE` through a `_verify()` helper because `httpx` ignores both
-by default — these are set in `.claude/settings.local.json`.
+Behind the corporate proxy, connectors honour `REQUESTS_CA_BUNDLE` through
+`ingestion/http.py`, because `httpx` ignores it by default, and `uv` needs
+`UV_NATIVE_TLS` — these are set in `.claude/settings.local.json`.
 
 ## When a build fails
 
