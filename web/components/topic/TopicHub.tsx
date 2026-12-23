@@ -33,6 +33,7 @@ import { Section } from "@/components/kit/Section";
 import { fiveShades, readerBlue } from "@/components/kit/topic";
 import { GdpSection } from "@/components/economy/GdpSection";
 import { HealthFacilitiesSection } from "@/components/health/HealthSection";
+import { FoodPriceSection } from "@/components/economy/FoodPriceSection";
 import { PovertySection } from "@/components/economy/PovertySection";
 import { DisasterSection } from "@/components/environment/DisasterSection";
 import { RainfallSection } from "@/components/environment/RainfallSection";
@@ -87,6 +88,8 @@ type View = {
   disasters?: boolean;
   /** Exports and imports by kind of goods, from tradeSplitFor. */
   trade?: boolean;
+  /** Food prices by market town, from lib/food-prices. */
+  prices?: boolean;
   /** Rainfall by district and year, from rainfallFor. */
   rainfall?: boolean;
   /** National fiscal-year series drawn beside each other, from fiscalSeriesFor.
@@ -133,6 +136,7 @@ const VIEW: Record<string, View> = {
     gdp: true,
     poverty: true,
     trade: true,
+    prices: true,
     fiscal: {
       charts: [
         { id: "gdp_growth_real", title: "Real GDP growth" },
@@ -302,6 +306,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
     ...(view.poverty ? [{ id: "poverty", label: "Poverty" }] : []),
     ...(view.facilities ? [{ id: "facilities", label: "Facilities" }] : []),
     ...(view.disasters ? [{ id: "disasters", label: "Disasters" }] : []),
+    ...(view.prices ? [{ id: "prices", label: "Food prices" }] : []),
     ...(view.rainfall ? [{ id: "rainfall", label: "Rainfall" }] : []),
     ...(view.fiscal ? [{ id: "fiscal", label: "Growth" }] : []),
     ...(view.trade ? [{ id: "trade", label: "Trade" }] : []),
@@ -396,6 +401,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
 
       {view.facilities && <HealthFacilitiesSection />}
       {view.disasters && <DisasterSection />}
+      {view.prices && <FoodPriceSection />}
       {view.rainfall && <RainfallSection />}
 
       {view.fiscal && <FiscalSeriesSection {...view.fiscal} />}

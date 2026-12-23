@@ -32,7 +32,8 @@
 
     Electoral constituencies are allowed one for the same reason: the 2017
     delimitation's date of effect is not in any source held here. See the
-    note on the electoral_constituency row in place_validity.
+    note on the electoral_constituency row in place_validity. So are markets:
+    WFP gives no date for when a market town began.
 */
 
 with p as (select * from {{ ref('int_places') }})
@@ -54,7 +55,7 @@ from (
 
             when valid_from is null
                  and not is_historical
-                 and place_type not in ('country', 'protected_area', 'electoral_constituency')
+                 and place_type not in ('country', 'protected_area', 'electoral_constituency', 'market')
                 then 'no start date, and not one of the types allowed an open start'
         end as problem
     from p

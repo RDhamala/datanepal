@@ -220,7 +220,7 @@ async function readParquet<T>(file: string): Promise<T[]> {
 // the value lets several callers each start their own read.
 const cache = new Map<string, Promise<unknown[]>>();
 
-function table<T>(file: string): Promise<T[]> {
+export function table<T>(file: string): Promise<T[]> {
   if (!cache.has(file)) cache.set(file, readParquet<T>(file));
   return cache.get(file) as Promise<T[]>;
 }
@@ -341,14 +341,15 @@ export const allPlaces = () => table<Place>("places.parquet");
  * Wards are left out too, for the same reason: 6,743 of them share this table
  * and are shown inside their local government, not on pages of their own.
  * scripts/build-wards.mjs reads their figures from ward_observations.parquet
- * (docs/adr/0015).
+ * (docs/adr/0015). Nor are the 25 market towns, which are points with a price
+ * list and no page of their own (docs/adr/0020); lib/food-prices.ts reads them.
  *
  * Filtered once, cached separately, so the cost is a single pass per build.
  */
 let currentPlacesCache: Promise<Place[]> | undefined;
 export const places = (): Promise<Place[]> => {
   currentPlacesCache ??= allPlaces().then((rows) =>
-    rows.filter((p) => p.is_current && p.place_type !== "ward"),
+    rows.filter((p) => p.is_current && !["ward", "market"].includes(p.place_type)),
   );
   return currentPlacesCache;
 };
@@ -365,6 +366,8 @@ export const places = (): Promise<Place[]> => {
   multi_year is held for the same reason: the poverty survey ran from July 2022
   to June 2023, and its figures carry a margin of error no generic chart shows
   (ADR-0017). They reach a page only through povertyFor().
+  month is held because a town's food price is not a figure for a place that
+  has a page, and "2026" is not its period. See lib/food-prices.ts.
   season is the monsoon, four months of a year, which a generic chart would
   label as the whole year. It reaches a page only through rainfallFor().
   Remove an entry, and the same entry in scripts/build-compare-index.mjs and
@@ -373,6 +376,7 @@ export const places = (): Promise<Place[]> => {
 */
 export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set([
   "fiscal_year",
+  "month",
   "multi_year",
   "season",
 ]);
@@ -415,6 +419,7 @@ export const OWN_VIEW_INDICATORS: ReadonlySet<string> = new Set([
   "poverty_rate",
   "disaster_deaths",
   "rainfall_annual",
+  "retail_food_price",
 ]);
 
 /*
@@ -1092,6 +1097,16 @@ export const rainfallObservations = async (): Promise<Observation[]> =>
 export async function rainfallFor(placeId: string): Promise<Rainfall | null> {
   return (await rainfallRows()).get(placeId) ?? null;
 }
+
+/* -------------------------------------------------------- food prices */
+
+export const FOOD_PRICE_INDICATOR = "retail_food_price";
+
+/** Every monthly food price, held period types included. */
+export const foodPriceObservations = async (): Promise<Observation[]> =>
+  (await table<Observation>("observations.parquet")).filter(
+    (o) => o.indicator_id === FOOD_PRICE_INDICATOR,
+  );
 
 /* ----------------------------------------------- national fiscal series */
 

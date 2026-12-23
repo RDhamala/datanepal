@@ -32,5 +32,6 @@
 	{"dimension_id":"facility_type","name_en":"Type of health facility","name_ne":null,"description":"DataNepal's grouping of the registry's facility levels: primary care, hospital, Ayurveda and other traditional medicine, clinic, laboratory or imaging, and not stated. Exhaustive and disjoint; 'all' is every registered facility.","is_hierarchical":false},
 	{"dimension_id":"operator","name_en":"Who runs it","name_ne":null,"description":"Whether the registry lists a facility under government, federal to local, or not. Exhaustive and disjoint; 'all' is their sum.","is_hierarchical":false},
 	{"dimension_id":"hazard","name_en":"Type of disaster","name_ne":null,"description":"The kind of disaster, in the BIPAD portal's own types. Fire includes forest fire, and wind storm includes storm. Disjoint; 'all' is the sum of these seven, not of every type the portal has.","is_hierarchical":false},
+	{"dimension_id":"food","name_en":"Food","name_ne":null,"description":"The food priced, in the World Food Programme's own categories. Foods are not parts of a total, so there is no 'all'.","is_hierarchical":false},
 	{"dimension_id":"calendar_month","name_en":"Calendar month","name_ne":"महिना","description":"Month of the Gregorian calendar, 01 to 12. Used for averages over many years, which belong to a month but to no single year.","is_hierarchical":false}
 ]

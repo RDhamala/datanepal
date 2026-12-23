@@ -48,6 +48,8 @@ import { BudgetSection } from "./BudgetSection";
 import { EconomySection } from "./EconomySection";
 import { PlacePoverty } from "@/components/economy/PovertySection";
 import { PlaceDisasters } from "@/components/environment/DisasterSection";
+import { PlaceFoodPrices } from "@/components/economy/FoodPriceSection";
+import { townsIn } from "@/lib/food-prices";
 import { PlaceRainfall } from "@/components/environment/RainfallSection";
 import { budgetFor, gdpFor } from "@/lib/data";
 import { phrase } from "@/lib/phrases";
@@ -132,6 +134,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
   const hasWards = LOCAL_TYPES.includes(place.place_type);
   const hasPoverty = (await povertyFor(place.place_id)) != null;
   const hasHealth = (await healthFor(place.place_id)) != null;
+  const hasPrices = (await townsIn(place)).length > 0;
   // Down to districts: WFP publishes no rainfall for local governments.
   const hasRainfall = (await rainfallFor(place.place_id)) != null;
   const all = await places();
@@ -322,6 +325,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     hasWards && { id: "wards", label: "Wards" },
     hasPoverty && { id: "poverty", label: "Poverty" },
     { id: "disasters", label: "Disasters" },
+    hasPrices && { id: "prices", label: "Food prices" },
     hasGdp && { id: "economy", label: "Economy" },
     hasBudget && { id: "budget", label: "Budget" },
     hasRainfall && { id: "rainfall", label: "Rainfall" },
@@ -675,6 +679,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
         {hasWards && <WardsSection place={place} />}
         {hasPoverty && <PlacePoverty place={place} ancestors={ancestors} />}
         <PlaceDisasters place={place} ancestors={ancestors} />
+        {hasPrices && <PlaceFoodPrices place={place} />}
         {hasGdp && <EconomySection place={place} />}
         {hasBudget && (
           <BudgetSection

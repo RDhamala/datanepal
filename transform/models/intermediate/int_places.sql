@@ -174,6 +174,31 @@ constituencies as (
 ),
 
 /*
+  Market towns the World Food Programme prices each month (docs/adr/0020). A
+  market is a point inside a local unit, not a level of government, so it has
+  no admin_level and no area. The local unit comes from wfp_market_crosswalk.
+  The name is WFP's own spelling, and WFP prints no Nepali one.
+*/
+markets as (
+    select
+        'market'                                         as place_type,
+        cast(null as varchar)                            as source_pcode,
+        x.local_pcode                                    as parent_pcode,
+        m.market_name                                    as name_en,
+        cast(null as varchar)                            as name_ne_seed,
+        cast(null as integer)                            as admin_level,
+        cast(null as double)                             as area_sqkm,
+        m.latitude                                       as center_lat,
+        m.longitude                                      as center_lon,
+        'wfp:market:' || m.wfp_market_id                 as identity_value,
+        false                                            as is_historical,
+        cast(null as date)                               as seed_valid_from,
+        cast(null as date)                               as seed_valid_to
+    from {{ ref('stg_wfp__markets') }} m
+    inner join {{ ref('wfp_market_crosswalk') }} x using (wfp_market_id)
+),
+
+/*
   Identity is derived from `identity_value`, which is the P-code for a current
   place and the seeded `historical_id` for a place that no longer exists. For
   current places this is byte-identical to the previous expression, so existing
@@ -221,6 +246,8 @@ combined as (
     select * from historical
     union all by name
     select * from constituencies
+    union all by name
+    select * from markets
 ),
 
 with_ids as (
@@ -273,6 +300,7 @@ select
     case
         when w.is_historical then 'datanepal-internal'
         when w.place_type = 'electoral_constituency' then 'ecn-hor-2026'
+        when w.place_type = 'market' then 'wfp-food-prices'
         else 'cod-ab-npl'
     end                                as dataset_id
 

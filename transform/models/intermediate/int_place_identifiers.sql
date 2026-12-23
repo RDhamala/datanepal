@@ -161,10 +161,24 @@ mof as (
     inner join places p on p.source_pcode = x.ocha_pcode
 ),
 
+wfp as (
+    -- WFP's market ids, which its price file and its global market list share.
+    select
+        p.place_id,
+        'wfp_market'                       as id_system,
+        cast(x.wfp_market_id as varchar)   as id_value,
+        'wfp-food-prices'                  as dataset_id,
+        true                               as is_authoritative
+    from {{ ref('wfp_market_crosswalk') }} x
+    inner join places p
+        on p.place_id = {{ derive_place_id("'market'", "'wfp:market:' || x.wfp_market_id") }}
+),
+
 unioned as (
     select * from ocha
     union all select * from ecn
     union all select * from mof
+    union all select * from wfp
     union all select * from wikidata
     union all select * from iso_subdivision
     union all select * from iso_country
