@@ -499,7 +499,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   const directory = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const example = districts.find((p) => p.name === "Kathmandu")!;
-  const preview = hover ?? (place.level ? place : example);
+  const preview = hover ?? place;
   // Names first, then what lies inside a province or district of that name.
   const everywhere = [nepal, ...provinces, ...districts, ...locals];
   const named = (p?: Place) =>
@@ -610,7 +610,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           ) : (
             <CountryMap
               districts={districts}
-              chosen={place.level ? place : example}
+              chosen={place}
               preview={preview}
               pick={inspect}
               hover={setHover}
@@ -624,7 +624,8 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             hidden={zoom > 1}
           >
             <div className="dn-kicker">
-              {byId.get(preview.parent ?? "")?.name} / {levels[preview.level]}
+              {preview.level > 0 && byId.get(preview.parent!)?.name + " / "}
+              {levels[preview.level]}
             </div>
             <h2>{preview.name}</h2>
             <p>

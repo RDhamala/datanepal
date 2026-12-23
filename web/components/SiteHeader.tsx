@@ -162,8 +162,6 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   const path = usePathname();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     function reveal() {
@@ -197,18 +195,9 @@ export function SiteFooter() {
           <Link href="/about/#maps" onClick={openHere}>
             Map credits
           </Link>
-          <Link href="/system/">Design system</Link>
           <Link href="/about/#pilot" onClick={openHere}>
             Feedback
           </Link>
-          <button
-            onClick={() => {
-              setError("");
-              dialog.current?.showModal();
-            }}
-          >
-            Shared view
-          </button>
         </nav>
         <a
           className="dn-top"
@@ -222,42 +211,6 @@ export function SiteFooter() {
           Back to top ↑
         </a>
       </div>
-      <dialog ref={dialog} aria-label="Shared view" className="dn-shared">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const link = String(new FormData(e.currentTarget).get("url")).trim();
-            try {
-              const target = new URL(link, window.location.origin);
-              if (
-                target.origin === location.origin &&
-                /^https?:$/.test(target.protocol) &&
-                !target.username &&
-                !target.password &&
-                /^(\/|https?:\/\/)/i.test(link)
-              ) {
-                dialog.current?.close();
-                window.location.assign(target.href);
-                return;
-              }
-            } catch {
-              /* Keep malformed links in the dialog. */
-            }
-            setError("Enter a link from this DataNepal site.");
-          }}
-        >
-          <button type="button" onClick={() => dialog.current?.close()}>
-            Close
-          </button>
-          <h2>Shared view</h2>
-          <label>
-            Paste a DataNepal link
-            <input name="url" type="text" inputMode="url" required />
-          </label>
-          <p role="alert">{error}</p>
-          <button type="submit">Open view →</button>
-        </form>
-      </dialog>
     </footer>
   );
 }

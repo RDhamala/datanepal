@@ -462,8 +462,8 @@ async function exerciseExplorer() {
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const frame = viewport.getBoundingClientRect();
   const labels = [...viewport.querySelectorAll(".dn-labels text")];
-  if (labels.length !== 9 || !find("#grain") || !find(".dn-viewport [data-active=true][aria-label='Kathmandu district']") ||
-      find(".dn-summary h2").textContent !== "Kathmandu" || find(".dn-heading h2").textContent !== "National indicators") {
+  if (labels.length !== 9 || !find("#grain") || find(".dn-viewport [data-active=true]") ||
+      find(".dn-summary h2").textContent !== "Nepal" || find(".dn-heading h2").textContent !== "National indicators") {
     throw new Error("Missing classic atlas preview or national reader");
   }
   // A pattern definition can exist while a solid fill hides every dot.
@@ -790,7 +790,7 @@ try {
               );
               return "overflow " + el?.outerHTML.slice(0,160);
             }
-            if (!document.querySelector('.site-footer a[href="/system/"]') ||
+            if (!document.querySelector('.site-footer a[href="/about/#maps"]') ||
                 !document.querySelector('.site-footer .dn-top')) return "Missing classic footer";
             const controls = document.querySelectorAll(
               ".dn-controls :is(button,select), .cmp-tabs button, .source-tools :is(input,select), .indicator-tools :is(input,select)"
