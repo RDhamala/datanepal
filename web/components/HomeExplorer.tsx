@@ -403,6 +403,7 @@ function downloadCensus(place: Place, story: Story) {
 }
 
 function Reader({
+  censusView,
   story,
   place,
   index,
@@ -412,6 +413,7 @@ function Reader({
   place: Place;
   index: number;
   election: Distribution;
+  censusView: boolean;
 }) {
   const [table, setTable] = useState(false);
   const [message, setMessage] = useState("");
@@ -475,7 +477,7 @@ function Reader({
       <div className="dn-tools">
         <button onClick={() => copy(false)}>Copy link</button>
         <button onClick={() => copy(true)}>Copy citation</button>
-        {index >= 0 && (
+        {censusView && index >= 0 && (
           <button onClick={() => downloadCensus(place, story)}>Download CSV</button>
         )}
         <span role="status">{message}</span>
@@ -493,16 +495,31 @@ const groups = [
   "Migration",
   "Economy",
 ];
+const overview = [
+  "population",
+  "literacy_rate",
+  "gdp_current_npr",
+  "cpi_inflation_fiscal_year",
+  "gdp_per_capita_usd",
+  "life_expectancy_at_birth",
+  "households",
+  "absent_population_abroad",
+  "remittances_percent_gdp",
+  "hor_fptp_seats_won",
+];
 const isCensus = (s: Story) =>
   census.some(([id, title]) => id === s.id && title === s.title);
 const keyOf = (s: Story) =>
   s.id === "literate_population" ? s.id + "-" + s.title : s.id;
 function available(place: Place, series: Story[], election: Distribution) {
+  // Rank the finished stories without changing the census value array indices.
   const base = census.map((_, i) => censusStory(place, i));
+  const population = base.find((s) => s.id === "population")!;
+  const ordered = [population, ...base.filter((s) => s !== population)];
   const fiscal = fiscalStories(place);
   return place.level
-    ? [...base, ...fiscal]
-    : [electionStory(election), ...base, ...fiscal, ...series];
+    ? [...ordered, ...fiscal]
+    : [electionStory(election), ...ordered, ...fiscal, ...series];
 }
 
 export function HomeExplorer({ election, series, initial = nepal }: Props) {
@@ -521,29 +538,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   const tabs = Array.from(new Set([...groups, ...stories.map((s) => s.topic)])).filter(
     (t) => t === "Overview" || t === "Census" || stories.some((s) => s.topic === t),
   );
-  const overview = [
-    "hor_fptp_seats_won",
-    "population",
-    "literacy_rate",
-    "cpi_inflation_fiscal_year",
-    "life_expectancy_at_birth",
-    "gdp_per_capita_usd",
-    "remittances_percent_gdp",
-  ];
-  const highlights = place.level
-    ? stories.filter((s) =>
-        [
-          "hor_fptp_seats_won",
-          "population",
-          "households",
-          "absent_population_abroad",
-          "literacy_rate",
-          "cpi_inflation_fiscal_year",
-          "life_expectancy_at_birth",
-          "gdp_per_capita_usd",
-        ].includes(s.id),
-      )
-    : overview.flatMap((id) => stories.filter((s) => s.id === id));
+  const highlights = overview.flatMap((id) => stories.filter((s) => s.id === id));
   function options(group: string) {
     if (group === "Overview") return highlights;
     if (group === "Census") return stories.filter(isCensus);
@@ -574,7 +569,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   function select(p: Place, id = "", group = "") {
     const list = available(p, series, election);
     const next = list.find((s) => keyOf(s) === id || s.id === id);
-    const useOverview = group === "Overview" && (p.level || overview.includes(id));
+    const useOverview = group === "Overview" && overview.includes(id);
     if (group === "Census" && next && isCensus(next)) setTopic("Census");
     else setTopic(next && !useOverview ? next.topic : "Overview");
     setKey(next ? keyOf(next) : "");
@@ -987,6 +982,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             </select>
           </div>
           <Reader
+            censusView={topic === "Census"}
             key={place.id + keyOf(story)}
             story={story}
             place={place}
