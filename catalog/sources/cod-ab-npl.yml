@@ -30,3 +30,5 @@ caveats:
 - English names only; the source publishes no Nepali names.
 - Published by OCHA Field Information Services Section; DataNepal obtained this copy via the
   hdx platform. Attribute the publisher, not the platform.
+raw_schemas: [raw_hdx_admin, raw_hdx_boundaries]
+feeds: [geography, place_boundaries, place_identifiers, place_names, places, protected_areas]

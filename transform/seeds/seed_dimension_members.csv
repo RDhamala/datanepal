@@ -20,14 +20,22 @@ age_band,65-69,65–69,६५–६९,14,
 age_band,70-74,70–74,७०–७४,15,
 age_band,75-79,75–79,७५–७९,16,
 age_band,80+,80 and over,८० र माथि,17,
-literacy_status,all,All,सबै,0,
-literacy_status,can_read_and_write,Can read and write,पढ्न र लेख्न सक्ने,1,
-literacy_status,can_read_only,Can read only,पढ्न मात्र सक्ने,2,
-literacy_status,cannot_read_or_write,Cannot read or write,पढ्न र लेख्न नसक्ने,3,
-literacy_status,not_stated,Not stated,उल्लेख नभएको,4,
-residence_type,all,All,सबै,0,
-residence_type,household,In household,घरपरिवारमा,1,
-residence_type,institutional,In institution,संस्थागत,2,
+grant_type,all,All grants,सबै अनुदान,0,
+grant_type,equalization,Fiscal equalization grant,वित्तीय समानीकरण अनुदान,1,
+grant_type,conditional,Conditional grant,सशर्त अनुदान,2,
+grant_type,special,Special grant,विशेष अनुदान,3,
+grant_type,complementary,Complementary grant,समपूरक अनुदान,4,
+expenditure_class,all,All,सबै,0,
+expenditure_class,current,Current,चालु,1,
+expenditure_class,capital,Capital,पुँजीगत,2,
+hazard,all,All,सबै,0,
+hazard,fire,Fire,आगलागी,1,
+hazard,flood,Flood,बाढी,2,
+hazard,landslide,Landslide,पहिरो,3,
+hazard,heavy_rain,Heavy rain,भारीवर्षा,4,
+hazard,lightning,Lightning,चट्याङ्ग,5,
+hazard,wind_storm,Wind storm,हुरी बतास,6,
+hazard,earthquake,Earthquake,भूकम्प,7,
 party,party_2528,Rastriya Swatantra Party,राष्ट्रिय स्वतन्त्र पार्टी,1,
 party,party_2583,Nepali Congress,नेपाली काँग्रेस,2,
 party,party_2598,CPN (Unified Marxist-Leninist),नेपाल कम्युनिष्ट पार्टी (एकीकृत मार्क्सवादी लेनिनवादी),3,
@@ -96,6 +104,42 @@ party,party_2512,,नेपाल कम्युनिष्ट पार्ट
 party,party_2532,,राष्ट्रिय नागरिक पार्टी,66,
 party,party_2573,,गान्धीवादी पार्टी नेपाल,67,
 party,independent,Independent,स्वतन्त्र,68,
+facility_type,all,All,सबै,0,
+facility_type,primary_care,Health posts and basic health centres,,1,
+facility_type,hospital,Hospitals,,2,
+facility_type,traditional,Ayurveda and other traditional medicine,,3,
+facility_type,clinic,Clinics and medical centres,,4,
+facility_type,diagnostic,Laboratories and imaging,,5,
+facility_type,not_stated,Not stated,उल्लेख नभएको,6,
+operator,all,All,सबै,0,
+operator,government,Government,,1,
+operator,non_government,Private and non-government,,2,
+cpi_group,all,Overall,समग्र,0,
+cpi_group,food_beverages,Food and beverages,खाद्य तथा पेय पदार्थ,1,all
+cpi_group,non_food_services,Non-food and services,गैरखाद्य तथा सेवा,2,all
+trade_partner,all,All partners,,0,
+trade_partner,india,India,,1,all
+trade_partner,china,China,,2,all
+trade_partner,other_countries,Other countries,,3,all
+goods_group,all,All goods,,0,
+goods_group,food_live_animals,Food and live animals,,1,all
+goods_group,beverages_tobacco,Beverages and tobacco,,2,all
+goods_group,crude_materials,"Crude materials, not food or fuel",,3,all
+goods_group,mineral_fuels,Fuels and lubricants,,4,all
+goods_group,oils_fats,Animal and vegetable oils and fats,,5,all
+goods_group,chemicals,"Chemicals, including medicines and fertiliser",,6,all
+goods_group,manufactured_by_material,"Materials such as metal, textiles and cement",,7,all
+goods_group,machinery_transport,Machinery and vehicles,,8,all
+goods_group,miscellaneous_manufactured,"Clothing, footwear and other finished goods",,9,all
+goods_group,not_classified,Not classified by kind,,10,all
+literacy_status,all,All,सबै,0,
+literacy_status,can_read_and_write,Can read and write,पढ्न र लेख्न सक्ने,1,
+literacy_status,can_read_only,Can read only,पढ्न मात्र सक्ने,2,
+literacy_status,cannot_read_or_write,Cannot read or write,पढ्न र लेख्न नसक्ने,3,
+literacy_status,not_stated,Not stated,उल्लेख नभएको,4,
+residence_type,all,All,सबै,0,
+residence_type,household,In household,घरपरिवारमा,1,
+residence_type,institutional,In institution,संस्थागत,2,
 drinking_water_source,all,All,सबै,0,
 drinking_water_source,tap_piped_in_premises,Tap/piped water (within house premises),धारा/पाइप (घरपरिसर भित्र),1,
 drinking_water_source,tap_piped_outside_premises,Tap/piped water (outside house premises),धारा/पाइप(घरपरिसर बाहिर),2,
@@ -159,17 +203,6 @@ economic_activity,unemployed,Unemployed (usually active),बेरोजगा�
 economic_activity,not_usually_active,Not usually active,,3,
 economic_activity,not_economically_active,Not economically active,आर्थिक रुपमा निस्क्रिय,4,
 economic_activity,not_stated,Not stated,उल्लेख नभएको,5,
-grant_type,all,All grants,सबै अनुदान,0,
-grant_type,equalization,Fiscal equalization grant,वित्तीय समानीकरण अनुदान,1,
-grant_type,conditional,Conditional grant,सशर्त अनुदान,2,
-grant_type,special,Special grant,विशेष अनुदान,3,
-grant_type,complementary,Complementary grant,समपूरक अनुदान,4,
-expenditure_class,all,All,सबै,0,
-expenditure_class,current,Current,चालु,1,
-expenditure_class,capital,Capital,पुँजीगत,2,
-cpi_group,all,Overall,समग्र,0,
-cpi_group,food_beverages,Food and beverages,खाद्य तथा पेय पदार्थ,1,all
-cpi_group,non_food_services,Non-food and services,गैरखाद्य तथा सेवा,2,all
 house_ownership,all,All,सबै,0,
 house_ownership,owned,Owned,आफ्नै,1,
 house_ownership,rented,Rented,भाडामा,2,
@@ -526,21 +559,6 @@ caste_ethnicity,nurang,Nurang,नुराङ,142,
 caste_ethnicity,other,Others,अन्य,143,
 caste_ethnicity,foreigner,Foreigner,विदेशी,144,
 caste_ethnicity,not_stated,Not stated,उल्लेख नभएको,145,
-trade_partner,all,All partners,,0,
-trade_partner,india,India,,1,all
-trade_partner,china,China,,2,all
-trade_partner,other_countries,Other countries,,3,all
-goods_group,all,All goods,,0,
-goods_group,food_live_animals,Food and live animals,,1,all
-goods_group,beverages_tobacco,Beverages and tobacco,,2,all
-goods_group,crude_materials,"Crude materials, not food or fuel",,3,all
-goods_group,mineral_fuels,Fuels and lubricants,,4,all
-goods_group,oils_fats,Animal and vegetable oils and fats,,5,all
-goods_group,chemicals,"Chemicals, including medicines and fertiliser",,6,all
-goods_group,manufactured_by_material,"Materials such as metal, textiles and cement",,7,all
-goods_group,machinery_transport,Machinery and vehicles,,8,all
-goods_group,miscellaneous_manufactured,"Clothing, footwear and other finished goods",,9,all
-goods_group,not_classified,Not classified by kind,,10,all
 industry,all,All,सबै,0,
 industry,agriculture,"Agriculture, forestry and fishing",,1,
 industry,mining,Mining and quarrying,,2,
@@ -576,24 +594,6 @@ female_property,land_only,Land only,,2,
 female_property,house_and_land,House and land,,3,
 female_property,none,Neither,,4,
 female_property,not_stated,Not stated,उल्लेख नभएको,5,
-facility_type,all,All,सबै,0,
-facility_type,primary_care,Health posts and basic health centres,,1,
-facility_type,hospital,Hospitals,,2,
-facility_type,traditional,Ayurveda and other traditional medicine,,3,
-facility_type,clinic,Clinics and medical centres,,4,
-facility_type,diagnostic,Laboratories and imaging,,5,
-facility_type,not_stated,Not stated,उल्लेख नभएको,6,
-operator,all,All,सबै,0,
-operator,government,Government,,1,
-operator,non_government,Private and non-government,,2,
-hazard,all,All,सबै,0,
-hazard,fire,Fire,आगलागी,1,
-hazard,flood,Flood,बाढी,2,
-hazard,landslide,Landslide,पहिरो,3,
-hazard,heavy_rain,Heavy rain,भारीवर्षा,4,
-hazard,lightning,Lightning,चट्याङ्ग,5,
-hazard,wind_storm,Wind storm,हुरी बतास,6,
-hazard,earthquake,Earthquake,भूकम्प,7,
 food,rice_coarse,Rice (coarse),,1,
 food,rice_medium_grain,Rice (medium grain),,2,
 food,wheat_flour,Wheat flour,,3,

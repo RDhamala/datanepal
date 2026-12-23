@@ -44,7 +44,9 @@ caveats:
   - >
     NRB states no reuse licence; the site footer claims all rights reserved.
     `gov-open` and attribution are the standing project decision recorded
-    against the `nrb` organisation in transform/seeds/seed_organisations.csv,
+    against the `nrb` organisation in catalog/registry,
     as for the Ministry of Finance and FCGO: official public statistics,
     republished as aggregates with attribution. See
     docs/research/nrb-economy-source.md.
+raw_schemas: [raw_nrb_provincial_gdp]
+feeds: [observations]

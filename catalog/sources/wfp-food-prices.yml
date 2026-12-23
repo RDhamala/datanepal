@@ -40,3 +40,5 @@ caveats:
     WFP's file also holds rice and wheat flour prices from 2001 for a changing
     set of districts, and fuel for part of 2014 and 2015. Those are a different
     survey and are not published here.
+raw_schemas: [raw_wfp_food_prices]
+feeds: [observation_dimensions, observations, place_identifiers, place_names, places]

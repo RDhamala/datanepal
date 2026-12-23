@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw_adb_kidb
+    schema: raw_adb_kidb
+    description: >
+      Nepal's annual series from ADB's Key Indicators Database SDMX API,
+      restricted to those produced by NSO and NRB. Every column exactly as
+      ADB sends it, lower-cased; the connector checked producer, unit, scale
+      and reference year per row. See ingestion/sources/adb_kidb.py.
+    tables:
+      - name: observations
+        description: One row per (ADB indicator code, year).
+      - name: _dlt_loads
+        description: dlt load log, read by int_dataset_provenance.

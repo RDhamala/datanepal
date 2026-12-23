@@ -1,0 +1,24 @@
+version: 2
+
+sources:
+  - name: raw_nso_work
+    schema: raw_nso_work
+    description: >
+      Kind of work, employment status and women's property from the same census,
+      loaded by a connector of its own so that editing it leaves the
+      raw_nso_census snapshot valid.
+    tables:
+      - name: census_workers
+        description: >
+          People aged 10 and over who did any economic work in the twelve months
+          before the census, by industry (Indv56) and by employment status
+          (Indv60), one row per area, table, sex and category with the total as
+          category 'all'. Includes one set of rows per district at level
+          'institutional'.
+      - name: census_female_property
+        description: >
+          Private households by whether a female member owns the house, land,
+          both or neither (Hhld11), one row per area and category with the total
+          as category 'all'.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

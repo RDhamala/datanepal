@@ -1,0 +1,4 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+health_facilities,health_facilities,mohp-nhfr,count,instant,facility_type=all|operator=all,0,3,registered_facilities,1
+public_primary_care_facilities,health_facilities,mohp-nhfr,count,instant,facility_type=primary_care|operator=government,0,3,registered_facilities,1
+public_hospitals,health_facilities,mohp-nhfr,count,instant,facility_type=hospital|operator=government,0,3,registered_facilities,1

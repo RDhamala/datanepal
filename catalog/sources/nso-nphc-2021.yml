@@ -188,3 +188,5 @@ caveats:
     This is the 2021 census, an enumeration rather than a projection. It must
     never be presented interchangeably with the UNFPA 2023 projections also
     published here.
+raw_schemas: [raw_nso_census, raw_nso_population_groups, raw_nso_wards, raw_nso_work]
+feeds: [observation_dimensions, observations, place_names, places, ward_observations]

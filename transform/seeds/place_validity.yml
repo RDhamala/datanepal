@@ -1,0 +1,15 @@
+version: 2
+
+seeds:
+  - name: place_validity
+    description: >
+      When each kind of place came into existence, keyed on place_type, with
+      the instrument that created it. Seeded rather than hardcoded in SQL
+      because these are facts with citations, and one of them is uncertain: 744
+      local units were gazetted on 10 March 2017 and the count later rose to
+      753. The gazette date for the additional nine, all in Madhesh, is not
+      established, so all 753 carry 2017-03-10 — right for 744 and possibly
+      early for nine. Correct it from the gazette rather than by inference.
+    columns:
+      - name: place_type
+        tests: [unique, not_null]

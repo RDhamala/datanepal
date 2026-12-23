@@ -31,3 +31,5 @@ caveats:
   '
 - Published by UNFPA; DataNepal obtained this copy via the hdx platform. Attribute the publisher,
   not the platform.
+raw_schemas: [raw_hdx_population]
+feeds: [observation_dimensions, observations]

@@ -4,24 +4,24 @@ count,count,,Count,,,Generic countable things.,संख्या,,false
 percent,ratio,%,Percent,,,A share expressed 0-100. Not additive across places.,प्रतिशत,%,false
 percent_gdp,ratio,% of GDP,Percent of GDP,,,Not additive across places or periods.,कुल गार्हस्थ उत्पादनको प्रतिशत,जीडीपीको {n}%,false
 ratio,ratio,,Ratio,,,Dimensionless ratio.,अनुपात,,false
-index,index,,Index,,,Index value; base period recorded in the indicator definition.,सूचकांक,,false
 sq_km,area,km²,Square kilometres,,,,वर्ग किलोमिटर,वर्ग किमी,false
 persons_per_sq_km,ratio,/km²,Persons per square kilometre,,,Not additive.,जना प्रति वर्ग किलोमिटर,जना प्रति वर्ग किमी,false
 usd_current,currency,US$,US dollars (current prices),USD,current,Nominal US dollars of the reference period.,अमेरिकी डलर (चालू मूल्य),US$,false
 usd_constant_2015,currency,US$,US dollars (constant 2015 prices),USD,constant_2015,Real terms; comparable across periods.,अमेरिकी डलर (२०१५ को स्थिर मूल्य),US$,false
 npr_current,currency,रू,Nepalese rupees (current prices),NPR,current,,नेपाली रुपैयाँ (चालू मूल्य),रू,false
 npr_constant,currency,रू,Nepalese rupees (constant prices),NPR,constant,Base year recorded in the indicator definition.,नेपाली रुपैयाँ (स्थिर मूल्य),रू,false
-years,duration,yr,Years,,,,वर्ष,वर्ष,false
+name,label,,Name,,,"A name rather than a quantity, carried in value_text. Never summed, averaged or compared.",नाम,,false
 households,count,,Households,,,Counted dwelling units. An institutional facility counts as one household in census tables.,घरपरिवार,,false
+npr_per_kg,currency,रू,Nepalese rupees per kilogram (current prices),NPR,current,A retail price. Never summed.,नेपाली रुपैयाँ प्रति किलोग्राम (चालू मूल्य),रू,false
+npr_per_litre,currency,रू,Nepalese rupees per litre (current prices),NPR,current,A retail price. Never summed.,नेपाली रुपैयाँ प्रति लिटर (चालू मूल्य),रू,false
+npr_per_dozen,currency,रू,Nepalese rupees per dozen (current prices),NPR,current,A retail price for twelve. Never summed.,नेपाली रुपैयाँ प्रति दर्जन (चालू मूल्य),रू,false
+npr_each,currency,रू,Nepalese rupees per item (current prices),NPR,current,A retail price for one. Never summed.,नेपाली रुपैयाँ प्रति गोटा (चालू मूल्य),रू,false
+millimetres,length,mm,Millimetres,,,Depth of rainfall. Not additive across places.,मिलिमिटर,मिमी,false
+index,index,,Index,,,Index value; base period recorded in the indicator definition.,सूचकांक,,false
+years,duration,yr,Years,,,,वर्ष,वर्ष,false
 per_1000_live_births,ratio,/1000 live births,Per 1000 live births,,,Not additive across places or periods.,प्रति १००० जीवित जन्म,प्रति १००० जीवित जन्ममा {n},false
 per_100000_live_births,ratio,/100000 live births,Per 100000 live births,,,Not additive across places or periods.,प्रति १००००० जीवित जन्म,प्रति १००००० जीवित जन्ममा {n},false
 kg_per_hectare,ratio,kg/ha,Kilograms per hectare,,,Not additive across places.,किलोग्राम प्रति हेक्टर,केजी प्रति हेक्टर,false
 per_100_people,ratio,/100 people,Per 100 people,,,"Not additive across places. Can exceed 100 for a subscription count, e.g. multiple SIMs per person.",प्रति १०० जना,प्रति १०० जनामा {n},false
 micrograms_per_m3,ratio,µg/m³,Micrograms per cubic metre,,,Not additive across places or periods.,माइक्रोग्राम प्रति घनमिटर,µg/m³,false
 tonnes_co2_per_capita,ratio,t CO2e,Tonnes of CO2-equivalent per capita,,,Not additive across places.,प्रति व्यक्ति टन कार्बन डाइअक्साइड समतुल्य,टन CO₂e,false
-name,label,,Name,,,"A name rather than a quantity, carried in value_text. Never summed, averaged or compared.",नाम,,false
-npr_per_kg,currency,रू,Nepalese rupees per kilogram (current prices),NPR,current,"A retail price. Never summed.",नेपाली रुपैयाँ प्रति किलोग्राम (चालू मूल्य),रू,false
-npr_per_litre,currency,रू,Nepalese rupees per litre (current prices),NPR,current,"A retail price. Never summed.",नेपाली रुपैयाँ प्रति लिटर (चालू मूल्य),रू,false
-npr_per_dozen,currency,रू,Nepalese rupees per dozen (current prices),NPR,current,"A retail price for twelve. Never summed.",नेपाली रुपैयाँ प्रति दर्जन (चालू मूल्य),रू,false
-npr_each,currency,रू,Nepalese rupees per item (current prices),NPR,current,"A retail price for one. Never summed.",नेपाली रुपैयाँ प्रति गोटा (चालू मूल्य),रू,false
-millimetres,length,mm,Millimetres,,,Depth of rainfall. Not additive across places.,मिलिमिटर,मिमी,false

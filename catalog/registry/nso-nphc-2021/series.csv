@@ -1,0 +1,9 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+literacy_rate,literacy_rate,nso-nphc-2021,percent,instant,sex=all,0,3,ages_5_plus,1
+population_5plus,population_5plus,nso-nphc-2021,persons,instant,sex=all,0,3,ages_5_plus,1
+literate_population,literate_population,nso-nphc-2021,persons,instant,sex=all,0,3,ages_5_plus,1
+absent_population_abroad,absent_population_abroad,nso-nphc-2021,persons,instant,sex=all,0,3,absent_abroad,1
+population,population,nso-nphc-2021,persons,instant,residence_type=all|sex=all,0,2,all_residences,1
+population_local,population,nso-nphc-2021,persons,instant,residence_type=household|sex=all,3,3,household_only,1
+households,households,nso-nphc-2021,households,instant,residence_type=all,0,2,all_residences,1
+households_local,households,nso-nphc-2021,households,instant,residence_type=household,3,3,household_only,1

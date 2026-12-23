@@ -1,0 +1,24 @@
+version: 2
+
+seeds:
+  - name: wfp_market_crosswalk
+    description: >
+      The 25 market towns in the World Food Programme's price survey, each with
+      the local unit it stands in. Built from WFP's own coordinates, not from
+      names: each point falls inside exactly one COD-AB local-unit polygon, and
+      that unit is in the district WFP files the market under. Several towns
+      have another name than their local unit (Narayanghat is in Bharatpur,
+      Bhairahawa in Siddharthanagar), which is why names were not used.
+    columns:
+      - name: wfp_market_id
+        tests: [unique, not_null]
+      - name: market_name
+        description: WFP's name when the row was checked. A change fails the build.
+        tests: [unique, not_null]
+      - name: local_pcode
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('stg_hdx__admin_units')
+              field: pcode

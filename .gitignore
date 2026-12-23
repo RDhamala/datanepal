@@ -14,6 +14,18 @@ __pycache__/
 transform/target/
 transform/dbt_packages/
 transform/logs/
+
+# Put together from catalog/ by catalog/sync_seeds.py, which `make build` runs
+# first. Committed copies made every dataset branch conflict with every other.
+transform/models/generated/
+transform/seeds/expected_withdrawals.csv
+transform/seeds/seed_datasets.csv
+transform/seeds/seed_dimension_members.csv
+transform/seeds/seed_dimensions.csv
+transform/seeds/seed_indicators.csv
+transform/seeds/seed_organisations.csv
+transform/seeds/seed_table_sources.csv
+transform/seeds/seed_units.csv
 .user.yml
 
 # The warehouse is a build artefact; the pipeline reproduces it.

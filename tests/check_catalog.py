@@ -14,11 +14,19 @@ from pathlib import Path
 import yaml
 from jsonschema import Draft202012Validator
 
+from catalog.load import (
+    KEYS,
+    SOURCES_DIR,
+    TABLES_DIR,
+    CatalogError,
+    load_tables,
+    registry,
+    unknown_registry_files,
+)
+
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_SCHEMA = ROOT / "catalog" / "source.schema.json"
 TABLE_SCHEMA = ROOT / "catalog" / "table.schema.json"
-SOURCES_DIR = ROOT / "catalog" / "sources"
-TABLES_DIR = ROOT / "catalog" / "tables"
 
 
 def _validate_dir(
@@ -66,23 +74,20 @@ def _validate_dir(
 
 def validate_all() -> list[str]:
     """Return a list of human-readable errors; empty means everything passed."""
-    source_errors, source_ids = _validate_dir(SOURCES_DIR, SOURCE_SCHEMA, "dataset_id")
+    source_errors, _ = _validate_dir(SOURCES_DIR, SOURCE_SCHEMA, "dataset_id")
     table_errors, _ = _validate_dir(TABLES_DIR, TABLE_SCHEMA, "table")
     errors = source_errors + table_errors
 
-    # Every source a table claims must exist. A table citing a source that was
-    # never documented would publish with an unresolvable licence.
-    known = source_ids | {"datanepal-internal"}
-    for path in sorted(TABLES_DIR.glob("*.yml")):
+    # The files must also fit together: a table every dataset has stopped
+    # feeding, or a registry row two datasets both claim, passes the schemas.
+    if not errors:
         try:
-            entry = yaml.safe_load(path.read_text()) or {}
-        except yaml.YAMLError:
-            continue
-        for sid in entry.get("sources", []):
-            if sid not in known:
-                errors.append(
-                    f"{path.name}: source '{sid}' has no entry in catalog/sources/"
-                )
+            load_tables()
+            for name in KEYS:
+                registry(name)
+        except CatalogError as error:
+            errors.append(str(error))
+        errors += [f"registry/{f}: nothing reads this file" for f in unknown_registry_files()]
 
     return errors
 

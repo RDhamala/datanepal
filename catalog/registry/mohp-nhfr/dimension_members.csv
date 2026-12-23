@@ -1,0 +1,11 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+facility_type,all,All,सबै,0,
+facility_type,primary_care,Health posts and basic health centres,,1,
+facility_type,hospital,Hospitals,,2,
+facility_type,traditional,Ayurveda and other traditional medicine,,3,
+facility_type,clinic,Clinics and medical centres,,4,
+facility_type,diagnostic,Laboratories and imaging,,5,
+facility_type,not_stated,Not stated,उल्लेख नभएको,6,
+operator,all,All,सबै,0,
+operator,government,Government,,1,
+operator,non_government,Private and non-government,,2,

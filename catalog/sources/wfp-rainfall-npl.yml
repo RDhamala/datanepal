@@ -38,3 +38,5 @@ caveats:
   - >
     WFP publishes no national figure. Nepal's is worked out by DataNepal from
     the seven provinces, weighted by their grid cells.
+raw_schemas: [raw_wfp_rainfall]
+feeds: [observation_dimensions, observations]

@@ -30,8 +30,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import duckdb
-import yaml
 
+from catalog.load import load_sources, load_tables, registry
 from publish.fingerprint import fingerprint
 from publish.revisions import HISTORY, HISTORY_GLOB
 
@@ -39,10 +39,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
-ORGANISATIONS_CSV = ROOT / "transform" / "seeds" / "seed_organisations.csv"
 WAREHOUSE = ROOT / "warehouse" / "datanepal.duckdb"
-TABLES_DIR = ROOT / "catalog" / "tables"
-SOURCES_DIR = ROOT / "catalog" / "sources"
 
 # dbt-duckdb prefixes custom schemas with the profile's default schema.
 MARTS_SCHEMA = "main_marts"
@@ -85,22 +82,7 @@ LICENCE_REQUIRED_CREDIT = {
 
 def load_organisations() -> dict[str, dict]:
     """The source registry, so provenance can resolve org ids to names."""
-    import csv
-
-    with ORGANISATIONS_CSV.open() as handle:
-        return {row["org_id"]: row for row in csv.DictReader(handle)}
-
-
-def load_yaml_dir(directory: Path) -> dict[str, dict]:
-    out = {}
-    for path in sorted(directory.glob("*.yml")):
-        entry = yaml.safe_load(path.read_text())
-        key = entry.get("table") or entry.get("dataset_id")
-        if not key:
-            raise SystemExit(f"{path.name}: needs a 'table' or 'dataset_id' key")
-        entry["_file"] = path.name
-        out[key] = entry
-    return out
+    return {row["org_id"]: row for row in registry("organisations")[1]}
 
 
 def effective_licence(
@@ -220,8 +202,8 @@ def export(out_dir: Path, warehouse: Path = WAREHOUSE) -> dict:
 
 
 def _export_into(out_dir: Path, warehouse: Path) -> dict:
-    tables = load_yaml_dir(TABLES_DIR)
-    sources = load_yaml_dir(SOURCES_DIR)
+    sources = load_sources()
+    tables = load_tables(sources)
     orgs = load_organisations()
 
     con = duckdb.connect(str(warehouse), read_only=True)
@@ -245,7 +227,7 @@ def _export_into(out_dir: Path, warehouse: Path) -> dict:
         raise SystemExit(
             "Published rows come from datasets the catalog does not list as "
             f"sources, so their licence and attribution would be wrong -- "
-            f"{'; '.join(undeclared)}. Add them to catalog/tables/<table>.yml."
+            f"{'; '.join(undeclared)}. Add the table to that dataset's `feeds`."
         )
 
     entries = []
@@ -254,7 +236,7 @@ def _export_into(out_dir: Path, warehouse: Path) -> dict:
         if meta is None:
             raise SystemExit(
                 f"marts.{table} has no catalog entry. Add catalog/tables/{table}.yml "
-                "declaring its title, description, and sources."
+                "declaring its title and description, and name it in a source's `feeds`."
             )
 
         parquet_path = out_dir / f"{table}.parquet"

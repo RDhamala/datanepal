@@ -6,7 +6,6 @@ description: >
   sex and five-year age group, literacy, house ownership, wall and roof
   material, drinking water, cooking fuel, lighting and toilet. Uses the same
   indicators, units and dimension keys as observations.
-sources: [nso-nphc-2021]
 grain: One row per (indicator, ward, dimension combination).
 geography_level: ward
 caveats:

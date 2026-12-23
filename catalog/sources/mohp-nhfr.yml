@@ -41,3 +41,5 @@ caveats:
   - >
     The registry now files most health posts as basic health service centres,
     so the two are published together as primary care.
+raw_schemas: [raw_mohp_facilities]
+feeds: [observation_dimensions, observations]

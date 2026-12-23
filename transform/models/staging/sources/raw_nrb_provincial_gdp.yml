@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: raw_nrb_provincial_gdp
+    schema: raw_nrb_provincial_gdp
+    description: >
+      Provincial and national GDP at producers' prices (current prices,
+      million rupees) by fiscal year, from Table 1 of the Provincial GDP
+      workbook on NRB's Database on Nepalese Economy. NSO's provincial
+      accounts as NRB compiles them. See
+      ingestion/sources/nrb_provincial_gdp.py.
+    tables:
+      - name: provincial_gdp
+        description: One row per (fiscal year, province or national block).
+      - name: _dlt_loads
+        description: dlt load log, read by int_dataset_provenance.

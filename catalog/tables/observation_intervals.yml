@@ -3,7 +3,6 @@ title: Margins of error
 description: >
   The standard error and 95% interval of each estimate that has one. Join to
   observations on observation_id.
-sources: [nso-poverty-2023]
 grain: One row per observation with a stated uncertainty.
 geography_level: mixed
 caveats:

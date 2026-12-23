@@ -9,7 +9,8 @@ from release_index import DIST, build
 
 
 def export(root, mutation=""):
-    seed = root / "withdrawals.csv"
+    seed = root / "registry" / "census" / "expected_withdrawals.csv"
+    seed.parent.mkdir(parents=True, exist_ok=True)
     seed.write_text("dataset_id,indicator_id,period_start,reason\n")
     manifest = {"generated_at": "2026-01-01", "code_fingerprint": "fixture", "tables": []}
     with duckdb.connect() as db:
@@ -48,8 +49,8 @@ def export(root, mutation=""):
 def test_repeatable_index(tmp_path):
     seed = export(tmp_path)
     target = tmp_path / "index.duckdb"
-    release = build(tmp_path, target, seed)
-    assert build(tmp_path, target, seed) == release
+    release = build(tmp_path, target, seed.parent.parent)
+    assert build(tmp_path, target, seed.parent.parent) == release
     with duckdb.connect(str(target), read_only=True) as db:
         assert db.execute("""
             select publisher_org_id, revision from point_lineage
@@ -74,7 +75,7 @@ def test_invalid_release_keeps_previous_index(tmp_path, mutation):
     target.write_bytes(b"previous")
     seed = export(tmp_path, mutation)
     with pytest.raises(ValueError, match="Release rejected"):
-        build(tmp_path, target, seed)
+        build(tmp_path, target, seed.parent.parent)
     assert target.read_bytes() == b"previous"
 
 
@@ -87,9 +88,9 @@ def test_withdrawal_is_scoped_to_period(tmp_path):
     header = seed.read_text()
     seed.write_text(header + "census,people,2020-01-01,fixture\n")
     with pytest.raises(ValueError, match="missing from export"):
-        build(tmp_path, target, seed)
+        build(tmp_path, target, seed.parent.parent)
     seed.write_text(header + "census,people,2021-01-01,fixture\n")
-    build(tmp_path, target, seed)
+    build(tmp_path, target, seed.parent.parent)
 
 
 @pytest.mark.skipif(not (DIST / "manifest.json").exists(), reason="no committed export")
