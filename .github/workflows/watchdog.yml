@@ -34,7 +34,8 @@ jobs:
       - name: Check refresh, site, freshness and pilot
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Repository variable, "true" while PILOT_DB is meant to be bound.
-          # Unset, a 503 from /api/pilot is reported but does not fail.
-          PILOT_EXPECTED: ${{ vars.PILOT_EXPECTED }}
+          # "true" while PILOT_DB is meant to be bound, as web/wrangler.jsonc
+          # binds it now. Set the repository variable to "false" when the
+          # pilot ends: a 503 from /api/pilot is then noted but does not fail.
+          PILOT_EXPECTED: ${{ vars.PILOT_EXPECTED || 'true' }}
         run: python3 scripts/watchdog.py

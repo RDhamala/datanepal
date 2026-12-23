@@ -7,18 +7,24 @@ Privacy Control suppress optional counts. Explicit feedback works independently.
 
 ## Enable collection
 
-1. Create a dedicated Cloudflare D1 database. Run `pilot.sql` in the D1 console.
-2. Bind that database as `PILOT_DB` in the production Pages project and redeploy.
-   Leave previews unbound or give them a separate test database. Both project
-   roots (repository and web) have an entry point for the same Pages Function.
+1. `web/wrangler.jsonc` binds the D1 database `datanepal-pilot` as `PILOT_DB`
+   in production, and `datanepal-pilot-preview` in branch previews so trying the
+   form there never adds to the real totals. Both hold the table in `pilot.sql`.
+   While that file exists, Pages ignores bindings and variables set in its
+   dashboard.
+2. To use another database, create it, run `pilot.sql` in its D1 console, change
+   the id in that file and deploy. Both project roots (repository and web) have
+   an entry point for the Pages Function, but the bindings are read only when
+   the project root is `web`, as it is now.
 3. Open a page with `#pilot`, send an answer and verify a 204 from POST
    `/api/pilot`. A missing binding or table returns 503. There is no offline
    queue and no success message on failure. A GET to `/api/pilot` reads the
    table without counting and answers 204 or 503; the daily watchdog
-   (`.github/workflows/watchdog.yml`) uses it, and reports a 503 only while
-   `PILOT_DB` is meant to be bound (repository variable `PILOT_EXPECTED`).
+   (`.github/workflows/watchdog.yml`) uses it, and fails on a 503 unless the
+   repository variable `PILOT_EXPECTED` is set to `false`.
 4. In D1, read the totals with the query below. At pilot end, export the totals
-   if needed, clear the table and remove the binding and pilot UI.
+   if needed, clear the table, remove the binding and pilot UI, and set
+   `PILOT_EXPECTED` to `false`.
 
 ```sql
 SELECT page, event, total FROM pilot_counts ORDER BY page, total DESC;
