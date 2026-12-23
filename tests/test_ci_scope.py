@@ -84,3 +84,53 @@ class TestCiScope(unittest.TestCase):
             (root / "web/page.tsx").write_text("updated")
             git("commit", "-qam", "mixed")
             check(False)
+
+    def test_production_may_stay_on_the_last_commit_that_changed_the_site(self):
+        steps = JOBS["verify-production"]["steps"]
+        script = next(s["run"] for s in steps if s.get("id") == "revisions")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+            def commit(path, *, merge=True):
+                """Change one file on a branch and merge it, as a pull request does."""
+                if merge:
+                    git("checkout", "-qb", "topic")
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(git("rev-list", "--count", "--all"))
+                git("add", ".")
+                git("commit", "-qm", path)
+                if merge:
+                    git("checkout", "-q", "main")
+                    git("merge", "-q", "--no-ff", "-m", f"merge {path}", "topic")
+                    git("branch", "-qD", "topic")
+                return git("rev-parse", "HEAD")
+
+            def revisions():
+                output = root / ".git/output"
+                output.write_text("")
+                env = dict(os.environ, GITHUB_OUTPUT=str(output))
+                subprocess.run(["bash", "-e", "-c", script], cwd=root, env=env, check=True)
+                return set(output.read_text().strip().removeprefix("list=").split())
+
+            git("init", "-q", "-b", "main")
+            git("config", "user.email", "test@example.org")
+            git("config", "user.name", "CI test")
+            git("config", "commit.gpgsign", "false")
+            root_commit = commit("web/page.tsx", merge=False)
+            self.assertEqual(revisions(), {root_commit})
+            docs = commit("docs/note.md")
+            self.assertEqual(revisions(), {root_commit, docs})
+            for path in (
+                "web/page.tsx",
+                "publish/dist/observations.parquet",
+                "quality/series.csv",
+                "ingestion/snapshots/margins.json",
+            ):
+                site = commit(path)
+                self.assertEqual(revisions(), {site})
+            first = commit("transform/model.sql")
+            second = commit("ingestion/run.py")
+            self.assertEqual(revisions(), {site, first, second})

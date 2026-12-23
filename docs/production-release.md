@@ -18,7 +18,12 @@ On a phone and with keyboard only, check search, skip-map navigation, the Kathma
 
 ## Release and smoke test
 
-Cloudflare Pages should track main, with root web, Node 22, lockfile installation, build command npm run build and output out. Keep DESIGN_LAB unset. Branch previews include experimental pages and are unsuitable for promotion. Keep the generated _headers and _redirects. Confirm the Pages project watches changes to shared data outside web/ as well.
+Cloudflare Pages should track main, with root web, Node 22, lockfile installation, build command npm run build and output out. Keep DESIGN_LAB unset. Branch previews include experimental pages and are unsuitable for promotion. Keep the generated _headers and _redirects.
+
+The free Pages plan allows 500 builds a month, and a build that fails or shows nothing new still uses one. Two settings on the Pages project, under Settings > Build, keep builds for changes readers can see:
+
+- **Build watch paths**: include `web/*`, `publish/dist/*`, `quality/*` and `ingestion/snapshots/*`. The site is built from these and nothing else. The verify-production job in ci.yml lists the same four, so change both together.
+- **Branch control > Preview branch**: Custom branches, include `preview/*`. A branch gets a preview only when its name asks for one. Pull requests from forks never had previews.
 
 Merging can deploy automatically. Check the Pages build against the **merge commit**, then run from web/ with the full deployed SHA. Pages supplies CF_PAGES_COMMIT_SHA at build time.
 
@@ -28,7 +33,7 @@ node scripts/check-live.mjs https://datanepal.org "$(git rev-parse origin/main)"
 
 Use a freshly fetched origin/main or substitute the exact deployed commit. The check reads eight public pages, verifies their revision and content, requests referenced scripts and styles, and checks the missing-page response and Sources redirect. Repeat the device checks on production. Record the deployment ID and last known good ID.
 
-The verify-production job on main runs this check after the web build. It reads the public origin without Cloudflare credentials and allows time for Pages to finish. A green PR checks the export only. Confirm the production job on the merge commit before treating the release as live.
+The verify-production job on main runs this check after the web build. When a merge changes nothing the site is built from, Pages skips it and the job accepts the last revision that did. It reads the public origin without Cloudflare credentials and allows time for Pages to finish. A green PR checks the export only. Confirm the production job on the merge commit before treating the release as live.
 
 ## Rollback
 
