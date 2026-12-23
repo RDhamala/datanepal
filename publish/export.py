@@ -33,6 +33,7 @@ import duckdb
 import yaml
 
 from publish.fingerprint import fingerprint
+from publish.revisions import HISTORY, HISTORY_GLOB
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -42,7 +43,6 @@ ORGANISATIONS_CSV = ROOT / "transform" / "seeds" / "seed_organisations.csv"
 WAREHOUSE = ROOT / "warehouse" / "datanepal.duckdb"
 TABLES_DIR = ROOT / "catalog" / "tables"
 SOURCES_DIR = ROOT / "catalog" / "sources"
-HISTORY = ROOT / "history" / "observation_history.parquet"
 
 # dbt-duckdb prefixes custom schemas with the profile's default schema.
 MARTS_SCHEMA = "main_marts"
@@ -300,11 +300,15 @@ def _export_into(out_dir: Path, warehouse: Path) -> dict:
     # "what did this say before, and when did it change?" -- which is the
     # difference between a dataset and a snapshot.
     history_entry = None
-    if HISTORY.exists():
-        shutil.copy(HISTORY, out_dir / "observation_history.parquet")
-        hist_rows = con.execute(
-            f"select count(*) from '{HISTORY}'"
-        ).fetchone()[0]
+    if any(HISTORY.glob(HISTORY_GLOB)):
+        # Committed in many files, published as one table.
+        hist_path = out_dir / "observation_history.parquet"
+        con.execute(
+            f"copy (select * from '{HISTORY / HISTORY_GLOB}' "
+            f"order by dataset_id, indicator_id, observation_id, revision) "
+            f"to '{hist_path}' (format parquet)"
+        )
+        hist_rows = con.execute(f"select count(*) from '{hist_path}'").fetchone()[0]
         history_entry = {
             "table": "observation_history",
             "title": "Observation revision history",
@@ -315,7 +319,7 @@ def _export_into(out_dir: Path, warehouse: Path) -> dict:
             ),
             "row_count": hist_rows,
             "parquet": "observation_history.parquet",
-            "bytes": (out_dir / "observation_history.parquet").stat().st_size,
+            "bytes": hist_path.stat().st_size,
         }
         logger.info(
             "Exported %-24s %7s rows  (revision history)",

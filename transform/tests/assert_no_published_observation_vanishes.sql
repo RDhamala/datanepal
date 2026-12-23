@@ -7,7 +7,7 @@
   Every observation the platform currently publishes must still be produced
   by this build, unless it is withdrawn on purpose.
 
-  Revision history (history/observation_history.parquet) folds value
+  Revision history (history/) folds value
   changes, but nothing noticed an observation that simply stopped arriving.
   On 2026-12-17 the World Bank API began returning Nepal's CPI inflation only
   to 2016: nine published years would have dropped off the site on the next
@@ -39,7 +39,7 @@
 
 with history as (
     select observation_id, dataset_id, indicator_id, period_start
-    from read_parquet('../history/observation_history.parquet')
+    from read_parquet('../history/*/*.parquet')
     where is_current
 ),
 withdrawn as (

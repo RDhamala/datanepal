@@ -4,7 +4,7 @@
 -- Missing observations are handled separately by the withdrawal test.
 with ledger as (
     select *
-    from read_parquet('../history/observation_history.parquet')
+    from read_parquet('../history/*/*.parquet')
 ),
 broken as (
     select observation_id

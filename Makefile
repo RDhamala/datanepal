@@ -1,4 +1,4 @@
-.PHONY: help setup catalog ingest snapshots build revisions publish release-index check lint clean all
+.PHONY: help setup catalog ingest snapshots data build revisions publish release-index check lint clean all
 
 DBT := cd transform && ../.venv/bin/dbt
 PY  := .venv/bin/python
@@ -8,6 +8,7 @@ help:
 	@echo "catalog    Project catalog YAML into dbt seeds"
 	@echo "ingest     Run all source connectors, and rewrite their snapshots"
 	@echo "snapshots  Re-ingest the slow sources live and rewrite their CI snapshots"
+	@echo "data       Rebuild publish/dist from the committed source copies, offline"
 	@echo "build      dbt seed + run + test"
 	@echo "revisions  Fold the current build into revision history"
 	@echo "publish    Export and validate published tables"
@@ -40,6 +41,13 @@ snapshots:
 	for s in fcgo_statements mof_transfers nso_census nso_wards wikidata_names; do \
 		$(PY) -m ingestion.run --source $$s --write-snapshots || exit 1; \
 	done
+
+# Everything the site publishes, from what is committed: about a minute and no
+# network. CI builds what it publishes this way. Commit any history/ files it
+# writes: they are the record of figures the site has not published before.
+data:
+	$(PY) -m ingestion.run --all --replay
+	$(MAKE) build revisions publish
 
 # --full-refresh: a seed whose columns changed is otherwise truncated and
 # refilled in its old shape, and the first model to read the new column fails

@@ -38,12 +38,12 @@ def sandbox(tmp_path: Path) -> tuple[Path, Path]:
     """A private copy of the warehouse plus a fresh history path."""
     wh = tmp_path / "datanepal.duckdb"
     shutil.copy(WAREHOUSE, wh)
-    return wh, tmp_path / "history.parquet"
+    return wh, tmp_path / "history"
 
 
 def read_history(path: Path) -> list[dict]:
     con = duckdb.connect()
-    rows = con.execute(f"select * from '{path}'").fetchall()
+    rows = con.execute(f"select * from '{path / revisions.HISTORY_GLOB}'").fetchall()
     cols = [d[0] for d in con.description]
     con.close()
     return [dict(zip(cols, r, strict=True)) for r in rows]
@@ -75,6 +75,30 @@ def test_rerunning_unchanged_is_idempotent(sandbox):
     assert summary["new_observations"] == 0
     assert summary["revised_observations"] == 0
     assert len(after) == len(before)
+    # Unwritten, not merely equal: a rewritten file is one two branches clash on.
+    assert summary["files_written"] == 0
+
+
+def test_a_revision_writes_only_its_own_file(sandbox):
+    wh, hist = sandbox
+    revisions.update(date(2026, 8, 23), warehouse=wh, history=hist)
+    before = {p: p.read_bytes() for p in hist.glob(revisions.HISTORY_GLOB)}
+    _nudge(wh, "gdp_per_capita_usd", lambda v: v + 1)
+
+    revisions.update(date(2026, 9, 1), warehouse=wh, history=hist)
+    after = {p: p.read_bytes() for p in hist.glob(revisions.HISTORY_GLOB)}
+    assert before.keys() == after.keys()
+    assert [p.stem for p in after if after[p] != before[p]] == ["gdp_per_capita_usd"]
+
+
+def test_history_rebuilt_from_scratch_is_the_same_bytes(sandbox, tmp_path):
+    wh, hist = sandbox
+    again = tmp_path / "again"
+    revisions.update(date(2026, 8, 23), warehouse=wh, history=hist)
+    revisions.update(date(2026, 8, 23), warehouse=wh, history=again)
+    a = {p.relative_to(hist): p.read_bytes() for p in hist.glob(revisions.HISTORY_GLOB)}
+    b = {p.relative_to(again): p.read_bytes() for p in again.glob(revisions.HISTORY_GLOB)}
+    assert a == b
 
 
 def test_changed_value_creates_a_revision_and_keeps_the_old_one(sandbox):
@@ -140,7 +164,7 @@ def test_exactly_one_current_revision_per_observation(sandbox):
     offenders = con.execute(
         f"""
         select observation_id, count(*) n
-        from '{hist}' where is_current
+        from '{hist / revisions.HISTORY_GLOB}' where is_current
         group by 1 having count(*) <> 1
         """
     ).fetchall()
