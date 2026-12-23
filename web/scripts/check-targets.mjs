@@ -115,7 +115,7 @@ async function capturePublished(page) {
           controlsRight: bounds(".dn-controls")?.left > bounds(".dn-all")?.right,
           picker: visible("#dn-indicator"),
           list: visible(".dn-list"),
-          tabs: [...document.querySelectorAll(".dn-tabs > button")].filter(b => b.offsetWidth).map(b => b.textContent),
+          tabs: [...document.querySelectorAll(".dn-tabs button")].filter(b => b.checkVisibility({ visibilityProperty: true })).map(b => b.textContent),
           dots: document.querySelectorAll('.dn-viewport g[fill="url(#grain)"] > path').length
         };
       })()`,
@@ -389,7 +389,7 @@ async function exerciseExplorer() {
     await wait(() => !find(".dn-preview"), "Close place sheet");
   };
   const rail = label => [...document.querySelectorAll(".dn-rail button")].find(b => b.textContent === label);
-  const censusTab = () => [...document.querySelectorAll(".dn-tabs > button")].find(b => b.textContent === "Census");
+  const censusTab = () => [...document.querySelectorAll(".dn-tabs button")].find(b => b.textContent === "Census");
   const switcher = () => find("#dn-indicator");
   const checkOrder = (ids) => {
     const options = [...switcher().options];
@@ -406,7 +406,7 @@ async function exerciseExplorer() {
       find(".dn-reader h3")?.textContent === label && find(".dn-figure")?.textContent, "Select " + label);
   }
   if (!phone && !censusTab()?.offsetWidth) throw new Error("Missing Census tab");
-  if (!phone && !find(".dn-tabs > button:nth-child(4)").offsetWidth)
+  if (!phone && !find(".dn-row button:nth-child(4)").checkVisibility({ visibilityProperty: true }))
     throw new Error("Education should be visible at this width");
   if (innerWidth < 720) {
     const controls = find(".dn-controls").getBoundingClientRect();
@@ -551,7 +551,7 @@ async function checkRestored() {
       : document.querySelector(".dn-summary h2")?.textContent ===
           (location.search.includes("simkot") ? "Simkot" : "Kathmandu") &&
         Boolean(document.querySelector(".dn-literacy")) &&
-        document.querySelector(".dn-tabs > button[aria-pressed=true]")?.textContent === "Census" &&
+        document.querySelector(".dn-tabs button[aria-pressed=true]")?.textContent === "Census" &&
         document.querySelector(".dn-figure")?.textContent ===
           (location.search.includes("simkot") ? "66.4%" : "90.5%");
     if (matches && document.documentElement.scrollWidth <= innerWidth + 1) return true;
@@ -689,7 +689,7 @@ try {
           const ranked = await page.send("Runtime.evaluate", {
             expression: `(async () => {
               // These are listed under Census, not in the opening Overview.
-              [...document.querySelectorAll(".dn-tabs > button")].find(b => b.textContent === "Census").click();
+              [...document.querySelectorAll(".dn-tabs button")].find(b => b.textContent === "Census").click();
               const code = "population_by_${topic}";
               for (let n = 0; n < 100; n++) {
                 const picker = document.querySelector("#dn-indicator");
