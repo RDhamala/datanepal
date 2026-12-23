@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  groupLoaders,
   groupRows,
   groupSexes,
   groupShare,
@@ -7,8 +8,8 @@ import {
   type GroupData,
   type GroupRow,
   type GroupSex,
-  type GroupTopic,
-} from "@/lib/group-topics";
+} from "@/lib/group-data";
+import type { GroupTopic } from "@/lib/group-topics";
 import { number, type Place } from "@/lib/place-stories";
 import { compact } from "@/lib/search-normalize.mjs";
 
@@ -22,13 +23,14 @@ export function RankedGroups({ topic, place, nepal, table }: Props) {
   const [sex, setSex] = useState<GroupSex>("All");
   const [query, setQuery] = useState("");
   useEffect(() => {
-    topic
-      .load()
+    groupLoaders[topic.id]()
       .then(setData)
       .catch(() => setFailed(true));
   }, [topic]);
+  // Work is shared among the people who worked, everything else among residents.
+  const countOf = (p: Place) => (topic.base ? p.workers : p.values[5]);
   if (!data && !failed) return <p>Loading {topic.plural}…</p>;
-  const rows = data && groupRows(data, place.id, place.values[5], sex, topic.residual);
+  const rows = data && groupRows(data, place.id, countOf(place), sex, topic.residual);
   if (!rows) {
     return (
       <p>
@@ -47,7 +49,7 @@ export function RankedGroups({ topic, place, nepal, table }: Props) {
   const country =
     place.id === nepal.id
       ? null
-      : groupRows(data, nepal.id, nepal.values[5], sex, topic.residual);
+      : groupRows(data, nepal.id, countOf(nepal), sex, topic.residual);
   const countryTotal = country?.reduce((sum, r) => sum + r.people, 0);
   const inNepal = new Map(
     country
@@ -58,7 +60,10 @@ export function RankedGroups({ topic, place, nepal, table }: Props) {
   // The longest bar fills the row, unless Nepal's line needs more room.
   const full =
     Math.max(...drawn.flatMap((r) => [shareOf(r), inNepal.get(r.name) ?? 0])) || 1;
-  const base = sex === "All" ? "all residents" : sex.toLowerCase();
+  const base =
+    sex === "All"
+      ? (topic.base ?? "all residents")
+      : sex.toLowerCase() + (topic.base ? " who worked" : "");
   const term = compact(query);
   const matches = rows.filter((r) => compact(r.name).includes(term));
   return (

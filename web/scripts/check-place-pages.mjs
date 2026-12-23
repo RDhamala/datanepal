@@ -25,6 +25,10 @@ const OUT = path.join(process.cwd(), "out", "np");
 
 const EXPECTED = { provinces: 7, districts: 77, localGovernments: 753 };
 
+/** The census measures every place overview draws, as `data-measure`. */
+const MEASURES = ["literacy", "work", "farm", "abroad", "disability", "property",
+  "internet", "water", "lighting", "toilet", "wood"];
+
 /** As rendered in the eyebrow, from TYPE_LABEL in the local-government page. */
 const TYPE_LABELS = [
   "Municipality",
@@ -115,19 +119,19 @@ function checkCommon(
   if (localProfile) {
     const overview = html.split('id="profile-metrics"')[1]?.split('id="local-list"')[0] ?? "";
     const benchmarks = [...overview.matchAll(/class="lp-bench"><span>([^<]+) <\/span>(\d+\.\d)%</g)];
-    if (benchmarks.length !== 9 || benchmarks.some((m) => Number(m[2]) > 100))
-      fail(page, "expected nine labelled percentage benchmarks");
+    if (benchmarks.length !== MEASURES.length || benchmarks.some((m) => Number(m[2]) > 100))
+      fail(page, "expected eleven labelled percentage benchmarks");
     const district = page.split("/").length === 3;
     const ranks = [...overview.matchAll(/class="lp-rank">Rank (\d+) of (\d+)</g)];
     const peerCount = district ? EXPECTED.districts : districtSize;
-    if (ranks.length !== 9 || ranks.some((m) =>
+    if (ranks.length !== MEASURES.length || ranks.some((m) =>
       Number(m[2]) !== peerCount || Number(m[1]) < 1 || Number(m[1]) > peerCount))
       fail(page, "wrong rank or comparison group");
     if (benchmarks.some((m) => (m[1] === "Nepal") !== district))
       fail(page, "expected Nepal for districts and the district for local governments");
-    for (const key of ["literacy", "work", "abroad", "disability", "internet", "water", "lighting", "toilet", "wood"])
+    for (const key of MEASURES)
       if (!overview.includes('data-measure="' + key + '"')) fail(page, "missing overview measure " + key);
-    if (!html.includes('aria-label="Profile views"') || !html.includes('Indicators<small>25</small>'))
+    if (!html.includes('aria-label="Profile views"') || !html.includes('Indicators<small>28</small>'))
       fail(page, "missing profile navigation or indicator count");
     if (overview.includes('aria-label="Indicator topics"'))
       fail(page, "topic filters should only appear in Indicators");
@@ -147,15 +151,15 @@ function checkCommon(
   } else {
     const overview = html.split('id="profile-metrics"')[1]?.split('class="place-content lp-panels"')[0] ?? "";
     if (!html.includes('aria-label="Profile views"') ||
-        (overview.match(/class="lp-card" data-measure=/g) ?? []).length !== 9)
+        (overview.match(/class="lp-card" data-measure=/g) ?? []).length !== MEASURES.length)
       fail(page, "missing profile views or census measures");
     if (province) {
       const ranks = [...overview.matchAll(/class="lp-rank">Rank (\d+) of (\d+)/g)];
-      if (ranks.length !== 9 || ranks.some((m) => Number(m[2]) !== EXPECTED.provinces ||
+      if (ranks.length !== MEASURES.length || ranks.some((m) => Number(m[2]) !== EXPECTED.provinces ||
           Number(m[1]) < 1 || Number(m[1]) > EXPECTED.provinces))
         fail(page, "wrong province ranking");
-      if ((overview.match(/class="lp-bench"><span>Nepal <\/span>\d+\.\d%/g) ?? []).length !== 9)
-        fail(page, "expected nine national benchmarks");
+      if ((overview.match(/class="lp-bench"><span>Nepal <\/span>\d+\.\d%/g) ?? []).length !== MEASURES.length)
+        fail(page, "expected eleven national benchmarks");
     } else if (/class="lp-(bench|rank)"/.test(overview)) {
       fail(page, "Nepal must not rank or benchmark itself");
     }

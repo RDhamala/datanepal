@@ -40,6 +40,7 @@
     'raw_nso_estimates':  'nso-poverty-2023',
     'raw_nso_population_groups': 'nso-nphc-2021',
     'raw_nso_wards':      'nso-nphc-2021',
+    'raw_nso_work':       'nso-nphc-2021',
     'raw_wikidata_names': 'wikidata-np-places',
     'raw_worldbank':      'worldbank-npl',
 } %}

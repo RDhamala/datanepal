@@ -62,6 +62,13 @@ areas as (
     select distinct level, province_name, district_name, base_name, unit_type
     from {{ ref('stg_nso__census_population_groups') }}
     where level <> 'institutional'
+    union
+    select distinct level, province_name, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_workers') }}
+    where level <> 'institutional'
+    union
+    select distinct level, province_name, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_female_property') }}
 ),
 
 -- Apply the committed name corrections before matching.

@@ -1,8 +1,15 @@
 import { asPercentValue } from "./format";
 import { compact } from "./search-normalize.mjs";
 
-export const people = ["literacy", "work", "abroad", "disability"] as const;
-export const homes = ["internet", "water", "lighting", "toilet", "wood"] as const;
+export const people = ["literacy", "work", "farm", "abroad", "disability"] as const;
+export const homes = [
+  "internet",
+  "water",
+  "lighting",
+  "toilet",
+  "wood",
+  "property",
+] as const;
 export const measures = [...people, ...homes, "female", "male"] as const;
 export type Measure = (typeof measures)[number];
 export type ProfileRow = {

@@ -1,0 +1,9 @@
+{
+  "source": "nso_work",
+  "retrieved_at": "2026-12-23T06:48:49.825492+00:00",
+  "fingerprint": "04a729a3fc9f3c5ffb6d2e8d3de1a7d8f9b0d2b27dd75810dde6f580e4762569",
+  "tables": {
+    "census_female_property": 5028,
+    "census_workers": 79605
+  }
+}
