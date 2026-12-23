@@ -1919,3 +1919,32 @@ body:has(.dn-home,.indicator-tools,.comparison,.catalogue) .footer-inner,
 
 /* Set by SiteHeader while the reader is using a mouse or finger. */
 html[data-pointer] :is(a,button,summary):focus-visible { outline:none !important; }
+
+/* Newer topics on Compare: likely ranges, and groups drawn a place at a time. */
+.comparison .cmp-chart { scroll-margin-top:86px; }
+.cmp-wait { min-height:320px; padding-top:20px; }
+/* One column width for every row, so bars in one chart share one scale. */
+@media(min-width:761px) {
+  .cmp-row { grid-template-columns:minmax(0,1fr) 250px; }
+  .cmp-chart:has(.cmp-history) .cmp-row { grid-template-columns:minmax(0,1fr) auto; }
+  .cmp-axis { width:calc(100% - 268px); }
+}
+.cmp-row strong { text-align:right; }
+.cmp-chart-head button { flex-shrink:0; white-space:nowrap; }
+.cmp-values+.cmp-note,.cmp-groups+.cmp-note,.cmp-scroll+.cmp-note { margin-top:14px; }
+.cmp-axis { display:flex; justify-content:space-between; margin-top:6px; font-size:13px; color:var(--color-ink-soft); }
+.cmp-span { position:relative; height:14px; border-bottom:1px solid var(--color-line); }
+.cmp-row .cmp-span i { position:absolute; top:3px; height:8px; width:auto; margin:0; border-radius:0; background:currentColor; opacity:.28; }
+.cmp-span b { position:absolute; top:1px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:currentColor; box-shadow:0 0 0 2px white; }
+.cmp-groups,.cmp-groups ul { list-style:none; margin:0; padding:0; }
+.cmp-groups { display:grid; gap:0 5%; margin-top:8px; }
+.cmp-groups>li { padding:14px 0 12px; border-bottom:1px solid var(--color-line); }
+.cmp-groups h3 { font:600 15px/1.4 var(--font-sans); letter-spacing:0; margin:0 0 6px; }
+.cmp-groups li li { display:grid; grid-template-columns:minmax(0,36%) minmax(0,1fr) 78px; align-items:center; gap:10px; padding:4px 0; font-size:14px; }
+.cmp-groups span { overflow-wrap:anywhere; }
+.cmp-groups i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; }
+.cmp-groups div { height:12px; background:#eff3f6; }
+.cmp-groups div b { display:block; height:100%; }
+.cmp-groups strong { font-weight:400; text-align:right; font-variant-numeric:tabular-nums; }
+@media(min-width:850px) { .cmp-groups { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+@media(max-width:760px) { .cmp-span { grid-column:1/-1; margin-inline:6px; } .cmp-axis { padding-inline:6px; } .comparison .cmp-row small.cmp-full { grid-column:1/-1; max-width:none; } }

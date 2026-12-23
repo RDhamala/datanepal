@@ -1,12 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { TopicChart, topicCells } from "@/components/CompareTopics";
 import Link from "@/components/kit/Link";
+import { useCitation } from "@/components/useCitation";
 import places from "@/generated/home.json";
+import {
+  loadTopics,
+  placeColors as colors,
+  shareComparisons,
+  topicsFor,
+  type Loaded,
+  type Topic,
+} from "@/lib/compare-topics";
 import { comparisons, difference, type Comparison } from "@/lib/comparisons";
 import type { Place } from "@/lib/place-stories";
 
 type Selection = { path: string; name: string };
+/** A plain figure a place, or a topic with a drawing of its own. */
+type Option = { id: string; title: string; topic: string } & (
+  { item: Comparison } | Topic
+);
 type Props = {
   selected: Selection[];
   requested: string;
@@ -16,7 +30,6 @@ type Props = {
   onReference: (path: string) => void;
 };
 
-const colors = ["#174f88", "#b42040", "#007365", "#714792", "#97540c"];
 const modes = ["Latest", "History", "Change", "Table"];
 
 function Chart({
@@ -67,7 +80,7 @@ function Chart({
   const compare = selected[0].name;
   const periodLabel = point.label + (money ? "" : " Census");
   const historicCensus = history && !money;
-  const [notice, setNotice] = useState("");
+  const { notice, cite } = useCitation();
   const gap = delta(point.cells[1].value, base);
   const origin =
     historicCensus && mode !== "Latest"
@@ -81,21 +94,8 @@ function Chart({
     origin,
     story.url,
   ];
-  async function cite() {
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set("m", id);
-      url.searchParams.set("view", mode);
-      url.searchParams.delete("year");
-      if (trend) url.searchParams.set("year", String(point.year));
-      await navigator.clipboard.writeText([...citation, url.href].join(" · "));
-      setNotice("Citation copied");
-    } catch {
-      setNotice(citation.join(" · "));
-    }
-  }
   return (
-    <article className="cmp-chart">
+    <article className="cmp-chart" id={"cmp-" + id}>
       <header>
         <h2>
           {story.title}
@@ -330,6 +330,7 @@ function Chart({
           </select>
         </label>
       )}
+      {item.note && <p className="cmp-note">{item.note}</p>}
       {rate && (
         <p className="cmp-note">
           pp means percentage points. Percentages in brackets show relative change.
@@ -345,7 +346,13 @@ function Chart({
           <Link href="/datasets/#cbs-nphc-2011-local">CBS 2011</Link>
         )}
         <a href={story.url}>{story.source} ↗</a>
-        <button onClick={cite}>Copy citation</button>
+        <button
+          onClick={() =>
+            cite(citation, id, mode, trend ? String(point.year) : undefined)
+          }
+        >
+          Copy citation
+        </button>
         <Link href={"/indicators/" + story.id.replaceAll("_", "-") + "/"}>
           Indicator →
         </Link>
@@ -360,6 +367,8 @@ export function CompareStories(props: Props) {
   const [group, setGroup] = useState("");
   const [local, setLocal] = useState<Place[]>([]);
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [topicsFailed, setTopicsFailed] = useState(false);
   const needsLocal = selected.some((p) => p.path.split("/").length === 3);
   useEffect(() => {
     if (!needsLocal || local.length) return;
@@ -367,6 +376,36 @@ export function CompareStories(props: Props) {
       .then((m) => setLocal(m.default))
       .catch(() => setFailed(true));
   }, [needsLocal, local.length]);
+  // The newer topics' figures, after the example has drawn.
+  useEffect(() => {
+    let live = true;
+    loadTopics(needsLocal)
+      .then((data) => live && setLoaded(data))
+      .catch(() => live && setTopicsFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [needsLocal]);
+  // A link or a choice that names a measure further down its topic goes to it.
+  const jump = useRef(true);
+  useEffect(() => {
+    if (!jump.current) return;
+    const chart = document.getElementById("cmp-" + requested);
+    if (!chart) return;
+    jump.current = false;
+    if (chart.previousElementSibling?.classList.contains("cmp-chart"))
+      chart.scrollIntoView();
+  });
+  // Eleven tabs run past a phone's edge, so the chosen one is brought into it.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = tabs.current;
+    const tab = nav?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (!nav || !tab) return;
+    const [outer, inner] = [nav.getBoundingClientRect(), tab.getBoundingClientRect()];
+    if (inner.left < outer.left || inner.right > outer.right)
+      nav.scrollLeft += inner.left - outer.left - 24;
+  }, [requested, group, local.length]);
   const rows = selected.map(
     (p) =>
       places.find((r) => r.path === p.path) ?? local.find((r) => r.path === p.path),
@@ -379,19 +418,34 @@ export function CompareStories(props: Props) {
           : "Loading local figures…"}
       </p>
     );
-  const options = comparisons(rows);
-  const item = options.find((s) => s.id === requested) ?? options[0];
-  if (!item) return <p>No common figures for these places.</p>;
+  const ready = loaded && rows.every((r) => loaded.figures[r.id]);
+  const options: Option[] = [
+    ...[...comparisons(rows), ...(ready ? shareComparisons(rows, loaded) : [])].map(
+      (item) => ({
+        id: item.id,
+        title: item.story.title,
+        topic: item.story.topic,
+        item,
+      }),
+    ),
+    ...topicsFor(rows),
+  ];
+  // Rainfall stops at districts. Its own topic says so, rather than literacy.
+  const noRain = needsLocal && requested === "rainfall_annual";
+  const item =
+    options.find((s) => s.id === requested) ??
+    options.find((s) => noRain && s.id === "disaster_deaths") ??
+    options[0];
   const mixed = rows.some((r) => r.level === 3) && rows.some((r) => r.level !== 3);
-  const topics = Array.from(new Set(options.map((s) => s.story.topic)));
+  const topics = Array.from(new Set(options.map((s) => s.topic)));
   const overview = [
     "literacy_rate",
     "population",
     "households",
     "absent_population_abroad",
   ];
-  const homeGroup = overview.includes(item.id) ? "Overview" : item.story.topic;
-  const active = group === item.story.topic ? group : homeGroup;
+  const homeGroup = overview.includes(item.id) ? "Overview" : item.topic;
+  const active = group === item.topic ? group : homeGroup;
   const key = rows.map((r) => r.id).join("/");
   return (
     <>
@@ -404,10 +458,10 @@ export function CompareStories(props: Props) {
           is omitted here.
         </p>
       )}
-      <nav className="dn-levels" aria-label="Comparison topics">
+      <nav ref={tabs} className="dn-levels" aria-label="Comparison topics">
         {["Overview", ...topics].map((t) => {
           const candidate = options.find((o) =>
-            t === "Overview" ? overview.includes(o.id) : o.story.topic === t,
+            t === "Overview" ? overview.includes(o.id) : o.topic === t,
           );
           if (!candidate) return null;
           return (
@@ -436,16 +490,17 @@ export function CompareStories(props: Props) {
             value={item.id}
             onChange={(e) => {
               setGroup("");
+              jump.current = true;
               onChange(e.target.value, view);
             }}
           >
             {topics.map((topic) => (
               <optgroup key={topic} label={topic}>
                 {options
-                  .filter((o) => o.story.topic === topic)
+                  .filter((o) => o.topic === topic)
                   .map((o) => (
                     <option key={o.id} value={o.id}>
-                      {o.story.title}
+                      {o.title}
                     </option>
                   ))}
               </optgroup>
@@ -454,17 +509,36 @@ export function CompareStories(props: Props) {
         </details>
         {options
           .filter((o) =>
-            active === "Overview" ? overview.includes(o.id) : o.story.topic === active,
+            active === "Overview" ? overview.includes(o.id) : o.topic === active,
           )
-          .map((o) => (
-            <Chart
-              key={key + o.id}
-              item={o}
-              {...props}
-              view={o === item ? view : "History"}
-              year={o === item ? props.year : null}
-            />
-          ))}
+          .map((o) =>
+            "item" in o ? (
+              <Chart
+                key={key + o.id}
+                item={o.item}
+                {...props}
+                view={o === item ? view : "History"}
+                year={o === item ? props.year : null}
+              />
+            ) : (
+              <TopicChart
+                key={key + o.id}
+                topic={o}
+                places={rows}
+                selected={selected}
+                loaded={loaded}
+                failed={topicsFailed}
+                view={o === item ? view : "Latest"}
+                onView={(next) => onChange(o.id, next)}
+              />
+            ),
+          )}
+        {needsLocal && active === "Environment" && (
+          <p className="cmp-note">
+            Rainfall is published for provinces and districts only, so it is left out
+            when a local government is chosen.
+          </p>
+        )}
       </div>
       <details className="cmp-all">
         <summary>All shared indicators · Latest common periods</summary>
@@ -488,25 +562,38 @@ export function CompareStories(props: Props) {
             </thead>
             <tbody>
               {options.map((o) => {
-                const last = o.periods[o.periods.length - 1];
+                const last = "item" in o ? o.item.periods.at(-1)! : null;
+                const summary = "item" in o ? null : topicCells(o, rows, loaded);
+                const story = "item" in o ? o.item.story : null;
                 return (
                   <tr key={o.id}>
                     <th>
                       <button
                         onClick={() => {
+                          setGroup("");
+                          jump.current = false;
                           onChange(o.id, "Latest");
-                          document.querySelector(".cmp-grid")?.scrollIntoView();
+                          requestAnimationFrame(() =>
+                            (
+                              document.getElementById("cmp-" + o.id) ??
+                              document.querySelector(".cmp-grid")
+                            )?.scrollIntoView(),
+                          );
                         }}
                       >
-                        {o.story.title}
+                        {o.title}
                       </button>
                       <small>
-                        {last.label} · {last.cells[0].status ?? o.story.status}
+                        {last
+                          ? last.label + " · " + (last.cells[0].status ?? story!.status)
+                          : summary?.when}
                       </small>
-                      <a href={o.story.url}>{o.story.source} ↗</a>
+                      {story && <a href={story.url}>{story.source} ↗</a>}
                     </th>
-                    {last.cells.map((c, i) => (
-                      <td key={selected[i].path}>{c.text}</td>
+                    {selected.map((p, i) => (
+                      <td key={p.path}>
+                        {last ? last.cells[i].text : (summary?.cells[i] ?? "…")}
+                      </td>
                     ))}
                   </tr>
                 );

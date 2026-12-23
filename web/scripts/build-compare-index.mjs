@@ -30,6 +30,7 @@ import { writeExplorer, writeLeads } from "./build-explorer.mjs";
 import { profileMeasures } from "./profile-measures.mjs";
 import { writeProfileTables } from "./profile-tables.mjs";
 import { writeGroupTables } from "./group-tables.mjs";
+import { writeCompareTopics } from "./compare-topics.mjs";
 
 const DIST = path.join(process.cwd(), "..", "publish", "dist");
 const OUT = path.join(process.cwd(), "generated", "compare-index.json");
@@ -376,6 +377,7 @@ writeGroupTables(
   allObservations,
   await read("dimension_members.parquet"),
 );
+writeCompareTopics(path.dirname(OUT), profiles, allObservations, await read("datasets.parquet"));
 const breakdowns = writeBreakdowns(
   path.join(path.dirname(OUT), "breakdowns"),
   places.filter((p) => p.is_current && COMPARABLE.has(p.place_type)),

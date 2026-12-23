@@ -138,7 +138,7 @@ async function exercise(p, titles) {
       check([m, f, m + f].every((n, j) => row.cells[j+1].textContent === count(n)), "age table " + i);
     });
     checkWidth("age table");
-    all(".dn-tabs > button").find(b => b.textContent === "Census").click();
+    all(".dn-tabs button").find(b => b.textContent === "Census").click();
     await wait(() => one('#dn-indicator [value="population_by_religion"]'), "census tab");
     const picker = one("#dn-indicator");
     for (const { id, rows, residual, query, found, base } of p.topics) {
