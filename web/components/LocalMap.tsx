@@ -17,7 +17,7 @@ export function LocalMap({
 }) {
   const [data, setData] = useState<Record<string, Shape>>();
   const [failed, setFailed] = useState(false);
-  const [over, setOver] = useState<Place>();
+  const [focus, setFocus] = useState<Place>();
   const { ref, width } = useWidth(!!data && choices.length > 0);
   const ids = choices.map((p) => p.id).join();
   const drawn = Math.round(width);
@@ -55,14 +55,11 @@ export function LocalMap({
             key={p.id}
             href={"/np/" + p.path + "/"}
             aria-label={p.name + " local government"}
-            onPointerEnter={(e) => {
-              if (e.pointerType !== "touch") setOver(p);
-            }}
-            onPointerLeave={() => setOver(undefined)}
+            data-active={place.id === p.id}
             onFocus={(e) => {
-              if (e.currentTarget.matches(":focus-visible")) setOver(p);
+              if (e.currentTarget.matches(":focus-visible")) setFocus(p);
             }}
-            onBlur={() => setOver(undefined)}
+            onBlur={() => setFocus(undefined)}
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
               e.preventDefault();
@@ -77,7 +74,9 @@ export function LocalMap({
             />
           </a>
         ))}
-        {over && data[over.path] && <path className="dn-ring" d={data[over.path].d} />}
+        {focus && data[focus.path] && (
+          <path className="dn-ring" d={data[focus.path].d} />
+        )}
         {/* The links above already carry the names. */}
         <g
           aria-hidden="true"
