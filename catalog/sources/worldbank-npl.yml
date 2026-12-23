@@ -30,21 +30,26 @@ update_frequency: quarterly
 revises_published_values: true
 ingestion_difficulty: trivial
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - For calendar-year inflation in 2017–2025, DataNepal retains earlier World
+#   Bank figures when the current release omits them. NRB reports fiscal years
+#   separately.
+# - The World Bank restates figures as national accounts are revised. The API
+#   exposes a lastupdated date per indicator, which is recorded as the
+#   publication date of each observation so revisions are traceable.
+# - National level only. These are compiled from Nepali official statistics
+#   (largely NRB and the National Statistics Office); the World Bank is the
+#   aggregator, not the primary collector.
+# - Inflation and per-capita figures are rates and ratios. They must never be
+#   summed or averaged across places or periods without weighting.
 caveats:
-- 'For calendar-year inflation in 2017–2025, DataNepal retains earlier World Bank
-  figures when the current release omits them. NRB reports fiscal years separately.'
-- 'The World Bank restates figures as national accounts are revised. The API exposes a lastupdated
-  date per indicator, which is recorded as the publication date of each observation so revisions
-  are traceable.
-
-  '
-- 'National level only. These are compiled from Nepali official statistics (largely NRB and
-  the National Statistics Office); the World Bank is the aggregator, not the primary collector.
-
-  '
-- 'Inflation and per-capita figures are rates and ratios. They must never be summed or averaged
-  across places or periods without weighting.
-
-  '
+  - >-
+    National figures only, compiled mostly from Nepali official
+    statistics.
+  - >-
+    For inflation in 2017 to 2025, earlier World Bank figures are kept
+    where the current release leaves them out.
+  - >-
+    Past figures change when national accounts are revised.
 raw_schemas: [raw_worldbank]
 feeds: [observations]

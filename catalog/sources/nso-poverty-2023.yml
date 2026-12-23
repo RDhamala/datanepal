@@ -21,32 +21,45 @@ update_frequency: irregular
 revises_published_values: false
 ingestion_difficulty: moderate
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - The report states no reuse terms in the pages we could read. Recording it
+#   as reusable with attribution is a DataNepal decision, as for other
+#   government publications, not a term NSO has offered. Anyone relying on
+#   these figures commercially should confirm terms with NSO.
+# - Every figure is an estimate with a margin of error, published in
+#   observation_intervals. In 232 of the 753 local governments the standard
+#   error is more than 30% of the rate, so small differences between places,
+#   and their rank order, often mean nothing.
+# - Nepal and province rates are survey results with NSO's own 95% intervals.
+#   District and local rates are model results, for which NSO prints a mean
+#   squared error. The standard error is its square root and the 95% interval
+#   is our normal approximation from it, held between 0 and 100%.
+# - Districts and local governments were modelled separately. The local counts
+#   sum to 6,238,661 people and the district counts to 6,236,145, about 21.6%
+#   of the population covered, against the survey's 20.27%. Use the survey
+#   rate for Nepal and the provinces.
+# - Two copies of the report disagree on five local values, in the poverty gap
+#   or mean squared error columns (Shadananda, Harinas, Kushma, Chandrakot and
+#   Thakurbaba). The rates agree. The gap and severity are not published, and
+#   the margin of error for those five may change slightly once NSO's workbook
+#   can be checked.
 caveats:
-  - >
-    The report states no reuse terms in the pages we could read. Recording it
-    as reusable with attribution is a DataNepal decision, as for other
-    government publications, not a term NSO has offered. Anyone relying on
-    these figures commercially should confirm terms with NSO.
-  - >
-    Every figure is an estimate with a margin of error, published in
-    observation_intervals. In 232 of the 753 local governments the standard
-    error is more than 30% of the rate, so small differences between places, and
-    their rank order, often mean nothing.
-  - >
-    Nepal and province rates are survey results with NSO's own 95% intervals.
-    District and local rates are model results, for which NSO prints a mean
-    squared error. The standard error is its square root and the 95% interval is
-    our normal approximation from it, held between 0 and 100%.
-  - >
-    Districts and local governments were modelled separately. The local counts
-    sum to 6,238,661 people and the district counts to 6,236,145, about 21.6% of
-    the population covered, against the survey's 20.27%. Use the survey rate for
-    Nepal and the provinces.
-  - >
-    Two copies of the report disagree on five local values, in the poverty gap
-    or mean squared error columns (Shadananda, Harinas, Kushma, Chandrakot and
-    Thakurbaba). The rates agree. The gap and severity are not published, and
-    the margin of error for those five may change slightly once NSO's workbook
-    can be checked.
+  - >-
+    We found no reuse terms in the report. Reuse with attribution is
+    DataNepal's decision; confirm with the office before commercial use.
+  - >-
+    Every figure is an estimate. In 232 of the 753 local governments the
+    margin is wide, so small differences and rank order often mean
+    nothing.
+  - >-
+    Nepal and province rates come from the survey. District and local
+    rates are modelled, and their 95% ranges are DataNepal's calculation.
+  - >-
+    Local and district counts were modelled separately and do not add up
+    to the survey's national rate, 20.27%. Use the survey rate for Nepal
+    and the provinces.
+  - >-
+    Two copies of the report disagree on the margin for five local
+    governments, so theirs may change slightly.
 raw_schemas: [raw_nso_estimates]
 feeds: [observation_intervals, observations]

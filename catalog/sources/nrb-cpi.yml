@@ -22,30 +22,34 @@ update_frequency: annual
 revises_published_values: true
 ingestion_difficulty: easy
 contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Fiscal-year inflation (mid-July to mid-July), not calendar-year. It is a
+#   different observation from the World Bank's cpi_inflation_annual, which is
+#   compiled from the same index by calendar year; the two are never averaged
+#   or spliced together.
+# - Only fiscal years from 2075/76 (2018/19) are published, because the
+#   platform dates fiscal years from a cited seed that starts there. The
+#   workbook reaches back to 1972/73; earlier years stay in staging until
+#   their start and end dates are cited.
+# - The workbook chains older bases into the 2023/24 base. For 2008/09 to
+#   2013/14 its printed changes differ from those recomputed on the chained
+#   index by up to 0.3 percentage points; the connector accepts that named era
+#   and publishes NRB's printed change, requiring agreement within 0.006
+#   points everywhere else.
+# - Shown by fiscal year on its own indicator pages, labelled "FY 2081/82" and
+#   never on the axis of a calendar-year series (ADR-0011).
+# - NRB states no reuse licence; the site footer claims all rights reserved.
+#   `gov-open` and attribution are the standing project decision recorded
+#   against the `nrb` organisation in catalog/registry. See
+#   docs/research/nrb-economy-source.md.
 caveats:
-  - >
-    Fiscal-year inflation (mid-July to mid-July), not calendar-year. It is a
-    different observation from the World Bank's cpi_inflation_annual, which
-    is compiled from the same index by calendar year; the two are never
-    averaged or spliced together.
-  - >
-    Only fiscal years from 2075/76 (2018/19) are published, because the
-    platform dates fiscal years from a cited seed that starts there. The
-    workbook reaches back to 1972/73; earlier years stay in staging until
-    their start and end dates are cited.
-  - >
-    The workbook chains older bases into the 2023/24 base. For 2008/09 to
-    2013/14 its printed changes differ from those recomputed on the chained
-    index by up to 0.3 percentage points; the connector accepts that named
-    era and publishes NRB's printed change, requiring agreement within 0.006
-    points everywhere else.
-  - >
-    Shown by fiscal year on its own indicator pages, labelled "FY 2081/82"
-    and never on the axis of a calendar-year series (ADR-0011).
-  - >
-    NRB states no reuse licence; the site footer claims all rights reserved.
-    `gov-open` and attribution are the standing project decision recorded
-    against the `nrb` organisation in catalog/registry.
-    See docs/research/nrb-economy-source.md.
+  - >-
+    Fiscal-year inflation, from mid-July to mid-July. The World Bank's
+    calendar-year figures are separate and never joined to it.
+  - >-
+    Fiscal years from 2075/76 (2018/19).
+  - >-
+    Nepal Rastra Bank states no reuse licence. Reuse with attribution is
+    DataNepal's decision.
 raw_schemas: [raw_nrb_cpi]
 feeds: [observation_dimensions, observations]
