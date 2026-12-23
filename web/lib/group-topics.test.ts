@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import groups from "../generated/groups/religion.json";
 import castes from "../generated/groups/caste-ethnicity.json";
+import attendance from "@/generated/groups/school-attendance.json";
 import industries from "../generated/groups/industry.json";
 import tongues from "../generated/groups/mother-tongue.json";
 import home from "../generated/home.json";
@@ -173,5 +174,31 @@ describe("work by industry", () => {
       people: 8586563,
     });
     expect(rows.at(-1)).toEqual({ name: "Not stated", people: 10093 });
+  });
+});
+
+describe("school attendance", () => {
+  const data = attendance as GroupData;
+  const topic = groupTopics.find((t) => t.id === "population_by_school_attendance")!;
+  it("sums to the children aged 5 to 14 in all 838 places, girls and boys included", () => {
+    for (const p of places) {
+      const sum = (sex: "All" | "Women" | "Men") =>
+        groupRows(data, p.id, p.children, sex, topic.residual)?.reduce(
+          (n, r) => n + r.people,
+          0,
+        );
+      expect(sum("All"), p.path).toBe(p.children);
+      expect(sum("Women")! + sum("Men")!, p.path).toBe(p.children);
+      expect(p.children).toBeLessThan(p.values[5]);
+    }
+  });
+  it("carries NSO's national figures, with unstated answers last", () => {
+    const nepal = home.find((p) => p.level === 0)!;
+    expect(groupRows(data, nepal.id, 5676292, "All", topic.residual)).toEqual([
+      { name: "Attending school", people: 5177561 },
+      { name: "Never attended", people: 308238 },
+      { name: "Attended before", people: 183819 },
+      { name: "Not stated", people: 6674 },
+    ]);
   });
 });

@@ -83,7 +83,11 @@ const VIEW: Record<string, View> = {
     map: ["population", "households"],
     pyramid: true,
   },
-  education: { headline: "literacy_rate", map: ["literacy_rate"], literacyBySex: true },
+  education: {
+    headline: "literacy_rate",
+    map: ["literacy_rate", "population_by_school_attendance"],
+    literacyBySex: true,
+  },
   health: { headline: "life_expectancy_at_birth" },
   agriculture: { headline: "agriculture_value_added_pct_gdp" },
   infrastructure: {

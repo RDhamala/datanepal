@@ -568,6 +568,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
                 "literacy_rate",
                 "population_by_disability",
                 "population_by_education_level",
+                "population_by_school_attendance",
                 "population_by_economic_activity",
                 "population_by_industry",
                 "population_by_employment_status",

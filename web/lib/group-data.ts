@@ -24,6 +24,10 @@ export const groupLoaders: Record<string, () => Promise<GroupData>> = {
     ),
   population_by_industry: () =>
     import("@/generated/groups/industry.json").then((m) => m.default as GroupData),
+  population_by_school_attendance: () =>
+    import("@/generated/groups/school-attendance.json").then(
+      (m) => m.default as GroupData,
+    ),
 };
 
 export const groupSexes = ["All", "Women", "Men"] as const;

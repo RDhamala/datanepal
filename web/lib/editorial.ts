@@ -785,6 +785,7 @@ export type EditorialPlace = {
    * where the place has none.
    */
   educationLevels: BySex | null;
+  schoolAttendance: BySex | null;
   economicActivity: BySex | null;
   industry: BySex | null;
   employmentStatus: BySex | null;
@@ -1007,14 +1008,21 @@ export async function editorialPlace(
     );
     return all && female && male ? { all, female, male } : null;
   };
-  const [educationLevels, economicActivity, disability, industry, employmentStatus] =
-    await Promise.all([
-      bySex("population_by_education_level", "education_level"),
-      bySex("population_by_economic_activity", "economic_activity"),
-      bySex("population_by_disability", "disability"),
-      bySex("population_by_industry", "industry"),
-      bySex("population_by_employment_status", "employment_status"),
-    ]);
+  const [
+    educationLevels,
+    schoolAttendance,
+    economicActivity,
+    disability,
+    industry,
+    employmentStatus,
+  ] = await Promise.all([
+    bySex("population_by_education_level", "education_level"),
+    bySex("population_by_school_attendance", "school_attendance"),
+    bySex("population_by_economic_activity", "economic_activity"),
+    bySex("population_by_disability", "disability"),
+    bySex("population_by_industry", "industry"),
+    bySex("population_by_employment_status", "employment_status"),
+  ]);
 
   /* ---- household size, facilities owned, and members abroad ---- */
   const [householdSize, facilities, absentByCountry, absentByReason] =
@@ -1192,6 +1200,7 @@ export async function editorialPlace(
     absentByCountry,
     absentByReason,
     educationLevels,
+    schoolAttendance,
     economicActivity,
     industry,
     employmentStatus,

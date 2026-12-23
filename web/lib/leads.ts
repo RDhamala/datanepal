@@ -10,6 +10,7 @@ export const leadIds = [
   "population_by_mother_tongue",
   "population_by_caste_ethnicity",
   "population_by_industry",
+  "population_by_school_attendance",
   "population_by_education_level",
 ];
 

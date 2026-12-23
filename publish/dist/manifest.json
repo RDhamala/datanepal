@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T18:49:47.714026+00:00",
-  "code_fingerprint": "f63703c2e020137c0395326a1bd16e11b7f8afe5a7a97266ac3288041dd5ab66",
+  "generated_at": "2026-12-23T19:09:51.796545+00:00",
+  "code_fingerprint": "e35bb7195dad60ff094119ef693b4357c23d018a6786fdd34edc7a572773443b",
   "table_count": 20,
   "tables": [
     {
@@ -42,10 +42,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 631,
+      "row_count": 636,
       "parquet": "dimension_members.parquet",
       "json": "dimension_members.json",
-      "bytes": 21894
+      "bytes": 22000
     },
     {
       "table": "dimensions",
@@ -64,10 +64,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 35,
+      "row_count": 36,
       "parquet": "dimensions.parquet",
       "json": "dimensions.json",
-      "bytes": 6388
+      "bytes": 6492
     },
     {
       "table": "geography",
@@ -116,10 +116,10 @@
       ],
       "attribution": [],
       "caveats": [],
-      "row_count": 95,
+      "row_count": 96,
       "parquet": "indicators.parquet",
       "json": "indicators.json",
-      "bytes": 21998
+      "bytes": 22355
     },
     {
       "table": "licences",
@@ -185,10 +185,10 @@
       "caveats": [
         "An observation with no dimensions has no rows here. That is normal for scalar indicators like national inflation.\n"
       ],
-      "row_count": 1149284,
+      "row_count": 1174424,
       "parquet": "observation_dimensions.parquet",
       "json": null,
-      "bytes": 12628817
+      "bytes": 12894997
     },
     {
       "table": "observation_intervals",
@@ -270,10 +270,10 @@
         "Check the indicator's is_additive flag before aggregating. Rates and ratios (inflation, GDP per capita, density) must not be summed or unweighted-averaged.\n",
         "A NULL value with status 'suppressed' or 'not_collected' is meaningful and distinct from zero.\n"
       ],
-      "row_count": 646861,
+      "row_count": 659431,
       "parquet": "observations.parquet",
       "json": null,
-      "bytes": 13218261
+      "bytes": 13469404
     },
     {
       "table": "organisations",
@@ -612,9 +612,9 @@
     "table": "observation_history",
     "title": "Observation revision history",
     "description": "Append-only history of every published observation. One row per revision; is_current marks the present value. A superseded row keeps its original value and records when it was replaced.",
-    "row_count": 647457,
+    "row_count": 660027,
     "parquet": "observation_history.parquet",
-    "bytes": 14012469
+    "bytes": 14313859
   },
   "sources": [
     {
@@ -1077,6 +1077,7 @@
         "The longform CSVs spell two districts \"Nawalparasi (Bardaghat Susta East)\" and \"(... West)\" where NSO's XLSX tables write \"Nawalparasi (East)\" and \"(West)\". The longform rows are mapped onto the XLSX spelling by a two-row committed seed (transform/seeds/nso_longform_district_names.csv); every other district and local-unit name agrees exactly between the two formats.\n",
         "The person tables (Indv16, Indv18, Indv53) report people in barracks, hostels, prisons and hospitals as one INSTITUTIONAL row per district. They are counted in their district, province and Nepal but in no local unit, so a district's local units sum to less than the district by exactly that row -- an identity the build asserts for every sex and category.\n",
         "Educational attainment (Indv18) totals 20,408,124. NSO titles the table \"population aged 5 years and above\", but that total is neither the 5-plus population (26,725,295) nor the literate population (20,377,980); NSO's results site presents it as the literate population. Its shares are of its own total and must not be divided by any other population.\n",
+        "School attendance (Indv20) is titled \"population aged 5-25 years\", but from age 15 it leaves out everyone who has passed the SLC/SEE, as the title of its companion table (Indv19) says: at 18 it holds 361,043 of 708,386 people. Only ages 5 to 14 are published, where it equals the census population for both sexes in every area. Attending includes early childhood classes. NSO's ward table has one figure for ages 5 to 25 with the same people left out, so there is no ward figure here.\n",
         "Economic activity (Indv53) is usual activity over the 12 months before the census: \"usually active\" means economically active for six months or more. NSO publishes it for males and females only; the both-sexes figure is their sum. No unemployment rate is derived from it, because a census usual-activity rate is not the labour-force-survey rate published elsewhere and would invite exactly that comparison.\n",
         "Industry (Indv56) and employment status (Indv60) are titled \"economically active population\", but their total, 14,983,310, is not the usually active population of Indv53. It is everyone aged 10 and over who did any economic work in the 12 months before the census: 9,820,732 for six months or more, 2,732,151 for three to five and 2,430,427 for one or two (Indv49), which sum to it exactly. Seasonal farm work is therefore included. Shares are of that total and must not be combined with the usual-activity table. Several of NSO's industry and status names are shortened here for readers; the categories are unchanged.\n",
         "Women's ownership of property (Hhld11) counts households in which a female member owns the house, land or both, not women who own property. It records ownership as the household reported it, not a title document.\n",

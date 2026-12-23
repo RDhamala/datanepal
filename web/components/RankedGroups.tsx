@@ -9,7 +9,7 @@ import {
   type GroupRow,
   type GroupSex,
 } from "@/lib/group-data";
-import type { GroupTopic } from "@/lib/group-topics";
+import { peopleIn, type GroupTopic } from "@/lib/group-topics";
 import { number, type Place } from "@/lib/place-stories";
 import { compact } from "@/lib/search-normalize.mjs";
 
@@ -27,8 +27,9 @@ export function RankedGroups({ topic, place, nepal, table }: Props) {
       .then(setData)
       .catch(() => setFailed(true));
   }, [topic]);
-  // Work is shared among the people who worked, everything else among residents.
-  const countOf = (p: Place) => (topic.base ? p.workers : p.values[5]);
+  const countOf = (p: Place) => peopleIn(topic, p);
+  const label = (s: GroupSex) =>
+    topic.total === "children" ? { All: "All", Women: "Girls", Men: "Boys" }[s] : s;
   if (!data && !failed) return <p>Loading {topic.plural}…</p>;
   const rows = data && groupRows(data, place.id, countOf(place), sex, topic.residual);
   if (!rows) {
@@ -63,7 +64,7 @@ export function RankedGroups({ topic, place, nepal, table }: Props) {
   const base =
     sex === "All"
       ? (topic.base ?? "all residents")
-      : sex.toLowerCase() + (topic.base ? " who worked" : "");
+      : label(sex).toLowerCase() + (topic.who ?? "");
   const term = compact(query);
   const matches = rows.filter((r) => compact(r.name).includes(term));
   return (
@@ -72,7 +73,7 @@ export function RankedGroups({ topic, place, nepal, table }: Props) {
         <div className="dn-tools">
           {groupSexes.map((s) => (
             <button key={s} aria-pressed={sex === s} onClick={() => setSex(s)}>
-              {s}
+              {label(s)}
             </button>
           ))}
         </div>
@@ -80,23 +81,27 @@ export function RankedGroups({ topic, place, nepal, table }: Props) {
       {table ? (
         // The reader announces its own changes; typing here should not repeat them.
         <div aria-live="off">
-          <input
-            type="search"
-            aria-label={"Search " + topic.plural}
-            placeholder={"Search " + topic.plural}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <small role="status">
-            {term
-              ? matches.length + " of " + rows.length + " " + topic.plural
-              : rows.length + " " + topic.plural}
-          </small>
+          {topic.total !== "children" && (
+            <>
+              <input
+                type="search"
+                aria-label={"Search " + topic.plural}
+                placeholder={"Search " + topic.plural}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <small role="status">
+                {term
+                  ? matches.length + " of " + rows.length + " " + topic.plural
+                  : rows.length + " " + topic.plural}
+              </small>
+            </>
+          )}
           <table aria-label={topic.title + " in " + place.name}>
             <thead>
               <tr>
                 <th scope="col">{topic.group}</th>
-                <th scope="col">{sex === "All" ? "People" : sex}</th>
+                <th scope="col">{sex === "All" ? "People" : label(sex)}</th>
                 <th scope="col">Share</th>
                 {country && <th scope="col">Nepal</th>}
               </tr>
