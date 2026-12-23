@@ -98,6 +98,12 @@ export const directory: Indicator[] = [
   },
   {
     topic: "Population",
+    id: "population_by_religion",
+    title: "Religion",
+    subtitle: "Residents",
+  },
+  {
+    topic: "Population",
     id: "population_by_disability",
     title: "Disability by type",
     subtitle: "Reported a disability",

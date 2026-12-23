@@ -18,6 +18,7 @@ export function writeProfileTables(dir, profiles, observations, members, dataset
     const projection = id === "population" && dataset === "cod-ps-npl" && status === "projection";
     const fiscal = o.period_type === "fiscal_year" &&
       (id === "local_government_expenditure" || id === "federal_transfers_to_local_governments");
+    // Withheld groups have a status of their own and no figure to tabulate.
     if (!census && !projection && !fiscal) continue;
     const key = [id, start, status, dataset].join("/");
     const source = sources.get(dataset);
@@ -58,7 +59,7 @@ export function writeProfileTables(dir, profiles, observations, members, dataset
         throw new Error("Incomplete breakdown " + place + "/" + table.id);
       return { ...table, rows };
     });
-    if (new Set(result.map((t) => t.id)).size !== 22)
+    if (new Set(result.map((t) => t.id)).size !== 23)
       throw new Error("Check indicator coverage in " + place);
     // The age chart uses the census, never the later projection.
     const census = result.find(t => t.id === "population" && t.status === "actual" && t.start.startsWith("2021-"));

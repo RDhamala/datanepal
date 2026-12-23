@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import type { Distribution } from "@/lib/data";
 import Link from "@/components/kit/Link";
 import { PopulationPyramid } from "./PopulationPyramid";
+import { RankedGroups } from "./RankedGroups";
 import { Search } from "@/components/Search";
 import { CountryMap, LocalMap } from "@/components/Atlas";
 import {
@@ -16,6 +17,7 @@ import {
   type Place,
   type Story,
 } from "@/lib/place-stories";
+import { groupTopics } from "@/lib/group-topics";
 import places from "@/generated/home.json";
 import { MobileFigures, MobileNav, PlaceSheet } from "./MobileExplorer";
 
@@ -424,6 +426,7 @@ function Reader({
   const [table, setTable] = useState(false);
   const [message, setMessage] = useState("");
   const seats = story.id === election.indicatorId;
+  const groups = groupTopics.find((t) => t.id === story.id);
   async function copy(cite: boolean, share = false) {
     try {
       const url = window.location.href.split("#")[0] + "#indicators";
@@ -482,6 +485,8 @@ function Reader({
         <Seats e={election} table={table} />
       ) : story.id === "age_sex" ? (
         <PopulationPyramid place={place} table={table} />
+      ) : groups ? (
+        <RankedGroups topic={groups} place={place} table={table} />
       ) : (
         <Trend story={story} table={table} index={index} place={place} />
       )}
@@ -532,7 +537,9 @@ const overview = [
   "age_sex",
 ];
 const isCensus = (s: Story) =>
-  s.id === "age_sex" || census.some(([id, title]) => id === s.id && title === s.title);
+  s.id === "age_sex" ||
+  groupTopics.some((t) => t.id === s.id) ||
+  census.some(([id, title]) => id === s.id && title === s.title);
 const keyOf = (s: Story) =>
   s.id === "literate_population" ? s.id + "-" + s.title : s.id;
 function available(place: Place, series: Story[], election: Distribution) {
@@ -551,6 +558,18 @@ function available(place: Place, series: Story[], election: Distribution) {
       points: population.points.slice(-1),
     });
   }
+  // After the headline census figures, before the housing measures.
+  ordered.splice(
+    ordered.findIndex((s) => s.id === "households_by_drinking_water"),
+    0,
+    ...groupTopics.map((t) => ({
+      ...population,
+      id: t.id,
+      title: t.title,
+      note: t.note + (place.level === 3 ? " Local counts exclude institutions." : ""),
+      points: population.points.slice(-1),
+    })),
+  );
   const fiscal = fiscalStories(place);
   return place.level
     ? [...ordered, ...fiscal]

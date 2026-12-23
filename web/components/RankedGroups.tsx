@@ -1,0 +1,107 @@
+import { useEffect, useState } from "react";
+import {
+  groupRows,
+  groupShare,
+  type GroupData,
+  type GroupTopic,
+} from "@/lib/group-topics";
+import { number, type Place } from "@/lib/place-stories";
+import { compact } from "@/lib/search-normalize.mjs";
+
+const SHOWN = 6;
+
+type Props = { topic: GroupTopic; place: Place; table: boolean };
+
+export function RankedGroups({ topic, place, table }: Props) {
+  const [data, setData] = useState<GroupData>();
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    topic
+      .load()
+      .then(setData)
+      .catch(() => setFailed(true));
+  }, [topic]);
+  if (!data && !failed) return <p>Loading {topic.plural}…</p>;
+  const total = place.values[5];
+  const rows = data && groupRows(data, place.id, total);
+  if (!rows) {
+    return (
+      <p>
+        {topic.title} unavailable. <a href="#profile">See the census profile</a>
+      </p>
+    );
+  }
+  const withheld = rows.some((r) => r.people === null);
+  const named = rows.filter((r) => r.people !== null && !r.combined);
+  const largest = named.slice(0, SHOWN);
+  const max = largest[0]?.people ?? 1;
+  const term = compact(query);
+  const matches = rows.filter((r) => compact(r.name).includes(term));
+  return (
+    <div className="dn-groups">
+      {table ? (
+        // The reader announces its own changes; typing here should not repeat them.
+        <div aria-live="off">
+          <input
+            type="search"
+            aria-label={"Search " + topic.plural}
+            placeholder={"Search " + topic.plural}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <small role="status">
+            {term
+              ? matches.length + " of " + rows.length + " rows"
+              : rows.length + " rows"}
+          </small>
+          <table aria-label={topic.title + " in " + place.name}>
+            <thead>
+              <tr>
+                <th scope="col">{topic.group}</th>
+                <th scope="col">People</th>
+                <th scope="col">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {matches.map((r) => (
+                <tr key={r.name}>
+                  <th scope="row">{r.name}</th>
+                  <td>{r.people === null ? "Combined" : number.format(r.people)}</td>
+                  <td>{r.people === null ? "–" : groupShare(r.people, total)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td>{number.format(total)}</td>
+                <td>100%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      ) : (
+        <ul aria-label={"Largest groups in " + place.name}>
+          {largest.map((r) => (
+            <li key={r.name}>
+              <span>{r.name}</span>
+              <strong>{number.format(r.people!)}</strong>
+              <small>{groupShare(r.people!, total)}</small>
+              <div>
+                <i style={{ width: (100 * r.people!) / max + "%" }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="dn-caption">
+        {!table &&
+          (rows.length > largest.length
+            ? "Largest groups as a share of all residents. The table lists every group recorded here. "
+            : "Groups as a share of all residents. ")}
+        {withheld && topic.withheld}
+      </p>
+    </div>
+  );
+}
