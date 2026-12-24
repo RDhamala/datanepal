@@ -12,7 +12,9 @@ province and Nepal, and no school, pupil or teacher is named.
 `ingestion/sources/cehrd_flash.py` reads annexes 2 (schools), 4 (students) and
 11 (teachers). It refuses an edition unless each table has 753 local
 governments, 77 districts and 7 provinces in the same rows, every subtotal
-adds up, and Nepal's totals equal the ones the report prints.
+adds up, girls plus boys and community plus private equal each total, and
+Nepal's totals equal the ones the report prints. The held teacher figures
+below are named in `held()` and are not held to the last two identities.
 
 ## Published
 

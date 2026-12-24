@@ -13,6 +13,7 @@ from ingestion.sources.cehrd_flash import (
     check,
     find,
     header_paths,
+    held,
 )
 
 SNAPSHOT = Path(__file__).parents[1] / "ingestion/snapshots/raw/cehrd_flash/flash_figures.parquet"
@@ -129,3 +130,43 @@ def test_an_annex_missing_from_the_page_is_refused():
         annex_links(page)
     page += '<a href="https://giwmscdnone.gov.np/media/files/Annex%2011%20Teachers.xlsx">11</a>' * 2
     assert len(annex_links(page)["11"]) == 1
+
+
+def _bump_chain(rows, **what):
+    """Add one to a figure in a local government and every total above it."""
+    local = next(
+        r for r in rows if r["row_level"] == "local" and all(r[k] == v for k, v in what.items())
+    )
+    for r in rows:
+        if all(r[k] == v for k, v in what.items()) and (
+            r is local
+            or (r["row_level"] == "district" and r["district_name"] == local["district_name"])
+            or (r["row_level"] == "province" and r["province_name"] == local["province_name"])
+            or r["row_level"] == "country"
+        ):
+            r["value"] += 1
+    return local
+
+
+def test_girls_and_boys_that_miss_the_total_are_refused(editions):
+    rows = copy.deepcopy(editions["2082"])
+    local = _bump_chain(
+        rows, annex_table="4.2", school_level="grades_6_8", sex="female", management="community"
+    )
+    with pytest.raises(ValueError, match=f"breakdowns do not add up.*{local['local_name']}"):
+        check(rows, "2082")
+
+
+def test_community_and_private_that_miss_the_total_are_refused(editions):
+    rows = copy.deepcopy(editions["2082"])
+    _bump_chain(rows, annex_table="2.1", management="community")
+    with pytest.raises(ValueError, match="breakdowns do not add up"):
+        check(rows, "2082")
+
+
+def test_held_teacher_figures_are_not_held_to_the_identity(editions):
+    # 2081's teacher table breaks female + male = all; it is never published.
+    rows = editions["2081"]
+    teachers = [r for r in rows if r["indicator"] == "teachers"]
+    assert teachers and all(held(r) for r in teachers)
+    check(rows, "2081")
