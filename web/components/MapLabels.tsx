@@ -118,6 +118,7 @@ export function MapLabelLayer({
             */
             stroke="var(--color-surface)"
             strokeWidth={Math.max(2.5, l.fontSize * 0.3)}
+            strokeOpacity={0.82}
             strokeLinejoin="round"
             style={{ paintOrder: "stroke fill" }}
           >

@@ -1,22 +1,14 @@
 import Link from "@/components/kit/Link";
-import { readerRamp as ramp } from "@/components/kit/topic";
+import { gold, hues, readerRamp as ramp } from "@/components/kit/topic";
 export const metadata = { title: "Design system" };
 const colors = [
   ["Ink", "#142336"],
   ["Secondary text", "#4e6175"],
   ["Links", "#185596"],
-  ["Selection", "#bb2440"],
+  ["Chosen place", "#bb2440"],
+  ["Key point", gold],
   ["Rules", "#dfe3e8"],
   ["Map", "#94b5d5"],
-];
-const regions = [
-  "#205c9f",
-  "#c73b4a",
-  "#148578",
-  "#d69732",
-  "#827596",
-  "#458eb8",
-  "#5867a5",
 ];
 export default function DesignSystem() {
   return (
@@ -48,9 +40,9 @@ export default function DesignSystem() {
             </div>
           ))}
         </div>
-        {[ramp, regions].map((row, i) => (
+        {[ramp, hues].map((row, i) => (
           <div key={i}>
-            <h3>{i ? "Provinces" : "Map scale · Low to high"}</h3>
+            <h3>{i ? "Groups" : "Map scale · Low to high"}</h3>
             <div className="dn-swatches">
               {row.map((color) => (
                 <div key={color}>

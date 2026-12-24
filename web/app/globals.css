@@ -590,10 +590,11 @@
   @apply text-ink-faint text-right tabular-nums;
 }
 .rl-track {
-  @apply bg-surface-sunken mt-1 block h-1.5;
+  @apply mt-1.5 block h-2 overflow-hidden rounded-full;
+  background: #f0f5fa;
 }
 .rl-bar {
-  @apply block h-full;
+  @apply block h-full rounded-full;
 }
 .rl-bar-off {
   background: var(--color-ink-faint);
@@ -616,7 +617,8 @@
   @apply text-ink-faint mr-2 inline-block w-5 text-right tabular-nums;
 }
 .rank-track {
-  @apply bg-surface-sunken mt-1 ml-7 block h-1.5 overflow-hidden;
+  @apply mt-1 ml-7 block h-2 overflow-hidden rounded-full;
+  background: #f0f5fa;
 }
 
 /*

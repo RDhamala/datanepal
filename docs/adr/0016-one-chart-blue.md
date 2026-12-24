@@ -26,6 +26,16 @@ ten accents, the four extra map ramps and `topicColor()` are deleted.
 **Women are teal and men are blue** (`--color-women`, `--color-men`), as in the
 approved pyramid, replacing ADR-0013's purple and green.
 
+**One warm mark per chart** (amended 2026-12-23). With every mark in blue,
+nothing on a chart stood out, and the owner asked whether it felt monotonous.
+Marigold (`gold` in `components/kit/topic.ts`) now marks the one thing a
+chart is about: the year being read, a gain between censuses, the selected
+province, or actual beside allocated spending. It never colours a group or
+decorates a map. Groups that are not a ranking take nine calm colours (`hues` in
+the same file), always with their names. Crimson, which used to
+mark any selection, now means the chosen place and nothing else. Both additions
+are checked by `npm run palette`.
+
 **Political parties keep their own colours**, from `components/reader/Seats.tsx`,
 in every seat chart. There the colour identifies the thing counted.
 
@@ -40,7 +50,7 @@ appears nowhere in the chart beside it explains nothing.
 ## Consequences
 
 **Good.** A measure looks the same wherever it is met, and crimson means
-"selected" everywhere, which it could not while Elections was red. A new topic
+the chosen place everywhere, which it could not while Elections was red. A new topic
 needs no new colour.
 
 **Costs.** Sections of a place profile are told apart by their headings and the

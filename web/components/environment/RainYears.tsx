@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { niceAxis } from "@/lib/chart-scale";
 import { againstAverage } from "@/lib/rainfall";
-import { accent, blue, land, muted, rule } from "@/components/reader/time";
+import { gold } from "@/components/kit/topic";
+import { blue, land, muted, rule } from "@/components/reader/time";
 
 export type RainYear = { year: number; mm: number };
 
@@ -88,7 +89,8 @@ export function RainYears({
               width={step * 0.72}
               y={Math.min(y(0), y(v))}
               height={Math.max(1, Math.abs(y(v) - y(0)))}
-              fill={i === at ? accent : v >= 0 ? blue : land}
+              rx="1.5"
+              fill={i === at ? gold : v >= 0 ? blue : land}
             />
           ))}
           {years.map(

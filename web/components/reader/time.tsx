@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { formatTicks, niceAxis } from "@/lib/chart-scale";
+import { gold } from "../kit/topic";
 import type { Point } from "@/lib/place-stories";
 
 export const blue = "#185596";
@@ -10,6 +11,8 @@ export const land = "#94b5d5";
 export const muted = "#4e6175";
 export const rule = "#dfe3e8";
 export const tint = "#f3f7fc";
+/** Marks beside the one being read. */
+export const pale = "#a9c6e3";
 
 export const one = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 1,
@@ -68,8 +71,12 @@ export function Timeline({ name, points, style, status: basis, nominal }: Props)
   const y = (v: number) =>
     base - ((base - top) * (v - axis.lo)) / (axis.hi - axis.lo || 1);
   const span = points[last].year - points[0].year || 1;
+  // Columns stay slim however few the years, and keep clear of the axis figures.
+  const slot =
+    style === "stems" ? Math.min(34, (0.6 * (right - left)) / (last + 1)) : 0;
+  const start = left + slot / 2;
   const x = (i: number) =>
-    left + ((right - left) * (points[i].year - points[0].year)) / span;
+    start + ((right - start) * (points[i].year - points[0].year)) / span;
   const line = points
     .map((p, i) => {
       const joined = i > 0 && p.year - points[i - 1].year === 1;
@@ -86,6 +93,7 @@ export function Timeline({ name, points, style, status: basis, nominal }: Props)
     if (x(i) - x(shown.at(-1)!) >= 72 && x(last) - x(i) >= 72) shown.push(i);
   if (last > 0) shown.push(last);
   const active = points[at];
+  const fade = useId();
   // A figure still open to revision is drawn hollow.
   const open = (p: Point) => style === "stems" && p.status === "provisional";
   const status = title(active.status ?? basis);
@@ -144,18 +152,21 @@ export function Timeline({ name, points, style, status: basis, nominal }: Props)
                 x2="443"
                 y1={y(t)}
                 y2={y(t)}
-                stroke={t ? rule : muted}
-                strokeDasharray={t ? "2 4" : undefined}
+                stroke={t ? "#e8edf2" : "#b3c0cd"}
               />
               <text x="47" y={y(t) + 5} textAnchor="end">
                 {labels[i]}
               </text>
             </g>
           ))}
-          {style === "area" && whole && last > 0 && (
+          <linearGradient id={fade} x2="0" y2="1">
+            <stop stopColor="#3f7fc4" stopOpacity=".34" />
+            <stop offset="1" stopColor="#3f7fc4" stopOpacity=".03" />
+          </linearGradient>
+          {style !== "stems" && whole && last > 0 && (
             <path
               d={line + "L" + x(last) + " " + y(0) + "H" + left + "Z"}
-              fill={tint}
+              fill={`url(#${fade})`}
             />
           )}
           {style !== "stems" && (
@@ -163,70 +174,77 @@ export function Timeline({ name, points, style, status: basis, nominal }: Props)
               d={line}
               fill="none"
               stroke={blue}
-              strokeWidth="3"
+              strokeWidth="2.5"
               strokeLinejoin="round"
+              strokeLinecap="round"
             />
           )}
-          {points.map((p, i) => (
-            <g key={p.year} fill={i === at ? accent : blue}>
-              {style === "stems" && (
-                <line
-                  x1={x(i)}
-                  x2={x(i)}
-                  y1={y(0)}
-                  y2={y(p.value)}
-                  stroke={i === at ? accent : blue}
-                  strokeWidth="3"
+          {style === "stems"
+            ? points.map((p, i) => (
+                <rect
+                  key={p.year}
+                  x={x(i) - slot / 2}
+                  y={Math.min(y(0), y(p.value))}
+                  width={slot}
+                  height={Math.max(1, Math.abs(y(p.value) - y(0)))}
+                  rx="3"
+                  fill={
+                    open(p)
+                      ? i === at
+                        ? "#fdf1df"
+                        : "#e4eff8"
+                      : i === at
+                        ? gold
+                        : pale
+                  }
+                  stroke={open(p) ? (i === at ? gold : pale) : "none"}
+                  strokeWidth="2"
+                  strokeDasharray={open(p) ? "4 3" : undefined}
                 />
-              )}
-              {open(p) ? (
+              ))
+            : points.length <= 12 &&
+              points.map((p, i) => (
                 <circle
+                  key={p.year}
                   cx={x(i)}
                   cy={y(p.value)}
-                  r="6"
+                  r="3.5"
                   fill="white"
-                  stroke={i === at ? accent : blue}
-                  strokeWidth="3"
+                  stroke={blue}
+                  strokeWidth="2"
                 />
-              ) : (
-                <circle
-                  cx={x(i)}
-                  cy={y(p.value)}
-                  r={style === "stems" ? 7 : points.length > 30 ? 1.8 : 4}
-                />
-              )}
-            </g>
-          ))}
+              ))}
           {shown.map((i) => (
             <text key={i} x={x(i)} y="216" textAnchor="middle">
               {short(points[i])}
             </text>
           ))}
           {style !== "stems" && (
-            <line
-              x1={x(at)}
-              x2={x(at)}
-              y1="24"
-              y2={base}
-              stroke={accent}
-              strokeDasharray="3 4"
-            />
+            <>
+              <line
+                x1={x(at)}
+                x2={x(at)}
+                y1={y(active.value)}
+                y2={y(0)}
+                stroke={gold}
+              />
+              <circle
+                cx={x(at)}
+                cy={y(active.value)}
+                r="12"
+                fill={gold}
+                opacity=".18"
+              />
+              <circle
+                cx={x(at)}
+                cy={y(active.value)}
+                r="6"
+                fill={gold}
+                stroke="white"
+                strokeWidth="2"
+              />
+            </>
           )}
-          <circle
-            cx={x(at)}
-            cy={y(active.value)}
-            r="12"
-            fill={accent}
-            fillOpacity=".13"
-          />
-          <circle
-            cx={x(at)}
-            cy={y(active.value)}
-            r="6"
-            fill={open(active) ? "white" : accent}
-            stroke={open(active) ? accent : "white"}
-            strokeWidth={open(active) ? 3 : 2}
-          />
         </svg>
       </div>
       {last > 0 && (

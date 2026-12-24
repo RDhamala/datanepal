@@ -1,20 +1,10 @@
 "use client";
 
 import { number, type Place } from "@/lib/place-stories";
+import { hues } from "../kit/topic";
 import { blue, land, signed } from "./time";
 
 export type Part = { name: string; value: number; color?: string };
-export const hues = [
-  "#205c9f",
-  "#c73b4a",
-  "#148578",
-  "#d69732",
-  "#827596",
-  "#458eb8",
-  "#5867a5",
-  "#aa5c37",
-  "#606d86",
-];
 export const share = (n: number, total: number) => {
   if (!total) return "—";
   const p = (100 * n) / total;
@@ -37,17 +27,29 @@ export function pooled(rows: Part[], keep = 6) {
 export function PeriodBars({
   rows,
   max,
+  years,
 }: {
   rows: { label: string; value: number; text: string }[];
   max: number;
+  /** Two dates of one figure, so what was added since can be marked. */
+  years?: boolean;
 }) {
   return (
-    <div>
-      {rows.map((r) => (
+    <div className="dn-periods">
+      {rows.map((r, i) => (
         <div className="dn-bar" key={r.label}>
           <span>{r.label}</span>
           <div>
-            <i style={{ width: (100 * r.value) / (max || 1) + "%" }} />
+            <i
+              style={
+                {
+                  width: (100 * r.value) / (max || 1) + "%",
+                  // Where the earlier figure ended, so the rest reads as the gain.
+                  "--was":
+                    i && years ? (100 * rows[0].value) / (r.value || 1) + "%" : "100%",
+                } as React.CSSProperties
+              }
+            />
           </div>
           <strong>{r.text}</strong>
         </div>

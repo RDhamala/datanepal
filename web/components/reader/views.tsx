@@ -412,6 +412,7 @@ function history(c: Context): Option {
           />
         ) : (
           <P.PeriodBars
+            years
             max={rate ? 100 : Math.max(a.value, b.value)}
             rows={story.points.map((p) => ({ ...p, label: String(p.year) }))}
           />

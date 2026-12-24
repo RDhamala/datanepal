@@ -1,8 +1,9 @@
 "use client";
 
+import { gold } from "../kit/topic";
 import { useSeen } from "./motion";
 
-/** A sparkline in its topic's colour that draws in when it scrolls into view. */
+/** A sparkline that draws in when it scrolls into view, its latest year in gold. */
 export function Spark({
   points,
   color,
@@ -45,7 +46,7 @@ export function Spark({
         className="proto-draw"
         data-seen={seen}
       />
-      <circle cx={x(last)} cy={y(vs[last])} r={2.75} fill={color} />
+      <circle cx={x(last)} cy={y(vs[last])} r={3} fill={gold} />
     </svg>
   );
 }

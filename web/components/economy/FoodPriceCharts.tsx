@@ -6,7 +6,7 @@ import type { Food } from "@/lib/food-prices";
 import { monthName } from "@/lib/months";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import Link from "@/components/kit/Link";
-import { readerBlue } from "@/components/kit/topic";
+import { gold, readerBlue } from "@/components/kit/topic";
 
 type Series = Record<string, (number | null)[]>;
 type Latest = Record<string, number | null>;
@@ -519,20 +519,13 @@ function MonthLine({
               {label}
             </text>
           ))}
-          <line
-            x1={x(at)}
-            x2={x(at)}
-            y1={top}
-            y2={base}
-            stroke="#bb2440"
-            strokeDasharray="3 4"
-          />
+          <line x1={x(at)} x2={x(at)} y1={top} y2={base} stroke={gold} />
           {value != null && (
             <circle
               cx={x(at)}
               cy={y(value)}
               r="6"
-              fill="#bb2440"
+              fill={gold}
               stroke="white"
               strokeWidth="2"
             />

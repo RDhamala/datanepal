@@ -74,6 +74,11 @@ export default function About() {
           (CC BY-IGO 3.0) for Byas, Darchula and Sudur Paschim. Census figures and areas
           retain their original coverage.
         </p>
+        <p className="text-ink-soft max-w-prose text-[14px] leading-relaxed">
+          The mountains on the homepage map are drawn from{" "}
+          <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>. SRTM
+          and GMTED2010 terrain data courtesy of the U.S. Geological Survey.
+        </p>
       </details>
       <details id="privacy">
         <summary>Privacy</summary>

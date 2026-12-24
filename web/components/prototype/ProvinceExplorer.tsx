@@ -468,8 +468,9 @@ export function ProvinceExplorer({
                   data-groups=""
                   style={{
                     fill: "none",
-                    stroke: COLOR.inkSoft,
-                    strokeWidth: STROKE.boundaryGroup,
+                    // White like every other border, only wider.
+                    stroke: COLOR.surface,
+                    strokeWidth: 1.5 * STROKE.boundaryGroup,
                     strokeLinejoin: "round",
                   }}
                 >
@@ -585,7 +586,7 @@ export function ProvinceExplorer({
                   : `, ${metric.unit.name_en.toLowerCase()}`
                 : ""}
             </p>
-            <div className="flex h-2 overflow-hidden">
+            <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
               {style.ramp.map((c) => (
                 <span key={c} className="proto-fill flex-1" style={{ background: c }} />
               ))}
@@ -679,7 +680,7 @@ export function ProvinceExplorer({
                       </span>
                       <span className="rank-track">
                         <span
-                          className="proto-grow block h-full"
+                          className="proto-grow block h-full rounded-full"
                           data-seen={seen}
                           style={{
                             width: `${

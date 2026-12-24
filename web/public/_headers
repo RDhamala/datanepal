@@ -40,3 +40,7 @@
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
   Access-Control-Allow-Origin: *
+
+# Stated here so that nosniff above can never hide the homepage mountains.
+/relief/*.avif
+  Content-Type: image/avif
