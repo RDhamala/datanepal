@@ -1,7 +1,8 @@
 # Mountain relief on the maps
 
-`nepal.avif` (1050 × 612) and `nepal-small.avif` (630 × 367, phones) are light
-and shade only, with a transparent background, drawn over the district fills.
+`nepal.avif` (1050 × 612) is light and shade only, with a transparent background,
+drawn over the district fills of the pictures shown when a link is shared. The
+homepage map keeps its dot pattern instead; the owner preferred it.
 
 The other 77 files, one per district (`kathmandu.avif`), do the same for the map of
 a district's local governments. Each is 660 px on its longer side.
