@@ -113,6 +113,7 @@ export type Topic = {
 // Defined in lib/types.ts so a client component can import the shape without
 // importing this module, which reads Parquet from disk.
 import type { Unit } from "./types";
+import type { SchoolYear, Schools } from "./schools";
 export type { Unit };
 
 export type PublishedTable = {
@@ -838,6 +839,14 @@ export async function povertyFor(placeId: string): Promise<Poverty | null> {
 /* ------------------------------------------------- health facilities */
 
 export const HEALTH_INDICATOR = "health_facilities";
+
+/** Each Flash indicator's national headline, from Nepal's schoolsFor(). */
+const SCHOOL_HEADLINE: Record<string, (y: SchoolYear) => number | null> = {
+  schools: (y) => y.schools.all,
+  school_students: (y) => y.students.all,
+  community_school_teachers: (y) => y.teachers?.all ?? null,
+  community_school_students_per_teacher: (y) => y.bands[0].perTeacher,
+};
 
 export type Health = {
   /** "December 2026": when the register was read. */
@@ -2534,6 +2543,8 @@ export function nationalHeadline(
     poverty?: Poverty | null;
     /** Nepal's healthFor(), held so public and private stay apart. */
     health?: Health | null;
+    /** Nepal's schoolsFor() (lib/schools.ts), held for its academic years. */
+    schools?: Schools | null;
     /** Nepal's disastersFor(). */
     disasters?: Disasters | null;
     /** Nepal's rainfallFor(), held so no chart draws it without its average. */
@@ -2617,6 +2628,28 @@ export function nationalHeadline(
           points: [],
         }
       : null;
+  }
+  if (ctx.schools && indicatorId in SCHOOL_HEADLINE) {
+    const y = ctx.schools.latest;
+    const value = SCHOOL_HEADLINE[indicatorId](y);
+    return value == null
+      ? null
+      : {
+          value,
+          unit: ctx.units.find(
+            (u) =>
+              u.unit_id ===
+              (indicatorId === "schools"
+                ? "count"
+                : indicatorId === "community_school_students_per_teacher"
+                  ? "ratio"
+                  : "persons"),
+          ),
+          period: y.label,
+          status: "school census",
+          datasetId: "cehrd-flash",
+          points: [],
+        };
   }
   if (indicatorId === DISASTER_INDICATOR) {
     const latest = ctx.disasters?.years.at(-1);

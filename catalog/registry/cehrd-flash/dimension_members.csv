@@ -1,0 +1,9 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+school_level,all,Grades 1-12,कक्षा १-१२,0,
+school_level,grades_1_5,Grades 1-5,कक्षा १-५,1,
+school_level,grades_6_8,Grades 6-8,कक्षा ६-८,2,
+school_level,grades_9_10,Grades 9-10,कक्षा ९-१०,3,
+school_level,grades_11_12,Grades 11-12,कक्षा ११-१२,4,
+school_management,all,All schools,,0,
+school_management,community,Community,,1,
+school_management,institutional,Institutional (private),,2,
