@@ -49,7 +49,7 @@ describe("the sitemap", () => {
     expect(pages.sort()).toEqual(
       listed.map((i) => `/indicators/${indicatorSlug(i.indicator_id)}/`).sort(),
     );
-    expect(paths.filter((p) => /^\/topics\/.+/.test(p)).length).toBe(10);
+    expect(paths.filter((p) => /^\/topics\/.+/.test(p)).length).toBe(11);
   });
 
   it("advertises no URL that redirects or does not ship", () => {

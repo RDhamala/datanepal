@@ -287,8 +287,8 @@ export type TopicCard = {
 /**
  * Topics that currently have something in them.
  *
- * `liveTopics` returns twelve, two of which hold no indicators at all --
- * Tourism is `planned` and Geography is live with nothing under it. Featuring
+ * `liveTopics` returns twelve, one of which holds no indicators at all --
+ * Geography is live with nothing under it. Featuring
  * an empty domain prominently is the "Coming soon" pattern the approved
  * prototype is full of and the brief explicitly rejects, so they are filtered
  * here rather than rendered grey.
@@ -317,6 +317,7 @@ const TOPIC_HEADLINE: Record<string, string> = {
   infrastructure: "electricity_access_pct",
   environment: "forest_area_pct",
   labour: "unemployment_rate",
+  tourism: "tourist_arrivals",
 };
 
 export async function topicCards(): Promise<TopicCard[]> {

@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw_moctca_tourism
+    schema: raw_moctca_tourism
+    description: >
+      National tourism figures from the Ministry of Culture, Tourism & Civil
+      Aviation's workbook Nepal Tourism Statistics 2025: arrivals by year,
+      month, entry, nationality and purpose; average stay; foreign visitors to
+      each protected area; mountaineering permits; and foreign exchange earnings
+      from tourism. See ingestion/sources/moctca_tourism.py, which checks each
+      table against its totals and against figures published elsewhere.
+    tables:
+      - name: tourism_figures
+        description: One row per (measure, period, month, breakdown, member, sex, unit).
+      - name: _dlt_loads
+        description: dlt load log, read by int_dataset_provenance.

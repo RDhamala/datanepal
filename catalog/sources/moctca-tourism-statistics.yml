@@ -1,0 +1,86 @@
+dataset_id: moctca-tourism-statistics
+title: Nepal — Tourism Statistics 2025 (Ministry of Culture, Tourism & Civil Aviation)
+title_ne: नेपाल पर्यटन तथ्याङ्क २०२५
+description: >
+  Nepal Tourism Statistics 2025, the Ministry of Culture, Tourism & Civil
+  Aviation's yearly workbook. Seven of its tables, all for Nepal as a whole:
+  tourist arrivals by year since 1964, by air and overland; arrivals by month
+  since 1995; arrivals by nationality and by purpose of visit since 2017; the
+  average length of stay; foreign visitors to each of 20 national parks,
+  reserves and conservation areas since 2016; mountaineering teams and
+  climbers given permits in 2025; and foreign exchange earnings from tourism
+  by fiscal year. The ministry compiles them from the Department of
+  Immigration, the Department of National Parks and Wildlife Conservation, the
+  Department of Tourism, the Nepal Mountaineering Association and Nepal
+  Rastra Bank.
+publisher_org_id: moctca
+acquired_from_org_id: moctca
+acquisition_method: official_download
+source_tier: A
+url: https://tourism.gov.np/content/711/nepal-tourism-statistics-2025/
+artifact_url: https://giwmscdnone.gov.np/media/files/Nepal%20Tourism%20Statistics%202025_mkmdltz.xlsx
+licence_id: gov-open
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+vintage: "2025"
+geographic_granularity: country
+update_frequency: annual
+revises_published_values: true
+ingestion_difficulty: moderate
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Licence, checked 2026-12-23: the dataset page, the ministry's home page and
+#   every sheet of the workbook state no licence and no reuse terms. The 2024
+#   edition's PDF says "Copyright @ Ministry of Culture, Tourism & Civil
+#   Aviation" and grants nothing. `gov-open` is the project's value for
+#   government data published without explicit terms (ADR-0006), as for FCGO,
+#   MoF and MoH. robots.txt on tourism.gov.np: "User-agent: *",
+#   "Crawl-delay: 10", nothing disallowed; giwmscdnone.gov.np has none (404).
+# - All aggregates. The workbook holds no row about a person.
+# - Arrivals count entries, not people: a tourist who comes twice is counted
+#   twice. Nationality and purpose start in 2017. Before that, nationalities
+#   do not add up to the total (2015 prints 204,469 for the United Kingdom),
+#   and purposes were split eight ways, not four.
+# - Faults kept as printed: nationalities sum to 20 more than the total in
+#   2024, purposes to 6 more in 2019, and protected areas to more than the
+#   printed total in 2019 (741), 2020 (1,103), 2023 (3) and 2024 (4).
+# - The 2025 edition's fact sheet swaps trekking and pilgrimage for 2024
+#   (175,575 and 166,394). Its purpose table, which is published here, agrees
+#   with the 2024 edition's text: 14.5% trekking, 15.3% pilgrimage.
+# - Protected areas are a breakdown of Nepal, not places. The protected_area
+#   places in the spine are the pieces of eleven areas lying outside local
+#   units, one per district (Chitwan National Park is four), and nine of the
+#   20 areas have no piece at all. Each figure is for a whole area, never
+#   split between the districts it spans. Names are printed as the source
+#   prints them, mending only spaces and capitals; the source's "Apinappa",
+#   "Kanchanjunga" and "Gaurishanker", and its "wildlife reserve" for Parsa
+#   and Shuklaphanta (national parks since 2017), are kept. Shivapuri Nagarjun,
+#   Shuklaphanta, Koshi Tappu and Krishnasar were not counted in 2016 and
+#   2017 ("NA"); they have no figure for those years.
+# - Mountaineering is 2025 only: the workbook has one year of permits. The
+#   2,590 teams are 334 on Department of Tourism permits and 2,256 on Nepal
+#   Mountaineering Association permits, which is how the fact sheet adds up.
+# - Earnings are Nepal Rastra Bank's, reprinted by the ministry. Only fiscal
+#   years from 2075/76 are published, because the platform dates fiscal years
+#   from a cited seed that starts there; 2057/58 to 2074/75 stay in staging.
+#   2082/83 covers six months and is not read.
+caveats:
+  - >-
+    Arrivals count entries, not people. Nationality and purpose of visit
+    start in 2017.
+  - >-
+    Small mismatches in the source are kept as printed, such as protected
+    areas adding up to 741 more than the 2019 total.
+  - >-
+    Protected-area figures are for each whole park or conservation area, not
+    for the districts it spans.
+  - >-
+    Protected areas count visits by foreigners only; someone visiting two
+    areas is counted twice.
+  - >-
+    Mountaineering covers 2025 only. Earnings come from Nepal Rastra Bank,
+    from 2075/76.
+  - >-
+    No reuse licence stated; we reuse it with attribution.
+raw_schemas: [raw_moctca_tourism]
+feeds: [observation_dimensions, observations]

@@ -91,6 +91,13 @@ const introductions: Partial<Record<string, string>> = {
   electricity_access_pct: "Share of people with electricity.",
   forest_area_pct: "Share of land that is forest.",
   secondary_income_credit_usd: "Mostly money sent home by workers.",
+  tourist_arrivals: "Foreign visitors counted as they enter Nepal.",
+  tourist_average_stay: "Days a tourist stayed, on average.",
+  protected_area_foreign_visitors: "Paid foreign visits to parks and reserves.",
+  mountaineering_teams: "Teams given a permit to climb a peak.",
+  mountaineering_climbers: "Climbers given a permit, by sex.",
+  tourism_earnings_npr: "Foreign exchange earned from tourists.",
+  tourism_earnings_usd: "Foreign exchange earned from tourists.",
 };
 
 export function introductionOf(ind: Pick<Indicator, "indicator_id" | "definition">) {

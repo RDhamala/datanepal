@@ -126,6 +126,7 @@ const VIEW: Record<string, View> = {
       sub: "By fiscal year, mid-July to mid-July.",
     },
   },
+  tourism: { headline: "tourist_arrivals", trend: "tourist_arrivals" },
   elections: {
     headline: "hor_fptp_seats_won",
     seats: "hor_fptp_seats_won",

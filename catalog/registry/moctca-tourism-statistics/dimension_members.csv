@@ -1,0 +1,53 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+entry_mode,all,All tourists,,0,
+entry_mode,air,By air,,1,all
+entry_mode,land,Overland,,2,all
+nationality,all,All nationalities,,0,
+nationality,australia,Australia,,1,all
+nationality,bangladesh,Bangladesh,,2,all
+nationality,canada,Canada,,3,all
+nationality,china,China,,4,all
+nationality,france,France,,5,all
+nationality,germany,Germany,,6,all
+nationality,india,India,,7,all
+nationality,italy,Italy,,8,all
+nationality,japan,Japan,,9,all
+nationality,malaysia,Malaysia,,10,all
+nationality,myanmar,Myanmar,,11,all
+nationality,netherlands,Netherlands,,12,all
+nationality,south_korea,South Korea,,13,all
+nationality,spain,Spain,,14,all
+nationality,sri_lanka,Sri Lanka,,15,all
+nationality,thailand,Thailand,,16,all
+nationality,united_kingdom,United Kingdom,,17,all
+nationality,united_states,United States,,18,all
+nationality,other_countries,Other countries,,19,all
+visit_purpose,all,All purposes,,0,
+visit_purpose,holiday,Holiday and pleasure,,1,all
+visit_purpose,trekking_mountaineering,Trekking and mountaineering,,2,all
+visit_purpose,pilgrimage,Pilgrimage,,3,all
+visit_purpose,other,Other purposes,,4,all
+protected_area,all,All protected areas,,0,
+protected_area,annapurna,Annapurna Conservation Area,,1,all
+protected_area,api_nampa,Apinappa Conservation Area,,2,all
+protected_area,banke,Banke National Park,,3,all
+protected_area,bardiya,Bardiya National Park,,4,all
+protected_area,chitwan,Chitwan National Park,,5,all
+protected_area,dhorpatan,Dhorpatan Hunting Reserve,,6,all
+protected_area,gaurishankar,Gaurishanker Conservation Area,,7,all
+protected_area,kanchenjunga,Kanchanjunga Conservation Area,,8,all
+protected_area,khaptad,Khaptad National Park,,9,all
+protected_area,koshi_tappu,Koshi Tappu Wildlife Reserve,,10,all
+protected_area,krishnasar,Krishnasar Conservation Area,,11,all
+protected_area,langtang,Langtang National Park,,12,all
+protected_area,makalu_barun,Makalu Barun National Park,,13,all
+protected_area,manaslu,Manaslu Conservation Area,,14,all
+protected_area,parsa,Parsa Wildlife Reserve,,15,all
+protected_area,rara,Rara National Park,,16,all
+protected_area,sagarmatha,Sagarmatha National Park,,17,all
+protected_area,shey_phoksundo,Shey Phoksundo National Park,,18,all
+protected_area,shivapuri_nagarjun,Shivapuri Nagarjun National Park,,19,all
+protected_area,shuklaphanta,Shuklaphanta Wildlife Reserve,,20,all
+permit_authority,all,All permits,,0,
+permit_authority,dot,Department of Tourism,,1,all
+permit_authority,nma,Nepal Mountaineering Association,,2,all
