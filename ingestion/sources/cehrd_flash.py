@@ -311,6 +311,52 @@ def read_workbook(content: bytes, edition: str, url: str) -> list[dict[str, Any]
     return out
 
 
+def held(r: dict[str, Any]) -> bool:
+    """Figures read but never published, for reasons in docs/cehrd-flash.md.
+
+    Private-school teachers (2082 repeats 2081, so their all-schools total
+    is off by the same amount), and every 2081 teacher figure (female plus male
+    differs from the total in 1,558 rows of table 11.1).
+    """
+    return r["indicator"] == "teachers" and (
+        r["management"] != "community" or r["edition"] == "2081"
+    )
+
+
+def breakdowns_add_up(rows: list[dict[str, Any]], edition: str) -> None:
+    """Female plus male is all, and community plus institutional is all.
+
+    The registry says each dimension's 'all' is its members' sum, so a place
+    whose parts do not add up fails here rather than publishing two totals.
+    Checked for every published figure; held() names the ones that are not.
+    """
+    cells = {
+        (r["row_index"], r["indicator"], r["school_level"], r["management"], r["sex"]): r
+        for r in rows
+        if not held(r)
+    }
+    wrong = []
+    for (row, indicator, level, management, sex), r in cells.items():
+        for parts, whole in (
+            ([("female", management), ("male", management)], sex == "all"),
+            ([(sex, "community"), (sex, "institutional")], management == "all"),
+        ):
+            got = [cells.get((row, indicator, level, m, x)) for x, m in parts]
+            if not whole or None in got:
+                continue
+            if abs(sum(g["value"] for g in got) - r["value"]) > 0.5:
+                wrong.append(
+                    f"{r['local_name'] or r['district_name'] or r['province_name']} "
+                    f"(annex {r['annex_table']}, {indicator}, {level}, {management}, {sex}): "
+                    f"{' + '.join(str(int(g['value'])) for g in got)} is not {int(r['value'])}"
+                )
+    if wrong:
+        raise ValueError(
+            f"Flash {edition}: {len(wrong)} breakdowns do not add up to their total, "
+            f"e.g. {'; '.join(wrong[:3])}"
+        )
+
+
 def check(rows: list[dict[str, Any]], edition: str) -> None:
     """Refuse an edition that is incomplete, does not add up, or misreads Nepal."""
     tables = {r["annex_table"] for r in rows}
@@ -377,6 +423,7 @@ def check(rows: list[dict[str, Any]], edition: str) -> None:
     wrong = sorted(k for k in own if abs(own[k] - sums.get(k, 0)) > 0.5)
     if wrong:
         raise ValueError(f"Flash {edition}: {len(wrong)} subtotals do not add up, e.g. {wrong[:3]}")
+    breakdowns_add_up(rows, edition)
     # Nepal's totals, against the report.
     national = {
         (r["indicator"], r["school_level"], r["management"], r["sex"]): r["value"]

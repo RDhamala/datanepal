@@ -38,6 +38,8 @@ export type Band = {
   girls: number;
   /** Community schools, latest year only. Null where the year has none. */
   teachers: number | null;
+  /** Of `teachers`, women. */
+  women: number | null;
   /** Community students per community teacher. Null where there are no teachers. */
   perTeacher: number | null;
 };
@@ -129,6 +131,7 @@ const schoolsIndex = () =>
             students: students(b.id),
             girls: students(b.id, "female").all,
             teachers: maybe(`community_school_teachers|school_level=${b.id}|sex=all`),
+            women: maybe(`community_school_teachers|school_level=${b.id}|sex=female`),
             perTeacher: maybe(
               `community_school_students_per_teacher|school_level=${b.id}`,
             ),
