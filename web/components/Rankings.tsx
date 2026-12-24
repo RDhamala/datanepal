@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "@/components/kit/Link";
 import {
+  headingOf,
+  isLevel,
+  mapBreaks,
   rankAll,
   selectRows,
   valueText,
@@ -22,6 +26,11 @@ import {
   address (?m= indicator, &c= category, &in= province, &sort=), read after
   mount because a static page has no server to read it.
 */
+
+// Only some lists have a map, so its code comes with the first one that does.
+const RankingsMap = dynamic(() =>
+  import("@/components/RankingsMap").then((m) => m.RankingsMap),
+);
 
 type View = { m: string; c: string; province: string; order: Order };
 export type RankSeed = {
@@ -106,7 +115,6 @@ export function Rankings({
 
   const measure = measures.find((x) => x.id === view.m)!;
   const option = measure.options.findIndex((o) => o.id === view.c);
-  const label = measure.options[option].label;
   const ready = places && loaded?.id === view.m ? loaded.data : null;
   const result = useMemo(
     () => (places && ready ? rankAll(places, ready, option) : null),
@@ -136,7 +144,20 @@ export function Rankings({
   const reference = summary && (share || view.c === "person") ? summary.nepal : null;
   const width = (value: number) =>
     summary?.top ? `${((100 * value) / summary.top).toFixed(2)}%` : "0%";
-  const missing = summary ? 753 - summary.ranked : 0;
+  const absent = (result?.rows ?? []).filter(
+    (r) =>
+      r.value === undefined &&
+      (!view.province || r.href.startsWith(`/np/${view.province}/`)),
+  ).length;
+  // Groups under ten people are folded by the source; small shares by us.
+  const few = ready?.least ? `Fewer than ${ready.least}` : "Fewer than 10";
+  const breaks = useMemo(
+    () =>
+      result && (measure.group || (share && isLevel(result.rows)))
+        ? mapBreaks(measure, result.rows)
+        : null,
+    [result, measure, share],
+  );
   const provinceName = provinces.find(([slug]) => slug === view.province)?.[1];
   const topics = [...new Set(measures.map((m) => m.topic))];
 
@@ -220,10 +241,7 @@ export function Rankings({
       </div>
 
       <div className="rankings-head">
-        <h2>
-          {measure.title}
-          {label && `: ${label}`}
-        </h2>
+        <h2>{headingOf(measure, measure.options[option])}</h2>
         <p>
           {measure.base && `Share of ${measure.base} · `}
           {measure.period}
@@ -247,6 +265,16 @@ export function Rankings({
           }`}
       </p>
 
+      {!failed && result && breaks && (
+        <RankingsMap
+          rows={result.rows}
+          breaks={breaks}
+          province={view.province}
+          few={few}
+          text={text}
+        />
+      )}
+
       {failed ? (
         <p className="rankings-empty">
           The figures could not load.{" "}
@@ -262,14 +290,23 @@ export function Rankings({
           {provinceName ? ` in ${provinceName}` : ""}.
         </p>
       ) : (
-        <ol className="rankings-list" aria-label="Local governments, ranked">
+        <ol
+          className="rankings-list"
+          data-group={measure.group || undefined}
+          aria-label={
+            measure.group ? "Local governments by share" : "Local governments, ranked"
+          }
+        >
           {visible.map((r) => (
             <li key={r.href}>
               <Link href={r.href}>
-                <span className="rankings-n">
-                  {r.rank !== undefined && <span className="sr-only">Rank </span>}
-                  {r.rank ?? "–"}
-                </span>
+                {!measure.group && (
+                  <span className="rankings-n">
+                    {r.rank !== undefined && <span className="sr-only">Rank </span>}
+                    {r.rank ?? "–"}
+                    {r.joint && <small>joint</small>}
+                  </span>
+                )}
                 <span className="rankings-name">
                   {r.name}
                   <small>{r.where}</small>
@@ -278,9 +315,7 @@ export function Rankings({
                   <i style={{ width: width(r.value ?? 0) }} />
                   {reference !== null && <b style={{ left: width(reference) }} />}
                 </span>
-                <strong>
-                  {r.value === undefined ? "Fewer than 10" : text(r.value)}
-                </strong>
+                <strong>{r.value === undefined ? few : text(r.value)}</strong>
               </Link>
             </li>
           ))}
@@ -297,10 +332,13 @@ export function Rankings({
           {all ? `Show the first ${FIRST}` : `Show all ${count}`}
         </button>
       )}
-      {summary && missing > 0 && (
+      {absent > 0 && (
         <p className="rankings-note">
-          {missing} local governments have fewer than 10 people in this group and are
-          not ranked.
+          {provinceName && `In ${provinceName}, `}
+          {absent} {absent === 1 ? "local government has" : "local governments have"}{" "}
+          fewer than{" "}
+          {ready?.least ? `${ready.least} ${measure.base}` : "10 people in this group"}{" "}
+          and {absent === 1 ? "is" : "are"} not {measure.group ? "listed" : "ranked"}.
         </p>
       )}
     </div>

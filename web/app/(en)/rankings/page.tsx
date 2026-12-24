@@ -40,7 +40,7 @@ export default function RankingsPage() {
       <div className="dn-page-title">
         <div>Rankings</div>
         <h1>Rank local governments</h1>
-        <p>Sort all 753 by any census indicator, federal grants or spending.</p>
+        <p>Sort all 753 by census figures or budgets.</p>
       </div>
       <script dangerouslySetInnerHTML={{ __html: WAIT }} />
       <noscript>
