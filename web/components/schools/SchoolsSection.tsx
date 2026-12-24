@@ -9,7 +9,13 @@ import {
 import { hrefOf } from "@/lib/editorial";
 import { formatNumber } from "@/lib/format";
 import { LOCAL_TYPES } from "@/lib/place";
-import { changeOf, schoolsFor, type SchoolYear, type Schools } from "@/lib/schools";
+import {
+  changeOf,
+  schoolsFor,
+  type Band,
+  type SchoolYear,
+  type Schools,
+} from "@/lib/schools";
 import type { Unit } from "@/lib/types";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import Link from "@/components/kit/Link";
@@ -38,7 +44,7 @@ const SCHOOLS_ABOUT =
 const MAP_HEADING: Record<string, string> = {
   schools: "Schools",
   school_students: "Students",
-  community_school_teachers: "Teachers",
+  community_school_teachers: "Women teachers",
   community_school_students_per_teacher: "Students per teacher",
   all: "Schools",
 };
@@ -57,14 +63,6 @@ const COUNT: Unit = {
   unit_kind: "count",
   symbol: null,
   name_en: "schools",
-  currency_code: null,
-  price_basis: null,
-};
-const PERSONS: Unit = {
-  unit_id: "persons",
-  unit_kind: "count",
-  symbol: null,
-  name_en: "teachers",
   currency_code: null,
   price_basis: null,
 };
@@ -272,10 +270,15 @@ function Teachers({ place, year }: { place: Place; year: SchoolYear }) {
   const bands = year.bands.filter((b) => b.teachers != null);
   const max = Math.max(1, ...bands.map((b) => b.teachers!));
   const { all, women } = year.teachers;
+  /** Percent women, or null where CEHRD gives no women's figure. */
+  const share = (b: Band) =>
+    b.women == null || !b.teachers ? null : pct(b.women, b.teachers);
+  const known = bands.filter((b) => share(b) != null);
+  const [low, high] = [known[0], known.at(-1)];
   return (
     <ChartFrame
       title={`Teachers in community schools, ${year.label}`}
-      finding={`${pct(women, all)}% are women: ${pct(bands[0].women ?? 0, bands[0].teachers || 1)}% in grades 1-5, ${pct(bands.at(-1)!.women ?? 0, bands.at(-1)!.teachers || 1)}% in grades 11-12.`}
+      finding={`${pct(women, all)}% are women${low && high && low !== high ? `: ${share(low)}% in ${low.name.toLowerCase()}, ${share(high)}% in ${high.name.toLowerCase()}` : ""}.`}
       accent={readerBlue}
       source={SOURCE}
       status="School census"
@@ -294,8 +297,8 @@ function Teachers({ place, year }: { place: Place; year: SchoolYear }) {
               key: b.id,
               cells: [
                 b.name,
-                formatNumber(b.women ?? 0),
-                formatNumber(b.teachers! - (b.women ?? 0)),
+                b.women == null ? "–" : formatNumber(b.women),
+                b.women == null ? "–" : formatNumber(b.teachers! - b.women),
                 formatNumber(b.teachers!),
               ],
             })),
@@ -320,13 +323,25 @@ function Teachers({ place, year }: { place: Place; year: SchoolYear }) {
           {bands.map((b) => (
             <li key={b.id}>
               <span>{b.name}</span>
-              <small>{pct(b.women ?? 0, b.teachers || 1)}% women</small>
+              <small>
+                {share(b) == null ? "No figure by sex" : `${share(b)}% women`}
+              </small>
               <strong>{formatNumber(b.teachers!)}</strong>
               <div aria-hidden="true">
-                <b style={{ width: `${(100 * (b.women ?? 0)) / max}%` }} />
-                <b
-                  style={{ width: `${(100 * (b.teachers! - (b.women ?? 0))) / max}%` }}
-                />
+                {b.women == null ? (
+                  // One plain bar: the total is known, its split is not.
+                  <b
+                    style={{
+                      width: `${(100 * b.teachers!) / max}%`,
+                      background: "#c9d3dc",
+                    }}
+                  />
+                ) : (
+                  <>
+                    <b style={{ width: `${(100 * b.women) / max}%` }} />
+                    <b style={{ width: `${(100 * (b.teachers! - b.women)) / max}%` }} />
+                  </>
+                )}
               </div>
             </li>
           ))}
@@ -512,8 +527,8 @@ export async function SchoolsTopicSection({
     value: (r: Row) => number | null;
     /** How one value reads: "17.3%", "1,442 schools". */
     show: (v: number) => string;
-    /** Says the range, given each end already shown with its place. */
-    finding: (lo: string, hi: string) => string;
+    /** Says the range: each end's value, already shown, and its place. */
+    finding: (lo: string, loPlace: string, hi: string, hiPlace: string) => string;
   };
   const MAPS: Record<string, MapMetric> = {
     private_school_share: {
@@ -525,8 +540,8 @@ export async function SchoolsTopicSection({
           ? round1((100 * y(r).students.institutional) / y(r).students.all)
           : null,
       show: (v) => `${one(v)}%`,
-      finding: (lo, hi) =>
-        `Students in private schools: from ${lo} to ${hi}. Students are counted where they study.`,
+      finding: (lo, lp, hi, hp) =>
+        `Students in private schools: from ${lo} in ${lp} to ${hi} in ${hp}. Students are counted where they study.`,
     },
     schools: {
       id: "schools",
@@ -534,7 +549,7 @@ export async function SchoolsTopicSection({
       unit: COUNT,
       value: (r) => y(r).schools.all,
       show: (v) => `${formatNumber(v)} schools`,
-      finding: (lo, hi) => `From ${lo} to ${hi}.`,
+      finding: (lo, lp, hi, hp) => `From ${lo} in ${lp} to ${hi} in ${hp}.`,
     },
     women_teachers: {
       id: "women_teachers",
@@ -545,16 +560,8 @@ export async function SchoolsTopicSection({
           ? round1((100 * y(r).teachers!.women) / y(r).teachers!.all)
           : null,
       show: (v) => `${one(v)}%`,
-      finding: (lo, hi) =>
-        `Women are from ${lo} to ${hi} of community-school teachers.`,
-    },
-    teachers: {
-      id: "teachers",
-      label: "Teachers",
-      unit: PERSONS,
-      value: (r) => y(r).teachers?.all ?? null,
-      show: (v) => `${formatNumber(v)} teachers`,
-      finding: (lo, hi) => `From ${lo} to ${hi}.`,
+      finding: (lo, lp, hi, hp) =>
+        `Women are ${lo} of community-school teachers in ${lp} and ${hi} in ${hp}.`,
     },
     students_per_teacher: {
       id: "students_per_teacher",
@@ -565,14 +572,14 @@ export async function SchoolsTopicSection({
         return v == null ? null : round1(v);
       },
       show: (v) => one(v),
-      finding: (lo, hi) =>
-        `Students per teacher in grades 1-5 of community schools: from ${lo} to ${hi}.`,
+      finding: (lo, lp, hi, hp) =>
+        `Students per teacher in grades 1-5 of community schools: from ${lo} in ${lp} to ${hi} in ${hp}.`,
     },
   };
   const maps: MapMetric[] = {
     schools: [MAPS.schools],
     school_students: [MAPS.private_school_share],
-    community_school_teachers: [MAPS.women_teachers, MAPS.teachers],
+    community_school_teachers: [MAPS.women_teachers],
     community_school_students_per_teacher: [MAPS.students_per_teacher],
     all: [MAPS.private_school_share, MAPS.students_per_teacher],
   }[focus ?? "all"];
@@ -587,9 +594,9 @@ export async function SchoolsTopicSection({
     schools: `${formatNumber(latest.schools.all)} schools in ${latest.label}, ${formatNumber(latest.schools.institutional)} of them private.`,
     school_students: `${formatNumber(latest.students.all)} students in grades 1 to 12 in ${latest.label}${previous ? `, against ${formatNumber(previous.students.all)} the year before` : ""}.`,
     community_school_teachers: latest.teachers
-      ? `${formatNumber(latest.teachers.all)} teachers in community schools in ${latest.label}, ${pct(latest.teachers.women, latest.teachers.all)}% of them women.`
+      ? `${formatNumber(latest.teachers.all)} teachers in community schools in ${latest.label}.`
       : "",
-    community_school_students_per_teacher: `${one(latest.bands[0].perTeacher!)} students per teacher in grades 1-5 of community schools in ${latest.label}.`,
+    community_school_students_per_teacher: `Students in community schools divided by their teachers, ${latest.label}.`,
     all: `${formatNumber(latest.schools.all)} schools and ${formatNumber(latest.students.all)} students in grades 1 to 12, ${latest.label}.${previous ? ` ${formatNumber(previous.students.all)} the year before.` : ""}`,
   }[focus ?? "all"];
 
@@ -628,8 +635,10 @@ export async function SchoolsTopicSection({
             </h3>
             <p className="cf-finding">
               {lead.finding(
-                `${lead.show(low.v)} in ${low.r.place.name_en}`,
-                `${lead.show(high.v)} in ${high.r.place.name_en}`,
+                lead.show(low.v),
+                low.r.place.name_en,
+                lead.show(high.v),
+                high.r.place.name_en,
               )}
             </p>
             <ProvinceExplorer
