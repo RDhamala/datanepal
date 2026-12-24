@@ -12,7 +12,6 @@ here are in [`CLAUDE.md`](../CLAUDE.md).
 | [Website guide](../web/README.md) | You are working in `web/` |
 | [Charts and maps](visualization.md) | You are adding or changing a chart |
 | [Brand](brand.md) | You are changing how the site looks or sounds |
-| [Product direction](product.md) | You are deciding what to build |
 | [Feedback form](../PILOT.md) | You are reading or changing the feedback counts |
 
 ## Notes on sources

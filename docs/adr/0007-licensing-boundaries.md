@@ -46,7 +46,7 @@ it whether or not we mention them, so we mention them.
 a share-alike source fails the build with an explanation. A reuser can see
 exactly what terms apply to the file they downloaded and why. Adding a
 differently-licensed or private dataset later slots in without contaminating the
-public layer, which matters for the Enterprise direction in `docs/product.md`.
+public layer.
 
 **Costs.** A genuinely useful source may be rejected on licensing grounds, as OSM
 was, at a real cost in coverage. The precedence order is a judgement encoded as

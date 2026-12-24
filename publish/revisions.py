@@ -4,8 +4,8 @@ Sources restate figures. The World Bank revises national accounts, UNFPA
 reprojects populations, budgets move from provisional to final. A refresh that
 overwrites the previous number destroys the ability to answer "what did this say
 last year, and when did it change?" -- which is both a credibility requirement
-and, per docs/product.md, a capability that cannot be reconstructed after the
-fact. History has to be captured from the first load or it is gone.
+and a capability that cannot be reconstructed after the fact. History has to be
+captured from the first load or it is gone.
 
 The warehouse is rebuilt from scratch on every run, so it cannot hold history.
 The persistent state is committed Parquet, one file per

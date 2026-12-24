@@ -11,8 +11,8 @@ Budgets move from provisional to final.
 
 A refresh that overwrites the previous value destroys the ability to answer
 "what did this say before, and when did it change?" That is both a credibility
-requirement for a statistics platform and, per `docs/product.md`, a capability
-that **cannot be reconstructed later**. History either starts being captured now
+requirement for a statistics platform and a capability that **cannot be
+reconstructed later**. History either starts being captured now
 or it does not exist.
 
 The obvious mechanism — dbt snapshots — requires a database that persists
