@@ -3157,6 +3157,9 @@ export const PARTITION_INDICATORS: ReadonlySet<string> = new Set([
   "population_by_economic_activity",
   "population_by_industry",
   "population_by_employment_status",
+  "population_by_occupation",
+  "population_by_marital_status",
+  "population_by_birth_registration",
   "absent_population_by_country",
   "absent_population_by_reason",
 ]);

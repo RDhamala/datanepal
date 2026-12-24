@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw_nso_occupation
+    schema: raw_nso_occupation
+    description: >
+      Occupation from the 2021 census, loaded by a connector of its own so that
+      editing it leaves the raw_nso_work snapshot valid.
+    tables:
+      - name: census_occupation
+        description: >
+          People aged 10 and over who did any economic work in the twelve months
+          before the census, by occupation (Indv55) and sex, one row per area,
+          sex and occupation with the total as occupation 'all'. Includes one
+          set of rows per district at level 'institutional'.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

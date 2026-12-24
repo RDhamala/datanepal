@@ -12,7 +12,8 @@ description: >
   reason (Hhld19-20), population by five-year age group and sex (Indv04), and
   population by disability (Indv16), educational attainment (Indv18) and usual
   economic activity (Indv53), school attendance at ages 5 to 14 (Indv20),
-  people who worked by industry (Indv56) and
+  marital status at ages 10 and over (Indv10), birth registration at ages 0
+  to 5 (Indv71), people who worked by industry (Indv56), occupation (Indv55) and
   employment status (Indv60), households by women's ownership of house or land
   (Hhld11), population by religion
   (Religion_NPHC_2021), mother tongue (Mother_Tongues_NPHC_2021) and
@@ -20,7 +21,7 @@ description: >
   (Indv22) and last home (Indv25), and people who moved within Nepal by the
   province they came from (Indv27), years since (Indv28) and reason (Indv29).
   For all 6,743 wards: households and population, age and sex, literacy,
-  housing, household services and birthplace.
+  housing, household services, birthplace and birth registration.
 publisher_org_id: nso
 acquired_from_org_id: nso
 acquisition_method: official_download
@@ -149,6 +150,21 @@ contains_personal_data: false
 #   that total and must not be combined with the usual-activity table. Several
 #   of NSO's industry and status names are shortened here for readers; the
 #   categories are unchanged.
+# - Occupation (Indv55) counts the same 14,983,310 people as industry and
+#   employment status, in the ten ISCO major groups; every place's total
+#   equals its industry total. NSO's "Office assistance" is ISCO's clerical
+#   support workers, and is named that way here.
+# - Marital status (Indv10) covers everyone aged 10 and over, 23,958,868, the
+#   census population less the under-tens in the age table, in every place
+#   and for both sexes. Only the all-ages figure is published; NSO's five-year
+#   age groups are kept in the raw load.
+# - Birth registration (Indv71) covers children aged 0 to 5, 3,007,648. Its
+#   ages 0 to 4 equal the age table in every place and for both sexes. The
+#   ward table (WRD_Indv06) covers children in households, so its wards sum to
+#   each local unit. It misprints one cell in its 6,743 wards: Dolpo Buddha,
+#   Dolpa, ward 1 shows 6 girls not registered where the ward's own total, its
+#   boys and the unit's total each require 3. The connector corrects that cell
+#   alone, flags the row, and fails if NSO's file changes there.
 # - Women's ownership of property (Hhld11) counts households in which a female
 #   member owns the house, land or both, not women who own property. It
 #   records ownership as the household reported it, not a title document.
@@ -215,5 +231,8 @@ caveats:
     Groups under ten people in a place go into Others, which differs by place.
   - >-
     Women's property ownership counts households, as reported.
-raw_schemas: [raw_nso_census, raw_nso_migration, raw_nso_population_groups, raw_nso_school_attendance, raw_nso_wards, raw_nso_work]
+  - >-
+    Marital status covers ages 10 and over, birth registration ages 0 to 5.
+    One misprinted ward cell in birth registration is corrected.
+raw_schemas: [raw_nso_census, raw_nso_civil_status, raw_nso_migration, raw_nso_occupation, raw_nso_population_groups, raw_nso_school_attendance, raw_nso_wards, raw_nso_work]
 feeds: [observation_dimensions, observations, place_names, places, ward_observations]

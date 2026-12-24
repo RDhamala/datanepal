@@ -1,0 +1,2 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+occupation,Occupation,,"The kind of work a person did, in the ten major groups of the international occupation classification (ISCO). Exhaustive and disjoint; 'all' is everyone aged 10 and over who worked in the year before the census.",false

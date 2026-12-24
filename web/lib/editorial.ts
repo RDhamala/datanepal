@@ -789,6 +789,9 @@ export type EditorialPlace = {
   economicActivity: BySex | null;
   industry: BySex | null;
   employmentStatus: BySex | null;
+  occupation: BySex | null;
+  maritalStatus: BySex | null;
+  birthRegistration: BySex | null;
   disability: BySex | null;
   areaSqKm: number | null;
   density: number | null;
@@ -1015,6 +1018,9 @@ export async function editorialPlace(
     disability,
     industry,
     employmentStatus,
+    occupation,
+    maritalStatus,
+    birthRegistration,
   ] = await Promise.all([
     bySex("population_by_education_level", "education_level"),
     bySex("population_by_school_attendance", "school_attendance"),
@@ -1022,6 +1028,9 @@ export async function editorialPlace(
     bySex("population_by_disability", "disability"),
     bySex("population_by_industry", "industry"),
     bySex("population_by_employment_status", "employment_status"),
+    bySex("population_by_occupation", "occupation"),
+    bySex("population_by_marital_status", "marital_status"),
+    bySex("population_by_birth_registration", "birth_registration"),
   ]);
 
   /* ---- household size, facilities owned, and members abroad ---- */
@@ -1204,6 +1213,9 @@ export async function editorialPlace(
     economicActivity,
     industry,
     employmentStatus,
+    occupation,
+    maritalStatus,
+    birthRegistration,
     disability,
     areaSqKm,
     density,

@@ -132,6 +132,20 @@ export const directory: Indicator[] = [
     measure: "disability",
   },
   {
+    topic: "Population",
+    id: "population_by_marital_status",
+    title: "Marital status",
+    subtitle: "Married, age 10+",
+    member: "marital_status=married",
+  },
+  {
+    topic: "Population",
+    id: "population_by_birth_registration",
+    title: "Birth registration",
+    subtitle: "Registered, age 0–5",
+    member: "birth_registration=registered",
+  },
+  {
     topic: "Education",
     id: "literacy_rate",
     title: "Literacy rate",
@@ -255,6 +269,13 @@ export const directory: Indicator[] = [
     title: "Employment status",
     subtitle: "Employees",
     member: "employment_status=employee",
+  },
+  {
+    topic: "Employment",
+    id: "population_by_occupation",
+    title: "Work by occupation",
+    subtitle: "Elementary occupations",
+    member: "occupation=elementary",
   },
   {
     topic: "Migration",

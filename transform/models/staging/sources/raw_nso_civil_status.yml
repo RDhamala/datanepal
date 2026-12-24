@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: raw_nso_civil_status
+    schema: raw_nso_civil_status
+    description: >
+      Marital status and birth registration from the 2021 census, loaded by a
+      connector of its own so that editing it leaves the other census
+      snapshots valid.
+    tables:
+      - name: census_marital_status
+        description: >
+          People aged 10 and over by sex, five-year age group and marital status
+          (Indv10), one row per area, sex and age group, with the all-ages row
+          as age_band 'all'. Includes one set of rows per district at level
+          'institutional'.
+      - name: census_birth_registration
+        description: >
+          Children aged 0 to 5 by sex and whether their birth is registered
+          (Indv71), one row per area, sex and status with the total as status
+          'all'. Includes one set of rows per district at level 'institutional'.
+      - name: ward_birth_registration
+        description: >
+          Children aged 5 and below living in households, by ward, registration
+          status and sex (WRD_Indv06). One misprinted cell is corrected by the
+          connector; its row names the correction in `erratum`.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

@@ -162,6 +162,38 @@ export const breakdowns: Partial<Record<string, Breakdown>> = {
     detail:
       "Any work in the 12 months before the census counts, including seasonal work.",
   },
+  population_by_occupation: {
+    heading: "Work by occupation",
+    dimension: "occupation",
+    member: "elementary",
+    label: "In elementary occupations, such as labouring",
+    base: "people who worked",
+    title: "Occupations people work in",
+    intro: "People aged 10+ who worked in the past year.",
+    detail:
+      "Any work in the 12 months before the census counts, including seasonal work. Occupations are the ten major groups of the international classification (ISCO).",
+  },
+  population_by_marital_status: {
+    heading: "Marital status",
+    dimension: "marital_status",
+    member: "married",
+    label: "Married",
+    base: "people aged 10 and over",
+    title: "Marital status",
+    intro: "Whether people aged 10+ are married.",
+    detail: "Married includes people living together as married.",
+  },
+  population_by_birth_registration: {
+    heading: "Birth registration",
+    dimension: "birth_registration",
+    member: "registered",
+    label: "Birth registered",
+    base: "children aged 0 to 5",
+    title: "Children whose birth is registered",
+    intro: "Children aged 0 to 5, registered or not.",
+    detail:
+      "As the household reported it. Children living in institutions count only at district level.",
+  },
   households_by_female_property: {
     heading: "Women’s property ownership",
     dimension: "female_property",

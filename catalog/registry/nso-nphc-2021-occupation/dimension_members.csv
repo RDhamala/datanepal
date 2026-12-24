@@ -1,0 +1,13 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+occupation,all,All,सबै,0,
+occupation,managers,Managers,,1,
+occupation,professionals,Professionals,,2,
+occupation,technicians,Technicians and associate professionals,,3,
+occupation,clerical_support,Clerical support workers,,4,
+occupation,service_sales,Service and sales workers,,5,
+occupation,skilled_agriculture,"Skilled farm, forestry and fishery workers",,6,
+occupation,craft_trades,Craft and related trades workers,,7,
+occupation,machine_operators,Plant and machine operators,,8,
+occupation,elementary,Elementary occupations,,9,
+occupation,armed_forces,Armed forces,,10,
+occupation,not_stated,Not stated,उल्लेख नभएको,11,

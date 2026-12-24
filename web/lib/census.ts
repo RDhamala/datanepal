@@ -98,6 +98,19 @@ export const STATUS_GROUPS = [
   { label: "Employer", ids: ["employer"] },
 ];
 
+/** Marital status, divorced and separated together: both are small. */
+export const MARITAL_GROUPS = [
+  { label: "Married", ids: ["married"] },
+  { label: "Never married", ids: ["never_married"] },
+  { label: "Widowed", ids: ["widowed"] },
+  { label: "Divorced or separated", ids: ["divorced", "separated"] },
+];
+
+export const BIRTH_GROUPS = [
+  { label: "Registered", ids: ["registered"] },
+  { label: "Not registered", ids: ["not_registered"] },
+];
+
 /** Disability members that are not a disability. */
 export const NOT_DISABLED = new Set(["none", "not_stated"]);
 

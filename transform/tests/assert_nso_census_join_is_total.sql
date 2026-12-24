@@ -70,6 +70,18 @@ with areas as (
     union
     select distinct level, district_name, base_name, unit_type
     from {{ ref('stg_nso__census_absent_characteristics') }}
+    union
+    select distinct level, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_marital_status') }}
+    where level <> 'institutional'
+    union
+    select distinct level, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_birth_registration') }}
+    where level <> 'institutional'
+    union
+    select distinct level, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_occupation') }}
+    where level <> 'institutional'
 )
 
 select
