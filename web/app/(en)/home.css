@@ -44,7 +44,7 @@ html[data-view=profile] .dn-home,.dn-home:has(~ #profile:target),.dn-home:has(~ 
 .home-search kbd { border:1px solid var(--rule); border-radius:3px; font:12px/20px Arial,sans-serif; width:20px; color:var(--soft); }
 .dn-switch { display:none; }
 /* Written into every page, for whichever screen opens it. */
-@media(min-width:720px) { .dn-home :is(.dn-narrow,.dn-phone,.dn-bottom,.dn-expand) { display:none; } }
+@media(min-width:720px) { .dn-home :is(.dn-narrow,.dn-phone,.dn-expand) { display:none; } }
 @media(max-width:719px) { .dn-home .dn-wide { display:none; } }
 .dn-tools,.dn-between,.dn-suggest { display:flex; align-items:center; gap:0 21px; flex-wrap:wrap; font-size:14px; }
 .dn-suggest { margin-top:2px; color:var(--soft); }
@@ -267,8 +267,6 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
 
 /* Phone reader. Keep the existing wide layout and its shared URLs. */
 @media (max-width:719px) {
-  body:has(.dn-bottom) { padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
-  html:has(.dn-bottom) { scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
   body:has(.dn-home dialog[open]),body:has(#atlas[data-expanded=true]) { overflow:hidden; }
   .dn-home .dn-search { padding:12px 0 0; }
   .dn-home .dn-search p { font-size:13px; margin:0 0 4px; }
@@ -279,13 +277,6 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
   #atlas[data-expanded=true] { position:fixed; inset:0; z-index:80; display:flex; align-items:center; }
   #atlas[data-expanded=true] .dn-viewport[data-zoomed=true] { max-height:calc(100dvh - 100px); }
   #atlas[data-expanded=true] .dn-summary { display:none; }
-  .dn-home .dn-bottom {
-    position:fixed; inset:auto 0 0; z-index:35; display:flex; border-top:1px solid #ced8e3;
-    background:white; padding-bottom:env(safe-area-inset-bottom);
-  }
-  .dn-home .dn-bottom :is(a,button) { position:relative; justify-content:center; flex:1; flex-direction:column; gap:3px; min-height:60px; color:var(--soft); font-size:12px; text-decoration:none; }
-  .dn-bottom button:first-child { font-weight:bold; color:var(--blue); }
-  .dn-bottom button:first-child:before { content:""; position:absolute; top:-1px; width:48px; height:2px; background:#bb2440; }
   .dn-phone { margin:15px 18px 0; }
   .dn-home .dn-phone h2 { font-size:clamp(24px,7vw,31px); letter-spacing:-.04em; color:var(--ink); }
   .dn-phone .dn-between { flex-wrap:nowrap; gap:8px; }

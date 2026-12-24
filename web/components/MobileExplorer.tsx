@@ -1,41 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { type Place, type Story } from "@/lib/place-stories";
 
-const icons = {
-  Home: "M3 10l9-8 9 8v11h-6v-8H9v8H3Z",
-  Explore: "M12 2a10 10 0 1 0 .01 0M16 8l-2.7 5.3L8 16l2.7-5.3Z",
-  Compare: "M3 21h18M5 17V9h5v8M14 17V3h5v14",
-  Sources: "M5 2h10l4 4v16H5ZM14 2v5h5M9 11h6M9 15h6",
-};
-
-function icon(title: keyof typeof icons) {
-  return (
-    <>
-      <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
-        <path d={icons[title]} fill="none" stroke="currentColor" strokeWidth="1.8" />
-      </svg>
-      {title}
-    </>
-  );
-}
-
-type NavProps = {
-  place: Place;
-  home: () => void;
-  explore: () => void;
-};
-
-export function MobileNav({ place, home, explore }: NavProps) {
-  return (
-    <nav className="dn-bottom" aria-label="Mobile navigation">
-      <button onClick={home}>{icon("Home")}</button>
-      <button onClick={explore}>{icon("Explore")}</button>
-      <a href={"/compare/?p=" + place.path}>{icon("Compare")}</a>
-      <a href="/datasets/">{icon("Sources")}</a>
-    </nav>
-  );
-}
-
 type FigureProps = {
   /** Whether the screen is a phone. The picker is filled in only then. */
   open: boolean;
