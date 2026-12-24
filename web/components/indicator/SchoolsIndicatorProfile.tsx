@@ -13,7 +13,10 @@ import { MeasureList, type MeasureItem } from "@/components/kit/MeasureList";
 import { PageHead } from "@/components/kit/PageHead";
 import { Section } from "@/components/kit/Section";
 import { readerBlue } from "@/components/kit/topic";
-import { SchoolsTopicSection } from "@/components/schools/SchoolsSection";
+import {
+  SchoolsTopicSection,
+  type SchoolsFocus,
+} from "@/components/schools/SchoolsSection";
 import { SourceNote } from "@/components/ui";
 
 /*
@@ -77,7 +80,7 @@ export async function SchoolsIndicatorProfile({
         lede={introductionOf(ind)}
       />
 
-      <SchoolsTopicSection title="Across Nepal" />
+      <SchoolsTopicSection title="Across Nepal" focus={id as SchoolsFocus} />
 
       <ShareChart />
 
