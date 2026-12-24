@@ -1,6 +1,9 @@
 import Link from "@/components/kit/Link";
 import { gold, hues, readerRamp as ramp } from "@/components/kit/topic";
-export const metadata = { title: "Design system" };
+export const metadata = {
+  title: "Design system",
+  description: "Typography, colour and page layouts for reading Nepal’s statistics.",
+};
 const colors = [
   ["Ink", "#142336"],
   ["Secondary text", "#4e6175"],

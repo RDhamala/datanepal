@@ -20,3 +20,16 @@ export function siteUrl(path: string): string {
   const withSlash = path.endsWith("/") ? path : `${path}/`;
   return `${SITE_ORIGIN}${withSlash}`;
 }
+
+/**
+ * A meta description short enough that search results show it whole (about
+ * 160 characters). Cut at the last full sentence that fits; failing that, at a
+ * word, with an ellipsis. Shorter text is returned unchanged.
+ */
+export function metaDescription(text: string, max = 160): string {
+  if (text.length <= max) return text;
+  const head = text.slice(0, max);
+  const stop = Math.max(head.lastIndexOf(". "), head.endsWith(".") ? max - 1 : -1);
+  if (stop >= 60) return head.slice(0, stop + 1);
+  return head.slice(0, head.lastIndexOf(" ")).replace(/[,;:]$/, "") + "…";
+}

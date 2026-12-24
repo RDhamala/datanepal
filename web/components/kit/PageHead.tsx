@@ -1,5 +1,6 @@
 import Link from "@/components/kit/Link";
 import { ROLE } from "@/components/editorial/system";
+import { BreadcrumbLd } from "@/components/kit/StructuredData";
 
 /**
  * The opening of an indicator or topic page: breadcrumb, a topic marker, the
@@ -33,6 +34,7 @@ export function PageHead({
           ))}
         </ol>
       </nav>
+      <BreadcrumbLd trail={crumbs} current={title} />
 
       {eyebrow && eyebrow.href !== crumbs.at(-1)?.href && (
         <p className="text-ink-soft mb-2 flex items-center gap-2 text-[13px]">
