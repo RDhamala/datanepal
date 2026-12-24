@@ -2,9 +2,11 @@
 
 These National Statistics Office (NSO) tables contain aggregate estimates only.
 The loader reads pinned extracts and makes no network requests. The poverty
-rates and numbers of people are published (`int_poverty_estimates`). The
-poverty gap and severity and both agricultural tables are staged for review
-only. Collected on 20 December 2026; the survey table on 23 December 2026. The NSO published all three reports. The extracts are
+rates and numbers of people are published (`int_poverty_estimates`); the
+poverty gap and severity are staged for review only. Both agricultural tables
+publish as `nso-nsca-2021-22`: holdings, land and parcels for Nepal, provinces
+and districts, and land with NSO's 95% limits for local governments. Farm
+population stays in staging. Collected on 20 December 2026; the survey table on 23 December 2026. The NSO published all three reports. The extracts are
 structured transcriptions of the indexed official tables, with the OCHA
 P-code appended during review. They are not copies of the portal spreadsheets.
 
@@ -23,6 +25,15 @@ snapshot controls. With the geographic spine built, run
 `dbt build --profiles-dir . --select "stg_nso_estimates__*+"` from transform.
 The three intermediate relations join the published geography on the exact
 current OCHA code. The coverage test checks every expected place exactly once.
+
+The agricultural tables are not trusted to their reviewed codes alone.
+`int_nsca_places` resolves every row again from NSO's printed names, as the
+population census is matched: district, base name and the unit type from the
+name's suffix, which must agree with the spine. 724 of 753 local names match
+the spine or the 2021 census spelling directly; 29 are paired by hand in
+`nsca_name_fixes` (15 by elimination, 14 in pairs) and 9 district spellings in
+`nsca_district_names`. `assert_nsca_places_agree_with_pcodes` fails the build
+unless all 838 rows resolve and reach the same place as their code.
 
 The serials in C1 and M1/M2 agree after district and local name review. They
 identify rows within these editions only. The CSVs retain the printed labels
@@ -60,8 +71,8 @@ reference populations are retained even where they differ from the census.
   [local CSVs](https://data.nsonepal.gov.np/dataset/local-level).
 - The pages of the poverty report we could read state no reuse terms. It is
   catalogued as `gov-open`, like other government publications without a stated
-  licence, and NSO is still to be asked for terms. The
-  agricultural reports are not catalogued yet. Complete their
-  source catalog, observation periods, uncertainty display, and public
-  export checks before moving those measures to the site. Preserve
-  the published totals even when the components round differently.
+  licence, and NSO is still to be asked for terms. The agricultural census
+  states none either and is catalogued `gov-open` the same way; the 2021
+  population census's `nso-official-statistics` rests on that census portal's
+  own terms page, which does not cover it. Preserve the published totals even when
+  the components round differently.

@@ -114,6 +114,7 @@ export type Topic = {
 // importing this module, which reads Parquet from disk.
 import type { Unit } from "./types";
 import type { SchoolYear, Schools } from "./schools";
+import type { Farms } from "./farms";
 export type { Unit };
 
 export type PublishedTable = {
@@ -846,6 +847,13 @@ const SCHOOL_HEADLINE: Record<string, (y: SchoolYear) => number | null> = {
   school_students: (y) => y.students.all,
   community_school_teachers: (y) => y.teachers?.all ?? null,
   community_school_students_per_teacher: (y) => y.bands[0].perTeacher,
+};
+
+/** Each agriculture census indicator's national headline, from Nepal's farmsFor(). */
+const FARM_HEADLINE: Record<string, (f: Farms) => number | null> = {
+  agricultural_holdings: (f) => f.holdings,
+  agricultural_holding_area: (f) => f.land.value,
+  agricultural_parcels: (f) => f.parcels,
 };
 
 export type Health = {
@@ -2545,6 +2553,8 @@ export function nationalHeadline(
     health?: Health | null;
     /** Nepal's schoolsFor() (lib/schools.ts), held for its academic years. */
     schools?: Schools | null;
+    /** Nepal's farmsFor() (lib/farms.ts), held as a 2022 sample estimate. */
+    farms?: Farms | null;
     /** Nepal's disastersFor(). */
     disasters?: Disasters | null;
     /** Nepal's rainfallFor(), held so no chart draws it without its average. */
@@ -2648,6 +2658,25 @@ export function nationalHeadline(
           period: y.label,
           status: "school census",
           datasetId: "cehrd-flash",
+          points: [],
+        };
+  }
+  if (ctx.farms && indicatorId in FARM_HEADLINE) {
+    const value = FARM_HEADLINE[indicatorId](ctx.farms);
+    return value == null
+      ? null
+      : {
+          value,
+          unit: englishUnit(
+            ctx.units.find(
+              (u) =>
+                u.unit_id ===
+                (indicatorId === "agricultural_holding_area" ? "hectares" : "count"),
+            ),
+          ),
+          period: ctx.farms.label,
+          status: statusLabel("estimate"),
+          datasetId: "nso-nsca-2021-22",
           points: [],
         };
   }

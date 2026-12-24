@@ -107,6 +107,12 @@ models:
         tests:
           - not_null
           - accepted_values: {values: [published, normal_approximation]}
+      - name: relative_standard_error
+        description: >
+          The standard error as a share of the estimate, as the source prints
+          it (0.081 is 8.1%). Null where the source does not print one; it is
+          never derived here, because rounded figures put places near a band
+          edge on the wrong side.
 
   # ------------------------------------------------------------- geography
 

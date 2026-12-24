@@ -15,6 +15,9 @@ export const LONGEST_INTRODUCTION = 45;
 
 const introductions: Partial<Record<string, string>> = {
   households: "Households, with institutions counted.",
+  agricultural_holdings: "Farms, each run by one holder. 2022 estimate.",
+  agricultural_holding_area: "Land farms operate. 2022 estimate.",
+  agricultural_parcels: "Separate pieces of farm land. 2022 estimate.",
   literacy_rate: "People aged 5+ who can read and write.",
   population: "Years after the census are projections.",
   population_5plus: "The base for the literacy rate.",

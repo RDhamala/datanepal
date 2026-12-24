@@ -71,6 +71,10 @@ select distinct l.period_type, l.period_start, l.period_end,
     case
         when l.period_type = 'instant' and l.period_start = l.period_end
             then cast(l.period_start as varchar)
+        -- An enumeration window with no single reference day, such as the
+        -- agriculture census's fieldwork, 19 April to 2 June 2022.
+        when l.period_type = 'instant' and year(l.period_start) = year(l.period_end)
+            then cast(year(l.period_start) as varchar)
         when l.period_type = 'month' and l.period_start = date_trunc('month', l.period_start)
              and l.period_end = last_day(l.period_start)
             then strftime(l.period_start, '%Y-%m')
