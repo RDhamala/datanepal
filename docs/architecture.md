@@ -224,7 +224,7 @@ the site leaves both out unless asked.
 
 **Crosswalks are a product.** `place_identifiers` is published as a first-class
 table. Reconciling Nepal's incompatible geographic coding systems is among the
-most valuable things here — see [docs/product.md](product.md).
+most valuable things here.
 
 ---
 

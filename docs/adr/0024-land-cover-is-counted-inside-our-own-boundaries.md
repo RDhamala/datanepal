@@ -237,3 +237,18 @@ before anything ships.
 5. **Kalapani–Lipulekh.** FRTC uses the 2020 official area of 147,516 km², and
    COD sums to 147,470 km². If the raster classifies land that no COD polygon
    holds, it is reported, not assigned. Is that the right stance for Darchula?
+
+## Owner's answers, 24 December 2026
+
+1. **Ask first.** Nothing is built or published until FRTC or ICIMOD confirms
+   in writing that CC BY 4.0 covers the raster despite the OpenStreetMap input.
+   A licence cannot be withdrawn once reusers rely on it, and waiting costs
+   only time.
+2. **The account** stays the owner's to create, after a reply, since the
+   download has no use before then.
+3. **All 23 years.** The series is the point, and leaving out years FRTC
+   publishes would be our edit. The noisy classes carry a caveat instead.
+4. **Asked in the same letter** as question 1.
+5. **Still open.**
+
+The status stays Proposed until the reply arrives.
