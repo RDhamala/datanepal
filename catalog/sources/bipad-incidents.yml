@@ -43,22 +43,18 @@ contains_personal_data: false
 #   the records, and more of them each year.
 caveats:
   - >-
-    We found no reuse terms. Reuse with attribution is DataNepal's
-    decision; confirm with the authority before commercial use.
+    No reuse terms found; we reuse it with attribution. Ask the authority
+    before commercial use.
   - >-
-    A place or year with no record may still have had disasters, so it is
-    never shown as zero.
+    No record does not mean no disaster, so a gap is never shown as zero.
   - >-
-    More incidents in later years partly means fuller recording. Deaths
-    are the steadiest measure over time.
+    Later rises partly reflect fuller recording; deaths are the steadiest
+    measure.
   - >-
-    Local figures stop at 2022, because many later records do not give the
-    true ward.
+    Records start in 2018, after the 2015 earthquakes. Local figures stop at
+    2022.
   - >-
-    Seven kinds of disaster are included. Drowning, snake bite, cold
-    waves, epidemics and avalanches are recorded too unevenly.
-  - >-
-    Records start in 2018, so the 2015 earthquakes are not in these
-    totals.
+    Seven kinds of disaster only: drowning, snake bite, cold waves, epidemics
+    and avalanches are recorded too unevenly.
 raw_schemas: [raw_bipad_incidents]
 feeds: [observation_dimensions, observations]

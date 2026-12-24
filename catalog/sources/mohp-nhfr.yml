@@ -37,18 +37,14 @@ contains_personal_data: false
 #   so the two are published together as primary care.
 caveats:
   - >-
-    The register states no reuse terms. Reuse with attribution is
-    DataNepal's decision.
+    A live register, read on 23 December 2026: 11,833 facilities, against
+    14,313 counted in 2022/23.
   - >-
-    It is a live list, so figures are as of the day it was read.
-  - >-
-    It held 11,833 facilities on 23 December 2026. The Department of
-    Health Services counted 14,313 in 2022/23, so some are likely missing.
-  - >-
-    About 1% are marked closed or not working. The file does not say
-    which, so they are counted.
+    About 1% are closed, but the file does not say which, so all are counted.
   - >-
     Health posts and basic health service centres are shown together as
     primary care.
+  - >-
+    No reuse terms stated; we reuse it with attribution.
 raw_schemas: [raw_mohp_facilities]
 feeds: [observation_dimensions, observations]

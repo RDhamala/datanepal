@@ -119,8 +119,7 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
             </details>
           )}
           <p className="text-ink-faint mt-3 max-w-prose text-[12.5px]">
-            Proportional seats are not in this dataset, only the votes. A dash means the
-            party did not stand on that ballot.
+            Votes only, not proportional seats. A dash: the party did not stand.
           </p>
         </div>
       </Section>

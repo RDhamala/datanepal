@@ -307,8 +307,7 @@ export async function PovertySection({ title = "Poverty" }: { title?: string } =
             <h3 className="cf-title">Poverty by district, {nepal.label}</h3>
             <p className="cf-finding">
               From {pct(low.poverty.rate.value)} in {low.place.name_en} to{" "}
-              {pct(high.poverty.rate.value)} in {high.place.name_en}. Districts in
-              neighbouring shades may not really differ.
+              {pct(high.poverty.rate.value)} in {high.place.name_en}.
             </p>
             <ProvinceExplorer
               features={shapes.features}

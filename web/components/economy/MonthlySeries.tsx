@@ -229,8 +229,8 @@ export function YearToDateTable({
   return (
     <div>
       <p className="text-ink-soft mb-3 text-[13px]">
-        {firstMonths(first)}, to {first.through}
-        {prevYear ? `, beside the same months of ${prevYear}` : ""}.
+        {firstMonths(first)} to {first.through}
+        {prevYear ? `, against the same months of ${prevYear}` : ""}.
         {first.status !== "actual" && " Provisional."}
       </p>
       {/* Both are in the page and CSS picks one, so nothing moves on load. On

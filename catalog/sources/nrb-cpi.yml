@@ -44,12 +44,9 @@ contains_personal_data: false
 #   docs/research/nrb-economy-source.md.
 caveats:
   - >-
-    Fiscal-year inflation, from mid-July to mid-July. The World Bank's
-    calendar-year figures are separate and never joined to it.
+    Fiscal-year inflation from FY 2075/76, kept apart from the World Bank's
+    calendar years.
   - >-
-    Fiscal years from 2075/76 (2018/19).
-  - >-
-    Nepal Rastra Bank states no reuse licence. Reuse with attribution is
-    DataNepal's decision.
+    No reuse licence stated; we reuse it with attribution.
 raw_schemas: [raw_nrb_cpi]
 feeds: [observation_dimensions, observations]

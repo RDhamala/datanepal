@@ -36,14 +36,11 @@ contains_personal_data: false
 #   the seven provinces, weighted by their grid cells.
 caveats:
   - >-
-    Estimates from satellites and rain gauges, not gauge readings. A
-    single station can differ widely.
-  - >-
-    Each figure is an average over a whole province or district. There is
-    none for local governments.
+    Satellite and gauge estimates, averaged over a province or district; none
+    for local governments.
   - >-
     Only final figures are shown, so the latest weeks are missing.
   - >-
-    Nepal's figure is worked out by DataNepal from the seven provinces.
+    Nepal's figure is our average of the seven provinces.
 raw_schemas: [raw_wfp_rainfall]
 feeds: [observation_dimensions, observations]

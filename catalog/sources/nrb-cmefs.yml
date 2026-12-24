@@ -59,15 +59,14 @@ contains_personal_data: false
 #   docs/research/nrb-economy-source.md.
 caveats:
   - >-
-    Monthly flows are totals for the fiscal year so far, compared only with
-    the same months a year earlier.
+    Monthly flows are totals for the year so far, compared with the same
+    months a year earlier.
   - >-
-    The latest fiscal year and the current one are provisional.
+    The last two fiscal years are provisional.
   - >-
-    NRB's December 2026 tables repeat other months' reserves for
-    mid-October 2025. That month is left out.
+    Mid-October 2025 reserves are left out: NRB's tables repeat other months'
+    figures there.
   - >-
-    Nepal Rastra Bank states no reuse licence. Reuse with attribution is
-    DataNepal's decision.
+    No reuse licence stated; we reuse it with attribution.
 raw_schemas: [raw_nrb_cmefs]
 feeds: [observation_dimensions, observations]

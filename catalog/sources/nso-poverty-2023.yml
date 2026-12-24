@@ -45,21 +45,18 @@ contains_personal_data: false
 #   can be checked.
 caveats:
   - >-
-    We found no reuse terms in the report. Reuse with attribution is
-    DataNepal's decision; confirm with the office before commercial use.
+    No reuse terms found; we reuse it with attribution. Ask the office before
+    commercial use.
   - >-
-    Every figure is an estimate. In 232 of the 753 local governments the
-    margin is wide, so small differences and rank order often mean
-    nothing.
+    Every figure is an estimate. In 232 local governments the margin is wide,
+    so small gaps mean little.
   - >-
-    Nepal and province rates come from the survey. District and local
-    rates are modelled, and their 95% ranges are DataNepal's calculation.
+    Nepal and province rates are surveyed; district and local rates are
+    modelled, with ranges we calculated.
   - >-
-    Local and district counts were modelled separately and do not add up
-    to the survey's national rate, 20.27%. Use the survey rate for Nepal
-    and the provinces.
+    Modelled figures do not add up to the survey's 20.27%: use that for Nepal
+    and provinces.
   - >-
-    Two copies of the report disagree on the margin for five local
-    governments, so theirs may change slightly.
+    Two copies of the report disagree on five local governments' margins.
 raw_schemas: [raw_nso_estimates]
 feeds: [observation_intervals, observations]

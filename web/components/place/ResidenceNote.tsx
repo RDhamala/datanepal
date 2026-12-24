@@ -30,8 +30,8 @@ export function residenceSentence(
       ? ` A further ${formatNumber(Math.abs(r.unexplained))} ${r.unexplained > 0 ? "are" : "too many are"} not explained by the source's institutional row.`
       : "";
   return mode === "children"
-    ? `${formatNumber(r.localCount)} ${lg} total ${formatNumber(r.localSum)} people. Another ${formatNumber(r.institutional)} live in institutions, counted only at district level.${residual}`
-    : `District totals include ${formatNumber(r.institutional)} people in institutions across ${name}. Local totals do not.${residual}`;
+    ? `Its ${formatNumber(r.localCount)} ${lg} hold ${formatNumber(r.localSum)}; ${formatNumber(r.institutional)} more live in institutions, counted only by district.${residual}`
+    : `District totals include ${formatNumber(r.institutional)} people in institutions in ${name}; local totals do not.${residual}`;
 }
 
 export async function ResidenceNote({

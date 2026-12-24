@@ -447,7 +447,7 @@ export async function PlaceMoves({
           : undefined
       }
       preview={{
-        text: `${formatNumber(own.moved.all)} people, ${own.rate.toFixed(1)}% of residents, last lived in ${isNepal ? "a different local government" : local ? "another local government of Nepal" : "another local government, inside this area or outside it"}${isNepal ? "" : `. Across Nepal it is ${nepalMoves.rate.toFixed(1)}%`}.`,
+        text: `${formatNumber(own.moved.all)} people, ${own.rate.toFixed(1)}% of residents, last lived in ${isNepal ? "a different local government" : local ? "another local government of Nepal" : "another local government"}${isNepal ? "" : `. Across Nepal it is ${nepalMoves.rate.toFixed(1)}%`}.`,
       }}
       link={{
         href: "/indicators/moved-within-nepal-rate/",
@@ -516,7 +516,7 @@ function Between({
   return (
     <ChartFrame
       title={title}
-      finding={`${gains.map((g) => g.province).join(" and ")} ${gains.length === 1 ? "is the only province" : "are the only provinces"} with more people who came from other provinces than people who left for them.`}
+      finding={`${gains.map((g) => g.province).join(" and ")} ${gains.length === 1 ? "is the only province" : "are the only provinces"} that gained more people from other provinces than they lost.`}
       accent={readerBlue}
       source={SOURCE}
       status="Calculated"

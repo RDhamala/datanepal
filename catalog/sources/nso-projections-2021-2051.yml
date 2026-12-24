@@ -36,15 +36,13 @@ contains_personal_data: false
 #   is on no page.
 caveats:
   - >-
-    Projections, not counts. They hold only if births, deaths and migration
-    follow the office's assumptions.
+    Projections, not counts, resting on the office's birth, death and
+    migration assumptions.
   - >-
-    They start from the 2021 census adjusted for missed young children, about
-    190,000 more people than were counted.
+    They start from the census plus about 190,000 young children it missed.
   - >-
-    High and low scenarios are published for Nepal only.
+    High and low scenarios exist for Nepal only.
   - >-
-    The report states no reuse terms. Reuse with attribution is DataNepal's
-    decision.
+    No reuse terms stated; we reuse it with attribution.
 raw_schemas: [raw_nso_projections]
 feeds: [observation_dimensions, observations]

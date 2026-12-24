@@ -35,15 +35,13 @@ contains_personal_data: false
 #   DataNepal decision, as for NSO's other publications.
 caveats:
   - >-
-    Projections, not counts. The office asks for caution with local figures: they
-    assume that recent migration continues.
+    Projections, not counts. They assume recent migration continues, so the
+    office urges caution.
   - >-
-    The office's figures run to 2051. Only those to 2036 are shown here, because
-    small places become too uncertain after that.
+    Shown to 2036 of the office's 2051: small places grow too uncertain.
   - >-
-    People in barracks, hostels, prisons and hospitals are left out, as in the
-    census's local figures.
+    Leaves out people in barracks, hostels, prisons and hospitals.
   - >-
-    No reuse terms are stated. Reuse with attribution is DataNepal's decision.
+    No reuse terms stated; we reuse it with attribution.
 raw_schemas: [raw_nso_local_projections]
 feeds: [observation_dimensions, observations]

@@ -101,7 +101,7 @@ const VIEW: Record<string, View> = {
     trend: "electricity_access_pct",
     differ: {
       census: "households_by_lighting",
-      why: "the first is a World Bank model, the second counts households lit mainly by electricity, so not those on solar",
+      why: "one is a World Bank model, the other counts homes lit mainly by electricity",
     },
   },
   environment: { headline: "protected_areas_pct" },
@@ -276,9 +276,8 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
   const differ = (() => {
     if (!view.differ || !seriesLead) return null;
     const census = items.find((i) => i.id === view.differ!.census);
-    const last = seriesLead.points.at(-1)!;
     if (!census?.value) return null;
-    return `${seriesLead.label} (${exactValue(last.value, seriesLead.unit)}, ${last.year}) and ${lowerFirst(census.note ?? census.name)} (${census.value}, ${census.when}) measure different things: ${view.differ.why}.`;
+    return `${seriesLead.label} and ${lowerFirst(census.note ?? census.name)} differ: ${view.differ.why}.`;
   })();
 
   /* ------------------------------------------------- section strip */
