@@ -1,0 +1,73 @@
+dataset_id: customs-foreign-trade
+title: Nepal — Foreign Trade Statistics by Partner and HS Chapter (Department of Customs, monthly)
+title_ne: वैदेशिक व्यापारको तथ्याङ्क
+description: >
+  The Department of Customs' monthly Foreign Trade Statistics workbooks:
+  imports and exports for the fiscal year so far, by partner country and by
+  chapter of the Harmonized System. One workbook a month, each covering the
+  year from Shrawan 1 to the end of that month, from the 24 customs offices
+  that run the ASYCUDA system.
+publisher_org_id: customs
+acquired_from_org_id: customs
+acquisition_method: official_download
+source_tier: A
+url: https://www.customs.gov.np/content/1139/ftskkksss/
+licence_id: gov-open
+licence_statement_url: https://www.customs.gov.np/
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+geographic_granularity: country
+update_frequency: monthly
+revises_published_values: true
+ingestion_difficulty: easy
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Licence, checked 2026-12-23. Customs states no licence or terms of use.
+#   The home page (https://www.customs.gov.np/) and its footer carry no
+#   copyright notice, no reuse terms and no disclaimer: the footer gives only
+#   the address, office hours, links and phone numbers. The page for FY
+#   2083/84 (https://www.customs.gov.np/content/1139/ftskkksss/) lists the
+#   workbooks with no terms. The workbooks' own notes sheet says only: "Above
+#   tables are based on the data of ASYCUDA world System obtained form 24
+#   major Customs Offices(as listed in table 9 ). They exclude imports and
+#   exports that occur through the custom points where ASYCUDA world system is
+#   not implemented. Information are preliminary and subject to revise on
+#   annual trade Statistics." That is ADR-0006's `gov-open` case exactly:
+#   government data published with no explicit terms, reused with
+#   attribution and flagged as unverified.
+# - robots.txt, checked 2026-12-23: customs.gov.np sets "Crawl-delay: 10" for
+#   every agent and disallows nothing; giwmscdnone.gov.np, where the
+#   workbooks are, has no robots.txt (404).
+# - Aggregates only: Tables 1 to 3 are sums over all declarations. No
+#   declaration, trader or consignment is in the workbook.
+# - Which total leads. For the year so far, NRB's monthly tables (nrb-cmefs)
+#   print exactly these Customs totals; assert_customs_trade_published checks
+#   they agree. For whole years NRB publishes revised figures that differ.
+#   So the Economy page leads with NRB's totals, and this dataset publishes
+#   only the split by partner and by chapter, never a total of its own.
+# - Partners are named as Customs prints them, with ISO 3166-1 alpha-2 codes
+#   as ids (transform/seeds/customs_partner_crosswalk.csv); Kosovo has the
+#   user-assigned XK. Customs uses some older ISO names, such as "Swaziland"
+#   and "The former Yugoslav Rep. Macedonia"; they are kept as printed.
+# - Three partner rows are not countries: "Many Countries", "Not_Specified",
+#   and "Other Countries", each trading less than Rs 100 thousand. They are
+#   published so the partners sum to the whole.
+# - HS chapter names are short names of our own; Customs prints the full WCO
+#   chapter titles, which are kept in staging.
+# - Only FY 2083/84 so far: Customs' pages for 2081/82 and 2082/83 list no
+#   workbooks, and the newest whole year on its site is 2080/81.
+# - The twelfth month's year to date is the whole year and would be
+#   published as a fiscal year, never as a part of one (ADR-0023).
+caveats:
+  - >-
+    Preliminary, from Customs' 24 largest offices; Customs revises them in its
+    annual statistics.
+  - >-
+    For the year so far these are the totals NRB prints. The page leads with
+    NRB's totals.
+  - >-
+    Some partners are groups, not countries, so that the parts add up.
+  - >-
+    No reuse licence stated; we reuse it with attribution.
+raw_schemas: [raw_customs_trade]
+feeds: [observation_dimensions, observations]

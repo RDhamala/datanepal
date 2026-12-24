@@ -1,0 +1,8 @@
+{
+  "source": "customs_trade",
+  "retrieved_at": "2026-12-24T13:32:14.815366-06:00",
+  "fingerprint": "46d21cef92435e7ccb9a309830c32eefe6d72f68480a8c1e6f43bb6e6d88b033",
+  "tables": {
+    "trade_values": 2270
+  }
+}

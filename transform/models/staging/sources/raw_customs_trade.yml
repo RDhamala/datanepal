@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw_customs_trade
+    schema: raw_customs_trade
+    description: >
+      The Department of Customs' monthly Foreign Trade Statistics workbooks,
+      Tables 1 to 3: imports and exports for the fiscal year so far, in
+      total, by HS chapter and by partner country. Values as printed, in
+      thousands of rupees. See ingestion/sources/customs_trade.py.
+    tables:
+      - name: trade_values
+        description: One row per (fiscal year, month, breakdown, code, flow); breakdown is total, chapter or partner.
+      - name: _dlt_loads
+        description: dlt load log, read by int_dataset_provenance.

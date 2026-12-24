@@ -1,0 +1,30 @@
+{
+  "datasets": {
+    "customs-foreign-trade": {
+      "title": "Trade by partner and goods",
+      "ownView": true
+    }
+  },
+  "indicators": {
+    "customs_imports_npr": {
+      "page": false
+    },
+    "customs_exports_npr": {
+      "page": false
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "trading partners",
+        "imports from china",
+        "imports from india",
+        "hs code",
+        "hs chapter",
+        "customs",
+        "petroleum imports"
+      ],
+      "pages": ["/topics/economy/"]
+    }
+  ]
+}
