@@ -3,7 +3,8 @@
 // chooses it. Indicators whose order would mislead never reach this file:
 // poverty (ADR-0017), disaster records (ADR-0018), the health facility
 // register and rainfall are not in `census` or `money` below, and
-// rankings.test.ts fails if one appears.
+// rankings.test.ts fails if one appears. Two more stay out because they only
+// repeat the population order: people aged 5 and over, and the literate count.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -19,10 +20,6 @@ const census = {
   }),
   literacy_rate: {
     rate: true,
-    cells: [["all", "sex=all", "Everyone"], ["female", "sex=female", "Women"], ["male", "sex=male", "Men"]],
-  },
-  population_5plus: { cells: [["all", "sex=all"]], },
-  literate_population: {
     cells: [["all", "sex=all", "Everyone"], ["female", "sex=female", "Women"], ["male", "sex=male", "Men"]],
   },
   population_by_education_level: share("education_level", { sex: true }),
@@ -46,12 +43,20 @@ const census = {
   population_by_economic_activity: share("economic_activity", { sex: true }),
   population_by_industry: share("industry", { sex: true }),
   population_by_employment_status: share("employment_status", { sex: true }),
+  moved_within_nepal_rate: {
+    rate: true,
+    cells: [["all", "sex=all", "Everyone"], ["female", "sex=female", "Women"], ["male", "sex=male", "Men"]],
+  },
   absent_population_abroad: {
     cells: [["all", "sex=all", "Everyone"], ["female", "sex=female", "Women"], ["male", "sex=male", "Men"]],
   },
   absent_population_by_reason: share("absence_reason", { sex: true }),
   absent_population_by_country: share("absence_country", { sex: true }),
 };
+// A share of a handful of people is not a finding: five people abroad, all of
+// them studying, put one place first in Nepal. Below this many people or
+// households a share is not ranked. The page says how many places that leaves out.
+const LEAST = 100;
 const money = {
   federal_transfers_to_local_governments: ["allocation", "expenditure_class=all|grant_type=all"],
   local_government_expenditure: ["actual", "none"],
@@ -162,6 +167,7 @@ export function writeRankings(dir, places, observations, members, aliases) {
     // A group no local government lists has nothing to sort.
     const kept = options.map((_, i) => data.cols[i].n.length > 0 && data.cols[i].nepal !== undefined);
     data.cols = data.cols.filter((_, i) => kept[i]);
+    if (data.total.some((n) => n < LEAST)) data.least = LEAST;
     save(id, data);
     index.push({
       id, unit: "share", start: "2021-11-25",

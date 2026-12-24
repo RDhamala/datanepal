@@ -16,6 +16,16 @@
 .rankings-list a:hover { background:#f2f7fb; }
 .rankings-list a:hover .rankings-name { color:var(--blue); }
 .rankings-n { color:var(--soft); font-size:14px; text-align:right; font-variant-numeric:tabular-nums; }
+.rankings-n small { display:block; font-size:12px; line-height:1.1; }
+.rankings-list[data-group] a { grid-template-columns:minmax(0,1fr) minmax(0,2fr) 116px; }
+.rankings-map { margin:0 0 20px; }
+.rankings-map svg { display:block; width:100%; max-width:900px; height:auto; margin-inline:auto; aspect-ratio:1100/638; }
+.rankings-map path { vector-effect:non-scaling-stroke; }
+.rankings-map [data-i] { cursor:pointer; }
+.rankings-map-read { min-height:24px; margin-top:8px; color:var(--soft); font-size:15px; text-align:center; }
+.rankings-map-read :is(a,strong) { color:var(--color-ink); font-weight:600; }
+.rankings-map ul { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 16px; margin:10px 0 0; padding:0; color:var(--soft); font-size:13px; list-style:none; }
+.rankings-map li i { display:inline-block; width:14px; height:14px; margin-right:6px; border:1px solid #cbd3db; vertical-align:-2px; }
 .rankings-name { overflow-wrap:anywhere; line-height:1.3; }
 .rankings-name small { display:block; color:var(--soft); font-size:13px; }
 .rankings-bar { position:relative; height:14px; background:#eff3f6; }
@@ -43,5 +53,8 @@
   .rankings-n { align-self:start; padding-top:2px; }
   .rankings-list strong { grid-area:1/3; }
   .rankings-bar { grid-area:2/2/3/4; height:10px; }
+  .rankings-list[data-group] a { grid-template-columns:minmax(0,1fr) auto; }
+  .rankings-list[data-group] strong { grid-area:1/2; }
+  .rankings-list[data-group] .rankings-bar { grid-area:2/1/3/3; }
   .rankings-loading { min-height:120rem; }
 }
