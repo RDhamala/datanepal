@@ -39,9 +39,9 @@ const nextConfig = {
 
   images: { unoptimized: true },
 
-  // Draws the link preview pictures (lib/share-card.ts): one native module
+  // Draws the link preview pictures (lib/share-card.ts): two native modules
   // and one WebAssembly, loaded by Node at build time rather than bundled.
-  serverExternalPackages: ["@resvg/resvg-js", "harfbuzzjs"],
+  serverExternalPackages: ["@resvg/resvg-js", "harfbuzzjs", "sharp"],
 };
 
 export default nextConfig;

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
  * Link previews: the picture and address a shared page carries.
  *
  * The pictures are drawn at build time by `app/share/[...card]/route.ts` and
- * end in .png on purpose. Next's own `opengraph-image` convention exports a
+ * end in .jpg on purpose. Next's own `opengraph-image` convention exports a
  * file with no extension, which Cloudflare Pages served as
  * application/octet-stream with nosniff: a picture that an app is entitled
  * to refuse.
@@ -15,14 +15,14 @@ export const PICTURE = { width: 1200, height: 630 };
 /** The picture for every page that is not a place. */
 export const SITE_PICTURE = {
   ...PICTURE,
-  url: "/share/datanepal.png",
-  type: "image/png",
+  url: "/share/datanepal.jpg",
+  type: "image/jpeg",
   alt: "DataNepal: Nepal, in data",
 };
 
-/** `/np/bagmati/kathmandu/` is pictured at `/share/np/bagmati/kathmandu.png`. */
+/** `/np/bagmati/kathmandu/` is pictured at `/share/np/bagmati/kathmandu.jpg`. */
 export function picturePath(href: string): string {
-  return `/share${href.replace(/\/$/, "")}.png`;
+  return `/share${href.replace(/\/$/, "")}.jpg`;
 }
 
 /**
@@ -38,7 +38,7 @@ export function placePreview(href: string, title: string): Metadata["openGraph"]
       {
         ...PICTURE,
         url: picturePath(href),
-        type: "image/png",
+        type: "image/jpeg",
         alt: `${title}: population and location map`,
       },
     ],
