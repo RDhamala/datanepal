@@ -191,7 +191,11 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             ? h.leading
               ? `Largest ${h.leading.dimensionName.toLowerCase()}, ${h.period}`
               : `${h.period}${
-                  status ? ` ${status}` : h.points.length < 3 ? " census" : ""
+                  status
+                    ? ` ${status}`
+                    : h.points.length < 3 && h.datasetId?.startsWith("nso-nphc")
+                      ? " census"
+                      : ""
                 }`
             : undefined,
         points: h?.points,

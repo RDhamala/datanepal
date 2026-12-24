@@ -204,7 +204,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
                 ? `${h.period} allocation`
                 : h.status
                   ? `${h.period} · ${h.status}`
-                  : h.period.startsWith("FY")
+                  : h.period.startsWith("FY") || !h.datasetId?.startsWith("nso-nphc")
                     ? h.period
                     : `${h.period} census`
           : undefined,
