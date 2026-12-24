@@ -52,7 +52,6 @@
   government on a guess is worse than asking.
 */
 
-import { aliasHrefs } from "./search-aliases";
 import {
   compact,
   fold,
@@ -90,7 +89,14 @@ export type Entry = {
 };
 
 export type IndexFile =
-  Entry[] | { sections: string[]; defaults: Record<string, number>; entries: Entry[] };
+  | Entry[]
+  | {
+      sections: string[];
+      defaults: Record<string, number>;
+      entries: Entry[];
+      /** Everyday words and the pages they name (search-aliases.ts) */
+      w?: [string[], string[]][];
+    };
 
 /** Section anchors on a place page, in mask bit order, with their nav labels. */
 export const SECTIONS: { id: string; label: string }[] = [
@@ -141,7 +147,32 @@ export type Prepared = {
   fc: string;
 };
 
-export type SearchIndex = { entries: Prepared[]; measures: Measure[] };
+export type SearchIndex = {
+  entries: Prepared[];
+  measures: Measure[];
+  /** Normalised everyday word to the pages it names, best first. */
+  aliases: Map<string, string[]>;
+};
+
+/** An everyday-word table keyed by normalised word. */
+export function aliasMap(table: [string[], string[]][]): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  for (const [words, hrefs] of table) {
+    for (const w of words) map.set(normalise(w), hrefs);
+  }
+  return map;
+}
+
+/**
+ * The pages an everyday word stands for, best first, or [] if it is not one.
+ * `text` should already be normalised; a trailing plural "s" is tried off.
+ */
+export function aliasLookup(map: Map<string, string[]>, text: string): string[] {
+  if (!text) return [];
+  return (
+    map.get(text) ?? (text.endsWith("s") ? map.get(text.slice(0, -1)) : undefined) ?? []
+  );
+}
 
 type Measure = {
   label: string;
@@ -159,6 +190,7 @@ export function prepare(file: IndexFile): SearchIndex {
   const entries = Array.isArray(file) ? file : file.entries;
   const sectionIds = Array.isArray(file) ? SECTIONS.map((s) => s.id) : file.sections;
   const defaults = Array.isArray(file) ? {} : file.defaults;
+  const aliases = aliasMap(Array.isArray(file) ? [] : (file.w ?? []));
 
   const prepared = entries.map((e): Prepared => {
     const type = e.y ? (TYPE_FROM_CODE[e.y] ?? null) : null;
@@ -208,7 +240,7 @@ export function prepare(file: IndexFile): SearchIndex {
     })),
   ];
 
-  return { entries: prepared, measures };
+  return { entries: prepared, measures, aliases };
 }
 
 /* ------------------------------------------------------------------ results */
@@ -421,7 +453,7 @@ function nearName(
 
 function scoreAll(index: SearchIndex, q: string, near = true): Scored[] {
   const { rest, type } = splitType(q);
-  const aliased = aliasHrefs(q);
+  const aliased = aliasLookup(index.aliases, q);
   const out: Scored[] = [];
   for (const p of index.entries) {
     const found: { best: Scored | null } = { best: null };
@@ -567,7 +599,7 @@ function matchMeasures(index: SearchIndex, text: string): Measure[] {
   // An everyday word ("electricity") names its pages in table order, ahead of
   // anything its letters merely contain -- but behind a measure it names
   // exactly, so "budget" is still the Budget section.
-  const aliased = aliasHrefs(q)
+  const aliased = aliasLookup(index.aliases, q)
     .map((h) => index.measures.find((m) => m.href === h))
     .filter((m): m is Measure => !!m);
   const matched = index.measures
