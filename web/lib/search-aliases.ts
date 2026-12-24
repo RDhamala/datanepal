@@ -20,180 +20,39 @@
   site is published in English (ADR-0014), and the Nepali names of indicators
   already match as published.
 
+  The table ships inside public/search-index.json (build-search-index.mjs),
+  which search fetches on first use, not in the page's own JavaScript: every
+  dataset's words used to grow the homepage bundle, which sits at its budget.
+  Words that lead to several datasets' pages are in search-words.json, in the
+  order a reader most likely wants them (the census lighting indicator before
+  the World Bank's, because it is the one every place page draws); a dataset's
+  own words are in web/datasets/<name>/site.json. This module is the whole
+  table for tests; search itself reads it from the index.
+
   This table is about vocabulary, not place names. Place names are never
   aliased here; a place's alternative spellings come only from sources that
   publish them (publishedAliases in search-normalize.mjs).
 */
 
 import datasetWords from "../generated/aliases.json";
-import { normalise } from "./search-normalize.mjs";
+import { aliasMap, aliasLookup } from "./search-match";
+import shared from "./search-words.json";
 
-const ELECTIONS = [
-  "/topics/elections/",
-  "/indicators/hor-fptp-elected-member/",
-  "/indicators/hor-fptp-votes-received/",
-  "/indicators/hor-fptp-seats-won/",
-  "/indicators/hor-pr-vote-share-pct/",
-  "/indicators/hor-pr-votes-received/",
-];
-
-// The census lighting indicator first: it is the one published for every
-// district and local government, and the one a place's page draws.
-const ELECTRICITY = [
-  "/indicators/households-by-lighting/",
-  "/indicators/electricity-access-pct/",
-];
-
-const INTERNET = [
-  "/indicators/households-by-facility/",
-  "/indicators/internet-users-pct/",
-  "/indicators/mobile-subscriptions-per100/",
-];
-
-const WATER = ["/indicators/households-by-drinking-water/"];
-
-const TOILET = ["/indicators/households-by-toilet/"];
-
-const REMITTANCE = [
-  "/indicators/remittances-received-usd/",
-  "/indicators/remittances-percent-gdp/",
-  "/indicators/absent-population-abroad/",
-];
-
-const MIGRATION = [
-  "/indicators/absent-population-abroad/",
-  "/indicators/absent-population-by-country/",
-  "/indicators/absent-population-by-reason/",
-  "/topics/labour/",
-];
-
-const BUDGET = [
-  "/indicators/federal-transfers-to-local-governments/",
-  "/indicators/local-government-expenditure/",
-  "/topics/government/",
-];
-
-const COOKING = [
-  "/indicators/households-by-cooking-fuel/",
-  "/indicators/clean-cooking-fuel-access-pct/",
-];
-
-const WORK = [
-  "/indicators/population-by-industry/",
-  "/indicators/population-by-employment-status/",
-  "/indicators/population-by-economic-activity/",
-];
-
-// Words that lead to several datasets' pages. A dataset's own words are in
-// web/datasets/<name>/site.json, and join these.
-const TABLE: [string[], string[]][] = [
+/** Every word and the pages it names, as the index ships it. */
+export const ALIAS_TABLE: [string[], string[]][] = [
   ...(datasetWords as [string[], string[]][]),
-  [
-    [
-      "voter",
-      "vote",
-      "voting",
-      "turnout",
-      "voter turnout",
-      "election",
-      "election result",
-      "ballot",
-      "parliament",
-      "member of parliament",
-      "candidate",
-      "party",
-      "parties",
-      "political party",
-      "political parties",
-      "seat",
-    ],
-    ELECTIONS,
-  ],
-  [
-    [
-      "electricity",
-      "electric",
-      "electrification",
-      "power",
-      "power supply",
-      "grid",
-      "light",
-    ],
-    ELECTRICITY,
-  ],
-  [
-    [
-      "internet",
-      "online",
-      "broadband",
-      "wifi",
-      "mobile",
-      "mobile phone",
-      "phone",
-      "smartphone",
-      "telephone",
-      "computer",
-      "laptop",
-    ],
-    INTERNET,
-  ],
-  [["water", "tap water", "drinking", "safe water"], WATER],
-  [["toilet", "sanitation", "latrine", "bathroom"], TOILET],
-  [["remittance", "remit", "money sent home"], REMITTANCE],
-  [
-    [
-      "migration",
-      "migrant",
-      "migrant worker",
-      "emigration",
-      "foreign employment",
-      "working abroad",
-    ],
-    MIGRATION,
-  ],
-  [
-    [
-      "budget",
-      "grant",
-      "federal grant",
-      "transfer",
-      "fiscal transfer",
-      "federal transfer",
-      "expenditure",
-    ],
-    BUDGET,
-  ],
-  [["cooking", "firewood", "lpg", "cooking gas"], COOKING],
-  [["job", "occupation", "farming", "farmer", "self employed"], WORK],
-  [
-    ["land ownership", "women property", "property", "house ownership"],
-    [
-      "/indicators/households-by-female-property/",
-      "/indicators/households-by-house-ownership/",
-    ],
-  ],
+  ...(shared as [string[], string[]][]),
 ];
 
-const BY_WORD = new Map<string, string[]>();
-for (const [words, hrefs] of TABLE) {
-  for (const w of words) BY_WORD.set(normalise(w), hrefs);
-}
+const BY_WORD = aliasMap(ALIAS_TABLE);
 
 /** Every word in the table, normalised. Exposed for tests. */
 export const ALIAS_WORDS: string[] = [...BY_WORD.keys()];
 
 /** Every page the table points at. Exposed for tests. */
-export const ALIAS_TARGETS: string[] = [...new Set(TABLE.flatMap(([, h]) => h))];
+export const ALIAS_TARGETS: string[] = [...new Set(ALIAS_TABLE.flatMap(([, h]) => h))];
 
-/**
- * The pages an everyday word stands for, best first, or [] if it is not one.
- * `text` should already be normalised.
- */
+/** The pages an everyday word stands for, best first, or [] if it is not one. */
 export function aliasHrefs(text: string): string[] {
-  if (!text) return [];
-  return (
-    BY_WORD.get(text) ??
-    (text.endsWith("s") ? BY_WORD.get(text.slice(0, -1)) : undefined) ??
-    []
-  );
+  return aliasLookup(BY_WORD, text);
 }

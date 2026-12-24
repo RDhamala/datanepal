@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { ALIAS_TARGETS, ALIAS_WORDS, aliasHrefs } from "./search-aliases";
+import { ALIAS_TABLE, ALIAS_TARGETS, ALIAS_WORDS, aliasHrefs } from "./search-aliases";
 import { loadSearchIndex, resetSearchIndex } from "./search-load";
 import {
   coverageText,
@@ -163,7 +163,16 @@ const fixture = prepare({
   sections: SECTIONS.map((s) => s.id),
   defaults: { p: 0b0100001 },
   entries: FIXTURE,
+  w: ALIAS_TABLE,
 });
+// A fixture shaped like the shipped index, everyday words included.
+const withWords = (entries: Entry[]) =>
+  prepare({
+    sections: SECTIONS.map((s) => s.id),
+    defaults: {},
+    entries,
+    w: ALIAS_TABLE,
+  });
 const hrefs = (q: string, index: SearchIndex = fixture) =>
   search(index, q).results.map((r) => r.href);
 
@@ -309,7 +318,7 @@ describe("aliases", () => {
 
 describe("place and measure", () => {
   it("opens the section of the place's page when that page has it", () => {
-    const index = prepare(
+    const index = withWords(
       FIXTURE.map((e) => (e.t === "Simkot" ? { ...e, s: MASK_ALL_LOCAL } : e)),
     );
     const top = search(index, "Simkot literacy").results[0];
@@ -480,7 +489,7 @@ describe("everyday words", () => {
     },
   ];
   // Humla's page here has population and households sections.
-  const withLighting = prepare(
+  const withLighting = withWords(
     [...FIXTURE, ...LIGHTING].map((e) => (e.t === "Humla" ? { ...e, s: 0b101 } : e)),
   );
 
@@ -500,6 +509,13 @@ describe("everyday words", () => {
     );
   });
 
+  it("finds no everyday word in an index without the table", () => {
+    // A copy of the index cached from before the words moved into it.
+    const old = prepare([...FIXTURE, ...LIGHTING]);
+    // Only the title match is left: no census lighting page by alias.
+    expect(hrefs("electricity", old)).toEqual(["/indicators/electricity-access-pct/"]);
+  });
+
   it("matches whole words only, with or without a plural s", () => {
     expect(aliasHrefs("voters")).toEqual(aliasHrefs("voter"));
     expect(aliasHrefs("elections")).toEqual(aliasHrefs("election"));
@@ -509,7 +525,7 @@ describe("everyday words", () => {
   });
 
   it("keeps a measure named exactly ahead of an alias", () => {
-    const index = prepare(
+    const index = withWords(
       FIXTURE.map((e) => (e.t === "Simkot" ? { ...e, s: MASK_ALL_LOCAL } : e)),
     );
     const top = search(index, "Simkot budget").results[0];
@@ -595,6 +611,7 @@ type RealFile = {
   sections: string[];
   defaults: Record<string, number>;
   entries: Entry[];
+  w: [string[], string[]][];
 };
 let file: RealFile;
 let real: SearchIndex;
@@ -607,6 +624,13 @@ beforeAll(() => {
   }
   file = JSON.parse(fs.readFileSync(FILE, "utf8"));
   real = prepare(file);
+});
+
+describe("the shipped index's everyday words", () => {
+  it("carries every word, so the page's own JavaScript need not", () => {
+    expect(file.w).toEqual(ALIAS_TABLE);
+    expect(hrefs("electricity", real)[0]).toBe("/indicators/households-by-lighting/");
+  });
 });
 
 describe("the brief's test table, against the shipped index", () => {

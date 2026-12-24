@@ -404,9 +404,20 @@ for (const e of deduped) {
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 // { sections, defaults, entries }. Search.tsx still accepts the bare array
 // this used to be, in case a cached copy outlives a deploy.
+// Everyday words ride in the index rather than the page's own JavaScript,
+// so a dataset's search words cost nothing until someone searches
+// (lib/search-aliases.ts).
+const words = [
+  ...JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), "generated", "aliases.json"), "utf8"),
+  ),
+  ...JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), "lib", "search-words.json"), "utf8"),
+  ),
+];
 fs.writeFileSync(
   OUT,
-  JSON.stringify({ sections: SECTION_IDS, defaults, entries: deduped }),
+  JSON.stringify({ sections: SECTION_IDS, defaults, entries: deduped, w: words }),
 );
 
 const bytes = fs.statSync(OUT).size;
