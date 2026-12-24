@@ -86,15 +86,20 @@ function checkPlaceLinks(page, html) {
   back to the general one and looks fine on the site, so only someone sharing
   the link would ever see it.
 */
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+const JPEG = Buffer.from([0xff, 0xd8, 0xff]);
+// WhatsApp leaves out a picture much larger than this.
+const PICTURE_MAX = 300_000;
 function checkPicture(page, html) {
   const url = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
-  const expected = `/share/${page.replace(/\/$/, "")}.png`;
+  const expected = `/share/${page.replace(/\/$/, "")}.jpg`;
   if (!url || new URL(url).pathname !== expected)
     return fail(page, `link preview is ${url}, expected ${expected}`);
   const file = path.join(OUT, "..", expected);
-  if (!fs.existsSync(file) || !fs.readFileSync(file).subarray(0, 4).equals(PNG))
-    fail(page, `no picture at ${expected}`);
+  if (!fs.existsSync(file)) return fail(page, `no picture at ${expected}`);
+  const picture = fs.readFileSync(file);
+  if (!picture.subarray(0, 3).equals(JPEG)) fail(page, `${expected} is not a JPEG`);
+  if (picture.length > PICTURE_MAX)
+    fail(page, `${expected} is ${picture.length} bytes, over ${PICTURE_MAX}`);
 }
 
 function checkCommon(

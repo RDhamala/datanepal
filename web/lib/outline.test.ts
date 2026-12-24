@@ -16,7 +16,7 @@ describe("outline", () => {
 
   it("has a shape for every letter of every place name", async () => {
     for (const p of await places()) {
-      expect(outline(p.name_en, true).width, p.name_en).toBeGreaterThan(0);
+      expect(outline(p.name_en, "serif").width, p.name_en).toBeGreaterThan(0);
       if (p.name_ne) expect(outline(p.name_ne).width, p.name_ne).toBeGreaterThan(0);
     }
   });
