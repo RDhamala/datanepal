@@ -57,6 +57,8 @@ contains_personal_data: false
 #   terms, reused with attribution and flagged as unverified).
 caveats:
   - >-
+    Covers 2079/80 to 2081/82; older statements cannot be read as text.
+  - >-
     Includes grants provinces pass to local governments, which also count in
     local spending: never add the two.
   - >-
