@@ -551,7 +551,7 @@ export async function TopicHub({ topic: t }: { topic: Topic }) {
       {/* The strip's Sources stop. SourceNote renders its own <section>
           with no id, and place pages anchor their own Sources section, so
           the hub carries the anchor here rather than widening SourceNote. */}
-      <div id="sources" className="scroll-mt-48 md:scroll-mt-32">
+      <div id="sources" className="scroll-mt-18">
         <SourceNote sources={sources} />
       </div>
     </div>

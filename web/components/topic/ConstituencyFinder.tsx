@@ -14,13 +14,7 @@ import type { FinderRow } from "./ElectionDashboard";
  * The full table is in the HTML; filtering only hides rows, so the figures
  * are there without JavaScript and for crawlers.
  */
-export function ConstituencyFinder({
-  rows,
-  accent,
-}: {
-  rows: FinderRow[];
-  accent: string;
-}) {
+export function ConstituencyFinder({ rows }: { rows: FinderRow[] }) {
   const [q, setQ] = useState("");
   const id = useId().replace(/:/g, "");
 
@@ -40,7 +34,7 @@ export function ConstituencyFinder({
         Each independent counts as a separate candidate. Results:{" "}
         <a href="https://result.election.gov.np/">Election Commission</a>.
       </p>
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <label htmlFor={`${id}-q`} className="text-ink-soft text-[13px]">
           Filter by constituency, province, party or member
         </label>
@@ -49,8 +43,7 @@ export function ConstituencyFinder({
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="border-line text-ink w-full max-w-xs border-b bg-transparent px-0 py-1 text-[13.5px] outline-none"
-          style={{ borderBottomColor: q ? accent : undefined }}
+          className="w-full max-w-xs border px-3 text-[14px]"
         />
         <p aria-live="polite" className="text-ink-faint m-0 text-[12.5px]">
           {shown.length === rows.length
@@ -58,7 +51,12 @@ export function ConstituencyFinder({
             : `${shown.length} of ${rows.length} constituencies`}
         </p>
       </div>
-      <div className="mt-4 max-h-[32rem] overflow-auto">
+      <div
+        className="scroll-table mt-4 max-h-[32rem] overflow-auto"
+        tabIndex={0}
+        role="region"
+        aria-label="Constituency results"
+      >
         <KitTable
           caption="Every constituency's winner, party, votes and margin"
           columns={[
