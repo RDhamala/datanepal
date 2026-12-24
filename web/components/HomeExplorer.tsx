@@ -25,7 +25,7 @@ import { leadIds, leadOf, type Leads } from "@/lib/leads";
 import places from "@/generated/home.json";
 import type { LocalLayout } from "@/lib/local-labels";
 import type { Shape } from "./LocalMap";
-import { MobileFigures, MobileNav } from "./MobileExplorer";
+import { MobileFigures } from "./MobileExplorer";
 
 /** One district's local governments with their outlines, from build-explorer. */
 export type Nearby = {
@@ -754,7 +754,6 @@ export function HomeExplorer({ election, series, initial = nepal, nearby }: Prop
           explore={() => goTo(candidate)}
         />
       )}
-      <MobileNav place={place} explore={openDirectory} home={() => goTo(nepal)} />
       <dialog className="dn-directory" ref={directory} aria-label="Change place">
         <div className="dn-between">
           <h2>Change place</h2>

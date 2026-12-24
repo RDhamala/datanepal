@@ -1975,3 +1975,26 @@ html[data-pointer] :is(a,button,summary):focus-visible { outline:none !important
 .cmp-groups strong { font-weight:400; text-align:right; font-variant-numeric:tabular-nums; }
 @media(min-width:850px) { .cmp-groups { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
 @media(max-width:760px) { .cmp-span { grid-column:1/-1; margin-inline:6px; } .cmp-axis { padding-inline:6px; } .comparison .cmp-row small.cmp-full { grid-column:1/-1; max-width:none; } }
+
+/* The same five links at the foot of every page on a phone, in place of Menu. */
+.site-tabs { display:none; }
+@media(max-width:719px) {
+  body { padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
+  html { scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
+  .masthead .masthead-inner #open-menu { display:none; }
+  .site-tabs { position:fixed; inset:auto 0 0; z-index:35; display:flex; border-top:1px solid #ced8e3; background:white; padding-bottom:env(safe-area-inset-bottom); font-family:"Helvetica Neue",Arial,sans-serif; }
+  .site-tabs a { position:relative; display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:0; min-height:60px; color:#4e6175; font-size:12px; text-decoration:none; }
+  .site-tabs a[aria-current] { font-weight:bold; color:#185596; }
+  .site-tabs a[aria-current]::before { content:""; position:absolute; top:-1px; width:48px; height:2px; background:#bb2440; }
+}
+
+/* Each topic on Indicators opens with a few rows. The topic list beside them
+   needs a computer's width: a tablet uses the phone's picker. */
+#main .dn-show-all { width:100%; min-height:48px; margin:-10px 0 40px; border:1px solid var(--color-line); border-radius:4px; color:#185596; font-size:15px; background:#f3f7fc; }
+@media(max-width:1000px) {
+  .dn-catalogue-body { display:block; }
+  .dn-catalogue-body aside { padding:12px 0 0; border:none; }
+  .dn-catalogue-body aside nav { display:none; }
+  .dn-catalogue-body aside label { display:flex; gap:16px; align-items:center; font-size:14px; }
+  .dn-catalogue-body select { width:100%; max-width:420px; min-height:44px; border:1px solid var(--color-line); padding:0 8px; }
+}

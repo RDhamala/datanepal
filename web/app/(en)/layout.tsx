@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "../globals.css";
 import "../site.css";
-import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
+import { PhoneTabs, SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { siteRevision } from "@/lib/revision";
 import { SITE_PICTURE } from "@/lib/share";
 import { SITE_ORIGIN } from "@/lib/site";
@@ -89,6 +89,7 @@ export default function RootLayout({
         </main>
 
         <SiteFooter />
+        <PhoneTabs />
       </body>
     </html>
   );

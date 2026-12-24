@@ -13,6 +13,52 @@ const NAV = [
   { href: "/datasets/", label: "Sources" },
 ];
 
+const ICONS: Record<string, string> = {
+  Home: "M3 10l9-8 9 8v11h-6v-8H9v8H3Z",
+  Indicators: "M12 2a10 10 0 1 0 .01 0M16 8l-2.7 5.3L8 16l2.7-5.3Z",
+  Compare: "M3 21h18M5 17V9h5v8M14 17V3h5v14",
+  Rankings: "M3 5h18M3 12h12M3 19h7",
+  Sources: "M5 2h10l4 4v16H5ZM14 2v5h5M9 11h6M9 15h6",
+};
+
+/** The same five places to go, at the foot of every page on a phone. */
+export function PhoneTabs() {
+  const path = usePathname();
+  return (
+    <nav className="site-tabs" aria-label="Pages">
+      {[{ href: "/", label: "Home" }, ...NAV].map(({ href, label }) => {
+        const current =
+          href === "/"
+            ? path === "/" || path.startsWith("/np/")
+            : path.startsWith(href) ||
+              (href === "/indicators/" && path.startsWith("/topics/"));
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={current ? "page" : undefined}
+            onClick={(e) => {
+              if (href !== "/" || path !== "/") return;
+              e.preventDefault();
+              window.dispatchEvent(new Event("dn-home"));
+            }}
+          >
+            <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d={ICONS[label]}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              />
+            </svg>
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
 function Wordmark({ onClick }: { onClick?: () => void }) {
   const path = usePathname();
   return (

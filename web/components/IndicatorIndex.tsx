@@ -58,6 +58,11 @@ export type TopicOption = {
   nameNe: string | null;
 };
 
+/** Rows a topic shows before it is opened. All of them are in the page. */
+const FIRST = 4;
+/** Not worth a button to hide one or two. */
+const folds = (list: unknown[]) => list.length > FIRST + 2;
+
 const COVERAGE_FILTERS = [
   { value: "all", label: "All levels" },
   { value: "national", label: "National" },
@@ -203,6 +208,7 @@ export function IndicatorIndex({
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState("all");
   const [coverage, setCoverage] = useState("all");
+  const [open, setOpen] = useState<string[]>([]);
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -416,10 +422,13 @@ export function IndicatorIndex({
               </div>
 
               <ul className="divide-line mb-6 divide-y">
-                {list.map((r) => (
+                {list.map((r, i) => (
                   <li
                     key={r.id}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2.5 py-4 sm:grid-cols-[minmax(0,1fr)_11rem_11.5rem]"
+                    hidden={
+                      !filtered && !open.includes(t.id) && folds(list) && i >= FIRST
+                    }
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2.5 py-4 sm:grid-cols-[minmax(0,1fr)_11rem_11.5rem] [&[hidden]]:hidden"
                   >
                     <div className="min-w-0">
                       <span className="flex items-baseline gap-2.5">
@@ -483,6 +492,23 @@ export function IndicatorIndex({
                   </li>
                 ))}
               </ul>
+              {!filtered && folds(list) && !open.includes(t.id) && (
+                <button
+                  className="dn-show-all"
+                  onClick={(e) => {
+                    const rows = e.currentTarget.previousElementSibling;
+                    setOpen([...open, t.id]);
+                    // The button goes, so focus moves to the first row it opened.
+                    requestAnimationFrame(() =>
+                      rows?.children[FIRST]?.querySelector("a")?.focus({
+                        preventScroll: true,
+                      }),
+                    );
+                  }}
+                >
+                  Show all {list.length} in {t.name}
+                </button>
+              )}
             </section>
           ))}
         </div>

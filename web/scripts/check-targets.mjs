@@ -341,6 +341,13 @@ async function exerciseExplorer() {
     }
   };
   assertWidth();
+  // A phone has the same five links at the foot of every page, and no Menu.
+  const tabs = [...document.querySelectorAll(".site-tabs a")].filter((a) => a.offsetHeight >= 44);
+  if (tabs.length !== (innerWidth < 720 ? 5 : 0)) throw new Error("Wrong phone links: " + tabs.length);
+  if (innerWidth < 720 && (find("#open-menu").offsetHeight ||
+      document.querySelectorAll(".site-tabs [aria-current]").length !== 1)) {
+    throw new Error("Phone menu shown twice, or no current page marked");
+  }
   if (location.pathname === "/compare/") {
     await wait(() => find("#compare-add:not(:disabled)"), "comparison index");
     const tab = (label) => [...document.querySelectorAll(".cmp-tabs button")]
@@ -389,6 +396,13 @@ async function exerciseExplorer() {
     return;
   }
   if (location.pathname === "/indicators/") {
+    const more = find(".dn-show-all");
+    const rows = [...more.closest("section").querySelectorAll("li")];
+    const shown = () => rows.filter((li) => li.offsetHeight).length;
+    if (shown() !== 4) throw new Error("A topic should open with 4 rows, not " + shown());
+    more.click();
+    await wait(() => shown() === rows.length, "Show every row of a topic");
+    if (!rows[4].contains(document.activeElement)) throw new Error("Focus lost after Show all");
     [...document.querySelectorAll(".dn-levels button")].find(b => b.textContent === "District").click();
     await wait(() => location.search.includes("coverage=district"), "district filter");
     await wait(() => !find('a[href="/indicators/gdp-per-capita-usd/"]') &&
@@ -438,7 +452,6 @@ async function exerciseExplorer() {
     if (cards.length !== 4 || !cards[0].textContent.includes("29,164,578") ||
         !cards[1].textContent.includes("76.2%") || !cards[2].textContent.includes("GDP") ||
         !cards[3].textContent.includes("Inflation")) throw new Error("Incorrect mobile highlights");
-    if (document.querySelectorAll(".dn-bottom > *").length !== 4) throw new Error("Missing mobile navigation");
     cards[1].click();
     await wait(() => find(".dn-reader h3").textContent === "Literacy rate", "Tap literacy card");
     find(".dn-choose").click();
@@ -456,7 +469,7 @@ async function exerciseExplorer() {
     find(".dn-expand").click();
     await wait(() => find("#atlas[data-expanded=false]"), "Close map");
     window.scrollTo(0,0);
-  } else if ([".dn-phone", ".dn-bottom", ".dn-expand"].some((s) => find(s)?.offsetHeight)) {
+  } else if ([".dn-phone", ".dn-expand"].some((s) => find(s)?.offsetHeight)) {
     throw new Error("Mobile content on wide layout");
   }
   // Opening and closing the full map changes its position in the viewport.
@@ -547,7 +560,7 @@ async function exerciseExplorer() {
   const city = location.href;
   find(".dn-reader .dn-rule button").click();
   await wait(() => find(".dn-reader tbody")?.rows.length === 2, "Paired history");
-  find(phone ? ".dn-bottom button:nth-child(2)" : ".dn-trail > button").click();
+  find(phone ? "#atlas .dn-between button:nth-child(2)" : ".dn-trail > button").click();
   await wait(() => find(".dn-directory").open, "Place directory");
   [...document.querySelectorAll(".dn-directory > button")]
     .find((b) => b.firstChild.textContent === "Humla").click();
@@ -560,7 +573,7 @@ async function exerciseExplorer() {
   await wait(() => new URLSearchParams(location.search).get("view") === "Census" &&
     new URLSearchParams(location.search).get("measure") === "literacy_rate", "Simkot census link");
   const shared = location.href;
-  find(phone ? ".dn-bottom button" : ".dn-trail > div button:nth-child(2)").click();
+  find(phone ? ".site-tabs a" : ".dn-trail > div button:nth-child(2)").click();
   await wait(() => find(".dn-heading h2").textContent === "National indicators" && find(".dn-viewport"), "National reset");
   return [shared, city];
 }
