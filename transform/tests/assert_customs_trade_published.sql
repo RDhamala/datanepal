@@ -18,10 +18,14 @@
     a lost partner by its trade;
   - where NRB's monthly tables (nrb-cmefs) publish the same months, its
     year-to-date imports and exports agree with the published partners to
-    0.01%. NRB prints Customs' preliminary totals for the year so far; if
-    they ever differ, the page's "NRB leads" caveat needs rethinking;
-  - the newest month is no older than Mangsir 2083/84, so a refresh that
-    silently kept a stale page fails.
+    0.01%, and at least one month must be compared for each, so a change
+    to NRB's indicator or period type cannot make the check pass empty.
+    NRB prints Customs' preliminary totals for the year so far; if they
+    ever differ, the page's "NRB leads" caveat needs rethinking;
+  - the newest month is no older than NRB's newest year-to-date month
+    (Customs publishes first), and ends no more than 75 days before the
+    copy was retrieved (Customs posts within about three weeks of a month's
+    end), so a refresh that silently kept a stale page fails.
 */
 
 with staged as (
@@ -118,7 +122,28 @@ where s.axis = 'partner_country'
   and abs(s.total - n.value_numeric) > 1e-4 * abs(n.value_numeric)
 
 union all
-select 'newest month', 'newest is ' || coalesce(cast(max(period_end) as varchar), 'nothing')
-       || ', expected 2026-12-15 or later'
-from published
-having max(period_end) is null or max(period_end) < date '2026-12-15'
+select i.indicator_id, 'no month compared with NRB; its indicator or period type may have changed'
+from (values ('customs_imports_npr'), ('customs_exports_npr')) as i(indicator_id)
+where not exists (
+    select 1 from sums s inner join nrb n using (indicator_id, period_end)
+    where s.indicator_id = i.indicator_id and s.axis = 'partner_country'
+)
+
+union all
+select 'newest month',
+       'newest is ' || coalesce(cast(max(p.period_end) as varchar), 'nothing')
+       || ', older than NRB''s newest year-to-date month, ' || n.newest
+from published p, (select max(period_end) as newest from nrb) n
+group by n.newest
+having max(p.period_end) is null or max(p.period_end) < n.newest
+
+union all
+select 'newest month',
+       'newest is ' || coalesce(cast(max(p.period_end) as varchar), 'nothing')
+       || ', more than 75 days before the copy was retrieved on ' || cast(r.retrieved as date)
+from published p,
+     (select max(inserted_at) as retrieved
+      from {{ source('raw_customs_trade', '_dlt_loads') }}) r
+group by r.retrieved
+having max(p.period_end) is null
+    or max(p.period_end) < cast(r.retrieved as date) - interval 75 day
