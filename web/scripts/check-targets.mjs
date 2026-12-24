@@ -117,7 +117,7 @@ async function capturePublished(page) {
           picker: visible("#dn-indicator"),
           list: visible(".dn-list"),
           tabs: [...document.querySelectorAll(".dn-tabs button")].filter(b => b.checkVisibility({ visibilityProperty: true })).map(b => b.textContent),
-          relief: !!document.querySelector('.dn-viewport image.dn-relief')
+          dots: document.querySelectorAll('.dn-viewport g[fill="url(#grain)"] > path').length
         };
       })()`,
       awaitPromise: true, returnByValue: true,
@@ -476,26 +476,23 @@ async function exerciseExplorer() {
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const frame = viewport.getBoundingClientRect();
   const labels = [...viewport.querySelectorAll(".dn-labels text")];
-  if (labels.length !== 9 || find(".dn-viewport [data-active=true]") ||
+  if (labels.length !== 9 || !find("#grain") || find(".dn-viewport [data-active=true]") ||
       find(".dn-summary h2").textContent !== "Nepal" || find(".dn-heading h2").textContent !== "National indicators") {
     throw new Error("Missing classic atlas preview or national reader");
   }
-  // The mountains are one picture over the fills. It has to arrive, stay out of
-  // the pointer's way, and lie on the same drawing as the district shapes.
+  // A pattern definition can exist while a solid fill hides every dot.
   const shapes = [...viewport.querySelectorAll("path.dn-shape")];
-  if (shapes.length !== 77) throw new Error("Expected 77 district shapes, found " + shapes.length);
-  await wait(() => find("image.dn-relief"), "Mountain relief");
-  const relief = find("image.dn-relief");
-  const picture = new Image();
-  picture.src = relief.href.baseVal;
-  await picture.decode().catch(() => { throw new Error("Mountain relief did not load: " + picture.src); });
-  if (getComputedStyle(relief).pointerEvents !== "none") throw new Error("Mountain relief blocks the map");
-  const over = relief.getBBox();
-  for (const shape of shapes) {
-    const b = shape.getBBox();
-    if (b.x < over.x || b.y < over.y || b.x + b.width > over.x + over.width || b.y + b.height > over.y + over.height)
-      throw new Error("Mountain relief does not cover " + shape.id);
+  const dots = [...viewport.querySelectorAll('g[fill="url(#grain)"] > path')];
+  if (shapes.length !== 77 || dots.length !== shapes.length ||
+      dots.some((dot, i) => dot.getAttribute("d") !== shapes[i].getAttribute("d") ||
+        !getComputedStyle(dot).fill.includes("#grain") ||
+        getComputedStyle(dot).pointerEvents !== "none")) {
+    throw new Error("Expected an independent dot overlay on all 77 districts");
   }
+  const grain = find("#grain");
+  const pitch = grain.width.baseVal.value * grain.patternTransform.baseVal.getItem(0).matrix.a *
+    viewport.querySelector("svg").getScreenCTM().a;
+  if (pitch < 3.9) throw new Error("Map dots too small at this viewport: " + pitch);
   for (const el of labels) {
     const r = el.getBoundingClientRect();
     if (!r.width) throw new Error("Hidden district label: " + el.textContent);
