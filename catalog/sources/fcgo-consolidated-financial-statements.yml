@@ -91,29 +91,19 @@ contains_personal_data: false
 #   accounts, republished as aggregates with attribution.
 caveats:
   - >-
-    Grants released and local spending are different things. Never add or
-    subtract them.
+    Allocations, released grants and local spending are different things:
+    never add or subtract them.
   - >-
-    Released grants are actual payments, not the budget allocation. Never
-    add those two either.
+    Releases cover 2079/80 and 2081/82; the 2080/81 pages are unreadable
+    scans.
   - >-
-    Grants a local government reports receiving can differ from those
-    released, in three Siraha local governments by 10 to 26%. Both are as
-    published.
+    Where sources disagree on an amount, each is shown as published.
   - >-
-    Releases cover 2079/80 and 2081/82. The 2080/81 pages are scanned
-    images that cannot be read.
+    Spending is one total, not adjusted for inflation.
   - >-
-    The Ministry of Finance and this office sometimes state different
-    allocations. Each is shown as published.
+    Names in the source are garbled, so 46 local governments were matched by
+    eye.
   - >-
-    Spending is not adjusted for inflation, and is a single total with no
-    breakdown.
-  - >-
-    Names in the source are garbled, so 46 of the 753 local governments
-    were matched by eye.
-  - >-
-    The office states no reuse licence. Reuse with attribution is
-    DataNepal's decision.
+    No reuse licence stated; we reuse it with attribution.
 raw_schemas: [raw_fcgo_statements]
 feeds: [observation_dimensions, observations]

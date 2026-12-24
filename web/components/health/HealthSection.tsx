@@ -309,8 +309,7 @@ export async function HealthFacilitiesSection({
             </h3>
             <p className="cf-finding">
               From {one(low.rate)} in {low.place.name_en} to {one(top.rate)} in{" "}
-              {top.place.name_en}. Low in cities, which also rely on hospitals, and high
-              where few people live.
+              {top.place.name_en}. Cities also rely on hospitals.
             </p>
             <ProvinceExplorer
               features={shapes.features}

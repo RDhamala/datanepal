@@ -189,58 +189,31 @@ contains_personal_data: false
 #   published here.
 caveats:
   - >-
-    The National Statistics Office reserves all rights. Reuse with
-    attribution is DataNepal's decision; confirm with the office before
-    commercial use.
+    All rights reserved by the office; we reuse it with attribution. Ask the
+    office before commercial use.
   - >-
-    239,098 people in places such as barracks, hostels, prisons and
-    hospitals are counted in their district but in no local government.
+    239,098 people in barracks, hostels, prisons and hospitals belong to no
+    local government, so local figures sum to 28,925,480, not 29,164,578.
   - >-
-    Local figures therefore add up to 28,925,480, not to Nepal's
-    29,164,578.
+    Water, fuel, lighting, toilet and housing cover private households only.
+    Literacy covers ages 5 and over.
   - >-
-    Literacy covers people aged 5 and over.
+    Household size counts each institution as one household above local level.
   - >-
-    Water, fuel, lighting, toilet and housing tables cover private
-    households only.
+    People abroad are members a household reported; households that left
+    entirely are missing.
   - >-
-    Household size counts each institution as one household at district
-    level and above.
+    Education shares are of the table's own total, 20,408,124. School
+    attendance covers ages 5 to 14.
   - >-
-    A household can own several amenities, so those figures do not add up
-    to the total.
+    Usually active means six months' work or more. Industry and employment
+    status count any work in the year.
   - >-
-    People abroad are those a household reported as members. Households
-    that left Nepal entirely are not counted.
+    Moves go by a person's last home, however long ago. Ward figures go by
+    birthplace.
   - >-
-    Education shares are of the table's own total, 20,408,124, not of
-    everyone aged 5 and over.
+    Groups under ten people in a place go into Others, which differs by place.
   - >-
-    School attendance covers ages 5 to 14. From 15, the census table leaves
-    out everyone who has passed the SLC/SEE.
-  - >-
-    Usually active means working or seeking work for six months or more.
-    No unemployment rate is derived from it.
-  - >-
-    Industry and employment status cover anyone aged 10 and over who did
-    any work in the year, including seasonal work.
-  - >-
-    Moves within Nepal go by a person's last home, however long ago. They are
-    not moves in a year, and nobody who has left Nepal is included.
-  - >-
-    Ward figures on moving go by birthplace instead, so they do not match the
-    other figures exactly.
-  - >-
-    Property ownership by women counts households, not women, and is as
-    the household reported it.
-  - >-
-    Language and caste groups with fewer than ten people in a place are
-    counted under Others. A missing group means fewer than ten, possibly
-    none.
-  - >-
-    Others is made up differently in each place, so it cannot be compared
-    between places.
-  - >-
-    This is a count. It is not interchangeable with the 2023 projections.
+    Women's property ownership counts households, as reported.
 raw_schemas: [raw_nso_census, raw_nso_migration, raw_nso_population_groups, raw_nso_school_attendance, raw_nso_wards, raw_nso_work]
 feeds: [observation_dimensions, observations, place_names, places, ward_observations]

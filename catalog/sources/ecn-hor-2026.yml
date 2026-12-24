@@ -80,20 +80,15 @@ contains_personal_data: false
 #   offered in writing.
 caveats:
   - >-
-    The 165 directly elected seats and the votes for party lists are
-    published. The 110 proportional seats are not, so these are not a
-    party's total seats.
+    Covers the 165 directly elected seats and party-list votes, not the 110
+    proportional seats.
   - >-
-    Constituency results are by party. Independents are added together,
-    and only the elected member is named.
+    Independents are added together; only the elected member is named.
   - >-
-    Turnout and invalid votes are missing because the Election
-    Commission's files report them as zero.
+    Turnout and invalid votes are missing: the source reports them as zero.
   - >-
-    Constituency boundaries are not shown because their licence is not
-    stated.
+    Constituency boundaries are not shown: their licence is not stated.
   - >-
-    The Election Commission states no reuse licence. Reuse with
-    attribution is DataNepal's decision.
+    No reuse licence stated; we reuse it with attribution.
 raw_schemas: [raw_ecn_hor]
 feeds: [observation_dimensions, observations, place_identifiers, place_names, places]

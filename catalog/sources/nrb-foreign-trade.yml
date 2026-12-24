@@ -47,26 +47,21 @@ contains_personal_data: false
 #   docs/research/nrb-economy-source.md.
 caveats:
   - >-
-    Goods recorded by customs only. Services and unrecorded trade are not
-    included.
+    Goods recorded by customs only; services and unrecorded trade are left
+    out.
   - >-
-    Imports include insurance and freight and exports do not, so the
-    balance overstates the gap in the goods themselves.
+    Imports include freight and insurance and exports do not, so the gap looks
+    larger.
   - >-
-    Exports count goods made from imported materials at full value, such
-    as soybean oil.
+    Exports count goods made from imported materials at full value, such as
+    soybean oil.
   - >-
-    Only India and China are named. All other countries are one group.
+    Only India and China are named; other countries are one group.
   - >-
-    The kinds of goods exported to China in 2075/76 are missing from the
-    source.
+    Source gaps are kept as printed: goods sent to China in 2075/76 are
+    missing.
   - >-
-    In 2076/77 the source files Rs 1.57 billion of exports under two
-    different kinds of goods. Both are as printed.
-  - >-
-    The newest year is provisional, and earlier years are revised.
-  - >-
-    Nepal Rastra Bank states no reuse licence. Reuse with attribution is
-    DataNepal's decision.
+    The newest year is provisional. No reuse licence stated; we reuse it with
+    attribution.
 raw_schemas: [raw_nrb_foreign_trade]
 feeds: [observation_dimensions, observations]

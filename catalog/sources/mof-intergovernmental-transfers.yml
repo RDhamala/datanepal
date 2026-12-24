@@ -58,18 +58,17 @@ contains_personal_data: false
 #   with attribution, not a term MoF has offered.
 caveats:
   - >-
-    These are allocations, not spending. What is paid out differs,
-    especially for capital grants.
+    Allocations, not spending: what is paid out differs, especially for
+    capital grants.
   - >-
-    Grants to the seven provincial governments are not included. A
-    province's figure is the sum of its local governments.
+    Excludes grants to provincial governments; a province is the sum of its
+    local governments.
   - >-
-    Names in the source are garbled, so 331 of the 753 local governments
-    were matched by a reviewed reading.
+    Names in the source are garbled, so 331 local governments were matched by
+    a reviewed reading.
   - >-
     The 2083/84 book cannot be read by machine and is not included.
   - >-
-    The Ministry states no reuse licence. Reuse with attribution is
-    DataNepal's decision.
+    No reuse licence stated; we reuse it with attribution.
 raw_schemas: [raw_mof_transfers]
 feeds: [observation_dimensions, observations, place_identifiers]

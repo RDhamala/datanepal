@@ -41,8 +41,7 @@ const ABOUT =
 const LOCAL_ABOUT =
   "The office's medium scenario for local governments, from its census website. It leaves out people in barracks, hostels, prisons and hospitals, as the census's local counts do. It assumes recent migration continues, and the office asks for caution with local figures. Its figures run to 2051; those after 2036 are too uncertain to show here.";
 
-const LOCAL_CAUTION =
-  "Less certain than district figures: a small place’s future depends on who moves.";
+const LOCAL_CAUTION = "Less certain than district figures.";
 
 type Row<A extends Outlook = Projections> = { place: Place; ahead: A };
 
@@ -94,7 +93,7 @@ async function Ahead({
           // A place page states the change beside the section's heading.
           !stated && expected(ahead),
           scenarios &&
-            `The low scenario has ${millions(scenarios.low)} people in ${ahead.last.year} and the high one ${millions(scenarios.high)}.`,
+            `Low to high scenario, ${ahead.last.year}: ${millions(scenarios.low)} to ${millions(scenarios.high)}.`,
           caution,
         ]
           .filter(Boolean)

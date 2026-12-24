@@ -44,12 +44,10 @@ contains_personal_data: false
 #   summed or averaged across places or periods without weighting.
 caveats:
   - >-
-    National figures only, compiled mostly from Nepali official
-    statistics.
+    National figures, mostly from Nepal's official statistics, revised when
+    national accounts change.
   - >-
-    For inflation in 2017 to 2025, earlier World Bank figures are kept
-    where the current release leaves them out.
-  - >-
-    Past figures change when national accounts are revised.
+    For 2017 to 2025 inflation, earlier World Bank figures fill gaps in the
+    current release.
 raw_schemas: [raw_worldbank]
 feeds: [observations]

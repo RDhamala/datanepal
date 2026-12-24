@@ -391,7 +391,7 @@ export async function AbroadSection({
           : `Where household members lived abroad and why in ${period}.`,
       }}
       title="Members abroad"
-      sub="As reported by households here. Misses households where everyone moved abroad."
+      sub="As households reported. Misses households that all moved abroad."
       link={{
         href: "/indicators/absent-population-abroad/",
         label: "See all districts",

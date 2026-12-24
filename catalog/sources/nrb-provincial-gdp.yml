@@ -44,14 +44,11 @@ contains_personal_data: false
 #   with attribution. See docs/research/nrb-economy-source.md.
 caveats:
   - >-
-    Not adjusted for inflation, so years are not directly comparable.
+    Not adjusted for inflation; the newest year is provisional.
   - >-
-    The newest year is provisional, and past years can be revised.
+    Produced by the National Statistics Office, obtained from Nepal Rastra
+    Bank.
   - >-
-    Produced by the National Statistics Office and obtained from Nepal
-    Rastra Bank.
-  - >-
-    Nepal Rastra Bank states no reuse licence. Reuse with attribution is
-    DataNepal's decision.
+    No reuse licence stated; we reuse it with attribution.
 raw_schemas: [raw_nrb_provincial_gdp]
 feeds: [observations]

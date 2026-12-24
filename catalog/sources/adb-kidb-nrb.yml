@@ -44,17 +44,15 @@ contains_personal_data: false
 #   never on the axis of a calendar-year series (ADR-0011).
 caveats:
   - >-
-    Attribution required by ADB, also from anyone you share the data with:
-    "Asian Development Bank: Key Indicators Database Online
-    (https://kidb.adb.org)", with the date of access.
+    Credit "Asian Development Bank: Key Indicators Database Online
+    (https://kidb.adb.org)" with the date of access.
   - >-
-    Treating Nepal Rastra Bank's series as covered by ADB's terms is
-    DataNepal's reading, not a statement from ADB.
+    Applying ADB's terms to Nepal Rastra Bank's series is our reading, not
+    ADB's.
   - >-
-    Fiscal years from 2075/76 (2018/19). The newest is a year behind Nepal
-    Rastra Bank's own releases.
+    From FY 2075/76, about a year behind Nepal Rastra Bank's own releases.
   - >-
-    Transfers from abroad here are broader than the World Bank's
-    remittances. The two are never joined.
+    Transfers here are broader than the World Bank's remittances; the two are
+    never joined.
 raw_schemas: [raw_adb_kidb]
 feeds: [observations]

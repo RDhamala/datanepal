@@ -36,17 +36,14 @@ contains_personal_data: false
 #   different survey and are not published here.
 caveats:
   - >-
-    Prices are for 25 towns only. They are not district, province or
-    national prices.
+    Prices for 25 towns only, not district, province or national prices.
   - >-
-    A few prices jump for one month and return. They may be recording
-    errors and are kept as published.
+    One-month spikes may be errors and are kept as published.
   - >-
-    July and December 2024 are missing for every market, and Manthali is
-    missing for most months from 2020 to 2026.
+    July and December 2024 are missing everywhere; Manthali is missing most
+    months.
   - >-
-    Salt, sugar and mustard leaves are priced only from January 2026.
-  - >-
-    Not adjusted for inflation.
+    Salt, sugar and mustard leaves are priced from January 2026. Not adjusted
+    for inflation.
 raw_schemas: [raw_wfp_food_prices]
 feeds: [observation_dimensions, observations, place_identifiers, place_names, places]

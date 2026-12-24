@@ -158,14 +158,14 @@ export async function FiscalSeriesProfile({
             <dt className="text-ink-faint">Statuses</dt>
             <dd className="text-ink m-0">
               {statuses.length === 1 && statuses[0] === "actual"
-                ? "Every year shown is published as an actual figure. The publisher revises recent years, and this page follows its revisions."
-                : "Each figure carries the status it was published with; a provisional year is drawn hollow and revised as the accounts are finalised."}
+                ? "Every year is published as actual. Recent years follow the publisher’s revisions."
+                : "A provisional year is drawn hollow and revised later."}
             </dd>
             <dt className="text-ink-faint">Adding up</dt>
             <dd className="text-ink m-0">
               {ind.is_additive
-                ? "An amount for one fiscal year. Comparing years at current prices mixes real change with price change."
-                : "A rate or a share: fiscal years are compared, never summed."}
+                ? "An amount for one fiscal year, not adjusted for inflation."
+                : "A rate or share: compare years, never add them."}
               {trade &&
                 " India, China and other countries add up to the total, and so do the kinds of goods."}
               {!trade &&
@@ -174,9 +174,7 @@ export async function FiscalSeriesProfile({
             </dd>
             <dt className="text-ink-faint">Fiscal years</dt>
             <dd className="text-ink m-0">
-              {first.label} to {latest.label}. Nepal&rsquo;s fiscal year runs from
-              mid-July to mid-July, so it is never drawn on the same axis as a
-              calendar-year series.
+              {first.label} to {latest.label}, each mid-July to mid-July.
             </dd>
             <dt className="text-ink-faint">Geography</dt>
             <dd className="text-ink m-0">Nepal only.</dd>
