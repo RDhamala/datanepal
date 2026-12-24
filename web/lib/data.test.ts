@@ -811,14 +811,19 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // (2075/76-2081/82). NRB's trade: 92 rows a year (exports and imports for
     // 4 partners x 11 goods rows, and 4 balances) x 8 years, less the 10 kinds
     // of goods missing for exports to China in 2075/76; the newest year is
-    // provisional. In the export, each with its status.
+    // provisional. NRB's monthly tables (nrb-cmefs): remittances, the current
+    // account and the balance of payments in rupees, Nepal x 8 years, the
+    // newest provisional. In the export, each with its status.
     const trade = 92 * 8 - 10;
+    const cmefs = 3 * 8;
     const count = (status: string) => fiscal.filter((o) => o.status === status).length;
     expect(count("allocation")).toBe(838 * 7 * 4);
-    expect(count("actual")).toBe(838 * 2 + 838 * 3 + 56 + 24 + 18 * 7 + trade - 92);
-    expect(count("provisional")).toBe(8 + 92);
+    expect(count("actual")).toBe(
+      838 * 2 + 838 * 3 + 56 + 24 + 18 * 7 + trade - 92 + cmefs - 3,
+    );
+    expect(count("provisional")).toBe(8 + 92 + 3);
     expect(fiscal.length).toBe(
-      838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24 + 18 * 7 + trade,
+      838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24 + 18 * 7 + trade + cmefs,
     );
 
     // NSO's poverty estimates: a rate for 838 places, and a count of people for
@@ -1060,9 +1065,10 @@ describe("fiscal years and allocations (ADR-0011)", () => {
   it("finds exactly the national fiscal-year series, and fails closed", async () => {
     const ids = await fiscalSeriesIndicators();
     // NRB's fiscal-year CPI and the 18 series ADB's KIDB compiles, and
-    // NRB's exports, imports and trade balance. GDP and the
-    // budget have renderers of their own and are not among them.
-    expect(ids.size).toBe(22);
+    // NRB's exports, imports and trade balance, and the remittances, current
+    // account and balance of payments in rupees from its monthly tables. GDP
+    // and the budget have renderers of their own and are not among them.
+    expect(ids.size).toBe(25);
     expect(ids.has("cpi_inflation_fiscal_year")).toBe(true);
     expect(ids.has("merchandise_trade_balance_npr")).toBe(true);
     expect(ids.has(GDP_INDICATOR)).toBe(false);
@@ -1083,10 +1089,16 @@ describe("fiscal years and allocations (ADR-0011)", () => {
           row("b", "year", "NP"),
           row("c", "fiscal_year", "NP"),
           row("c", "fiscal_year", "NP-P1"),
+          // The national year so far stays beside its whole years (ADR-0023);
+          // a sub-national one disqualifies like any other row.
+          row("d", "fiscal_year", "NP"),
+          row("d", "fiscal_year_to_date", "NP"),
+          row("e", "fiscal_year", "NP"),
+          row("e", "fiscal_year_to_date", "NP-P1"),
         ],
         "NP",
       ),
-    ]).toEqual(["a"]);
+    ]).toEqual(["a", "d"]);
   });
 
   it("gives ADB's citation for every fiscal series drawn from its KIDB", async () => {

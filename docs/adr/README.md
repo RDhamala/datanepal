@@ -27,3 +27,4 @@ routine choices belong in code comments, not here.
 | [0020](0020-a-market-is-a-place-inside-a-local-unit.md) | A market is a place inside a local unit; its prices are never lent to another place | Accepted |
 | [0021](0021-published-data-is-built-after-merging.md) | Published data is built from main onto its own branch; history is one file per indicator | Accepted |
 | [0022](0022-a-dataset-owns-its-files.md) | A dataset owns its files; the shared lists are generated from them | Accepted |
+| [0023](0023-nepali-months-and-fiscal-year-to-date.md) | Nepali months come from a checked calendar table, and the fiscal year so far is a period type | Accepted |

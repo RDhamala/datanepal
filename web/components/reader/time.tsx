@@ -87,7 +87,8 @@ export function Timeline({ name, points, style, status: basis, nominal }: Props)
   const labels = formatTicks(axis.ticks).map((t) => t + (isRate(points) ? "%" : ""));
   // Label the ends, then interior years only where both neighbours have room.
   const step = points.length <= 5 ? 1 : Math.ceil(points.length / 4);
-  const short = (p: Point) => p.label?.match(/\d{4}\/\d\d/)?.[0] ?? String(p.year);
+  const short = (p: Point) =>
+    p.tick ?? p.label?.match(/\d{4}\/\d\d/)?.[0] ?? String(p.year);
   const shown: number[] = [0];
   for (let i = step; i < last; i += step)
     if (x(i) - x(shown.at(-1)!) >= 72 && x(last) - x(i) >= 72) shown.push(i);
@@ -125,7 +126,7 @@ export function Timeline({ name, points, style, status: basis, nominal }: Props)
       <div
         role="slider"
         tabIndex={0}
-        aria-label={name + " by year"}
+        aria-label={name + (points.some((p) => p.tick) ? "" : " by year")}
         aria-valuemin={0}
         aria-valuemax={last}
         aria-valuenow={at}

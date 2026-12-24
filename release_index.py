@@ -78,6 +78,9 @@ def build(dist: Path = DIST, target: Path = INDEX, registry_dir: Path = REGISTRY
             load_rules(db)
             fiscal = ROOT / "transform" / "seeds" / "np_fiscal_years.csv"
             db.read_csv(str(fiscal), header=True).create_view("fiscal_file")
+            # Nepali months, for NRB's monthly series (ADR-0023).
+            months = ROOT / "transform" / "seeds" / "np_fiscal_months.csv"
+            db.read_csv(str(months), header=True).create_view("fiscal_month_file")
             db.execute((SQL / "series.sql").read_text())
             if any(s["dataset_id"] == "nso-nphc-2021" for s in meta.get("sources", [])):
                 add_history(db)
@@ -85,6 +88,7 @@ def build(dist: Path = DIST, target: Path = INDEX, registry_dir: Path = REGISTRY
             db.execute("drop table rule_file")
             db.execute("drop table breakdown_file")
             db.execute("drop view fiscal_file")
+            db.execute("drop view fiscal_month_file")
             # Relation.create_view can persist a file-backed view. Keep only
             # the materialized index so the database is portable.
             for view in ("datasets", "places", "observations", "ledger"):

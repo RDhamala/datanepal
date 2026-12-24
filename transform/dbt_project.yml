@@ -70,6 +70,13 @@ seeds:
         source_url: VARCHAR
         note: VARCHAR
 
+    np_fiscal_months:
+      +column_types:
+        fiscal_year: VARCHAR
+        month_number: INTEGER
+        period_start: DATE
+        period_end: DATE
+
     # ADB codes are identifiers; the two blank indicator_ids (series fetched
     # only to check identities) must still read as VARCHAR.
     adb_kidb_series:

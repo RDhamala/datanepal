@@ -369,12 +369,17 @@ export const places = (): Promise<Place[]> => {
   has a page, and "2026" is not its period. See lib/food-prices.ts.
   season is the monsoon, four months of a year, which a generic chart would
   label as the whole year. It reaches a page only through rainfallFor().
+  fiscal_year_to_date is NRB's fiscal year so far (ADR-0023): four months of
+  remittances beside a whole year would read as a collapse. It reaches a page
+  only through yearToDateFor() in lib/nrb-months.ts, as does NRB's monthly
+  CPI and reserves, whose months are Nepali months.
   Remove an entry, and the same entry in scripts/build-compare-index.mjs and
   scripts/build-search-index.mjs, only once every generic path does the same.
   data.test.ts keeps the three in step.
 */
 export const HELD_PERIOD_TYPES: ReadonlySet<string> = new Set([
   "fiscal_year",
+  "fiscal_year_to_date",
   "month",
   "multi_year",
   "season",
@@ -464,6 +469,9 @@ export function nationalFiscalSeries(
   const other = new Set<string>();
   for (const o of rows) {
     if (HELD_DATASETS.has(o.dataset_id)) continue;
+    // The year so far belongs beside the whole years it leads to; its own
+    // view draws it (lib/nrb-months.ts), and fiscalRows leaves it out.
+    if (o.period_type === "fiscal_year_to_date" && o.place_id === countryId) continue;
     const national = o.period_type === "fiscal_year" && o.place_id === countryId;
     (national ? fiscal : other).add(o.indicator_id);
   }
@@ -1143,6 +1151,7 @@ const fiscalRows = () =>
     const byIndicator = new Map<string, Observation[]>();
     for (const o of rows) {
       if (!ids.has(o.indicator_id) || o.value_numeric == null) continue;
+      if (o.period_type !== "fiscal_year") continue;
       const list = byIndicator.get(o.indicator_id) ?? [];
       list.push(o);
       byIndicator.set(o.indicator_id, list);

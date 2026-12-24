@@ -1,0 +1,28 @@
+{
+  "datasets": {
+    "nrb-cmefs": {
+      "title": "Monthly economy"
+    }
+  },
+  "indicators": {
+    "cpi_inflation_monthly": {
+      "ownView": true
+    },
+    "foreign_exchange_reserves_usd": {
+      "ownView": true
+    },
+    "foreign_exchange_reserves_import_months": {
+      "ownView": true
+    }
+  },
+  "search": [
+    {
+      "words": ["reserves", "foreign exchange", "forex", "import cover"],
+      "pages": ["/indicators/foreign-exchange-reserves-usd/"]
+    },
+    {
+      "words": ["balance of payments", "bop"],
+      "pages": ["/indicators/balance-of-payments-npr/"]
+    }
+  ]
+}

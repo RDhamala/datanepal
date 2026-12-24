@@ -1,0 +1,30 @@
+version: 2
+
+# The raw source is declared in sources/raw_nrb_cmefs.yml; this file holds the
+# staging model's tests, so the dataset touches no shared schema file.
+models:
+  - name: stg_nrb__cmefs
+    description: >
+      NRB's Current Macroeconomic and Financial Situation tables, long: one
+      row per annex, series, fiscal year and month, as printed.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [annex, series, fiscal_year, month_number]
+    columns:
+      - name: annex
+        tests:
+          - not_null
+          - accepted_values:
+              values: [prices, bop_annual, bop_monthly, trade_annual, trade_monthly,
+                       reserves_monthly, reserves_annual]
+      - name: fiscal_year
+        tests: [not_null]
+      - name: value
+        tests: [not_null]
+      - name: provisional
+        tests: [not_null]
+      - name: month_number
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+              quote: false

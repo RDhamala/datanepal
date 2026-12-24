@@ -99,7 +99,13 @@ async function read(file) {
 
 // Held from reader pages until every displayed period goes through
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts.
-const HELD_PERIOD_TYPES = new Set(["fiscal_year", "month", "multi_year", "season"]);
+const HELD_PERIOD_TYPES = new Set([
+  "fiscal_year",
+  "fiscal_year_to_date",
+  "month",
+  "multi_year",
+  "season",
+]);
 const site = readSite();
 const OWN_VIEW_DATASETS = new Set(idsWith(site.datasets, "ownView"));
 const HELD_DATASETS = new Set(idsWith(site.datasets, "held"));
@@ -308,7 +314,11 @@ for (const place of places) {
     const level = place.place_type === "district" ? "district" : "local";
     const value = (id) => values[measureIndex.get(id)];
     peers[level].push([
-      place.place_id, place.name_en, value("population"), value("households"), value("literacy_rate"),
+      place.place_id,
+      place.name_en,
+      value("population"),
+      value("households"),
+      value("literacy_rate"),
     ]);
   }
 }
@@ -354,8 +364,10 @@ if (out.filter((r) => r[3] === "province").length !== 7) {
 
 // Shared chart inputs, bundled on demand. No public JSON endpoints.
 for (const [level, rows] of Object.entries(peers)) {
-  if (rows.length !== (level === "district" ? 77 : 753) ||
-      rows.some((r) => !r.slice(2).every(Number.isFinite) || r[3] <= 0)) {
+  if (
+    rows.length !== (level === "district" ? 77 : 753) ||
+    rows.some((r) => !r.slice(2).every(Number.isFinite) || r[3] <= 0)
+  ) {
     throw new Error("Incomplete peer chart data for " + level);
   }
   fs.writeFileSync(path.join(path.dirname(OUT), level + ".json"), JSON.stringify(rows));
@@ -368,7 +380,10 @@ const profiles = profileMeasures(
   aliasesById,
 );
 if (profiles.length !== 838) throw new Error("Incomplete profile comparisons");
-fs.writeFileSync(path.join(path.dirname(OUT), "profile-measures.json"), JSON.stringify(profiles));
+fs.writeFileSync(
+  path.join(path.dirname(OUT), "profile-measures.json"),
+  JSON.stringify(profiles),
+);
 writeProfileTables(
   path.join(path.dirname(OUT), "profiles"),
   profiles.filter((p) => p.level >= 2),
@@ -384,7 +399,12 @@ writeGroupTables(
   allObservations,
   await read("dimension_members.parquet"),
 );
-writeCompareTopics(path.dirname(OUT), profiles, allObservations, await read("datasets.parquet"));
+writeCompareTopics(
+  path.dirname(OUT),
+  profiles,
+  allObservations,
+  await read("datasets.parquet"),
+);
 const breakdowns = writeBreakdowns(
   path.join(path.dirname(OUT), "breakdowns"),
   places.filter((p) => p.is_current && COMPARABLE.has(p.place_type)),
@@ -393,21 +413,48 @@ const breakdowns = writeBreakdowns(
   allObservations,
 );
 
-writeExplorer(path.dirname(OUT), profiles, byId, pathOf, out, measureIndex, allObservations,
-  await read("datasets.parquet"), breakdowns, await read("observation_intervals.parquet"));
+writeExplorer(
+  path.dirname(OUT),
+  profiles,
+  byId,
+  pathOf,
+  out,
+  measureIndex,
+  allObservations,
+  await read("datasets.parquet"),
+  breakdowns,
+  await read("observation_intervals.parquet"),
+);
 writeLeads(path.dirname(OUT), profiles, breakdowns);
-writeWards(path.join(path.dirname(OUT), "wards"), places, allObservations,
-  await read("ward_observations.parquet"));
-writeRankings(path.join(path.dirname(OUT), "rankings"), places, allObservations,
-  await read("dimension_members.parquet"), aliasesById);
+writeWards(
+  path.join(path.dirname(OUT), "wards"),
+  places,
+  allObservations,
+  await read("ward_observations.parquet"),
+);
+writeRankings(
+  path.join(path.dirname(OUT), "rankings"),
+  places,
+  allObservations,
+  await read("dimension_members.parquet"),
+  aliasesById,
+);
 
 // The approved map paths contain no measures. Validate their geographic join
 // before rendering so a slug change cannot silently drop or mislabel a region.
-for (const [level, name] of [[2, "districts"], [3, "locals"]]) {
+for (const [level, name] of [
+  [2, "districts"],
+  [3, "locals"],
+]) {
   const file = path.join(process.cwd(), "lib", "atlas", name + ".json");
   const shapes = JSON.parse(fs.readFileSync(file, "utf8"));
-  const paths = places.filter(p => p.is_current && COMPARABLE.has(p.place_type) && Number(p.admin_level) === level).map(pathOf);
-  if (paths.length !== Object.keys(shapes).length || paths.some(p => !shapes[p]?.d)) {
+  const paths = places
+    .filter(
+      (p) =>
+        p.is_current && COMPARABLE.has(p.place_type) && Number(p.admin_level) === level,
+    )
+    .map(pathOf);
+  if (paths.length !== Object.keys(shapes).length || paths.some((p) => !shapes[p]?.d)) {
     throw new Error("Atlas boundaries no longer match " + name);
   }
 }

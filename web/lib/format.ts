@@ -191,6 +191,27 @@ export function fiscalYearLabel(periodStart: string): string {
   return `${y + 57}/${String((y + 58) % 100).padStart(2, "0")}`;
 }
 
+const MONTHS =
+  "January February March April May June July August September October November December".split(
+    " ",
+  );
+
+/** A Nepali month by the Gregorian month it ends in, as NRB names it:
+ *  "mid-Nov 2026", or "mid-November 2026" where there is room. */
+export function monthEndLabel(
+  periodEnd: string,
+  form: "short" | "long" = "short",
+): string {
+  const name = MONTHS[Number(periodEnd.slice(5, 7)) - 1];
+  return `mid-${form === "short" ? name.slice(0, 3) : name} ${periodEnd.slice(0, 4)}`;
+}
+
+/** Which month of Nepal's fiscal year a Nepali month is, from its last day:
+ *  Shrawan, ending in mid-August, is 1; Ashadh, ending in mid-July, is 12. */
+export function fiscalMonthNumber(periodEnd: string): number {
+  return ((Number(periodEnd.slice(5, 7)) - 8 + 12) % 12) + 1;
+}
+
 /**
  * The one way to show a period. A fiscal year is "FY 2082/83", never the
  * calendar year it starts in, which a reader would take for calendar 2025.
@@ -202,6 +223,13 @@ export function formatPeriod(o: {
   period_end?: string;
 }): string {
   if (o.period_type === "fiscal_year") return `FY ${fiscalYearLabel(o.period_start)}`;
+  // Shrawan 1 to the end of a Nepali month (ADR-0023): "FY 2083/84 to mid-November".
+  if (o.period_type === "fiscal_year_to_date" && o.period_end)
+    return `FY ${fiscalYearLabel(o.period_start)} to ${monthEndLabel(o.period_end, "long").replace(/ \d{4}$/, "")}`;
+  // A Nepali month starts mid-way through a Gregorian one. NRB names it by the
+  // month it ends in, so the end of Kartik is "mid-Nov 2026", not October.
+  if (o.period_type === "month" && o.period_end && !o.period_start.endsWith("-01"))
+    return monthEndLabel(o.period_end);
   // The monsoon, June to September. Never the bare year, which is all of it.
   if (o.period_type === "season") return `Monsoon ${o.period_start.slice(0, 4)}`;
   // A survey year, such as July 2022 to June 2023. Not a fiscal year.

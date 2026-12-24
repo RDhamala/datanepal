@@ -7,7 +7,10 @@ export const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name, "en");
 export type Point = {
   label?: string;
+  /** The axis label, where the label is too long for it ("FY 2082/83"). */
+  tick?: string;
   status?: string;
+  /** Position on the time axis: a year, or a month counted from year 0. */
   year: number;
   value: number;
   text: string;
