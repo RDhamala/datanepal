@@ -5,7 +5,7 @@ create table series_rule (
     indicator_id varchar not null,
     dataset_id varchar not null,
     unit_id varchar not null,
-    period_type varchar not null check (period_type in ('instant','month','year','fiscal_year','season','multi_year')),
+    period_type varchar not null check (period_type in ('instant','month','year','fiscal_year','fiscal_year_to_date','season','multi_year')),
     dimension_key varchar not null,
     min_level integer,
     max_level integer,
@@ -79,6 +79,11 @@ select distinct l.period_type, l.period_start, l.period_end,
         when l.period_type = 'month' and fm.fiscal_year is not null
             then 'FY ' || fm.fiscal_year || ' month ' || fm.month_number
                  || ' (to ' || cast(l.period_end as varchar) || ')'
+        -- A fiscal year so far (ADR-0023): Shrawan 1 to the end of month N.
+        when l.period_type = 'fiscal_year_to_date' and fy.fiscal_year is not null
+             and l.period_start = fy.period_start
+            then 'FY ' || fy.fiscal_year || ' months 1-' || fy.month_number
+                 || ' (to ' || cast(l.period_end as varchar) || ')'
         when l.period_type = 'year'
              and l.period_start = make_date(year(l.period_start), 1, 1)
              and l.period_end = make_date(year(l.period_start), 12, 31)
@@ -103,7 +108,14 @@ join series_rule r using (indicator_id, dataset_id, dimension_key, unit_id, peri
 left join fiscal_file f on l.period_start = f.period_start and l.period_end = f.period_end
 left join fiscal_month_file fm
     on l.period_type = 'month'
-   and l.period_start = fm.period_start and l.period_end = fm.period_end;
+   and l.period_start = fm.period_start and l.period_end = fm.period_end
+left join (
+    select m.fiscal_year, m.month_number, m.period_end, s.period_start
+    from fiscal_month_file m
+    join fiscal_month_file s on s.fiscal_year = m.fiscal_year and s.month_number = 1
+) fy
+    on l.period_type = 'fiscal_year_to_date'
+   and l.period_start = fy.period_start and l.period_end = fy.period_end;
 
 -- The key rejects two sources or rows accidentally matching one series
 -- period. A second uniqueness constraint also rejects overlapping rules.
