@@ -43,7 +43,13 @@ async function read(file) {
 // Held from reader pages until every displayed period goes through
 // formatPeriod (ADR-0011); kept in step with lib/data.ts by data.test.ts. An
 // indicator whose every observation is held has no page, so no entry either.
-const HELD_PERIOD_TYPES = new Set(["fiscal_year", "month", "multi_year", "season"]);
+const HELD_PERIOD_TYPES = new Set([
+  "fiscal_year",
+  "fiscal_year_to_date",
+  "month",
+  "multi_year",
+  "season",
+]);
 const site = readSite();
 const OWN_VIEW_DATASETS = new Set(idsWith(site.datasets, "ownView"));
 const HELD_INDICATORS = new Set(heldIds(site.indicators));
@@ -204,6 +210,7 @@ const fiscalOnly = new Set();
 const notFiscal = new Set();
 for (const o of observations) {
   if (HELD_DATASETS.has(o.dataset_id)) continue;
+  if (o.period_type === "fiscal_year_to_date" && o.place_id === countryId) continue;
   const national = o.period_type === "fiscal_year" && o.place_id === countryId;
   (national ? fiscalOnly : notFiscal).add(o.indicator_id);
 }

@@ -1,0 +1,7 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+workers_remittances_npr,workers_remittances_npr,nrb-cmefs,npr_current,fiscal_year,none,0,0,national,1
+current_account_balance_npr,current_account_balance_npr,nrb-cmefs,npr_current,fiscal_year,none,0,0,national,1
+balance_of_payments_npr,balance_of_payments_npr,nrb-cmefs,npr_current,fiscal_year,none,0,0,national,1
+cpi_inflation_monthly,cpi_inflation_monthly,nrb-cmefs,percent,month,cpi_group=all,0,0,national,1
+foreign_exchange_reserves_usd,foreign_exchange_reserves_usd,nrb-cmefs,usd_current,month,none,0,0,national,1
+foreign_exchange_reserves_import_months,foreign_exchange_reserves_import_months,nrb-cmefs,months,month,none,0,0,national,1

@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw_nrb_cmefs
+    schema: raw_nrb_cmefs
+    description: >
+      Nepal Rastra Bank's monthly Current Macroeconomic and Financial
+      Situation tables, seven annexes: CPI by month, the balance of payments,
+      merchandise trade and foreign exchange reserves, annual and monthly
+      (fiscal-year-to-date for flows). Values as printed, in millions of
+      rupees or dollars, billions of rupees for rupee reserves, or percent.
+      See ingestion/sources/nrb_cmefs.py.
+    tables:
+      - name: cmefs_values
+        description: One row per (annex, series, fiscal year, month); month_number is null in the annual annexes.
+      - name: _dlt_loads
+        description: dlt load log, read by int_dataset_provenance.

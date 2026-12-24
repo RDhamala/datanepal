@@ -19,6 +19,7 @@ import {
   fiscalSource,
 } from "@/components/economy/FiscalSeries";
 import { TradeGoodsChart, TradePartnersChart } from "@/components/economy/Trade";
+import { YearToDateTable, yearToDateRows } from "@/components/economy/MonthlySeries";
 import { SourceNote } from "@/components/ui";
 
 /*
@@ -38,11 +39,12 @@ export async function FiscalSeriesProfile({
   indicator: Indicator;
 }) {
   const id = ind.indicator_id;
-  const [data, allTopics, { sources }, trade] = await Promise.all([
+  const [data, allTopics, { sources }, trade, soFar] = await Promise.all([
     fiscalChartData(id),
     topics(),
     sourcesOfIndicator([id]),
     tradeSplitFor(id),
+    yearToDateRows([id]),
   ]);
   // The page router sends only fiscal series here, so this cannot be null
   // unless the export changed under it -- and then the build should stop.
@@ -93,6 +95,14 @@ export async function FiscalSeriesProfile({
         titleNe={ind.name_ne}
         lede={introductionOf(ind)}
       />
+
+      {soFar.length > 0 && (
+        <Section id="so-far" title="This fiscal year so far">
+          <div className="max-w-3xl">
+            <YearToDateTable rows={soFar} />
+          </div>
+        </Section>
+      )}
 
       <Section id="series" title="By fiscal year">
         <div className="max-w-3xl">

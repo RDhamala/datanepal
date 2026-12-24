@@ -74,6 +74,11 @@ select distinct l.period_type, l.period_start, l.period_end,
         when l.period_type = 'month' and l.period_start = date_trunc('month', l.period_start)
              and l.period_end = last_day(l.period_start)
             then strftime(l.period_start, '%Y-%m')
+        -- A Nepali month (ADR-0023): month 4 of FY 2083/84 ends 2026-11-16.
+        -- Its name is not written in Latin letters, so it is labelled by number.
+        when l.period_type = 'month' and fm.fiscal_year is not null
+            then 'FY ' || fm.fiscal_year || ' month ' || fm.month_number
+                 || ' (to ' || cast(l.period_end as varchar) || ')'
         when l.period_type = 'year'
              and l.period_start = make_date(year(l.period_start), 1, 1)
              and l.period_end = make_date(year(l.period_start), 12, 31)
@@ -95,7 +100,10 @@ select distinct l.period_type, l.period_start, l.period_end,
     end
 from point_lineage l
 join series_rule r using (indicator_id, dataset_id, dimension_key, unit_id, period_type)
-left join fiscal_file f on l.period_start = f.period_start and l.period_end = f.period_end;
+left join fiscal_file f on l.period_start = f.period_start and l.period_end = f.period_end
+left join fiscal_month_file fm
+    on l.period_type = 'month'
+   and l.period_start = fm.period_start and l.period_end = fm.period_end;
 
 -- The key rejects two sources or rows accidentally matching one series
 -- period. A second uniqueness constraint also rejects overlapping rules.

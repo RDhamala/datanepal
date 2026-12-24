@@ -84,6 +84,8 @@ def test_differences_are_scoped_to_period_and_status():
         load_rules(db)
         fiscal = ROOT / "transform" / "seeds" / "np_fiscal_years.csv"
         db.read_csv(str(fiscal), header=True).create_view("fiscal_file")
+        months = ROOT / "transform" / "seeds" / "np_fiscal_months.csv"
+        db.read_csv(str(months), header=True).create_view("fiscal_month_file")
         db.execute((SQL / "series.sql").read_text())
         assert db.execute("""
             select absolute_change, relative_change_pct

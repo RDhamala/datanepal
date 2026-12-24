@@ -44,7 +44,7 @@ models:
         tests:
           - not_null
           - accepted_values:
-              values: [year, fiscal_year, season, quarter, month, week, day, instant, multi_year]
+              values: [year, fiscal_year, fiscal_year_to_date, season, quarter, month, week, day, instant, multi_year]
 
       - name: status
         description: >
