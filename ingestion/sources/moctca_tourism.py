@@ -8,7 +8,7 @@ visitors), the Department of Tourism and the Nepal Mountaineering Association
 
   - arrivals by year since 1964, by air and by land, and the average stay;
   - arrivals by month since 1995;
-  - arrivals by nationality, the 19 countries the sheet names and the rest;
+  - arrivals by nationality, the 18 countries the sheet names and the rest;
   - arrivals by purpose of visit;
   - foreign visitors to each national park, reserve and conservation area;
   - mountaineering teams and climbers, by the body that issued the permit;
@@ -43,7 +43,12 @@ Faults in MoCTCA's own sheets are named, not tolerated in general:
     2023 (3) and 2024 (4). Each area and the total are kept as printed;
   - four areas were not counted in 2016 and 2017 ("NA"), so they have no
     figure for those years, and the total for those years leaves them out;
-  - earnings for 2082/83 cover six months only and are not read.
+  - earnings for 2082/83 cover six months only and are not read;
+  - the "Length of stay" sheet stars 2025's average stay (16.34*) and says
+    nowhere what the star means. Elsewhere in the workbook it marks part of a
+    year, so the figure is not published as an actual one: 2025's stay is
+    left out until an edition prints it plainly. A star on any other year
+    fails the load rather than being guessed at.
 """
 
 from __future__ import annotations
@@ -77,6 +82,10 @@ NEWEST_FISCAL_YEAR = "2081/82"
 # pandemic, as every edition since prints it.
 KNOWN_ARRIVALS = {2019: 1_197_191, 2024: 1_147_548}
 KNOWN_DOT_CLIMBERS_2025 = 2_766
+
+# Years whose average stay the "Length of stay" sheet marks with an unexplained
+# star. Held from publication, not stripped of the star and loaded as actual.
+STAY_STARRED = {2025}
 
 # Printed labels -> (our id, the name we publish). Labels are compared with
 # everything but letters removed, lower case. Names are the source's own, as
@@ -207,6 +216,37 @@ def _close(a: float, b: float, what: str, gap: float = 0.0) -> None:
         raise ValueError(f"{what}: {a:,.0f} against {b:,.0f}")
 
 
+def _unstarred_stay(wb, stay: dict[int, float]) -> dict[int, float]:
+    """Average stay less the years the "Length of stay" sheet stars.
+
+    That sheet repeats the stay from 1975, in two blocks of columns, and marks
+    a year with a star it does not explain. Every unstarred year must agree
+    with the arrivals sheet; a starred one must be named in STAY_STARRED.
+    """
+    sheet = "Length of stay"
+    rows = _rows(wb, sheet)
+    _title(rows, sheet, "length of stay")
+    starred: set[int] = set()
+    seen: list[int] = []
+    for row in rows[2:]:
+        for at in (0, 3):
+            year = _year(row[at]) if len(row) > at else None
+            if year is None:
+                continue
+            where, value = f"{sheet} {year}", str(row[at + 2]).strip()
+            seen.append(year)
+            if value.endswith("*"):
+                starred.add(year)
+                value = value[:-1]
+            if abs(_number(value, where) - stay[year]) > 0.005:
+                raise ValueError(f"{where}: {value} against {stay[year]} on Tourist_Arrival")
+    if sorted(seen) != list(range(1975, NEWEST_YEAR + 1)):
+        raise ValueError(f"{sheet}: years are {sorted(seen)}")
+    if starred != STAY_STARRED:
+        raise ValueError(f"{sheet}: starred years are {sorted(starred)}, expected {STAY_STARRED}")
+    return {year: v for year, v in stay.items() if year not in starred}
+
+
 def read_arrivals(wb) -> tuple[dict[int, dict[str, float]], dict[int, float]]:
     """Year -> total, air and land; year -> average stay in days."""
     sheet = "Tourist_Arrival"
@@ -230,9 +270,12 @@ def read_arrivals(wb) -> tuple[dict[int, dict[str, float]], dict[int, float]]:
         _close(figures["air"] + figures["land"], figures["all"], f"{where}: air and land")
         arrivals[year] = figures
         if str(row[7]).strip() != "NA":
-            stay[year] = _number(str(row[7]).rstrip("*"), where)
+            if "*" in str(row[7]):
+                raise ValueError(f"{where}: average stay {row[7]!r} is starred")
+            stay[year] = _number(row[7], where)
     _check_years(list(arrivals), 1964, sheet)
     _check_years(list(stay), 1974, f"{sheet} average stay")
+    stay = _unstarred_stay(wb, stay)
     for year, known in KNOWN_ARRIVALS.items():
         if arrivals[year]["all"] != known:
             raise ValueError(

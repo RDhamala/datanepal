@@ -1,8 +1,8 @@
 {
   "source": "moctca_tourism",
-  "retrieved_at": "2026-12-23T22:49:27.459903-06:00",
-  "fingerprint": "44e9869099de089a89919dd70ef08bf7a37f8e5af38fb5b83c615a9fa4d6c3b4",
+  "retrieved_at": "2026-12-23T23:28:38.325814-06:00",
+  "fingerprint": "9c340586f4e472d93b7a1851d4f9c0982c2e4fc17068601b1303bff95d8d5c11",
   "tables": {
-    "tourism_figures": 1099
+    "tourism_figures": 1098
   }
 }

@@ -82,6 +82,13 @@ group by year(m.period_start), y.value_numeric
 having sum(m.value_numeric) <> y.value_numeric
 
 union all
+-- 1974 to 2024. The source stars 2025's stay without saying why, so the
+-- connector holds it; a 2025 row here means the star was stripped.
+select 'average stay years', count(*) || ' to ' || max(year(period_start)) || ', expected 51 to 2024'
+from o where indicator_id = 'tourist_average_stay'
+having count(*) <> 51 or max(year(period_start)) <> 2024
+
+union all
 select 'nationality years', count(distinct period_start) || ', expected 9'
 from o where dimension_key like 'nationality=%'
 having count(distinct period_start) <> 9

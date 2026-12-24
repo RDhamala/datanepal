@@ -81,7 +81,7 @@ async function read(): Promise<Tourism | null> {
     byMonth.set(yearOf(o), list);
   }
   const whole = [...byMonth]
-    .filter(([, v]) => v.length === 12 && v.every((x) => x != null))
+    .filter(([, v]) => v.length === 12 && Array.from(v).every((x) => x != null))
     .sort((a, b) => a[0] - b[0]);
   if (!whole.length) throw new Error("Tourist arrivals: no year has all twelve months");
   const [year, values] = whole.at(-1)!;
@@ -141,7 +141,7 @@ async function read(): Promise<Tourism | null> {
   return {
     months: { year, values },
     monthsBefore:
-      before?.length === 12 && before.every((x) => x != null)
+      before?.length === 12 && Array.from(before).every((x) => x != null)
         ? { year: year - 1, values: before }
         : null,
     nationality: split(ARRIVALS, "nationality"),

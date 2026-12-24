@@ -178,7 +178,7 @@ function PermitsChart({
   return (
     <ChartFrame
       title={`Climbers given a permit, ${year}`}
-      finding={`${formatNumber(all.climbers)} climbers in ${formatNumber(all.teams)} teams, ${share(all.women, all.climbers)} of them women. ${share(peaks.climbers, all.climbers)} climbed the higher expedition peaks.`}
+      finding={`${formatNumber(all.climbers)} climbers in ${formatNumber(all.teams)} teams, ${share(all.women, all.climbers)} of them women. ${share(peaks.climbers, all.climbers)} held permits for the higher expedition peaks.`}
       accent={readerBlue}
       source={SOURCE}
       status="Permits issued"
@@ -231,7 +231,7 @@ export async function TourismSection() {
     <Section
       id="visitors"
       title="Visitors"
-      sub={`${formatNumber(ofYear)} tourists arrived in ${t.months.year}, ${share(seasons, ofYear)} of them in March, April, October and November.`}
+      sub={`${formatNumber(ofYear)} arrivals in ${t.months.year}, ${share(seasons, ofYear)} of them in March, April, October and November.`}
     >
       <div className="grid gap-16">
         <MonthsChart months={t.months} before={t.monthsBefore} />
