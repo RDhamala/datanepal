@@ -65,9 +65,12 @@ function RankedChart({
       source={source()}
       status={statusOf(split.status)}
       about={
-        axis === "partners"
-          ? "Countries as Customs names them. A few rows are groups Customs prints, such as countries each trading under Rs 100 thousand."
-          : "Kinds of goods are chapters of the Harmonized System, with short names."
+        // Said once per pair: imports and exports sit side by side.
+        split.indicatorId !== CUSTOMS_IMPORTS
+          ? undefined
+          : axis === "partners"
+            ? "Countries as Customs names them. A few rows are groups Customs prints, such as countries each trading under Rs 100 thousand."
+            : "Kinds of goods are chapters of the Harmonized System, with short names."
       }
       table={
         <KitTable
@@ -112,8 +115,8 @@ export async function CustomsTradeSection() {
         <RankedChart split={sold} axis="chapters" />
       </div>
       <p className="dn-note mt-8">
-        Totals on this page are Nepal Rastra Bank&rsquo;s. For the year so far they are
-        the same as Customs&rsquo; preliminary figures, which these charts split.
+        Totals elsewhere on this page are NRB&rsquo;s; for the year so far they match
+        Customs&rsquo;.
       </p>
     </Section>
   );

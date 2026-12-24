@@ -15,6 +15,13 @@
   Shrawan 1 to the end of its month in np_fiscal_months. A twelfth month would
   be the whole year, dated from np_fiscal_years. Values are printed in
   thousands of rupees and stored in rupees. Preliminary throughout.
+
+  Release-index rules cover fiscal_year_to_date only. A twelfth month would
+  add fiscal_year rows, and the indicators stay covered through months 1 to
+  11, which remain published. A fiscal_year rule cannot be added before that
+  row exists: test_each_reviewed_slice_resolves_to_published_values requires
+  every rule to select published values. Add one when the first whole year
+  publishes.
 */
 
 with staged as (
