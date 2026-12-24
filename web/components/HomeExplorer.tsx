@@ -10,6 +10,7 @@ import { populationChange } from "./reader/views";
 import { Search } from "@/components/Search";
 import { CountryMap, useFit } from "@/components/Atlas";
 import {
+  byName as alphabetical,
   census,
   censusStory,
   display,
@@ -22,11 +23,17 @@ import {
 import { groupTopics, peopleIn } from "@/lib/group-topics";
 import { leadIds, leadOf, type Leads } from "@/lib/leads";
 import places from "@/generated/home.json";
+import type { LocalLayout } from "@/lib/local-labels";
 import type { Shape } from "./LocalMap";
 import { MobileFigures, MobileNav } from "./MobileExplorer";
 
 /** One district's local governments with their outlines, from build-explorer. */
-export type Nearby = { places: Place[]; shapes: Record<string, Shape> };
+export type Nearby = {
+  places: Place[];
+  shapes: Record<string, Shape>;
+  /** Where the names go, in the district a page is served with. */
+  starts?: Record<number, LocalLayout | undefined>;
+};
 type Props = {
   initial?: Place;
   /** The starting district's local governments, when the page opens inside one. */
@@ -43,7 +50,6 @@ const LocalMap = dynamic(() => import("./LocalMap").then((m) => m.LocalMap));
 const PlaceSheet = dynamic(() => import("./PlaceSheet").then((m) => m.PlaceSheet));
 const levels = ["National", "Province", "District", "Local government"];
 const nepal = places.find((p) => p.level === 0)!;
-const alphabetical = (a: Place, b: Place) => a.name.localeCompare(b.name, "en");
 const districts = places.filter((p) => p.level === 2).sort(alphabetical);
 const districtOf = (p: Place) =>
   p.level === 2 ? p.id : p.level === 3 ? p.parent! : "";
@@ -625,6 +631,7 @@ export function HomeExplorer({ election, series, initial = nepal, nearby }: Prop
                 <LocalMap
                   choices={choices}
                   data={around.shapes}
+                  starts={around.starts}
                   place={place}
                   pick={inspect}
                 />

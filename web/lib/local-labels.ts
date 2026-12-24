@@ -322,3 +322,15 @@ export function localLayout(
     if (done) return done;
   }
 }
+
+/** The widths a page is served with, a phone's and a computer's. */
+export const STARTS = [324, 700];
+
+/**
+ * The layout a map of this width uses. Phones from 360 to 430 px across share
+ * the served one, drawn up to a fifth larger on the widest. Crowded districts
+ * take several tries to fit: Sarlahi's 20 names cost a laptop 0.7 s and a phone
+ * several times that, so those phones never work it out.
+ */
+export const startFor = (width: number) =>
+  width >= STARTS[0] && width <= 395 ? STARTS[0] : width;

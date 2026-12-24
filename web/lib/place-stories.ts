@@ -2,6 +2,9 @@ import type places from "../generated/home.json";
 import sources from "../generated/home-sources.json";
 
 export type Place = (typeof places)[number];
+/** The order the district map lays its names out in, on the page and at build. */
+export const byName = (a: { name: string }, b: { name: string }) =>
+  a.name.localeCompare(b.name, "en");
 export type Point = {
   label?: string;
   status?: string;

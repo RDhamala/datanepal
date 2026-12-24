@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
 import type { Place } from "@/lib/place-stories";
-import { LINE, localLayout } from "@/lib/local-labels";
+import {
+  LINE,
+  localLayout,
+  startFor,
+  STARTS,
+  type LocalLayout,
+} from "@/lib/local-labels";
 import { useWidth } from "./Atlas";
 
 export type Shape = { d: string; x: number; y: number; r: number; b: number };
@@ -8,6 +14,8 @@ type Props = {
   choices: Place[];
   /** Their outlines, by path. */
   data: Record<string, Shape>;
+  /** Layouts worked out when the page was built, by width. */
+  starts?: Record<number, LocalLayout | undefined>;
   place: Place;
   pick: (place: Place) => void;
 };
@@ -16,15 +24,21 @@ type Props = {
 export function LocalMap(props: Props) {
   const { ref, width, measured } = useWidth();
   // As on the Nepal map: until the width is known, the names are laid out for
-  // a phone and for a computer, and the stylesheet shows one of the two.
-  const widths = measured ? [Math.round(width)] : [700, 324];
+  // a phone and for a computer, and the stylesheet shows one of the two. A
+  // district opened later has no such pair, and waits the instant that takes.
+  const [phone, computer] = STARTS;
+  const widths = measured
+    ? [startFor(Math.round(width))]
+    : props.starts
+      ? [computer, phone]
+      : [];
   return (
     <div ref={ref} className="dn-local-map">
       {widths.map((w) => (
         <Drawing
-          key={w === 324 && !measured ? "phone" : "map"}
+          key={w === phone && !measured ? "phone" : "map"}
           drawn={w}
-          className={measured ? undefined : w === 324 ? "dn-narrow" : "dn-wide"}
+          className={measured ? undefined : w === phone ? "dn-narrow" : "dn-wide"}
           {...props}
         />
       ))}
@@ -35,6 +49,7 @@ export function LocalMap(props: Props) {
 function Drawing({
   choices,
   data,
+  starts,
   place,
   pick,
   drawn,
@@ -44,6 +59,7 @@ function Drawing({
   const ids = choices.map((p) => p.id).join();
   const map = useMemo(
     () =>
+      starts?.[drawn] ??
       localLayout(
         choices.map((p) => ({ name: p.name, shape: data[p.path] })),
         drawn,
