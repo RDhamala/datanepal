@@ -23,6 +23,8 @@ export type Farms = {
   land: Estimate;
   /** True where NSO publishes the land figure's margin of error. */
   ranged: boolean;
+  /** NSO's relative standard error of land, as printed (0.081 is 8.1%). */
+  rse: number | null;
   wet: number | null;
   dry: number | null;
   holdings: number | null;
@@ -34,9 +36,12 @@ let index: Promise<Map<string, Farms>> | undefined;
 const farmIndex = () =>
   (index ??= Promise.all([
     table<Observation>("observations.parquet"),
-    table<{ observation_id: string; lower_95: number; upper_95: number }>(
-      "observation_intervals.parquet",
-    ),
+    table<{
+      observation_id: string;
+      lower_95: number;
+      upper_95: number;
+      relative_standard_error: number | null;
+    }>("observation_intervals.parquet"),
   ]).then(([rows, intervals]) => {
     const range = new Map(intervals.map((i) => [i.observation_id, i]));
     const cells = new Map<string, Map<string, number>>();
@@ -63,6 +68,7 @@ const farmIndex = () =>
         label,
         land: { value: land, low: i?.lower_95 ?? land, high: i?.upper_95 ?? land },
         ranged: i != null,
+        rse: i?.relative_standard_error ?? null,
         wet: c.get("agricultural_holding_area|land_type=wet") ?? null,
         dry: c.get("agricultural_holding_area|land_type=dry") ?? null,
         holdings: c.get("agricultural_holdings|none") ?? null,

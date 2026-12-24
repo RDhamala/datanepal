@@ -31,4 +31,16 @@ describe("farms — NSO agriculture census 2021/22", () => {
     const sum = farms.reduce((n, f) => n + f!.land.value, 0);
     expect(sum).toBe(2_218_416);
   });
+
+  it("carries NSO's printed relative standard errors, not ones derived here", async () => {
+    // Derived from the rounded limits, two places at 10.0% fall below 10% and
+    // the bands read 549/195/9 instead of NSO's 547/197/9.
+    const locals = (await places()).filter((p) => LOCAL_TYPES.includes(p.place_type));
+    const rse = (await Promise.all(locals.map((p) => farmsFor(p.place_id)))).map(
+      (f) => f!.rse!,
+    );
+    expect(rse.filter((r) => r < 0.1)).toHaveLength(547);
+    expect(rse.filter((r) => r >= 0.1 && r <= 0.25)).toHaveLength(197);
+    expect(rse.filter((r) => r > 0.25)).toHaveLength(9);
+  });
 });

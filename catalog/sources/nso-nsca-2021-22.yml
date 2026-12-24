@@ -12,7 +12,7 @@ acquired_from_org_id: nso
 acquisition_method: pdf_extraction
 source_tier: A
 url: https://nsonepal.gov.np/content/7507/
-licence_id: nso-official-statistics
+licence_id: gov-open
 commercial_reuse: permitted_with_attribution
 rights_review_status: reviewed_ok
 vintage: '2022'
@@ -56,8 +56,16 @@ contains_personal_data: false
 # - Licence, rechecked 2026-12-24: the NSO page for the census results
 #   (content/7507) states no licence or reuse terms; nsonepal.gov.np's
 #   robots.txt disallows nothing (Crawl-delay: 10). agricensusnepal.gov.np,
-#   which hosts the technical report, did not answer. The licence follows the
-#   decision recorded for NSO's 2021 population census (nso-official-statistics).
+#   which hosts the technical report, did not answer. The population census's
+#   nso-official-statistics rests on its own portal's how-to-use page
+#   (censusresults.nsonepal.gov.np), which does not cover this report, so it
+#   is not borrowed. `gov-open` is the project's value for government data
+#   published without explicit terms (ADR-0006), as for NSO's poverty
+#   estimates: reusable with attribution, not verified. Anyone relying on
+#   these figures commercially should confirm terms with NSO.
+# - Relative standard errors are NSO's own (M2), published in
+#   observation_intervals. The bands on the site are 547 under 10%, 197 from
+#   10% to 25% and 9 over 25%.
 caveats:
   - >-
     A sample census: every figure is an estimate. For local governments the
@@ -69,7 +77,7 @@ caveats:
     A holding is a farm run by one holder, not a household. Wet land is land
     that holds water for paddy, not irrigated land.
   - >-
-    No reuse licence stated; we reuse it with attribution, as for the 2021
-    census.
+    No reuse terms stated; we reuse it with attribution. Ask the office before
+    commercial use.
 raw_schemas: [raw_nso_estimates]
 feeds: [observation_dimensions, observation_intervals, observations]

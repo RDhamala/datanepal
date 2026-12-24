@@ -72,6 +72,7 @@ reference populations are retained even where they differ from the census.
 - The pages of the poverty report we could read state no reuse terms. It is
   catalogued as `gov-open`, like other government publications without a stated
   licence, and NSO is still to be asked for terms. The agricultural census
-  states none either; it follows the decision recorded for the 2021 population
-  census (`nso-official-statistics`). Preserve the published totals even when
+  states none either and is catalogued `gov-open` the same way; the 2021
+  population census's `nso-official-statistics` rests on that census portal's
+  own terms page, which does not cover it. Preserve the published totals even when
   the components round differently.

@@ -77,7 +77,16 @@ export async function FarmIndicatorProfile({
         lede={introductionOf(ind)}
       />
 
-      <FarmTopicSection title="Across Nepal" />
+      <FarmTopicSection
+        title="Across Nepal"
+        measure={
+          id === "agricultural_holdings"
+            ? "holdings"
+            : id === "agricultural_parcels"
+              ? "parcels"
+              : "land"
+        }
+      />
 
       <ShareChart />
 

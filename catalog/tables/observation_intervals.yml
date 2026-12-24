@@ -11,5 +11,8 @@ caveats:
     source's own. 'normal_approximation' is the estimate plus or minus 1.96
     standard errors, computed here and held within the possible range.
   - >
+    relative_standard_error is the source's own, where it prints one (NSO's
+    agriculture census does, as a ratio); otherwise it is empty.
+  - >
     An observation with no row here has no published uncertainty. That does not
     make it exact.
