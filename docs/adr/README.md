@@ -28,3 +28,4 @@ routine choices belong in code comments, not here.
 | [0021](0021-published-data-is-built-after-merging.md) | Published data is built from main onto its own branch; history is one file per indicator | Accepted |
 | [0022](0022-a-dataset-owns-its-files.md) | A dataset owns its files; the shared lists are generated from them | Accepted |
 | [0023](0023-nepali-months-and-fiscal-year-to-date.md) | Nepali months come from a checked calendar table, and the fiscal year so far is a period type | Accepted |
+| [0024](0024-land-cover-is-counted-inside-our-own-boundaries.md) | Land cover is counted inside our own boundaries, and every figure is an estimate | Proposed |
