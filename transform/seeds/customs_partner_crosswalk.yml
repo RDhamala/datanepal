@@ -1,0 +1,19 @@
+version: 2
+
+seeds:
+  - name: customs_partner_crosswalk
+    description: >
+      Partner names as the Department of Customs prints them, mapped to the
+      partner_country members: ISO 3166-1 alpha-2 codes in lower case (Kosovo
+      by the user-assigned xk), and three groups Customs prints that are not
+      countries. Exact names only, no fuzzy matching. A name Customs has not
+      printed before fails assert_customs_trade_published until it has a row.
+    config:
+      column_types:
+        customs_name: varchar
+        member_id: varchar
+    columns:
+      - name: customs_name
+        tests: [unique, not_null]
+      - name: member_id
+        tests: [unique, not_null]

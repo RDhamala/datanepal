@@ -1,0 +1,244 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+partner_country,all,All partners,,0,
+hs_chapter,all,All goods,,0,
+hs_chapter,ch01,Live animals,,1,all
+hs_chapter,ch02,Meat,,2,all
+hs_chapter,ch03,Fish and seafood,,3,all
+hs_chapter,ch04,"Dairy, eggs and honey",,4,all
+hs_chapter,ch05,Other animal products,,5,all
+hs_chapter,ch06,Plants and cut flowers,,6,all
+hs_chapter,ch07,Vegetables,,7,all
+hs_chapter,ch08,Fruit and nuts,,8,all
+hs_chapter,ch09,"Coffee, tea and spices",,9,all
+hs_chapter,ch10,Cereals,,10,all
+hs_chapter,ch11,"Flour, malt and starch",,11,all
+hs_chapter,ch12,"Oil seeds, seeds and herbs",,12,all
+hs_chapter,ch13,"Lac, gums and resins",,13,all
+hs_chapter,ch14,Other plant materials,,14,all
+hs_chapter,ch15,Fats and oils,,15,all
+hs_chapter,ch16,Meat and fish preparations,,16,all
+hs_chapter,ch17,Sugar and sweets,,17,all
+hs_chapter,ch18,Cocoa and chocolate,,18,all
+hs_chapter,ch19,Cereal and bakery foods,,19,all
+hs_chapter,ch20,Vegetable and fruit preparations,,20,all
+hs_chapter,ch21,Other food preparations,,21,all
+hs_chapter,ch22,"Drinks, spirits and vinegar",,22,all
+hs_chapter,ch23,Food waste and animal feed,,23,all
+hs_chapter,ch24,Tobacco,,24,all
+hs_chapter,ch25,"Salt, stone, lime and cement",,25,all
+hs_chapter,ch26,"Ores, slag and ash",,26,all
+hs_chapter,ch27,Mineral fuels and oils,,27,all
+hs_chapter,ch28,Inorganic chemicals,,28,all
+hs_chapter,ch29,Organic chemicals,,29,all
+hs_chapter,ch30,Medicines,,30,all
+hs_chapter,ch31,Fertilisers,,31,all
+hs_chapter,ch32,"Dyes, paints and inks",,32,all
+hs_chapter,ch33,Perfume and cosmetics,,33,all
+hs_chapter,ch34,Soap and waxes,,34,all
+hs_chapter,ch35,Glues and enzymes,,35,all
+hs_chapter,ch36,Explosives and matches,,36,all
+hs_chapter,ch37,Photographic goods,,37,all
+hs_chapter,ch38,Other chemical products,,38,all
+hs_chapter,ch39,Plastics,,39,all
+hs_chapter,ch40,Rubber,,40,all
+hs_chapter,ch41,"Hides, skins and leather",,41,all
+hs_chapter,ch42,Leather goods and bags,,42,all
+hs_chapter,ch43,Fur,,43,all
+hs_chapter,ch44,Wood,,44,all
+hs_chapter,ch45,Cork,,45,all
+hs_chapter,ch46,Basketwork,,46,all
+hs_chapter,ch47,Wood pulp and waste paper,,47,all
+hs_chapter,ch48,Paper and paperboard,,48,all
+hs_chapter,ch49,Books and printed matter,,49,all
+hs_chapter,ch50,Silk,,50,all
+hs_chapter,ch51,Wool and animal hair,,51,all
+hs_chapter,ch52,Cotton,,52,all
+hs_chapter,ch53,Other plant fibres,,53,all
+hs_chapter,ch54,Man-made filaments,,54,all
+hs_chapter,ch55,Man-made staple fibres,,55,all
+hs_chapter,ch56,"Felt, twine and rope",,56,all
+hs_chapter,ch57,Carpets,,57,all
+hs_chapter,ch58,Special woven fabrics,,58,all
+hs_chapter,ch59,Coated textile fabrics,,59,all
+hs_chapter,ch60,Knitted fabrics,,60,all
+hs_chapter,ch61,Knitted clothing,,61,all
+hs_chapter,ch62,"Clothing, not knitted",,62,all
+hs_chapter,ch63,Other textile articles,,63,all
+hs_chapter,ch64,Footwear,,64,all
+hs_chapter,ch65,Headgear,,65,all
+hs_chapter,ch66,Umbrellas and walking sticks,,66,all
+hs_chapter,ch67,Feathers and artificial flowers,,67,all
+hs_chapter,ch68,Stone and cement articles,,68,all
+hs_chapter,ch69,Ceramics,,69,all
+hs_chapter,ch70,Glass,,70,all
+hs_chapter,ch71,"Gold, silver and precious stones",,71,all
+hs_chapter,ch72,Iron and steel,,72,all
+hs_chapter,ch73,Iron and steel articles,,73,all
+hs_chapter,ch74,Copper,,74,all
+hs_chapter,ch75,Nickel,,75,all
+hs_chapter,ch76,Aluminium,,76,all
+hs_chapter,ch78,Lead,,78,all
+hs_chapter,ch79,Zinc,,79,all
+hs_chapter,ch80,Tin,,80,all
+hs_chapter,ch81,Other base metals,,81,all
+hs_chapter,ch82,Tools and cutlery,,82,all
+hs_chapter,ch83,Other metal articles,,83,all
+hs_chapter,ch84,Machinery,,84,all
+hs_chapter,ch85,Electrical equipment,,85,all
+hs_chapter,ch86,Railway equipment,,86,all
+hs_chapter,ch87,Vehicles and parts,,87,all
+hs_chapter,ch88,Aircraft,,88,all
+hs_chapter,ch89,Ships and boats,,89,all
+hs_chapter,ch90,Instruments and medical apparatus,,90,all
+hs_chapter,ch91,Clocks and watches,,91,all
+hs_chapter,ch92,Musical instruments,,92,all
+hs_chapter,ch93,Arms and ammunition,,93,all
+hs_chapter,ch94,Furniture and lighting,,94,all
+hs_chapter,ch95,"Toys, games and sports goods",,95,all
+hs_chapter,ch96,Other manufactured articles,,96,all
+hs_chapter,ch97,Works of art and antiques,,97,all
+partner_country,af,Afghanistan,,1,all
+partner_country,ao,Angola,,2,all
+partner_country,ar,Argentina,,3,all
+partner_country,am,Armenia,,4,all
+partner_country,au,Australia,,5,all
+partner_country,at,Austria,,6,all
+partner_country,bs,Bahamas,,7,all
+partner_country,bh,Bahrain,,8,all
+partner_country,bd,Bangladesh,,9,all
+partner_country,be,Belgium,,10,all
+partner_country,bz,Belize,,11,all
+partner_country,bm,Bermuda,,12,all
+partner_country,bt,Bhutan,,13,all
+partner_country,bo,Bolivia,,14,all
+partner_country,br,Brazil,,15,all
+partner_country,bn,Brunei Darussalam,,16,all
+partner_country,bg,Bulgaria,,17,all
+partner_country,kh,Cambodia,,18,all
+partner_country,ca,Canada,,19,all
+partner_country,cf,Central African Republic,,20,all
+partner_country,cl,Chile,,21,all
+partner_country,cn,China,,22,all
+partner_country,co,Colombia,,23,all
+partner_country,km,Comoros,,24,all
+partner_country,cg,Congo,,25,all
+partner_country,cr,Costa Rica,,26,all
+partner_country,ci,Cote d'Ivoire,,27,all
+partner_country,hr,Croatia,,28,all
+partner_country,cy,Cyprus,,29,all
+partner_country,cz,Czech Republic,,30,all
+partner_country,dk,Denmark,,31,all
+partner_country,do,Dominican Republic,,32,all
+partner_country,ec,Ecuador,,33,all
+partner_country,eg,Egypt,,34,all
+partner_country,sv,El Salvador,,35,all
+partner_country,ee,Estonia,,36,all
+partner_country,et,Ethiopia,,37,all
+partner_country,fj,Fiji,,38,all
+partner_country,fi,Finland,,39,all
+partner_country,fr,France,,40,all
+partner_country,ga,Gabon,,41,all
+partner_country,ge,Georgia,,42,all
+partner_country,de,Germany,,43,all
+partner_country,gr,Greece,,44,all
+partner_country,gt,Guatemala,,45,all
+partner_country,gn,Guinea,,46,all
+partner_country,gy,Guyana,,47,all
+partner_country,hn,Honduras,,48,all
+partner_country,hk,Hong Kong,,49,all
+partner_country,hu,Hungary,,50,all
+partner_country,is,Iceland,,51,all
+partner_country,in,India,,52,all
+partner_country,id,Indonesia,,53,all
+partner_country,ir,"Iran, Islamic Republic of",,54,all
+partner_country,iq,Iraq,,55,all
+partner_country,ie,Ireland,,56,all
+partner_country,il,Israel,,57,all
+partner_country,it,Italy,,58,all
+partner_country,jm,Jamaica,,59,all
+partner_country,jp,Japan,,60,all
+partner_country,jo,Jordan,,61,all
+partner_country,kz,Kazakstan,,62,all
+partner_country,ke,Kenya,,63,all
+partner_country,kr,"Korea, Republic of",,64,all
+partner_country,xk,Kosovo,,65,all
+partner_country,kw,Kuwait,,66,all
+partner_country,kg,Kyrgyzstan,,67,all
+partner_country,la,Lao People's Democratic Republic,,68,all
+partner_country,lv,Latvia,,69,all
+partner_country,lb,Lebanon,,70,all
+partner_country,li,Liechtenstein,,71,all
+partner_country,lt,Lithuania,,72,all
+partner_country,lu,Luxembourg,,73,all
+partner_country,mg,Madagascar,,74,all
+partner_country,my,Malaysia,,75,all
+partner_country,mv,Maldives,,76,all
+partner_country,mt,Malta,,77,all
+partner_country,mu,Mauritius,,78,all
+partner_country,mx,Mexico,,79,all
+partner_country,mc,Monaco,,80,all
+partner_country,mn,Mongolia,,81,all
+partner_country,ma,Morocco,,82,all
+partner_country,mz,Mozambique,,83,all
+partner_country,mm,Myanmar,,84,all
+partner_country,na,Namibia,,85,all
+partner_country,nl,Netherlands,,86,all
+partner_country,nc,New Caledonia,,87,all
+partner_country,nz,New Zealand,,88,all
+partner_country,ni,Nicaragua,,89,all
+partner_country,ne,Niger,,90,all
+partner_country,ng,Nigeria,,91,all
+partner_country,no,Norway,,92,all
+partner_country,om,Oman,,93,all
+partner_country,pk,Pakistan,,94,all
+partner_country,pa,Panama,,95,all
+partner_country,pg,Papua New Guinea,,96,all
+partner_country,py,Paraguay,,97,all
+partner_country,pe,Peru,,98,all
+partner_country,ph,Philippines,,99,all
+partner_country,pl,Poland,,100,all
+partner_country,pt,Portugal,,101,all
+partner_country,pr,Puerto Rico,,102,all
+partner_country,qa,Qatar,,103,all
+partner_country,md,Republic of Moldova,,104,all
+partner_country,ro,Romania,,105,all
+partner_country,ru,Russian Federation,,106,all
+partner_country,sa,Saudi Arabia,,107,all
+partner_country,rs,Serbia,,108,all
+partner_country,sc,Seychelles,,109,all
+partner_country,sl,Sierra Leone,,110,all
+partner_country,sg,Singapore,,111,all
+partner_country,sk,Slovakia,,112,all
+partner_country,si,Slovenia,,113,all
+partner_country,sb,Solomon Islands,,114,all
+partner_country,za,South Africa,,115,all
+partner_country,es,Spain,,116,all
+partner_country,lk,Sri Lanka,,117,all
+partner_country,sd,Sudan,,118,all
+partner_country,sr,Suriname,,119,all
+partner_country,sz,Swaziland,,120,all
+partner_country,se,Sweden,,121,all
+partner_country,ch,Switzerland,,122,all
+partner_country,sy,Syrian Arab Republic,,123,all
+partner_country,tw,"Taiwan, Province of China",,124,all
+partner_country,th,Thailand,,125,all
+partner_country,mk,The former Yugoslav Rep. Macedonia,,126,all
+partner_country,tt,Trinidad and Tobago,,127,all
+partner_country,tn,Tunisia,,128,all
+partner_country,tr,Turkey,,129,all
+partner_country,tm,Turkmenistan,,130,all
+partner_country,tc,Turks and Caicos Islands,,131,all
+partner_country,ug,Uganda,,132,all
+partner_country,ua,Ukraine,,133,all
+partner_country,ae,United Arab Emirates,,134,all
+partner_country,gb,United Kingdom,,135,all
+partner_country,tz,United Republic of Tanzania,,136,all
+partner_country,us,United States,,137,all
+partner_country,uy,Uruguay,,138,all
+partner_country,uz,Uzbekistan,,139,all
+partner_country,ve,Venezuela,,140,all
+partner_country,vn,Viet Nam,,141,all
+partner_country,ye,Yemen,,142,all
+partner_country,not_specified,Not specified,,143,all
+partner_country,other_small,"Others, each under Rs 100 thousand",,144,all
+partner_country,many_countries,Several countries,,145,all

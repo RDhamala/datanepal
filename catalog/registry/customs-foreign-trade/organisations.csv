@@ -1,0 +1,2 @@
+org_id,name_en,name_ne,org_type,jurisdiction,homepage,source_tier,default_licence_id,status,notes
+customs,Department of Customs,भन्सार विभाग,government_agency,nepal,https://www.customs.gov.np,A,gov-open,active,"Records goods crossing Nepal's border in its ASYCUDA system and publishes monthly foreign trade statistics. NRB's trade tables are compiled from its records."
