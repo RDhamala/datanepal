@@ -11,9 +11,11 @@ import {
   abroadBySex,
   ATTENDANCE_GROUPS,
   ACTIVITY_GROUPS,
+  BIRTH_GROUPS,
   bySexRows,
   EDUCATION_GROUPS,
   groupParts,
+  MARITAL_GROUPS,
   NOT_DISABLED,
   pct,
   PROPERTY_GROUPS,
@@ -80,6 +82,84 @@ export function DisabilityFrame({
         label="People with a disability, by type"
         parts={topParts(slices, 3)}
         total={total}
+        ramp={fiveShades}
+      />
+    </ChartFrame>
+  );
+}
+
+const shareOf = (d: CompositionData, ids: string[]) =>
+  pct(
+    d.slices.filter((s) => ids.includes(s.id)).reduce((sum, s) => sum + s.value, 0),
+    d.total,
+  );
+
+/** Marital status at ages 10 and over: a part of the population section. */
+export function MaritalFrame({
+  place,
+  marital,
+  period,
+}: {
+  place: Place;
+  marital: BySex;
+  period: string;
+}) {
+  const { all, female, male } = marital;
+  if (all.total <= 0 || female.total <= 0 || male.total <= 0) return null;
+  return (
+    <ChartFrame
+      title="Marital status, ages 10 and over"
+      finding={`${shareOf(female, ["married"])} of women and ${shareOf(male, ["married"])} of men were married. ${shareOf(female, ["widowed"])} of women were widowed, against ${shareOf(male, ["widowed"])} of men.`}
+      accent={readerBlue}
+      source={SOURCE}
+      status={when(period)}
+      about={`Shares are of all ${formatNumber(all.total)} people aged 10 and over. Married includes people living together as married. Every status, by sex, is in the table.`}
+      table={bySexTable(
+        `Population aged 10 and over by marital status and sex, ${place.name_en}, ${period}`,
+        "Marital status",
+        marital,
+      )}
+    >
+      <PartsBar
+        label="People aged 10 and over, by marital status"
+        parts={groupParts(all, MARITAL_GROUPS).parts}
+        total={all.total}
+        ramp={fiveShades}
+      />
+    </ChartFrame>
+  );
+}
+
+/** Whether young children's births are registered: part of population. */
+export function BirthRegistrationFrame({
+  place,
+  registration,
+  period,
+}: {
+  place: Place;
+  registration: BySex;
+  period: string;
+}) {
+  const { all, female, male } = registration;
+  if (all.total <= 0 || female.total <= 0 || male.total <= 0) return null;
+  return (
+    <ChartFrame
+      title="Birth registration, children aged 0 to 5"
+      finding={`${shareOf(all, ["registered"])} of children had their birth registered: ${shareOf(female, ["registered"])} of girls and ${shareOf(male, ["registered"])} of boys.`}
+      accent={readerBlue}
+      source={SOURCE}
+      status={when(period)}
+      about={`Shares are of all ${formatNumber(all.total)} children aged 0 to 5, as their household reported it at the census.`}
+      table={bySexTable(
+        `Children aged 0 to 5 by birth registration and sex, ${place.name_en}, ${period}`,
+        "Birth registration",
+        registration,
+      )}
+    >
+      <PartsBar
+        label="Children aged 0 to 5, by birth registration"
+        parts={groupParts(all, BIRTH_GROUPS).parts}
+        total={all.total}
         ramp={fiveShades}
       />
     </ChartFrame>
@@ -512,12 +592,14 @@ export function WorkSection({
   economicActivity,
   industry,
   employmentStatus,
+  occupation,
   period,
 }: {
   place: Place;
   economicActivity: BySex;
   industry: BySex | null;
   employmentStatus: BySex | null;
+  occupation: BySex | null;
   period: string;
 }) {
   const female = groupParts(economicActivity.female, ACTIVITY_GROUPS);
@@ -525,6 +607,11 @@ export function WorkSection({
   const all = groupParts(economicActivity.all, ACTIVITY_GROUPS);
   if (all.total <= 0) return null;
   const top = industry && [...industry.all.slices].sort((x, y) => y.value - x.value)[0];
+  const topJob =
+    occupation &&
+    [...occupation.all.slices]
+      .filter((s) => s.id !== "not_stated")
+      .sort((x, y) => y.value - x.value)[0];
   const share = (d: CompositionData, id: string) =>
     pct(d.slices.find((s) => s.id === id)?.value ?? 0, d.total);
   return (
@@ -597,6 +684,28 @@ export function WorkSection({
             label={`Work by industry, ${formatNumber(industry.all.total)} people`}
             parts={topParts(industry.all.slices, 3)}
             total={industry.all.total}
+            ramp={fiveShades}
+          />
+        </ChartFrame>
+      )}
+      {occupation && topJob && occupation.all.total > 0 && (
+        <ChartFrame
+          title="Work by occupation"
+          finding={`${topJob.label}: ${share(occupation.female, topJob.id)} of working women, ${share(occupation.male, topJob.id)} of working men.`}
+          accent={readerBlue}
+          source={SOURCE}
+          status={when(period)}
+          about="People aged 10 and over who did any work in the past year, in ten occupation groups."
+          table={bySexTable(
+            `People who worked, by occupation and sex, ${place.name_en}, ${period}`,
+            "Occupation",
+            occupation,
+          )}
+        >
+          <PartsBar
+            label={`Work by occupation, ${formatNumber(occupation.all.total)} people`}
+            parts={topParts(occupation.all.slices, 3)}
+            total={occupation.all.total}
             ramp={fiveShades}
           />
         </ChartFrame>

@@ -110,12 +110,27 @@ birthplace as (
     ]) as t(m)
 ),
 
+-- Children aged 5 and below by birth registration, keyed as the local units'.
+birth_registration as (
+    select w.district_name, w.base_name, w.unit_type, w.ward_no,
+           'population_by_birth_registration' as indicator_id, 'persons' as unit_id,
+           'birth_registration=' || w.member_id || '|sex=' || m.sex as dimension_key,
+           cast(m.n as double) as value_numeric
+    from {{ ref('stg_nso__ward_birth_registration') }} w
+    cross join unnest([
+        struct_pack(sex := 'all',    n := w.children_total),
+        struct_pack(sex := 'male',   n := w.children_male),
+        struct_pack(sex := 'female', n := w.children_female)
+    ]) as t(m)
+),
+
 unioned as (
     select * from population
     union all by name select * from ages
     union all by name select * from literacy
     union all by name select * from household_characteristics
     union all by name select * from birthplace
+    union all by name select * from birth_registration
 )
 
 -- Inner join: a row that resolves to no ward would vanish here, so

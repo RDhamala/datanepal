@@ -39,7 +39,9 @@ import {
   AbroadSection,
   AttainmentFrame,
   AttendanceFrame,
+  BirthRegistrationFrame,
   DisabilityFrame,
+  MaritalFrame,
   HouseholdsSection,
   WorkSection,
 } from "./CensusSections";
@@ -110,6 +112,9 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
     economicActivity,
     industry,
     employmentStatus,
+    occupation,
+    maritalStatus,
+    birthRegistration,
     disability,
     density,
     shareOfParent,
@@ -515,6 +520,26 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
                 />
               </div>
             )}
+
+            {maritalStatus && (
+              <div className="max-w-3xl">
+                <MaritalFrame
+                  place={place}
+                  marital={maritalStatus}
+                  period={String(pop.period)}
+                />
+              </div>
+            )}
+
+            {birthRegistration && (
+              <div className="max-w-3xl">
+                <BirthRegistrationFrame
+                  place={place}
+                  registration={birthRegistration}
+                  period={String(pop.period)}
+                />
+              </div>
+            )}
           </Section>
         )}
 
@@ -682,6 +707,7 @@ export async function PlaceProfile({ data }: { data: EditorialPlace }) {
             economicActivity={economicActivity}
             industry={industry}
             employmentStatus={employmentStatus}
+            occupation={occupation}
             period={literacy?.period ?? "2021"}
           />
         )}

@@ -1,0 +1,20 @@
+{
+  "indicators": {
+    "population_by_occupation": {
+      "reaches": "local"
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "occupation",
+        "jobs",
+        "profession",
+        "what people do",
+        "farmers",
+        "labourers"
+      ],
+      "pages": ["/indicators/population-by-occupation/"]
+    }
+  ]
+}

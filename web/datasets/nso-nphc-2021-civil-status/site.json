@@ -1,0 +1,33 @@
+{
+  "indicators": {
+    "population_by_marital_status": {
+      "reaches": "local"
+    },
+    "population_by_birth_registration": {
+      "reaches": "local"
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "marital status",
+        "married",
+        "marriage",
+        "widowed",
+        "widows",
+        "divorced",
+        "unmarried"
+      ],
+      "pages": ["/indicators/population-by-marital-status/"]
+    },
+    {
+      "words": [
+        "birth registration",
+        "birth certificate",
+        "registered births",
+        "unregistered children"
+      ],
+      "pages": ["/indicators/population-by-birth-registration/"]
+    }
+  ]
+}

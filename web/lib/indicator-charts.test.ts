@@ -32,6 +32,9 @@ describe("indicator breakdowns", () => {
       "42.9%",
       "57.3%",
       "28.6%",
+      "23.0%",
+      "61.8%",
+      "74.0%",
       "23.9%",
       "86.0%",
       "52.2%",
@@ -46,12 +49,17 @@ describe("indicator breakdowns", () => {
     // Every child aged 5 to 14, and nobody older.
     expect(shares[9]?.total).toBe(5_676_292);
     // NSO's own count of women-owned property: house, land or both.
-    expect(shares[13]?.count).toBe(1_588_968);
+    expect(shares[16]?.count).toBe(1_588_968);
     expect(shares[11]?.total).toBe(14_983_310);
-    expect(shares[17]?.total).toBe(6_666_937);
-    expect(shares[18]?.total).toBe(6_660_841);
-    expect(shares[19]?.total).toBe(2_190_592);
-    expect(shares[20]?.total).toBe(2_190_592);
+    // Occupation counts the same workers as industry; marital status everyone
+    // aged 10 and over; birth registration every child aged 0 to 5.
+    expect(shares[13]?.total).toBe(14_983_310);
+    expect(shares[14]?.total).toBe(23_958_868);
+    expect(shares[15]?.total).toBe(3_007_648);
+    expect(shares[20]?.total).toBe(6_666_937);
+    expect(shares[21]?.total).toBe(6_660_841);
+    expect(shares[22]?.total).toBe(2_190_592);
+    expect(shares[23]?.total).toBe(2_190_592);
   });
   const cell = (member: string, value: number | null, sex = "all") => ({
     dimension_key: "disability=" + member + "|sex=" + sex,

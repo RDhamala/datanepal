@@ -1,0 +1,10 @@
+{
+  "source": "nso_civil_status",
+  "retrieved_at": "2026-12-23T22:43:30.414915-06:00",
+  "fingerprint": "23986ee5f30acb626ce60ed6b672a8a593938e61789ab52e894bb50b0764af88",
+  "tables": {
+    "census_birth_registration": 8235,
+    "census_marital_status": 41175,
+    "ward_birth_registration": 20229
+  }
+}

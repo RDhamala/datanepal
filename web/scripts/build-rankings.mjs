@@ -15,6 +15,8 @@ const census = {
   population_by_religion: share("religion", { sex: true }),
   population_by_mother_tongue: share("mother_tongue", { sex: true, partial: true }),
   population_by_caste_ethnicity: share("caste_ethnicity", { sex: true, partial: true }),
+  population_by_marital_status: share("marital_status", { sex: true }),
+  population_by_birth_registration: share("birth_registration", { sex: true }),
   population_by_disability: share("disability", {
     sex: true, skip: ["none"], derived: { ...ANY, label: "Any disability" },
   }),
@@ -43,6 +45,7 @@ const census = {
   population_by_economic_activity: share("economic_activity", { sex: true }),
   population_by_industry: share("industry", { sex: true }),
   population_by_employment_status: share("employment_status", { sex: true }),
+  population_by_occupation: share("occupation", { sex: true }),
   moved_within_nepal_rate: {
     rate: true,
     cells: [["all", "sex=all", "Everyone"], ["female", "sex=female", "Women"], ["male", "sex=male", "Men"]],

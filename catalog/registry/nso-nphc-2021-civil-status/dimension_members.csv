@@ -1,0 +1,10 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+marital_status,all,All,सबै,0,
+marital_status,never_married,Never married,,1,
+marital_status,married,Married,,2,
+marital_status,widowed,Widowed,,3,
+marital_status,divorced,Divorced,,4,
+marital_status,separated,Separated,,5,
+birth_registration,all,All,सबै,0,
+birth_registration,registered,Registered,,1,
+birth_registration,not_registered,Not registered,,2,

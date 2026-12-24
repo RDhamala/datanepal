@@ -73,6 +73,18 @@ areas as (
     union
     select distinct level, province_name, district_name, base_name, unit_type
     from {{ ref('stg_nso__census_female_property') }}
+    union
+    select distinct level, province_name, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_marital_status') }}
+    where level <> 'institutional'
+    union
+    select distinct level, province_name, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_birth_registration') }}
+    where level <> 'institutional'
+    union
+    select distinct level, province_name, district_name, base_name, unit_type
+    from {{ ref('stg_nso__census_occupation') }}
+    where level <> 'institutional'
 ),
 
 -- Apply the committed name corrections before matching.
