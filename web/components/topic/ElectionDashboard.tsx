@@ -109,7 +109,7 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
                 {minor.length} smaller parties with {formatNumber(minorVotes)}{" "}
                 proportional votes ({minorShare.toFixed(1)}%) between them
               </summary>
-              <div className="mt-3 max-h-[28rem] overflow-auto">
+              <div className="scroll-table mt-3 max-h-[28rem] overflow-auto">
                 <KitTable
                   caption="Parties that won no direct seat and under 1% of the proportional vote"
                   columns={partyColumns}
@@ -220,7 +220,7 @@ export async function ElectionDashboard({ accent }: { accent: string }) {
       </Section>
 
       <Section id="constituencies" title="Every constituency">
-        <ConstituencyFinder rows={cs.map((c) => finderRow(c))} accent={accent} />
+        <ConstituencyFinder rows={cs.map((c) => finderRow(c))} />
       </Section>
     </>
   );

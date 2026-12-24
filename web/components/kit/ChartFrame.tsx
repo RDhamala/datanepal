@@ -144,7 +144,7 @@ export function ChartFrame({
           */}
           {tab === "table" && (
             <ScrollHint
-              className="max-h-[28rem] overflow-y-auto"
+              className="scroll-table max-h-[28rem] overflow-y-auto"
               label={`${title}: data table`}
             >
               {table}

@@ -403,7 +403,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           title="Find a constituency"
           sub="The margin is the winner’s lead over the runner-up."
         >
-          <ConstituencyFinder rows={seats.map(finderRow)} accent={accent} />
+          <ConstituencyFinder rows={seats.map(finderRow)} />
           <p>
             <Link href="/topics/elections/#constituencies">
               Explore the national election results

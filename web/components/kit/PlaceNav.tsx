@@ -128,8 +128,9 @@ export function useProfileLinks(profile: boolean) {
 }
 
 /**
- * In-page section links that stay under the site header while scrolling,
- * with the section in view underlined.
+ * In-page section links that stay at the top of the window while scrolling,
+ * with the section in view underlined. The site header scrolls away, so there
+ * is nothing above the strip to clear.
  */
 export function SectionTabs({
   sections,
@@ -141,28 +142,11 @@ export function SectionTabs({
   const [current, setCurrent] = useState(sections[0]?.id);
   useProfileLinks(profile);
 
-  // The sticky offset is the site header's measured height: 64px on desktop,
-  // about twice that on a phone, where the header wraps onto three rows. A
-  // breakpoint constant was tried first (md:top-16) and simply turned the
-  // strip off below md, which left a 12,000px place page with no wayfinding
-  // on exactly the screens that most need it.
-  const [stickTop, setStickTop] = useState(64);
-
-  useEffect(() => {
-    const header = document.querySelector("header");
-    if (!header) return;
-    const update = () => setStickTop(Math.round(header.getBoundingClientRect().height));
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(header);
-    return () => ro.disconnect();
-  }, []);
-
   useEffect(() => {
     // Re-land on the hash target once the page has finished loading. The
     // browser scrolls to it before charts mount; several of them grow when
     // their text rescales to the container (DotStrip's k factor), which
-    // shifts the section down and leaves its heading under the sticky bars.
+    // shifts the section down and leaves its heading under the strip.
     // Skipped if the reader has scrolled in the meantime.
     const id = window.location.hash.slice(1);
     if (!id || !sections.some((s) => s.id === id)) return;
@@ -186,7 +170,7 @@ export function SectionTabs({
 
   useEffect(() => {
     // The current section is the last one whose top has passed under the
-    // sticky bars. Scroll position rather than an IntersectionObserver,
+    // strip. Scroll position rather than an IntersectionObserver,
     // which picked the previous section whenever its tail was still visible.
     let frame = 0;
     const update = () => {
@@ -194,9 +178,27 @@ export function SectionTabs({
       let at = sections[0]?.id;
       for (const s of sections) {
         const el = document.getElementById(s.id);
-        // 96 ≈ the strip's own height plus a heading's breathing room; with
-        // the desktop header's 64 this is the 160 the spy always used.
-        if (el && el.getBoundingClientRect().top <= stickTop + 96) at = s.id;
+        // 96 is the strip's own height plus a heading's breathing room. It
+        // must stay above the 72px scroll margin a section lands with, or
+        // choosing a section marks the one before it.
+        if (el && el.getBoundingClientRect().top <= 96) at = s.id;
+      }
+      // The last sections are too short to reach the strip. At the foot of the
+      // page, mark the one the reader chose if it is still below the strip,
+      // and otherwise the last.
+      const page = document.documentElement;
+      if (
+        window.scrollY > 0 &&
+        window.innerHeight + window.scrollY >= page.scrollHeight - 2
+      ) {
+        const chosen = document.getElementById(window.location.hash.slice(1));
+        const last = sections[sections.length - 1]?.id ?? at;
+        at =
+          chosen &&
+          sections.some((s) => s.id === chosen.id) &&
+          chosen.getBoundingClientRect().top > 0
+            ? chosen.id
+            : last;
       }
       setCurrent(at);
     };
@@ -205,11 +207,13 @@ export function SectionTabs({
     };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("hashchange", onScroll);
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("hashchange", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [sections, stickTop]);
+  }, [sections]);
 
   // On a phone the strip scrolls and holds about four sections. Keep the
   // current one in view, or a reader who jumps to the tenth topic sees the
@@ -229,8 +233,7 @@ export function SectionTabs({
   return (
     <nav
       aria-label={"Sections"}
-      className="border-line bg-surface/95 sticky z-30 -mx-4 mb-12 border-b backdrop-blur sm:-mx-6"
-      style={{ top: stickTop }}
+      className="border-line bg-surface/95 sticky top-0 z-30 -mx-4 mb-12 border-b backdrop-blur sm:-mx-6"
     >
       {profile && (
         <label className="profile-jump">
