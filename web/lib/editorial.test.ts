@@ -51,7 +51,7 @@ describe("design-reset data", () => {
     // the bug /indicators/ already shipped once.
     expect(topics.find((t) => t.slug === "elections")?.headline).toBeNull();
     // Empty domains are not offered at all.
-    expect(topics.map((t) => t.slug)).not.toContain("tourism");
+    expect(topics.map((t) => t.slug)).not.toContain("geography");
     expect(topics.every((t) => t.indicatorCount > 0)).toBe(true);
   });
 

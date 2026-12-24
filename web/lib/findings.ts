@@ -38,7 +38,8 @@ export function tenYearBase(points: Point[]) {
 export function movement(from: number, to: number, unit?: Unit) {
   const diff = to - from;
   if (unit?.unit_kind === "duration") {
-    return `${diff < 0 ? "down" : "up"} ${Math.abs(diff).toFixed(1)} years`;
+    // In the unit's own words: life expectancy is in years, a stay in days.
+    return `${diff < 0 ? "down" : "up"} ${Math.abs(diff).toFixed(1)} ${unit.name_en.toLowerCase()}`;
   }
   // Percentage points only for a percentage. A rate per 1,000 or 100,000 is
   // a ratio too, but "down 116 points" of maternal mortality means nothing;
@@ -96,7 +97,7 @@ export function trendFinding(indicatorId: string, points: Point[], unit?: Unit) 
  * How a series' change from one point to the next is stated, by unit.
  *
  * A percentage changes in percentage points: literacy going from 70% to 72%
- * is +2.0, not +2.9%. A duration changes in years. Everything else -- a
+ * is +2.0, not +2.9%. A duration changes in its own unit, years or days. Everything else -- a
  * count, a currency, an index, a rate per 1,000 -- changes as a percentage
  * of where it was, which is the only form comparable across years of very
  * different size.
@@ -115,7 +116,7 @@ export function changeHeading(unit?: Unit): string {
   return k === "points"
     ? "Change (percentage points)"
     : k === "years"
-      ? "Change (years)"
+      ? `Change (${unit!.name_en.toLowerCase()})`
       : "Change (%)";
 }
 

@@ -1,0 +1,8 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+tourist_arrivals,tourist_arrivals,moctca-tourism-statistics,persons,year,entry_mode=all,0,0,national,1
+tourist_average_stay,tourist_average_stay,moctca-tourism-statistics,days,year,none,0,0,national,1
+protected_area_foreign_visitors,protected_area_foreign_visitors,moctca-tourism-statistics,persons,year,protected_area=all,0,0,national,1
+mountaineering_teams,mountaineering_teams,moctca-tourism-statistics,count,year,permit_authority=all|sex=all,0,0,national,1
+mountaineering_climbers,mountaineering_climbers,moctca-tourism-statistics,persons,year,permit_authority=all|sex=all,0,0,national,1
+tourism_earnings_npr,tourism_earnings_npr,moctca-tourism-statistics,npr_current,fiscal_year,none,0,0,national,1
+tourism_earnings_usd,tourism_earnings_usd,moctca-tourism-statistics,usd_current,fiscal_year,none,0,0,national,1

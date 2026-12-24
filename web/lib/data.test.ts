@@ -727,8 +727,10 @@ describe("topics — the browse dimension", () => {
 
   it("counts planned topics without pretending they have data", async () => {
     const all = await topics();
+    // Tourism was the last planned topic, so none may be left; the twelve
+    // are counted so the loop below cannot pass by reading no topics at all.
+    expect(all.length).toBe(12);
     const planned = all.filter((t) => t.status === "planned");
-    expect(planned.length).toBeGreaterThan(0);
     for (const t of planned) {
       expect(t.observation_count, `${t.topic_id}`).toBe(0);
     }
@@ -813,17 +815,19 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // of goods missing for exports to China in 2075/76; the newest year is
     // provisional. NRB's monthly tables (nrb-cmefs): remittances, the current
     // account and the balance of payments in rupees, Nepal x 8 years, the
-    // newest provisional. In the export, each with its status.
+    // newest provisional. MoCTCA's tourism earnings, in rupees and in dollars,
+    // for the 7 dateable years. In the export, each with its status.
     const trade = 92 * 8 - 10;
     const cmefs = 3 * 8;
+    const tourism = 2 * 7;
     const count = (status: string) => fiscal.filter((o) => o.status === status).length;
     expect(count("allocation")).toBe(838 * 7 * 4);
     expect(count("actual")).toBe(
-      838 * 2 + 838 * 3 + 56 + 24 + 18 * 7 + trade - 92 + cmefs - 3,
+      838 * 2 + 838 * 3 + 56 + 24 + 18 * 7 + trade - 92 + cmefs - 3 + tourism,
     );
     expect(count("provisional")).toBe(8 + 92 + 3);
     expect(fiscal.length).toBe(
-      838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24 + 18 * 7 + trade + cmefs,
+      838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24 + 18 * 7 + trade + cmefs + tourism,
     );
 
     // NSO's poverty estimates: a rate for 838 places, and a count of people for
@@ -1066,9 +1070,10 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     const ids = await fiscalSeriesIndicators();
     // NRB's fiscal-year CPI and the 18 series ADB's KIDB compiles, and
     // NRB's exports, imports and trade balance, and the remittances, current
-    // account and balance of payments in rupees from its monthly tables. GDP
+    // account and balance of payments in rupees from its monthly tables, and
+    // tourism earnings in rupees and in dollars. GDP
     // and the budget have renderers of their own and are not among them.
-    expect(ids.size).toBe(25);
+    expect(ids.size).toBe(27);
     expect(ids.has("cpi_inflation_fiscal_year")).toBe(true);
     expect(ids.has("merchandise_trade_balance_npr")).toBe(true);
     expect(ids.has(GDP_INDICATOR)).toBe(false);
