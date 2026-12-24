@@ -1,0 +1,5 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+schools,schools,cehrd-flash,count,multi_year,school_management=all,0,3,reporting_schools,1
+school_students,school_students,cehrd-flash,persons,multi_year,school_level=all|school_management=all|sex=all,0,3,enrolled_students,1
+community_school_teachers,community_school_teachers,cehrd-flash,persons,multi_year,school_level=all|sex=all,0,3,community_school_teachers,1
+community_school_students_per_teacher,community_school_students_per_teacher,cehrd-flash,ratio,multi_year,school_level=grades_1_5,0,3,community_school_students,1

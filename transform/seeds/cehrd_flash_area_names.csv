@@ -1,0 +1,12 @@
+place_type,flash_name,spine_name,reason
+province,Bagamati,Bagmati,"CEHRD's spelling of the province. Seven provinces on each side, and this is the only one left unmatched on either."
+province,Sudurpashchim,Sudur Paschim,"CEHRD writes Sudurpashchim in some tables and Sudurpaschim in others; the spine writes Sudur Paschim. The second already matches once spaces are folded, and this is the same province."
+district,Chitwan,Chitawan,"Common spelling of Chitawan, the COD's. The only Bagmati district left unmatched on either side."
+district,Dhanusha,Dhanusa,"CEHRD's 2082 spelling; its 2081 tables already write Dhanusa, as the spine does. The only Madhesh district left unmatched."
+district,Kapilvastu,Kapilbastu,"Common spelling of Kapilbastu, the COD's. The only Lumbini district left unmatched beside Nawalparasi and the two Rukums, which differ in name entirely."
+district,Nawalparasi,Nawalparasi West,"Listed under Lumbini, where only the western half of the old district lies (Nawalparasi Bardaghat Susta West). The Gandaki half is written out in full."
+district,Nawalparasi (Bardhghat Susta East),Nawalparasi East,"The eastern half of the old district by its official name, Nawalparasi Bardaghat Susta East, in Gandaki."
+district,Rukum Paschim,Rukum West,"Paschim is west. Listed under Karnali, which holds Rukum West."
+district,Rukum Purba,Rukum East,"Purba is east. Listed under Lumbini, which holds Rukum East."
+district,Tanahun,Tanahu,"Common spelling of Tanahu, the COD's. The only Gandaki district left unmatched on either side."
+district,Tehrathum,Terhathum,"CEHRD transposes two letters of Terhathum. The only Koshi district left unmatched on either side."

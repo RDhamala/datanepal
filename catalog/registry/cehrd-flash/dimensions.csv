@@ -1,0 +1,3 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+school_level,Grades,,"The grade bands of Nepal's school system: basic 1-5 and 6-8, secondary 9-10 and 11-12. Exhaustive and disjoint; 'all' is grades 1 to 12, the four added together. Early childhood classes are not included.",false
+school_management,Who runs the school,,"Community schools are funded by government, religious schools included; institutional schools are private, funded by fees. Exhaustive and disjoint; 'all' is their sum.",false

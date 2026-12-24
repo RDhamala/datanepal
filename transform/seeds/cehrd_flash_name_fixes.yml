@@ -1,0 +1,35 @@
+version: 2
+
+seeds:
+  - name: cehrd_flash_name_fixes
+    description: >
+      Local government names in CEHRD's Flash I annexes that match neither the
+      spine nor BIPAD's list, paired by hand, each with its reason. The key is
+      the one int_cehrd_flash_places matches on: the spine district, CEHRD's
+      base name (the name without "Rural Municipality" and the like) and the
+      unit type from the name's own suffix, which must agree with the spine.
+
+      `elimination` (47): once every other unit of its type in the district has
+      matched, in at least one annex table of one edition, this is the only one
+      left on each side. `pair` (9): two left on each side, in four districts;
+      the reason says which way round and why. Nothing was paired by a
+      similarity score. The pairs were found by
+      a one-off script run over the annexes, then written here, so the build
+      matches nothing by itself that is not in this file, the spine or BIPAD.
+    columns:
+      - name: district_name
+        tests: [not_null]
+      - name: flash_name
+        tests: [not_null]
+      - name: unit_type
+        tests:
+          - accepted_values:
+              values: [metropolitan, sub_metropolitan, municipality, rural_municipality]
+      - name: spine_name
+        tests: [not_null]
+      - name: method
+        tests:
+          - accepted_values:
+              values: [elimination, pair]
+      - name: reason
+        tests: [not_null]

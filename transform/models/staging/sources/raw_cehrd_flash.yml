@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw_cehrd_flash
+    schema: raw_cehrd_flash
+    description: >
+      CEHRD's Flash I annexes 2, 4 and 11 for the 2081 and 2082 editions:
+      schools, students and teachers for every local government, district,
+      province and Nepal, as the spreadsheets give them. See
+      ingestion/sources/cehrd_flash.py.
+    tables:
+      - name: flash_figures
+        description: >
+          One row per figure: edition, annex table, the row's place names as
+          CEHRD writes them, what the figure counts, and its value.
+      - name: _dlt_loads
+        description: dlt's load log.

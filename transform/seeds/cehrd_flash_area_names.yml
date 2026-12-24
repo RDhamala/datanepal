@@ -1,0 +1,19 @@
+version: 2
+
+seeds:
+  - name: cehrd_flash_area_names
+    description: >
+      Province and district names that CEHRD's Flash I annexes spell
+      differently from the spine. Every other province and district matches
+      once case, spaces and punctuation are folded. A district's local
+      governments are matched within it, so a wrong row here would show up as
+      local governments that resolve nowhere (assert_cehrd_flash_places_are_total).
+    columns:
+      - name: flash_name
+        tests: [unique, not_null]
+      - name: place_type
+        tests:
+          - accepted_values:
+              values: [province, district]
+      - name: reason
+        tests: [not_null]
