@@ -74,12 +74,12 @@
   letter-spacing: -.04em;
 }
 .lp-stat-detail { grid-column: 1 / -1; padding-top: 1rem; }
-.lp :is(#profile-metrics,#lp-breakdown,#local-list) { scroll-margin-top: 7.8rem; outline: none; }
+.lp :is(#profile-metrics,#lp-breakdown,#local-list) { scroll-margin-top: 3.8rem; outline: none; }
 .lp-views, .lp-topics { display: flex; border-bottom: var(--profile-rule); gap: 2.8rem; }
 .lp-views {
   border-top: var(--profile-rule);
   position: sticky;
-  top: 4rem;
+  top: 0;
   background: var(--color-surface);
   z-index: 8;
 }
@@ -295,12 +295,10 @@
   .lp-map-switch button { padding-inline: .55rem; border-bottom: 2px solid transparent; }
   .lp-map-switch [aria-pressed=true] { border-color: currentColor; color: var(--lp-teal); font-weight: 600; }
 }
-@media not all and (min-width: 58rem) {
-  .lp-views { top: 3.65rem; }
-}
 @media (max-width: 760px) {
   #main:has(.lp-head) { padding-top: .2rem; }
-  .lp-views { top: 5.3rem; justify-content: space-between; gap: 0; }
+  /* Room for the pinned place name, which hangs above the strip. */
+  .lp-views { top: 1.7rem; justify-content: space-between; gap: 0; }
   .lp-pin {
     position: absolute;
     inset: auto 0 100%;
@@ -309,8 +307,8 @@
     font-size: .83rem;
     line-height: 1.72rem;
   }
-  .lp :is(#profile-metrics,#lp-breakdown,#local-list) { scroll-margin-top: 8.2rem; }
-  .lp :is(button,summary,select,input,a) { scroll-margin-top: 8.4rem; }
+  .lp :is(#profile-metrics,#lp-breakdown,#local-list) { scroll-margin-top: 4.6rem; }
+  .lp :is(button,summary,select,input,a) { scroll-margin-top: 4.8rem; }
   .lp-views button { min-height: 44px; font-size: .85rem; gap: .2rem; }
   .lp-views svg { display: none; }
   .lp-topics { justify-content: space-between; gap: 0 .65rem; padding-inline: .4rem; }
@@ -394,7 +392,7 @@
   .lp-panels:has(:target) > .lp-return { display: inline-flex; }
   .place-profile:has(.lp-panels :target) .lp { display: contents; }
   .place-profile:has(.lp-panels :target) #profile-metrics { display: none; }
-  #main .lp-panels > section { scroll-margin-block-start: calc(8rem + 44px); }
+  #main .lp-panels > section { scroll-margin-block-start: calc(4rem + 44px); }
   #main .place-content.lp-panels > .sec { margin-top: 0; }
   .lp-panels .sec-head { margin-bottom: .75rem; }
 }
@@ -520,7 +518,7 @@
   .lp-card[data-measure]:is(:hover,[aria-expanded=true]) { background: var(--lp-tint); }
 }
 
-.lp #subplaces { border-top: 0; scroll-margin-top: 10rem; }
+.lp #subplaces { border-top: 0; scroll-margin-top: 6rem; }
 .lp-directory {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr));
