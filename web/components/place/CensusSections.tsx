@@ -695,7 +695,7 @@ export function WorkSection({
           accent={readerBlue}
           source={SOURCE}
           status={when(period)}
-          about={`${WORKED} Occupations are the ten major groups of the international classification (ISCO). Skilled farm workers run their own farms; elementary occupations include farm and other labourers.`}
+          about="People aged 10 and over who did any work in the past year, in ten occupation groups."
           table={bySexTable(
             `People who worked, by occupation and sex, ${place.name_en}, ${period}`,
             "Occupation",
