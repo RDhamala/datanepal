@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import {
   censusStory,
   display,
+  fiscalPoints,
   fiscalStories,
   number,
   percent,
@@ -939,9 +940,8 @@ function fiscalOptions(c: Context): Option[] | undefined {
                     const parts = c.provinces.map((p) => ({
                       name: p.name,
                       value:
-                        p.finance.find(
-                          (f) => f.id === story.id && f.year === point.year,
-                        )?.value ?? 0,
+                        fiscalPoints(p, story.id).find((f) => f.year === point.year)
+                          ?.value ?? 0,
                     }));
                     return { year: short(point.label), text: point.text, parts };
                   });

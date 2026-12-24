@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import locals from "@/generated/home-local.json";
 import outlines from "@/lib/atlas/locals.json";
-import { LINE, localLayout } from "@/lib/local-labels";
+import { LINE, localLayout, startFor } from "@/lib/local-labels";
 import { textWidth } from "@/lib/maplabels";
 
 const shapes = outlines as Record<
@@ -23,8 +23,8 @@ it("has the mountains of all 77 districts", () => {
 });
 
 describe("names on the local government map", () => {
-  // The map's drawn width on small and large phones, a tablet and a desktop.
-  it.each([284, 304, 339, 394, 560, 685])(
+  // The widths laid out for small phones, for every other phone, and wider.
+  it.each([284, 304, 324, 560, 685, 700])(
     "names all 753 at %i px",
     (width) => {
       expect(districts.size).toBe(77);
@@ -55,4 +55,9 @@ describe("names on the local government map", () => {
     },
     30_000,
   );
+});
+
+it("gives phones from 360 to 430 px the layout the page came with", () => {
+  expect([324, 339, 354, 376, 394].map(startFor)).toEqual([324, 324, 324, 324, 324]);
+  expect([284, 560, 685].map(startFor)).toEqual([284, 560, 685]);
 });

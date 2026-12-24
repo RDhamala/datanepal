@@ -64,7 +64,7 @@ export default function RootLayout({
         */}
         <link
           rel="preload"
-          href="/fonts/noto-sans-devanagari-devanagari.woff2"
+          href="/fonts/noto-sans-devanagari-nepali.woff2"
           as="font"
           type="font/woff2"
           crossOrigin=""

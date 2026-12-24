@@ -10,7 +10,7 @@ mistaken for them. Same upstream and licence (SIL OFL 1.1, `OFL.txt`).
 | `card-regular.ttf` | `noto-sans-devanagari-latin.woff2` | 400 |
 | `card-bold.ttf` | `noto-sans-devanagari-latin.woff2` | 700 |
 | `card-serif.ttf` | Gelasio 400 (`gelasio-latin-400-normal.woff2` from npm `@fontsource/gelasio`) | 400 |
-| `card-nepali.ttf` | `noto-sans-devanagari-devanagari.woff2` | 500 |
+| `card-nepali.ttf` | `noto-sans-devanagari-nepali.woff2` | 500 |
 
 Gelasio has the widths of Georgia, the site's own title face, which may not be
 redistributed. It is under the same licence, copyright 2022 The Gelasio Project

@@ -4,6 +4,10 @@ import { optionsFor, type Breakdown, type Context, type View } from "./views";
 
 type File = Record<string, Breakdown>;
 
+/** A district's chart tables, and `nearby`: its local governments' map data. */
+export const districtFile = (file: string) =>
+  import(`@/generated/breakdowns/${file}.json`).then((m) => m.default);
+
 function useBreakdown(place: Context["place"], wanted: boolean) {
   const file =
     place.level < 2 ? "nation" : place.level === 2 ? place.id : (place.parent ?? "");
@@ -11,8 +15,8 @@ function useBreakdown(place: Context["place"], wanted: boolean) {
   useEffect(() => {
     if (!wanted || loaded?.file === file) return;
     let live = true;
-    import(`@/generated/breakdowns/${file}.json`)
-      .then((m: { default: File }) => live && setLoaded({ file, data: m.default }))
+    districtFile(file)
+      .then((data: File) => live && setLoaded({ file, data }))
       .catch(() => live && setLoaded({ file }));
     return () => {
       live = false;

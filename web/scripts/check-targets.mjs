@@ -456,7 +456,7 @@ async function exerciseExplorer() {
     find(".dn-expand").click();
     await wait(() => find("#atlas[data-expanded=false]"), "Close map");
     window.scrollTo(0,0);
-  } else if (find(".dn-phone") || find(".dn-bottom")) {
+  } else if ([".dn-phone", ".dn-bottom", ".dn-expand"].some((s) => find(s)?.offsetHeight)) {
     throw new Error("Mobile content on wide layout");
   }
   // Opening and closing the full map changes its position in the viewport.
@@ -583,15 +583,13 @@ async function checkRestored() {
   return false;
 }
 
-// A place page draws its profile, then swaps in the map. A link tapped between
-// the two was dropped: the map wrote its own address on arrival, and Next takes
-// that for a newer navigation. Tap as soon as the links work, before the map.
+// The map writes its own address when it starts, and Next takes that for a newer
+// navigation: a link tapped just before was dropped. Tap as soon as links work.
 async function tapWhileLoading() {
   const footer = () => document.querySelector('.site-footer a[href="/about/"]');
   const ready = (a) => a && Object.keys(a).some((k) => k.startsWith("__reactProps"));
   for (let i = 0; i < 2000 && !ready(footer()); i++)
     await new Promise((resolve) => setTimeout(resolve, 5));
-  if (document.querySelector(".dn-home")) return "the map was drawn before the tap";
   footer().click();
   for (let i = 0; i < 100; i++) {
     if (location.pathname === "/about/") return "";

@@ -223,7 +223,8 @@ quietly lost the 753 is still valid XML and still passes a spot-check.
 **Every page type has a weight budget.** `scripts/check-budget.mjs` (`npm
 run budget`, a CI step after the build) sums what each template makes a phone
 download before it can draw -- HTML, scripts, stylesheets, preloaded fonts,
-gzipped -- and fails past a per-page total or 180 KB of JavaScript. Much of
+gzipped -- and fails past a per-page total or 180 KB of JavaScript (220 KB on
+place pages, which carry the map reader and the profile). Much of
 Nepal reads this site on 3G. A budget can be raised, but in a commit that says
 why; growth should be chosen, not noticed.
 

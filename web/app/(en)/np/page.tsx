@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { country } from "@/lib/data";
 import { editorialPlace } from "@/lib/editorial";
 import { placePreview } from "@/lib/share";
-import { PlaceProfile } from "@/components/place/PlaceProfile";
+import { PlacePage } from "@/components/place/PlacePage";
 
 export const metadata: Metadata = {
   title: "Nepal",
@@ -18,5 +18,5 @@ const FRAME = { maxWidth: 760, maxHeight: 600 };
 export default async function NepalPage() {
   const np = await country();
   if (!np) notFound();
-  return <PlaceProfile data={await editorialPlace(np, FRAME)} />;
+  return <PlacePage data={await editorialPlace(np, FRAME)} />;
 }

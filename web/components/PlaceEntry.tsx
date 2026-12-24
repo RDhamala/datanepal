@@ -1,72 +1,67 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import type { Place, Story } from "@/lib/place-stories";
 import type { Distribution } from "@/lib/data";
-import type { HomeExplorer } from "./HomeExplorer";
+import { HomeExplorer, type Nearby } from "./HomeExplorer";
 
-type Props = { children: React.ReactNode; election: Distribution; series: Story[] };
+const mapViews = ["#atlas", "#indicators", "#main"];
+// The profile is the second half of the page, so on a slow connection a link to
+// one of its sections would show the map until it arrived. This runs first.
+const early = `if(location.hash&&!${JSON.stringify(mapViews)}.includes(location.hash))document.documentElement.dataset.view="profile"`;
 
-// Keep the complete static profile usable offline and for direct links to its
-// individual sections. Enhance bare place routes with the shared map reader.
-export function PlaceEntry(props: Props) {
-  const path = usePathname();
-  return <PlaceView key={path} path={path} {...props} />;
-}
-function PlaceView({ children, path, election, series }: Props & { path: string }) {
-  const [reader, setReader] = useState<{
-    Explorer: typeof HomeExplorer;
-    place: Place;
-  }>();
-  const [detail, setDetail] = useState(false);
+type Props = {
+  children: React.ReactNode;
+  place: Place;
+  nearby?: Nearby;
+  election: Distribution;
+  series: Story[];
+};
+
+/**
+ * A place page is two views of one place: the map reader, and the complete
+ * profile that its section links (#education, #sources) open.
+ *
+ * Both are in the page as it is served, and the stylesheet shows the one the
+ * address asks for (`#profile` rules in home.css). The map used to be drawn
+ * only once its script had arrived, so a phone showed the profile, then threw
+ * it away. Once the script is running, only the view in use is kept.
+ */
+export function PlaceEntry({ children, place, nearby, election, series }: Props) {
+  const [detail, setDetail] = useState<boolean>();
   useEffect(() => {
-    let live = true;
-    const slug = path.split("/").filter(Boolean).slice(1).join("/") || "nepal";
     function sync() {
       const hash = location.hash;
-      setDetail(Boolean(hash) && !["#atlas", "#indicators", "#main"].includes(hash));
+      setDetail(Boolean(hash) && !mapViews.includes(hash));
     }
     sync();
+    delete document.documentElement.dataset.view;
     window.addEventListener("hashchange", sync);
-    const places =
-      slug.split("/").length === 3
-        ? import("@/generated/home-local.json")
-        : import("@/generated/home.json");
-    Promise.all([import("./HomeExplorer"), places])
-      .then(([module, items]) => {
-        const place = items.default.find((p) => p.path === slug);
-        if (live && place) setReader({ Explorer: module.HomeExplorer, place });
-      })
-      .catch(() => {
-        /* The static profile remains usable if the map cannot load. */
-      });
-    return () => {
-      live = false;
-      window.removeEventListener("hashchange", sync);
-    };
-  }, [path]);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   useEffect(() => {
-    if (!reader || !location.hash) return;
-    const target = document.getElementById(location.hash.slice(1));
-    target?.scrollIntoView();
-  }, [detail, reader]);
-  if (!reader || detail)
-    return (
-      <div id="profile">
-        {reader && (
-          <a className="dn-return" href="#atlas">
-            ← Map and indicators
-          </a>
-        )}
-        {children}
-      </div>
-    );
-  const { Explorer, place } = reader;
+    if (detail === undefined || !location.hash) return;
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [detail]);
   return (
-    <div className="dn-home">
-      <h1 className="sr-only">{place.name}</h1>
-      <Explorer initial={place} election={election} series={series} />
-    </div>
+    <>
+      {detail === undefined && <script dangerouslySetInnerHTML={{ __html: early }} />}
+      {!detail && (
+        <div className="dn-home" key="map">
+          <h1 className="sr-only">{place.name}</h1>
+          <HomeExplorer {...{ initial: place, nearby, election, series }} />
+        </div>
+      )}
+      {detail !== false && (
+        <div id="profile" key="profile">
+          {detail && (
+            <a className="dn-return" href="#atlas">
+              ← Map and indicators
+            </a>
+          )}
+          {children}
+        </div>
+      )}
+    </>
   );
 }

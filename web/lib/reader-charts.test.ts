@@ -16,6 +16,7 @@ import {
 import {
   census,
   censusStory,
+  fiscalPoints,
   fiscalStories,
   povertyStory,
   type Place,
@@ -27,7 +28,8 @@ const parts: Record<string, Breakdown> = Object.assign(
   {},
   ...fs
     .readdirSync(dir)
-    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"))),
+    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")))
+    .map(({ nearby: _, ...tables }) => tables),
 );
 const all: Place[] = [...places, ...locals];
 const nepal = places[0];
@@ -54,9 +56,7 @@ describe("chart breakdowns", () => {
       expect(100 - (100 * d.toilet[4]) / sum(d.toilet)).toBeCloseTo(p.values[11], 5);
       const none = total(d.disability.slice(12, 13)) + d.disability[13][0];
       expect(100 - (100 * none) / p.values[5]).toBeCloseTo(p.values[13], 1);
-      const grants = p.finance.filter(
-        (f) => f.id === "federal_transfers_to_local_governments",
-      );
+      const grants = fiscalPoints(p, "federal_transfers_to_local_governments");
       expect(d.grants.map((g) => g.year)).toEqual(grants.map((g) => g.year));
       d.grants.forEach((g, i) => expect(sum(g.types)).toBeCloseTo(grants[i].value, 0));
     }

@@ -9,7 +9,7 @@ import {
 } from "@/lib/data";
 import { editorialPlace, TYPE_NAME } from "@/lib/editorial";
 import { placePreview } from "@/lib/share";
-import { PlaceProfile } from "@/components/place/PlaceProfile";
+import { PlacePage } from "@/components/place/PlacePage";
 
 type Params = { province: string; district: string; local: string };
 
@@ -53,5 +53,5 @@ const FRAME = { maxWidth: 760, maxHeight: 600 };
 export default async function LocalUnitPage({ params }: { params: Promise<Params> }) {
   const found = await resolve(params);
   if (!found) notFound();
-  return <PlaceProfile data={await editorialPlace(found.place, FRAME)} />;
+  return <PlacePage data={await editorialPlace(found.place, FRAME)} />;
 }
