@@ -1,0 +1,25 @@
+{
+  "datasets": {
+    "fcgo-province-expenditure": {
+      "title": "Province spending by function"
+    }
+  },
+  "indicators": {
+    "province_government_expenditure": {
+      "ownView": true,
+      "reaches": "province"
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "province spending",
+        "province budget",
+        "provincial expenditure",
+        "cofog",
+        "spending by function"
+      ],
+      "pages": ["/indicators/province-government-expenditure/"]
+    }
+  ]
+}

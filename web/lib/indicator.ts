@@ -7,6 +7,7 @@
  * topic hubs, rather than each rebuilding the profile of Nepal.
  */
 
+import { PROVINCE_SPENDING, provinceSpendingFor } from "@/lib/province-spending";
 import {
   budgetFor,
   country,
@@ -69,6 +70,25 @@ async function build() {
   for (const id of await fiscalSeriesIndicators()) {
     const s = await fiscalSeriesFor(id);
     if (s) fiscal.set(id, s);
+  }
+  // Province spending is published below Nepal, so it is no national
+  // fiscal series; its headline is the seven provinces' total.
+  const provinces = np ? await provinceSpendingFor(np.place_id) : null;
+  if (provinces) {
+    const years = provinces.years.map((y) => ({
+      label: y.label,
+      periodStart: y.periodStart,
+      value: y.total,
+      status: "actual",
+      datasetId: "fcgo-province-expenditure",
+    }));
+    fiscal.set(PROVINCE_SPENDING, {
+      indicatorId: PROVINCE_SPENDING,
+      unitId: "npr_current",
+      years,
+      latest: years.at(-1)!,
+      parts: [],
+    });
   }
   return {
     np,

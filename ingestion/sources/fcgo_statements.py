@@ -60,6 +60,36 @@ Shape guards here:
   grants; closing balance = total receipts - total expenditure;
 - column sums equal the schedule's printed totals, which FCGO prints partly
   in E-notation (४.३७३९८E११), so to the six figures it prints.
+
+A third resource, province_functions, reads the province chapter's annex
+2.7 (सेवा तथा कार्यगत बजेट खर्चको प्रदेशगत विवरण): what each of the seven
+province governments spent in the year, by function of government on the
+COFOG classification -- ten divisions (01 general public services ... 10
+social protection), the groups within each, and a total. It is read for
+2079/80, 2080/81 and 2081/82. The older statements on FCGO's list cannot be
+read: 2076/77 and 2078/79 are scanned images with no text layer, and
+2077/78 is set in a legacy font whose text layer spells digits as letters.
+
+The annex is read in pypdf's layout mode, which also straightens 2080/81's
+rotated pages. A row is a COFOG code and eight amounts, seven provinces in
+the constitutional order and their total; an amount the layout puts on the
+next line is joined to its row by column. Provinces are columns, never
+names: the header labels are garbled differently from page to page, so only
+the first two, which every year prints cleanly, are checked, and columns
+reach P-codes through transform/seeds/fcgo_province_crosswalk.csv. Shape
+guards, each a raise:
+
+- every row has exactly eight amounts, and a page whose rows carry more
+  (annex 2.5 splits the same rows into current and capital) is not this
+  table;
+- every row's seven provinces sum to its total; each division's groups sum
+  to the division; the divisions sum to the printed grand total, in every
+  column, so a lost row or page fails;
+- each province's total equals its total spending printed in a different
+  annex of the same statement (spending by economic heading), less what it
+  spent acquiring financial assets, which COFOG leaves out: in 2079/80
+  Bagmati lent Rs 600M to public enterprises (heading 32142), and that is
+  the whole of the gap between the two tables.
 """
 
 from __future__ import annotations
@@ -402,6 +432,177 @@ def check_expenditures(fiscal_year: str, rows: list[Account]) -> None:
             raise ValueError(f"{fiscal_year} schedule 4.1 row {serial}: expected Rs {amount}")
 
 
+# ------------------------------------------- annex 2.7: province by function
+
+# Years whose annex 2.7 is read; see the module docstring.
+PROVINCE_YEARS = ("2079/80", "2080/81", "2081/82")
+PROVINCE_COLUMNS = 7
+# COFOG codes: a division ("04") or a group within it ("04.5").
+COFOG_ROW = re.compile(r"^\s*(?:(0[1-9]|10)(?:\.(\d))?\s|(कु\s?ल\s*ज\S*मा)(?:\s|$))")
+COFOG_AMOUNT = re.compile(r"-?\d[\d,]*\.\d{2}")
+GROUP_CODE_LINE = re.compile(r"(?m)^\s*(0[1-9]|10)\.\d\s")
+# The two header labels every year prints in clean Unicode; the rest are
+# garbled, differently from page to page, and are not read.
+HEADER_START = ("कोशी", "मधेश")
+
+# Rupees, Koshi to Sudurpashchim then the total: total spending printed in
+# the province chapter's annex of spending by economic heading (2079/80 p.
+# 348, 2080/81 p. 347, 2081/82 p. 371), and what each province spent on
+# financial assets, which COFOG does not classify (2079/80 p. 326: Bagmati,
+# heading 32142, loans to public enterprises).
+EXPECTED_PROVINCE_TOTALS = {
+    "2079/80": (
+        30_757_781_526.72,
+        26_869_870_501.53,
+        46_861_969_379.77,
+        23_614_883_231.65,
+        30_244_154_930.83,
+        22_266_875_862.58,
+        24_063_094_937.73,
+        204_678_630_370.81,
+    ),
+    "2080/81": (
+        28_027_532_922.78,
+        24_544_930_324.62,
+        44_513_202_621.83,
+        22_206_115_533.70,
+        26_436_693_212.50,
+        19_868_208_137.85,
+        18_513_577_286.92,
+        184_110_260_040.20,
+    ),
+    "2081/82": (
+        28_182_907_392.78,
+        31_233_604_831.42,
+        46_403_310_635.13,
+        22_892_246_073.45,
+        27_891_013_542.32,
+        19_997_464_301.61,
+        22_202_554_724.84,
+        198_803_101_501.55,
+    ),
+}
+FINANCIAL_ASSETS = {
+    "2079/80": (0, 0, 600_000_000.00, 0, 0, 0, 0, 600_000_000.00),
+}
+
+
+@dataclass(frozen=True)
+class FunctionRow:
+    code: str  # "01", "01.1", ... or "total"
+    amounts: tuple[float, ...]  # seven provinces, then their total
+
+
+def _function_rows(texts: list[str]) -> list[FunctionRow]:
+    """Rows of annex 2.7 from its pages' layout text. A row opens at a code
+    (or the grand-total label) and takes the amounts on that line and the
+    lines after it until the next row; they are ordered by where they end
+    on the line, which is their column."""
+    rows: list[FunctionRow] = []
+    code: str | None = None
+    cells: list[tuple[int, float]] = []
+
+    def close() -> None:
+        if code is None:
+            return
+        if len(cells) != PROVINCE_COLUMNS + 1:
+            raise ValueError(f"annex 2.7 row {code} has {len(cells)} amounts, expected 8")
+        rows.append(FunctionRow(code, tuple(v for _, v in sorted(cells))))
+
+    for text in texts:
+        for line in text.split("\n"):
+            m = COFOG_ROW.match(line)
+            start = 0
+            if m:
+                close()
+                if m.group(1):
+                    code = m.group(1) + (f".{m.group(2)}" if m.group(2) else "")
+                else:
+                    code = "total"
+                cells = []
+                start = m.end()
+            if code is None:
+                continue
+            for a in COFOG_AMOUNT.finditer(line, start):
+                cells.append((a.end(), float(a.group().replace(",", ""))))
+            if code == "total" and len(cells) >= PROVINCE_COLUMNS + 1:
+                close()
+                return rows
+    close()
+    return rows
+
+
+def check_functions(rows: list[FunctionRow], min_divisions: int = 9) -> None:
+    by_code = {}
+    for r in rows:
+        if r.code in by_code:
+            raise ValueError(f"annex 2.7 code {r.code} appears twice")
+        by_code[r.code] = r
+        if abs(sum(r.amounts[:-1]) - r.amounts[-1]) >= 1:
+            raise ValueError(f"annex 2.7 row {r.code}: provinces do not sum to the total")
+    if "total" not in by_code:
+        raise ValueError("annex 2.7 has no grand-total row")
+    divisions = [c for c in by_code if len(c) == 2]
+    if len(divisions) < min_divisions:
+        raise ValueError(f"annex 2.7 has {len(divisions)} COFOG divisions, expected 9 or 10")
+    for k in range(PROVINCE_COLUMNS + 1):
+        for d in divisions:
+            groups = [r.amounts[k] for c, r in by_code.items() if c.startswith(d + ".")]
+            if abs(sum(groups) - by_code[d].amounts[k]) >= 1:
+                raise ValueError(f"annex 2.7 division {d}, column {k + 1}: groups do not sum")
+        got = sum(by_code[d].amounts[k] for d in divisions)
+        if abs(got - by_code["total"].amounts[k]) >= 1:
+            raise ValueError(f"annex 2.7 column {k + 1}: divisions do not sum to the total")
+    orphans = [c for c in by_code if len(c) == 4 and c[:2] not in by_code]
+    if orphans:
+        raise ValueError(f"annex 2.7 groups without their division: {orphans}")
+
+
+def check_province_totals(fiscal_year: str, rows: list[FunctionRow]) -> None:
+    total = next(r for r in rows if r.code == "total").amounts
+    printed = EXPECTED_PROVINCE_TOTALS[fiscal_year]
+    financial = FINANCIAL_ASSETS.get(fiscal_year, (0,) * (PROVINCE_COLUMNS + 1))
+    for k, (got, spent, fin) in enumerate(zip(total, printed, financial, strict=True)):
+        if abs(got - (spent - fin)) >= 1:
+            raise ValueError(
+                f"{fiscal_year} annex 2.7 column {k + 1} totals Rs {got:,.2f}; total spending"
+                f" printed elsewhere is Rs {spent:,.2f}, less Rs {fin:,.2f} of financial assets"
+            )
+
+
+def parse_functions(pages: list[str], layout: Any, min_divisions: int = 9) -> list[FunctionRow]:
+    """Annex 2.7, from the first candidate page whose run of pages yields
+    the whole table. `layout(i)` gives page i's layout text. Candidates are
+    pages whose plain text carries COFOG group codes under a header that
+    starts with Koshi and Madhesh; each is tried with up to three pages
+    after it, and one that fails its shape is passed over."""
+    candidates = [
+        i
+        for i, t in enumerate(pages)
+        if len(GROUP_CODE_LINE.findall(t)) >= 5 and all(h in t for h in HEADER_START)
+    ]
+    failure: ValueError | None = None
+    for start in candidates:
+        texts = [layout(i) for i in range(start, min(start + 4, len(pages)))]
+        header = next(
+            (
+                re.split(r"\s{2,}", line.strip())
+                for line in texts[0].split("\n")
+                if HEADER_START[0] in line
+            ),
+            [],
+        )
+        try:
+            if tuple(header[:2]) != HEADER_START or len(header) != PROVINCE_COLUMNS + 1:
+                raise ValueError(f"annex 2.7 header reads {header}")
+            rows = _function_rows(texts)
+            check_functions(rows, min_divisions)
+            return rows
+        except ValueError as e:
+            failure = e
+    raise failure or ValueError("no page looks like annex 2.7")
+
+
 def read_statement(data: bytes) -> list[Row]:
     return parse(_pages(data))
 
@@ -413,18 +614,27 @@ def _pages(data: bytes) -> list[str]:
 
 
 _PAGES: dict[str, list[str]] = {}
+_DATA: dict[str, bytes] = {}
 
 
 def statement_pages() -> dict[str, list[str]]:
-    """Every statement's page text, fetched once per run for both resources."""
+    """Every statement's page text, fetched once per run for all resources."""
     for n, (fiscal_year, url) in enumerate(STATEMENTS.items()):
         if fiscal_year in _PAGES:
             continue
         if n:
             time.sleep(REQUEST_PAUSE_SECONDS)
         data = http.get(url, what=f"FCGO statement {fiscal_year}", timeout=300).content
+        _DATA[fiscal_year] = data
         _PAGES[fiscal_year] = _pages(data)
     return _PAGES
+
+
+def _layout(data: bytes) -> Any:
+    from pypdf import PdfReader
+
+    reader = PdfReader(io.BytesIO(data))
+    return lambda i: reader.pages[i].extract_text(extraction_mode="layout") or ""
 
 
 @dlt.resource(name="local_releases", write_disposition="replace")
@@ -475,6 +685,32 @@ def local_accounts() -> Iterator[dict[str, Any]]:
             }
 
 
+@dlt.resource(name="province_functions", write_disposition="replace")
+def province_functions() -> Iterator[dict[str, Any]]:
+    """Annex 2.7: one row per (fiscal year, COFOG code, province column),
+    amounts in rupees. Column 1-7 is a province in constitutional order and
+    reaches a P-code through the crosswalk seed; the total column is not
+    kept, since it is the sum of the seven."""
+    statements: dict[str, list[FunctionRow]] = {}
+    pages = statement_pages()
+    for fiscal_year in PROVINCE_YEARS:
+        rows = parse_functions(pages[fiscal_year], _layout(_DATA[fiscal_year]))
+        check_province_totals(fiscal_year, rows)
+        statements[fiscal_year] = rows
+        logger.info("FCGO %s annex 2.7: %d COFOG rows", fiscal_year, len(rows))
+
+    for fiscal_year, rows in statements.items():
+        for r in rows:
+            for column in range(PROVINCE_COLUMNS):
+                yield {
+                    "fiscal_year": fiscal_year,
+                    "cofog_code": r.code,
+                    "province_column": column + 1,
+                    "amount": r.amounts[column],
+                    "source_url": STATEMENTS[fiscal_year],
+                }
+
+
 @dlt.source(name="fcgo_statements")
 def fcgo_statements_source():
-    return [local_releases(), local_accounts()]
+    return [local_releases(), local_accounts(), province_functions()]

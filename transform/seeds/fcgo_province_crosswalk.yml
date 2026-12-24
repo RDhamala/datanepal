@@ -1,0 +1,31 @@
+version: 2
+
+seeds:
+  - name: fcgo_province_crosswalk
+    description: >
+      The province columns of FCGO's annex 2.7 (province spending by
+      function), mapped to the spine's province P-codes. FCGO prints the
+      seven provinces in constitutional order, Koshi to Sudurpashchim, in
+      every year read. The header labels are set in fonts whose text layer
+      garbles them, differently from page to page, so no name is joined on:
+      the connector checks that the header starts with कोशी and मधेश, which
+      every year prints cleanly, and has eight labels, and
+      assert_fcgo_province_columns_agree checks each column against the
+      same province's local governments in schedule 4.1, a P-coded source.
+      Seven fixed rows, maintained by hand; held 1:1 and total by
+      assert_fcgo_province_crosswalk_is_total.
+    config:
+      column_types:
+        province_column: integer
+        ocha_pcode: varchar
+        label_2081_82: varchar
+        note: varchar
+    columns:
+      - name: province_column
+        description: The province's column in the table, 1 to 7.
+        tests: [unique, not_null]
+      - name: ocha_pcode
+        description: The province's P-code.
+        tests: [unique, not_null]
+      - name: label_2081_82
+        description: The header label as the 2081/82 text layer reads it, for a reviewer. Never joined on.

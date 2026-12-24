@@ -1,0 +1,2 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+province_expenditure,province_government_expenditure,fcgo-province-expenditure,npr_current,fiscal_year,cofog=all,0,1,province_expenditure,1

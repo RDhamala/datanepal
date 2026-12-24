@@ -816,18 +816,40 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     // provisional. NRB's monthly tables (nrb-cmefs): remittances, the current
     // account and the balance of payments in rupees, Nepal x 8 years, the
     // newest provisional. MoCTCA's tourism earnings, in rupees and in dollars,
-    // for the 7 dateable years. In the export, each with its status.
+    // for the 7 dateable years. FCGO's province spending (annex 2.7): 8 places
+    // (7 provinces and Nepal) x 11 functions and total x 3 years, less the 8
+    // defence rows 2079/80 does not print. In the export, each with its status.
+    const provinces = 8 * 11 * 3 - 8;
     const trade = 92 * 8 - 10;
     const cmefs = 3 * 8;
     const tourism = 2 * 7;
     const count = (status: string) => fiscal.filter((o) => o.status === status).length;
     expect(count("allocation")).toBe(838 * 7 * 4);
     expect(count("actual")).toBe(
-      838 * 2 + 838 * 3 + 56 + 24 + 18 * 7 + trade - 92 + cmefs - 3 + tourism,
+      838 * 2 +
+        838 * 3 +
+        56 +
+        24 +
+        18 * 7 +
+        trade -
+        92 +
+        cmefs -
+        3 +
+        tourism +
+        provinces,
     );
     expect(count("provisional")).toBe(8 + 92 + 3);
     expect(fiscal.length).toBe(
-      838 * 7 * 4 + 838 * 2 + 838 * 3 + 64 + 24 + 18 * 7 + trade + cmefs + tourism,
+      838 * 7 * 4 +
+        838 * 2 +
+        838 * 3 +
+        64 +
+        24 +
+        18 * 7 +
+        trade +
+        cmefs +
+        tourism +
+        provinces,
     );
 
     // NSO's poverty estimates: a rate for 838 places, and a count of people for
@@ -902,10 +924,14 @@ describe("fiscal years and allocations (ADR-0011)", () => {
     ]);
     // Cached as one array, so the observation indexes are built once.
     expect(await observations()).toBe(shown);
-    // The Government card counts the budget, which its pages now show.
+    // The Government card counts the budget, which its pages now show, and
+    // province spending (8 places x 11 functions and total x 3 years, less
+    // 2079/80's 8 missing defence rows).
     const government = (await topics()).find((t) => t.topic_id === "government")!;
-    expect(government.indicator_count).toBe(6);
-    expect(government.observation_count).toBe(140 + 838 * 7 * 4 + 838 * 2 + 838 * 3);
+    expect(government.indicator_count).toBe(7);
+    expect(government.observation_count).toBe(
+      140 + 838 * 7 * 4 + 838 * 2 + 838 * 3 + (8 * 11 * 3 - 8),
+    );
     // And the pages that show it cite both publishers.
     expect((await datasetsOf([BUDGET_INDICATOR])).sort()).toEqual([
       "fcgo-consolidated-financial-statements",
