@@ -1,0 +1,69 @@
+dataset_id: fcgo-province-expenditure
+title: Nepal — Province Government Spending by Function (FCGO Consolidated Financial Statement)
+description: >
+  What each of Nepal's seven province governments spent in fiscal years
+  2079/80, 2080/81 and 2081/82, by function of government on the UN
+  Classification of the Functions of Government (COFOG): general public
+  services, economic affairs, health, education and so on. From annex 2.7
+  of the province chapter of the Financial Comptroller General Office's
+  annual consolidated financial statement. Actuals. Nepal's figure is the
+  seven provinces together.
+publisher_org_id: fcgo
+acquired_from_org_id: fcgo
+acquisition_method: pdf_extraction
+source_tier: A
+url: https://fcgo.gov.np/category/con-fin-statements/
+licence_id: gov-open
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+geographic_granularity: province
+update_frequency: annual
+revises_published_values: false
+ingestion_difficulty: moderate
+contains_personal_data: false
+# The full record behind the short notes below.
+# - Read from the same statements as fcgo-consolidated-financial-statements,
+#   by the same connector (resource province_functions). The table prints a
+#   COFOG code and eight amounts per row: the seven provinces and their
+#   total. Every row's provinces sum to its total, every division's groups
+#   to the division and the divisions to the grand total, in every column.
+# - Each province's total equals its total spending printed in the same
+#   statement's annex of spending by economic heading, less spending on
+#   financial assets, which COFOG does not classify. The one such outlay in
+#   these years is Bagmati's Rs 600M loan to public enterprises in 2079/80
+#   (heading 32142), so for Bagmati that year this table shows Rs 46.26bn
+#   and the economic annex Rs 46.86bn.
+# - Province spending includes general transfers to local governments
+#   (COFOG group 01.8, under general public services: Rs 25.0bn of Rs
+#   198.8bn in 2081/82). Local governments count the same money again when
+#   they spend it, so province and local spending must never be added.
+# - Only COFOG divisions are published. Groups (transport within economic
+#   affairs, hospital services within health) are read and used to check
+#   each division, and could be published later.
+# - 2079/80 prints no defence row; it is left absent, not set to zero.
+# - Older statements on FCGO's list cannot be read: 2076/77 and 2078/79 are
+#   scanned images with no text layer, and 2077/78 is set in a legacy font
+#   whose text layer spells digits as letters.
+# - Provinces are read by column, never by name: FCGO prints them in
+#   constitutional order, and the header labels' text is garbled. Columns
+#   reach P-codes through transform/seeds/fcgo_province_crosswalk.csv, and
+#   each column is checked against the same province's local governments in
+#   schedule 4.1, which reach places by code.
+# - FCGO states no reuse licence: robots.txt on fcgo.gov.np sets only
+#   Crawl-delay: 10, and neither the statements page nor the site's footer
+#   carries a copyright or licence line (checked 2026-12-23). `gov-open` and
+#   attribution are the standing decision recorded against the `fcgo`
+#   organisation (ADR-0006: government data published without explicit
+#   terms, reused with attribution and flagged as unverified).
+caveats:
+  - >-
+    Includes grants provinces pass to local governments, which also count in
+    local spending: never add the two.
+  - >-
+    Excludes loans and other financial assets.
+  - >-
+    Not adjusted for inflation.
+  - >-
+    No reuse licence stated; we reuse it with attribution.
+raw_schemas: [raw_fcgo_statements]
+feeds: [observation_dimensions, observations]

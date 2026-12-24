@@ -1,0 +1,2 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+cofog,Function of government,,"The ten divisions of the UN Classification of the Functions of Government (COFOG), as FCGO prints them. Exhaustive and disjoint; 'all' is their sum.",false

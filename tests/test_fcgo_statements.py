@@ -182,9 +182,7 @@ EARLIER_ROW = (
 
 
 def test_reads_the_earlier_layout():
-    rows = parse_accounts(
-        [EARLIER_MARK + "\n" + account() + "\n" + EARLIER_ROW], expected=2
-    )
+    rows = parse_accounts([EARLIER_MARK + "\n" + account() + "\n" + EARLIER_ROW], expected=2)
     b = rows[1]
     assert b.serial == 2
     assert b.values["federal_grants"] == 304_936_841.50
@@ -210,3 +208,96 @@ def test_a_heading_over_another_table_is_passed_over():
     decoy = EARLIER_MARK + "\n१ कोशी प्रदेश 1.00 2.00 3.00"
     (a,) = parse_accounts([decoy, MARK + "\n" + account()], expected=1)
     assert a.serial == 1
+
+
+# ------------------------------------------------- annex 2.7: by function
+
+from ingestion.sources.fcgo_statements import (  # noqa: E402
+    EXPECTED_PROVINCE_TOTALS,
+    PROVINCE_YEARS,
+    FunctionRow,
+    check_functions,
+    check_province_totals,
+    parse_functions,
+)
+
+HEADER = "    कोशी   मधेश   िागमती   गण्डकी   लुम्विनी   कर्ााली   सुदुरपम्िम   जवमा"
+GAP = "   "
+
+
+def amounts(*values):
+    return GAP.join(f"{v:,.2f}" for v in values)
+
+
+def table(rows, header=HEADER):
+    """Layout text shaped like the 2081/82 annex: a header, then rows."""
+    return "\n".join([" ि.सं.   बजेटको प्रकार", header, *rows])
+
+
+ROWS = [
+    "01 सामान्य सािाजभनक सेिा   " + amounts(10, 20, 30, 40, 50, 60, 70, 280),
+    "   01.1 कायाकारी   " + amounts(4, 5, 6, 7, 8, 9, 10, 49),
+    # Two cells on the label's line, the six others on the next (2081/82).
+    "   01.3 सामान्य सेिा" + " " * 120 + amounts(60, 231),
+    "    " + amounts(6, 15, 24, 33, 42, 51),
+    "09 म्शक्षा   " + amounts(1, 1, 1, 1, 1, 1, 1, 7),
+    "    09.4 स्नातक तहको म्शक्षा   " + amounts(1, 1, 1, 1, 1, 1, 1, 7),
+    "    कुल जवमा   " + amounts(11, 21, 31, 41, 51, 61, 71, 287),
+]
+
+
+def plain(rows):
+    """What the plain text layer offers the page finder."""
+    return "\n".join([HEADER, *[r.strip() for r in rows]] + ["01.5 x", "01.6 x", "01.7 x"])
+
+
+def test_reads_rows_and_joins_cells_printed_on_the_next_line():
+    rows = parse_functions([plain(ROWS)], lambda i: table(ROWS), min_divisions=2)
+    by_code = {r.code: r.amounts for r in rows}
+    assert list(by_code) == ["01", "01.1", "01.3", "09", "09.4", "total"]
+    assert by_code["01.3"] == (6, 15, 24, 33, 42, 51, 60, 231)
+
+
+def test_a_lost_group_fails_its_division():
+    rows = [r for r in ROWS if "01.1" not in r]
+    with pytest.raises(ValueError, match="division 01"):
+        parse_functions([plain(rows)], lambda i: table(rows), min_divisions=2)
+
+
+def test_a_lost_division_fails_the_grand_total():
+    rows = [r for r in ROWS if "09" not in r]
+    with pytest.raises(ValueError):
+        parse_functions([plain(rows)], lambda i: table(rows), min_divisions=2)
+
+
+def test_a_table_with_more_columns_is_not_read():
+    """Annex 2.5 splits the same rows into current and capital spending."""
+    wide = [r + GAP + amounts(1, 2) for r in ROWS]
+    with pytest.raises(ValueError, match="amounts, expected 8"):
+        parse_functions([plain(wide)], lambda i: table(wide), min_divisions=2)
+
+
+def test_a_header_in_another_order_is_refused():
+    swapped = HEADER.replace("कोशी   मधेश", "मधेश   कोशी")
+    with pytest.raises(ValueError, match="header"):
+        parse_functions([plain(ROWS).replace(HEADER, swapped)], lambda i: table(ROWS, swapped))
+
+
+def test_provinces_must_sum_to_the_total_column():
+    with pytest.raises(ValueError, match="do not sum to the total"):
+        check_functions([FunctionRow("total", (1, 1, 1, 1, 1, 1, 1, 8))])
+
+
+def test_province_totals_are_declared_for_every_year_read():
+    assert set(EXPECTED_PROVINCE_TOTALS) == set(PROVINCE_YEARS)
+    for printed in EXPECTED_PROVINCE_TOTALS.values():
+        assert len(printed) == 8
+        assert abs(sum(printed[:7]) - printed[7]) < 1
+
+
+def test_bagmatis_2079_80_loan_is_the_gap_to_total_spending():
+    printed = EXPECTED_PROVINCE_TOTALS["2079/80"]
+    cofog = (*printed[:2], printed[2] - 600_000_000, *printed[3:7], printed[7] - 600_000_000)
+    check_province_totals("2079/80", [FunctionRow("total", cofog)])
+    with pytest.raises(ValueError, match="column 3"):
+        check_province_totals("2079/80", [FunctionRow("total", printed)])

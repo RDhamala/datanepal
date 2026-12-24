@@ -19,5 +19,12 @@ sources:
           account (opening balance, own and shared revenue, grants received,
           total receipts, total expenditure, closing balance). One row per
           (fiscal year, serial); no code.
+      - name: province_functions
+        description: >
+          Annex 2.7 of the same statement: what each province government
+          spent, by COFOG division and group, for 2079/80 to 2081/82. One
+          row per (fiscal year, COFOG code, province column 1-7); the code
+          "total" is the printed grand total. Columns, not names: they
+          reach P-codes through fcgo_province_crosswalk.
       - name: _dlt_loads
         description: dlt load log, read by int_dataset_provenance.

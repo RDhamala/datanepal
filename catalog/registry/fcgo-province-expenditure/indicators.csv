@@ -1,0 +1,2 @@
+indicator_id,dataset_id,topic_id,name_en,name_ne,definition,default_unit_id,value_type,is_additive,notes,list_order
+province_government_expenditure,fcgo-province-expenditure,government,Province government spending,,"Spent by province governments, by function.",npr_current,numeric,true,"Functions follow the UN's COFOG classification. Nepal is the seven provinces together. Includes grants passed on to local governments, which also count in their spending. Excludes loans and other financial assets. Not adjusted for inflation.",505
