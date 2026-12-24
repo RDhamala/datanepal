@@ -31,11 +31,19 @@ export const wardMeasures: Record<number, Measure | undefined> = {
   12: { cell: 11, of: HOUSEHOLDS, noun: "households" },
 };
 
+/** Children aged 0–5 whose birth is registered, out of all of them. Not a census
+ * story, so it has no position there and appears only in the ward table. */
+export const birthRegistration: Measure = {
+  cell: 14,
+  of: 13,
+  noun: "children aged 0–5",
+};
+
 export type WardFigure = { ward: number; value: number; base: number };
 
 /** One figure for every ward, in ward order, with the count it rests on. */
-export function wardFigures(rows: WardRow[], index: number): WardFigure[] {
-  const m = wardMeasures[index];
+export function wardFigures(rows: WardRow[], measure: number | Measure): WardFigure[] {
+  const m = typeof measure === "number" ? wardMeasures[measure] : measure;
   if (!m) return [];
   return rows.map((cells, i) => {
     const base = cells[m.of ?? m.cell];

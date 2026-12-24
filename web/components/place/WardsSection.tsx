@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { formatNumber, type Place } from "@/lib/data";
 import { display } from "@/lib/place-stories";
-import { wardFigures, type WardRow } from "@/lib/wards";
+import { birthRegistration, wardFigures, type WardRow } from "@/lib/wards";
 import { ChartFrame, KitTable } from "@/components/kit/ChartFrame";
 import { Section } from "@/components/kit/Section";
 import { readerBlue } from "@/components/kit/topic";
@@ -38,6 +38,7 @@ export function WardsSection({ place }: { place: Place }) {
   const [most, least] = [order[0], order.at(-1)!];
   const total = people.reduce((n, w) => n + w.value, 0);
   const columns = COLUMNS.map(([i]) => wardFigures(rows, i));
+  const births = wardFigures(rows, birthRegistration);
   return (
     <Section
       id="wards"
@@ -61,6 +62,7 @@ export function WardsSection({ place }: { place: Place }) {
               { label: "Ward" },
               { label: "People", numeric: true },
               ...COLUMNS.map(([, label]) => ({ label, numeric: true })),
+              { label: "Birth registered, ages 0–5", numeric: true },
             ]}
             rows={people.map((w, n) => ({
               key: String(w.ward),
@@ -68,6 +70,8 @@ export function WardsSection({ place }: { place: Place }) {
                 `Ward ${w.ward}`,
                 formatNumber(w.value),
                 ...COLUMNS.map(([i], c) => display(columns[c][n].value, i)),
+                // The share always carries its count: "0% of 1" is one child.
+                `${births[n].value.toFixed(1)}% of ${formatNumber(births[n].base)}`,
               ],
             }))}
           />
