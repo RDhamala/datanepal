@@ -31,6 +31,7 @@ import {
   type Place,
 } from "./data";
 import { hrefOf } from "./editorial";
+import { farmsFor } from "./farms";
 import { schoolsFor } from "./schools";
 import { LOCAL_TYPES, peersOf } from "./place";
 
@@ -51,6 +52,7 @@ async function build() {
     disasters,
     rainfall,
     schools,
+    farms,
   ] = await Promise.all([
     np ? populationOf(np) : null,
     np ? seriesFor(np) : [],
@@ -64,6 +66,7 @@ async function build() {
     np ? disastersFor(np.place_id) : null,
     np ? rainfallFor(np.place_id) : null,
     np ? schoolsFor(np.place_id) : null,
+    np ? farmsFor(np.place_id) : null,
   ]);
   const fiscal = new Map<string, FiscalSeries>();
   for (const id of await fiscalSeriesIndicators()) {
@@ -84,6 +87,7 @@ async function build() {
     disasters,
     rainfall,
     schools,
+    farms,
     fiscal,
   };
 }

@@ -1,0 +1,4 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+land_type,all,All land,सबै जग्गा,0,
+land_type,wet,Wet land,खेत,1,all
+land_type,dry,Dry land,पाखो/बारी,2,all
