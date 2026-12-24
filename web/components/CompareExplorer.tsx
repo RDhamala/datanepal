@@ -542,7 +542,12 @@ function Comparison({ initial, seed, params }: Props & { params: Query }) {
                   aria-label={`${r[1]} ${typeLabelOf(r)}, remove`}
                 >
                   <span>{r[1]}</span>{" "}
-                  <span className="text-ink-faint" style={{ fontSize: TYPE.micro }}>
+                  {/*
+                    TYPE.small, as the same label is in the place list above.
+                    It was TYPE.micro, the 9px chart-tick size, which reads on
+                    an axis but not as faint text inside a control on a phone.
+                  */}
+                  <span className="text-ink-faint" style={{ fontSize: TYPE.small }}>
                     {typeLabelOf(r)}
                   </span>
                 </button>
