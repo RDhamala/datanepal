@@ -28,7 +28,7 @@ function faceRange(): [number, number][] {
   const css = fs.readFileSync(path.join(ROOT, "app", "globals.css"), "utf8");
   const face = css
     .split("@font-face")
-    .find((block) => block.includes("noto-sans-devanagari-devanagari.woff2"));
+    .find((block) => block.includes("noto-sans-devanagari-nepali.woff2"));
   if (!face) throw new Error("No @font-face for the Devanagari subset in globals.css");
   const range = /unicode-range:([^;]+);/.exec(face)?.[1] ?? "";
   return [...range.matchAll(/u\+([0-9a-f]+)(?:-([0-9a-f]+))?/gi)].map((m) => [

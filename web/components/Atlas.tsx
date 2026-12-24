@@ -50,7 +50,7 @@ function placeNames(districts: Place[], size: number) {
 
 export function useWidth(ready = true) {
   const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(1030);
+  const [width, setWidth] = useState<number>();
   useEffect(() => {
     if (!ready) return;
     const observer = new ResizeObserver(([entry]) => {
@@ -59,7 +59,7 @@ export function useWidth(ready = true) {
     if (ref.current) observer.observe(ref.current);
     return () => observer.disconnect();
   }, [ready]);
-  return { ref, width };
+  return { ref, width: width ?? 1030, measured: width !== undefined };
 }
 
 /**
@@ -80,6 +80,73 @@ export function useFit(names: string) {
   return { row, fit };
 }
 
+type LabelProps = {
+  districts: Place[];
+  chosen: Place;
+  width: number;
+  className?: string;
+  pick: Pick;
+  hover: (p?: Place) => void;
+};
+
+/** The nine named districts, sized for a map drawn `width` pixels wide. */
+function DistrictLabels({
+  districts,
+  chosen,
+  width,
+  className = "",
+  pick,
+  hover,
+}: LabelProps) {
+  const mobile = width < 720;
+  const unit = 1040 / width;
+  const font = (mobile ? 10.7 : 14) * unit;
+  return (
+    <g className={"dn-labels " + className}>
+      {pins.map(([name, x, y, X, Y]) => {
+        const p = districts.find((item) => item.name === name)!;
+        if (mobile && name === "Darchula") {
+          X = -5;
+          Y = 66;
+        }
+        if (mobile && name === "Kathmandu") {
+          X = 590;
+          Y = 209;
+        }
+        if (mobile && name === "Taplejung") {
+          X = 825;
+          Y = 254;
+        }
+        const end =
+          name === "Kailali" || name === "Dang" || (name === "Darchula" && !mobile);
+        const start = name === "Gorkha" || name === "Humla";
+        const anchor = end ? "end" : start ? "start" : "middle";
+        const active = p.id === chosen.id;
+        return (
+          <g
+            key={name}
+            data-active={active}
+            onClick={() => pick(p)}
+            onPointerEnter={() => hover(p)}
+            onPointerLeave={() => hover()}
+          >
+            <line
+              x1={x}
+              y1={y}
+              x2={X + (Number(end) - Number(start)) * 6}
+              y2={Y + (end || start ? 0 : Math.sign(y - Y) * font * 0.8)}
+            />
+            <circle cx={x} cy={y} r={unit * (active ? 5 : 3)} />
+            <text x={X} y={Y + font * 0.34} textAnchor={anchor} fontSize={font}>
+              {SHORT_NAMES[name] ?? name}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 export function CountryMap({
   districts,
   chosen,
@@ -96,10 +163,8 @@ export function CountryMap({
   hover: (p?: Place) => void;
   zoom: number;
 }) {
-  const { ref, width } = useWidth();
-  const mobile = width < 720;
+  const { ref, width, measured } = useWidth();
   const unit = 1040 / width;
-  const font = (mobile ? 10.7 : 14) * unit;
   const size = Math.min(12, (13 * unit) / zoom);
   // A phone gets the small file until the reader zooms in.
   const [relief, setRelief] = useState<string>();
@@ -196,52 +261,17 @@ export function CountryMap({
             ))}
           </g>
         </g>
-        {zoom === 1 && (
-          <g className="dn-labels">
-            {pins.map(([name, x, y, X, Y]) => {
-              const p = districts.find((item) => item.name === name)!;
-              if (mobile && name === "Darchula") {
-                X = -5;
-                Y = 66;
-              }
-              if (mobile && name === "Kathmandu") {
-                X = 590;
-                Y = 209;
-              }
-              if (mobile && name === "Taplejung") {
-                X = 825;
-                Y = 254;
-              }
-              const end =
-                name === "Kailali" ||
-                name === "Dang" ||
-                (name === "Darchula" && !mobile);
-              const start = name === "Gorkha" || name === "Humla";
-              const anchor = end ? "end" : start ? "start" : "middle";
-              const active = p.id === chosen.id;
-              return (
-                <g
-                  key={name}
-                  data-active={active}
-                  onClick={() => pick(p)}
-                  onPointerEnter={() => hover(p)}
-                  onPointerLeave={() => hover()}
-                >
-                  <line
-                    x1={x}
-                    y1={y}
-                    x2={X + (Number(end) - Number(start)) * 6}
-                    y2={Y + (end || start ? 0 : Math.sign(y - Y) * font * 0.8)}
-                  />
-                  <circle cx={x} cy={y} r={unit * (active ? 5 : 3)} />
-                  <text x={X} y={Y + font * 0.34} textAnchor={anchor} fontSize={font}>
-                    {SHORT_NAMES[name] ?? name}
-                  </text>
-                </g>
-              );
-            })}
-          </g>
-        )}
+        {/* The page is written before anyone knows how wide the screen is, so it
+            carries the names at both sizes and the stylesheet shows one. */}
+        {zoom === 1 &&
+          (measured ? [width] : [1030, 375]).map((w) => (
+            <DistrictLabels
+              key={w === width ? "map" : "phone"}
+              className={measured ? "" : w < 720 ? "dn-narrow" : "dn-wide"}
+              width={w}
+              {...{ districts, chosen, pick, hover }}
+            />
+          ))}
       </svg>
       {tip && (
         <span className="dn-tip" style={{ left: tip.x + 10, top: tip.y - 40 }}>

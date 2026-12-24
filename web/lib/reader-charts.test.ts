@@ -27,7 +27,8 @@ const parts: Record<string, Breakdown> = Object.assign(
   {},
   ...fs
     .readdirSync(dir)
-    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"))),
+    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")))
+    .map(({ nearby: _, ...tables }) => tables),
 );
 const all: Place[] = [...places, ...locals];
 const nepal = places[0];

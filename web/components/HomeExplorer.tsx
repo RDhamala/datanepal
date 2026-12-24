@@ -5,7 +5,7 @@ import type { Distribution } from "@/lib/data";
 import dynamic from "next/dynamic";
 import Link from "@/components/kit/Link";
 import { colors, Seats } from "./reader/Seats";
-import { ReaderCharts } from "./reader/ReaderCharts";
+import { districtFile, ReaderCharts } from "./reader/ReaderCharts";
 import { populationChange } from "./reader/views";
 import { Search } from "@/components/Search";
 import { CountryMap, useFit } from "@/components/Atlas";
@@ -22,10 +22,15 @@ import {
 import { groupTopics, peopleIn } from "@/lib/group-topics";
 import { leadIds, leadOf, type Leads } from "@/lib/leads";
 import places from "@/generated/home.json";
+import type { Shape } from "./LocalMap";
 import { MobileFigures, MobileNav } from "./MobileExplorer";
 
+/** One district's local governments with their outlines, from build-explorer. */
+export type Nearby = { places: Place[]; shapes: Record<string, Shape> };
 type Props = {
   initial?: Place;
+  /** The starting district's local governments, when the page opens inside one. */
+  nearby?: Nearby;
   election: Distribution;
   series: Story[];
 };
@@ -34,14 +39,14 @@ type Props = {
 const RankedGroups = dynamic(() =>
   import("./RankedGroups").then((m) => m.RankedGroups),
 );
-const LocalMap = dynamic(() => import("./LocalMap").then((m) => m.LocalMap), {
-  loading: () => <p>Loading local boundaries…</p>,
-});
+const LocalMap = dynamic(() => import("./LocalMap").then((m) => m.LocalMap));
 const PlaceSheet = dynamic(() => import("./PlaceSheet").then((m) => m.PlaceSheet));
 const levels = ["National", "Province", "District", "Local government"];
 const nepal = places.find((p) => p.level === 0)!;
 const alphabetical = (a: Place, b: Place) => a.name.localeCompare(b.name, "en");
 const districts = places.filter((p) => p.level === 2).sort(alphabetical);
+const districtOf = (p: Place) =>
+  p.level === 2 ? p.id : p.level === 3 ? p.parent! : "";
 const provinces = places.filter((p) => p.level === 1).sort(alphabetical);
 const byId = new Map(places.map((p) => [p.id, p]));
 const href = (p: Place) => (p.level ? "/np/" + p.path + "/" : "/np/");
@@ -290,7 +295,7 @@ function available(place: Place, series: Story[], election: Distribution) {
     : [electionStory(election), ...ordered, ...fiscal, ...series];
 }
 
-export function HomeExplorer({ election, series, initial = nepal }: Props) {
+export function HomeExplorer({ election, series, initial = nepal, nearby }: Props) {
   const [place, setPlace] = useState(initial);
   const [phone, setPhone] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -306,7 +311,12 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     media.addEventListener("change", resize);
     return () => media.removeEventListener("change", resize);
   }, []);
-  const [locals, setLocals] = useState<Place[]>([]);
+  // Local governments arrive a district at a time. Only the list of every
+  // place needs all 753.
+  const [near, setNear] = useState<Record<string, Nearby>>(
+    nearby ? { [districtOf(initial)]: nearby } : {},
+  );
+  const [everyLocal, setEveryLocal] = useState<Place[]>([]);
   const [failed, setFailed] = useState(false);
   const [leads, setLeads] = useState<Leads[]>([]);
   const [hover, setHover] = useState<Place>();
@@ -354,7 +364,8 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     district,
     place.level === 3 ? place : undefined,
   ].filter((p): p is Place => !!p);
-  const choices = locals.filter((p) => p.parent === district?.id).sort(alphabetical);
+  const around = district && near[district.id];
+  const choices = [...(around?.places ?? [])].sort(alphabetical);
 
   function select(p: Place, id = "", group = "") {
     const list = available(p, series, election);
@@ -370,6 +381,18 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     setZoom(1);
     setHover(undefined);
     setMore(false);
+  }
+  const districtId = districtOf(place);
+  async function loadNear(id: string) {
+    if (near[id]) return near[id];
+    const found: Nearby = (await districtFile(id)).nearby;
+    setNear((all) => ({ ...all, [id]: found }));
+    return found;
+  }
+  async function localAt(route: string) {
+    const within = districts.find((d) => route.startsWith(d.path + "/"));
+    if (!within) return undefined;
+    return (await loadNear(within.id)).places.find((p) => p.path === route);
   }
   function inspect(p: Place) {
     if (phone) setCandidate(p);
@@ -412,11 +435,15 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     );
   }
   useEffect(() => {
-    if (place.level < 2 || locals.length) return;
-    import("@/generated/home-local.json")
-      .then((m) => setLocals(m.default))
-      .catch(() => setFailed(true));
-  }, [place, locals.length]);
+    if (!districtId) return;
+    let live = true;
+    setFailed(false);
+    loadNear(districtId).catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [districtId]);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const route = params.get("place") ?? initial.path;
@@ -425,15 +452,10 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     const token = ++request.current;
     if (p) select(p, id, params.get("view") ?? "");
     else
-      import("@/generated/home-local.json")
-        .then((m) => {
+      localAt(route)
+        .then((local) => {
           if (token !== request.current) return;
-          setLocals(m.default);
-          select(
-            m.default.find((x) => x.path === route) ?? nepal,
-            id,
-            params.get("view") ?? "",
-          );
+          select(local ?? nepal, id, params.get("view") ?? "");
         })
         .catch(() => setFailed(true));
     // Restore only on mount. Later selections update the URL in place.
@@ -469,10 +491,8 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     if (!path.startsWith("/np/")) return false;
     let target = places.find((p) => href(p) === path);
     if (!target) {
-      const data = await import("@/generated/home-local.json");
+      target = await localAt(path.slice(4, -1)).catch(() => undefined);
       if (token !== request.current) return true;
-      setLocals(data.default);
-      target = data.default.find((p) => href(p) === path);
     }
     if (!target) return false;
     pick(target);
@@ -501,7 +521,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   const example = districts.find((p) => p.name === "Kathmandu")!;
   const preview = hover ?? place;
   // Names first, then what lies inside a province or district of that name.
-  const everywhere = [nepal, ...provinces, ...districts, ...locals];
+  const everywhere = [nepal, ...provinces, ...districts, ...everyLocal];
   const named = (p?: Place) =>
     !!p?.name.toLowerCase().includes(query.trim().toLowerCase());
   const matches = [
@@ -511,9 +531,9 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
   function openDirectory() {
     setQuery("");
     directory.current?.showModal();
-    if (!locals.length)
+    if (!everyLocal.length)
       import("@/generated/home-local.json")
-        .then((m) => setLocals(m.default))
+        .then((m) => setEveryLocal(m.default))
         .catch(() => setFailed(true));
   }
   function goTo(p: Place) {
@@ -545,9 +565,8 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
     <>
       <div className="dn-search">
         <p>
-          {phone
-            ? "Explore Nepal’s people, economy and places."
-            : "Explore Nepal’s people, economy and places through official statistics."}
+          Explore Nepal’s people, economy and places
+          <span className="dn-wide"> through official statistics</span>.
         </p>
         <Search
           size="home"
@@ -556,33 +575,32 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
         />
         <div className="dn-suggest">
           <span>Try</span>
-          {phone ? (
-            <>
-              <button onClick={() => inspect(example)}>Kathmandu</button>
-              <button onClick={() => navigate("/np/karnali/humla/simkot/")}>
-                Simkot
-              </button>
-              <button onClick={() => navigate(indicator("literacy_rate"))}>
-                Literacy
-              </button>
-              <button onClick={() => navigate(indicator("cpi_inflation_fiscal_year"))}>
-                Inflation
-              </button>
-            </>
-          ) : (
-            <>
-              <button onClick={() => goTo(example)}>Kathmandu</button>
-              <button onClick={() => navigate("/np/gandaki/gorkha/chumanubri/")}>
-                Chumanubri
-              </button>
-              <button onClick={() => navigate(indicator("cpi_inflation_fiscal_year"))}>
-                Inflation
-              </button>
-              <button onClick={() => navigate(indicator("absent_population_abroad"))}>
-                Migration
-              </button>
-            </>
-          )}
+          {/* Both sets are written into the page, and the stylesheet shows one,
+              so a phone never draws the computer's layout first. */}
+          <div className="dn-narrow">
+            <button onClick={() => inspect(example)}>Kathmandu</button>
+            <button onClick={() => navigate("/np/karnali/humla/simkot/")}>
+              Simkot
+            </button>
+            <button onClick={() => navigate(indicator("literacy_rate"))}>
+              Literacy
+            </button>
+            <button onClick={() => navigate(indicator("cpi_inflation_fiscal_year"))}>
+              Inflation
+            </button>
+          </div>
+          <div className="dn-wide">
+            <button onClick={() => goTo(example)}>Kathmandu</button>
+            <button onClick={() => navigate("/np/gandaki/gorkha/chumanubri/")}>
+              Chumanubri
+            </button>
+            <button onClick={() => navigate(indicator("cpi_inflation_fiscal_year"))}>
+              Inflation
+            </button>
+            <button onClick={() => navigate(indicator("absent_population_abroad"))}>
+              Migration
+            </button>
+          </div>
         </div>
       </div>
       <section
@@ -603,8 +621,15 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
               </div>
               {failed ? (
                 <a href={href(place)}>Open place page →</a>
+              ) : around ? (
+                <LocalMap
+                  choices={choices}
+                  data={around.shapes}
+                  place={place}
+                  pick={inspect}
+                />
               ) : (
-                <LocalMap choices={choices} place={place} pick={inspect} />
+                <p>Loading local boundaries…</p>
               )}
             </div>
           ) : (
@@ -674,27 +699,25 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
               <button className="dn-all" onClick={openDirectory}>
                 All districts →
               </button>
-              {phone && (
-                <button
-                  className="dn-expand"
-                  aria-label={expanded ? "Close full map" : "Expand map"}
-                  aria-pressed={expanded}
-                  onClick={() => setExpanded(!expanded)}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      d={
-                        expanded
-                          ? "M5 5l14 14M19 5L5 19"
-                          : "M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6"
-                      }
-                    />
-                  </svg>
-                </button>
-              )}
+              <button
+                className="dn-expand"
+                aria-label={expanded ? "Close full map" : "Expand map"}
+                aria-pressed={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    d={
+                      expanded
+                        ? "M5 5l14 14M19 5L5 19"
+                        : "M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6"
+                    }
+                  />
+                </svg>
+              </button>
               <div className="dn-controls">
                 <button
                   aria-label="Zoom in"
@@ -724,9 +747,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
           explore={() => goTo(candidate)}
         />
       )}
-      {phone && (
-        <MobileNav place={place} explore={openDirectory} home={() => goTo(nepal)} />
-      )}
+      <MobileNav place={place} explore={openDirectory} home={() => goTo(nepal)} />
       <dialog className="dn-directory" ref={directory} aria-label="Change place">
         <div className="dn-between">
           <h2>Change place</h2>
@@ -749,17 +770,16 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
         ))}
         {!matches.length && <p>No matching place. Try a shorter name.</p>}
       </dialog>
-      {phone && (
-        <MobileFigures
-          place={place}
-          stories={stories}
-          highlights={highlights}
-          story={story}
-          select={showFigure}
-          storyKey={keyOf}
-          figure={figure}
-        />
-      )}
+      <MobileFigures
+        open={phone}
+        place={place}
+        stories={stories}
+        highlights={highlights}
+        story={story}
+        select={showFigure}
+        storyKey={keyOf}
+        figure={figure}
+      />
       <section id="indicators">
         <nav aria-label="Selected place" className="dn-trail">
           <div>
@@ -901,7 +921,7 @@ export function HomeExplorer({ election, series, initial = nepal }: Props) {
             place={place}
             index={ages ? 5 : index}
             election={election}
-            siblings={(place.level === 3 ? locals : places).filter(
+            siblings={(place.level === 3 ? (around?.places ?? []) : places).filter(
               (p) => p.level === place.level && p.parent === place.parent,
             )}
             pick={pick}

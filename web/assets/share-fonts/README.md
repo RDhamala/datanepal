@@ -9,7 +9,7 @@ mistaken for them. Same upstream and licence (SIL OFL 1.1, `OFL.txt`).
 |---|---|---|
 | `card-regular.ttf` | `noto-sans-devanagari-latin.woff2` | 400 |
 | `card-bold.ttf` | `noto-sans-devanagari-latin.woff2` | 700 |
-| `card-nepali.ttf` | `noto-sans-devanagari-devanagari.woff2` | 500 |
+| `card-nepali.ttf` | `noto-sans-devanagari-nepali.woff2` | 500 |
 
 Cut with fontTools: `varLib.instancer <file> wght=<weight>`, then the name
 table set to `DataNepal Card` or `DataNepal Card Nepali`. If the Devanagari

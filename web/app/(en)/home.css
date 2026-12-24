@@ -1,5 +1,5 @@
 /* White atlas, editorial headings and one persistent geographic selection. */
-#main:has(> .dn-home), #main:has(.indicator-tools) {
+html:not([data-view=profile]) #main:has(> .dn-home):not(:has(> #profile:target, > #profile :target)), #main:has(.indicator-tools) {
   max-width: 1224px;
   padding-top: 30px;
 }
@@ -25,7 +25,11 @@
 .dn-home :is(small,.dn-kicker) { display:block; color:var(--soft); font-size:14px; }
 .dn-home .dn-kicker { font-size:12px; font-weight:bold; letter-spacing:.12em; text-transform:uppercase; }
 /* Classic edition, using the frozen drawing's own coordinate system. */
-#main:has(> .dn-home) { max-width:none; padding:0 0 44px; }
+html:not([data-view=profile]) #main:has(> .dn-home):not(:has(> #profile:target, > #profile :target)) { width:100%; max-width:none; padding:0 0 44px; }
+/* A place page is served with the map and the full profile. The address picks
+   one before any script runs. PlaceEntry then keeps only the one in use. */
+html:not([data-view=profile]) .dn-home ~ #profile:not(:target, :has(:target)) { display:none; }
+html[data-view=profile] .dn-home,.dn-home:has(~ #profile:target),.dn-home:has(~ #profile :target) { display:none; }
 .dn-search,#indicators { width:min(89%,1160px); margin:auto; }
 .dn-search { max-width:800px; padding:30px 0 22px; }
 .dn-search p { font-size:15px; color:var(--soft); margin:0 0 12px; }
@@ -39,8 +43,12 @@
 .home-search button { position:absolute; right:0; top:50%; transform:translateY(-50%); justify-content:end; min-width:44px; }
 .home-search kbd { border:1px solid var(--rule); border-radius:3px; font:12px/20px Arial,sans-serif; width:20px; color:var(--soft); }
 .dn-switch { display:none; }
+/* Written into every page, for whichever screen opens it. */
+@media(min-width:720px) { .dn-home :is(.dn-narrow,.dn-phone,.dn-bottom,.dn-expand) { display:none; } }
+@media(max-width:719px) { .dn-home .dn-wide { display:none; } }
 .dn-tools,.dn-between,.dn-suggest { display:flex; align-items:center; gap:0 21px; flex-wrap:wrap; font-size:14px; }
 .dn-suggest { margin-top:2px; color:var(--soft); }
+.dn-suggest>div { display:contents; }
 .dn-suggest button { text-decoration:underline; text-decoration-color:#9db4cb; text-underline-offset:4px; }
 .dn-between { justify-content:space-between; color:var(--soft); }
 #atlas { border-block:1px solid var(--rule); background:#fff; }
@@ -130,7 +138,7 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
  #main .dn-search .home-search input { font-size:clamp(25px,7vw,34px); padding:5px 0 5px 34px; }
  .home-search > svg { width:22px; height:22px; }
  .dn-suggest { justify-content:space-between; gap:0 6px; font-size:clamp(12px,3.4vw,14px); }
- .dn-suggest span,.dn-home .home-search button { display:none; }
+ .dn-suggest>span,.dn-home .home-search button { display:none; }
  .dn-map { padding:24px 0 66px; width:100%; }
  .dn-viewport { width:100%; margin:0 auto 12px; }
  .dn-labels text { stroke-width:7; }
@@ -262,11 +270,11 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
   body:has(.dn-bottom) { padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
   html:has(.dn-bottom) { scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
   body:has(.dn-home dialog[open]),body:has(#atlas[data-expanded=true]) { overflow:hidden; }
-  .dn-home:has(.dn-phone) .dn-search { padding:12px 0 0; }
-  .dn-home:has(.dn-phone) .dn-search p { font-size:13px; margin:0 0 4px; }
-  .dn-home:has(.dn-phone) .dn-suggest { margin:0; }
-  .dn-home:has(.dn-phone) .dn-map { padding-top:10px; }
-  .dn-home:has(.dn-phone) .dn-viewport { margin:0 auto; }
+  .dn-home .dn-search { padding:12px 0 0; }
+  .dn-home .dn-search p { font-size:13px; margin:0 0 4px; }
+  .dn-home .dn-suggest { margin:0; }
+  .dn-home .dn-map { padding-top:10px; }
+  .dn-home .dn-viewport { margin:0 auto; }
   .dn-home .dn-expand { position:absolute; bottom:12px; right:179px; width:44px; justify-content:center; font-size:22px; }
   #atlas[data-expanded=true] { position:fixed; inset:0; z-index:80; display:flex; align-items:center; }
   #atlas[data-expanded=true] .dn-viewport[data-zoomed=true] { max-height:calc(100dvh - 100px); }

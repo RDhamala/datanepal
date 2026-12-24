@@ -139,6 +139,22 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
       JSON.stringify(rows.filter((r) => (r.level === 3) === local)),
     );
   }
+  // One district's local governments and their outlines, in the file that
+  // already holds that district's chart tables. A place page needs no others,
+  // and used to download all 753 to draw one district.
+  const outlines = JSON.parse(fs.readFileSync("lib/atlas/locals.json", "utf8"));
+  let written = 0;
+  for (const district of rows.filter((r) => r.level === 2)) {
+    const places = rows.filter((r) => r.parent === district.id);
+    if (!places.length || places.some((p) => !outlines[p.path]?.d))
+      throw new Error("Missing local outline in " + district.path);
+    written += places.length;
+    const shapes = Object.fromEntries(places.map((p) => [p.path, outlines[p.path]]));
+    const file = path.join(dir, "breakdowns", district.id + ".json");
+    const tables = JSON.parse(fs.readFileSync(file, "utf8"));
+    fs.writeFileSync(file, JSON.stringify({ ...tables, nearby: { places, shapes } }));
+  }
+  if (written !== 753) throw new Error("Expected 753 local governments, wrote " + written);
 }
 
 // The largest group in each table that has no single figure of its own, in the

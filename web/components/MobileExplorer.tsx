@@ -37,6 +37,8 @@ export function MobileNav({ place, home, explore }: NavProps) {
 }
 
 type FigureProps = {
+  /** Whether the screen is a phone. The picker is filled in only then. */
+  open: boolean;
   place: Place;
   stories: Story[];
   highlights: Story[];
@@ -61,6 +63,7 @@ function value(s: Story) {
 }
 
 export function MobileFigures({
+  open: ready,
   place,
   stories,
   highlights,
@@ -144,8 +147,8 @@ export function MobileFigures({
           onChange={(e) => setQuery(e.target.value)}
         />
         <div className="dn-results">
-          {!matches.length && <p>No matches. Try a shorter name.</p>}
-          {["Key figures", ...topics].map((topic) => {
+          {ready && !matches.length && <p>No matches. Try a shorter name.</p>}
+          {(ready ? ["Key figures", ...topics] : []).map((topic) => {
             const rows = matches.filter((s) =>
               highlights.slice(0, 4).includes(s)
                 ? topic === "Key figures"

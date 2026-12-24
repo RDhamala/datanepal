@@ -451,7 +451,7 @@
   font-weight: 400 600;
   font-stretch: 100%;
   font-display: swap;
-  src: url("/fonts/noto-sans-devanagari-devanagari.woff2") format("woff2");
+  src: url("/fonts/noto-sans-devanagari-nepali.woff2") format("woff2");
   /*
     Exactly the file's cmap: the Nepali alphabet, not the whole script. See
     public/fonts/README.md for how it was cut, and lib/fonts.test.ts for the

@@ -50,23 +50,34 @@ const BUDGETS = {
   "/datasets/": 380,
   "/rankings/": 300,
   "/": 380, //                                measured 327.8
-  "/np/": 395, //                             measured 340.7
-  "/np/bagmati/": 395, //                     measured 342.1
-  "/np/bagmati/kathmandu/": 400, //           measured 347.0
-  "/np/karnali/humla/simkot/": 395, //        measured 342.8
+  "/np/": 480, //                             measured 419.5
+  "/np/bagmati/": 480, //                     measured 413.1
+  "/np/bagmati/kathmandu/": 480, //           measured 423.8
+  "/np/karnali/humla/simkot/": 465, //        measured 402.1
   "/topics/infrastructure/": 385, //          measured 334.0
   "/indicators/": 365, //                     measured 316.7
   "/indicators/households-by-lighting/": 410, // measured 355.5
 };
 
 /*
-  JavaScript gets a ceiling of its own, for every page, because it costs
+  JavaScript gets a ceiling of its own, because it costs
   more than its bytes: a phone has to parse and run it before the maps and
   tabs respond, and on a low-end Android that is most of the wait. Every page
   shares a framework core of about 120 KB, so this is mostly a limit on what
   one template's own client code may add. Measured at 135-155 KB.
 */
 const JS_BUDGET = 180;
+
+/*
+  Place pages carry the map reader and the full profile. Until 2026-12-24 the
+  reader was fetched after the page had started, so this file never counted it,
+  nor the 243 KB of figures and outlines for all 753 local governments that came
+  with it: Simkot passed at under 395 KB and downloaded 845. The reader is now in
+  the page and brings only its own district, 482 KB in all. The ceilings went up
+  because more of the page is counted, not because the page grew.
+*/
+const PLACE_JS_BUDGET = 220;
+const jsBudget = (page) => (page.startsWith("/np/") ? PLACE_JS_BUDGET : JS_BUDGET);
 
 const gz = new Map();
 function gzipped(file) {
@@ -109,11 +120,11 @@ function measure(page) {
 
 const kb = (n) => (n / KB).toFixed(1).padStart(6);
 let over = 0;
-console.log(`JavaScript budget: ${JS_BUDGET} KB on every page`);
+console.log(`JavaScript budget: ${JS_BUDGET} KB, ${PLACE_JS_BUDGET} KB on place pages`);
 console.log("page".padEnd(38) + "  html     js    css   font  total  budget");
 for (const [page, budget] of Object.entries(BUDGETS)) {
   const r = measure(page);
-  const fail = r.total > budget * KB || r.js > JS_BUDGET * KB;
+  const fail = r.total > budget * KB || r.js > jsBudget(page) * KB;
   if (fail) over++;
   console.log(
     `${page.padEnd(38)}${kb(r.html)} ${kb(r.js)} ${kb(r.css)} ${kb(r.font)} ${kb(r.total)}  ${String(budget).padStart(6)}${fail ? "  OVER" : ""}`,

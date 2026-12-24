@@ -6,7 +6,7 @@ subset is a single `@font-face` with `font-weight: 400 600`.
 
 | File | Subset | Bytes | Unicode ranges |
 |---|---|---|---|
-| `noto-sans-devanagari-devanagari.woff2` | devanagari, cut to the Nepali alphabet (below) | 57,232 | U+0900–0903, U+0905–0939, U+093C–094D, U+0950, U+0964–096F, U+097F, U+200C–200D, U+20B9, U+25CC |
+| `noto-sans-devanagari-nepali.woff2` | devanagari, cut to the Nepali alphabet (below) | 57,232 | U+0900–0903, U+0905–0939, U+093C–094D, U+0950, U+0964–096F, U+097F, U+200C–200D, U+20B9, U+25CC |
 | `noto-sans-devanagari-latin.woff2` | latin | 25,316 | U+0000–00FF, U+0131, U+0152–0153, … |
 | `noto-sans-devanagari-latin-ext.woff2` | latin-ext | 13,816 | U+0100–02BA, U+02BD–02C5, … |
 
@@ -53,9 +53,13 @@ before this change) with fontTools 4.69:
 ```bash
 fonttools varLib.instancer original.woff2 wght=400:600 -o ranged.ttf
 pyftsubset ranged.ttf --layout-features='*' --flavor=woff2 \
-  --output-file=noto-sans-devanagari-devanagari.woff2 \
+  --output-file=noto-sans-devanagari-nepali.woff2 \
   --unicodes="U+0900-0903,U+0905-0939,U+093C-094D,U+0950,U+0964-096F,U+097F,U+200C-200D,U+20B9,U+25CC"
 ```
+
+The file has a name of its own, and a recut needs another. Fonts are cached for a
+year as unchangeable. The first cut kept the original's name, so on 24 December
+2026 the CDN was still giving browsers the 121 KB file.
 
 ## Why the Latin subsets are here
 
