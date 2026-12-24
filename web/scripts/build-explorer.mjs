@@ -73,6 +73,19 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
     years.push({ id, year, value: row.value_numeric, status: row.status, dataset: row.dataset_id });
     fiscal.set(key, years);
   }
+  // One entry per series, not per year: the same words on every row, and paisa
+  // on sums shown in billions, were 2 KB of the homepage's script.
+  const series = (rows) =>
+    [...new Set(rows.map((r) => r.id))].map((id) => {
+      const years = rows.filter((r) => r.id === id).sort((a, b) => a.year - b.year);
+      const [{ year: from, status, dataset }] = years;
+      const settled = years.filter((r) => r.status === status).length;
+      if (years.some((r, i) => r.year !== from + i || r.dataset !== dataset ||
+          r.status !== (i < settled ? status : "provisional")))
+        throw new Error("Gap or mixed status in " + id);
+      return { id, dataset, status, from, settled,
+        values: years.map((r) => id === "cpi_inflation_fiscal_year" ? r.value : Math.round(r.value)) };
+    });
   // Fifteen digits of a rate shown to one decimal were 4 KB of the homepage's
   // script. Six decimals carry every figure and difference the pages print.
   const trim = (n) => {
@@ -103,7 +116,7 @@ export function writeExplorer(dir, profiles, byId, pathOf, compare, measures, ob
       throw new Error("Invalid census population for " + route);
     return {
       id: p.place_id, name: p.name_en, path: route, level: p.admin_level,
-      finance: (fiscal.get(p.place_id) ?? []).sort((a,b) => a.year - b.year),
+      finance: series(fiscal.get(p.place_id) ?? []),
       parent: p.parent_place_id, values: values.map(trim), poverty: poverty.get(p.place_id),
       prior: [...prior.values, prior.population].map(trim),
       // Headline totals for the tables outside the positional census list.

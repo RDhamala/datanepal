@@ -140,32 +140,43 @@ const fiscalItems = [
     "Annual change in consumer prices.",
   ],
 ];
+/** One budget or economy series by year. The last years may be provisional. */
+export const fiscalPoints = (p: Place, id: string) =>
+  p.finance
+    .filter((row) => row.id === id)
+    .flatMap(({ from, settled, status, dataset, values }) =>
+      values.map((value, i) => ({
+        year: from + i,
+        value,
+        status: i < settled ? status : "provisional",
+        dataset,
+      })),
+    );
+
 export function fiscalStories(p: Place): Story[] {
   return fiscalItems.flatMap(([id, title, topic, description]) => {
-    const points = p.finance
-      .filter((row) => row.id === id)
-      .map((row) => {
-        const { year, value, status, dataset } = row;
-        const label =
-          "FY " +
-          (year + 57) +
-          "/" +
-          String(year + 58).slice(-2) +
-          " (" +
-          year +
-          "/" +
-          String(year + 1).slice(-2) +
-          ")";
-        const text =
-          id === "cpi_inflation_fiscal_year"
-            ? value.toFixed(2) + "%"
-            : "NPR " +
-              new Intl.NumberFormat("en-US", {
-                notation: "compact",
-                maximumFractionDigits: 2,
-              }).format(value);
-        return { year, value, text, label, status, dataset };
-      });
+    const points = fiscalPoints(p, id).map((row) => {
+      const { year, value, status, dataset } = row;
+      const label =
+        "FY " +
+        (year + 57) +
+        "/" +
+        String(year + 58).slice(-2) +
+        " (" +
+        year +
+        "/" +
+        String(year + 1).slice(-2) +
+        ")";
+      const text =
+        id === "cpi_inflation_fiscal_year"
+          ? value.toFixed(2) + "%"
+          : "NPR " +
+            new Intl.NumberFormat("en-US", {
+              notation: "compact",
+              maximumFractionDigits: 2,
+            }).format(value);
+      return { year, value, text, label, status, dataset };
+    });
     const latest = points.at(-1);
     if (!latest) return [];
     const [source, url] = (sources as Record<string, string[]>)[latest.dataset] ?? [
