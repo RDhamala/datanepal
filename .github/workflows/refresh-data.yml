@@ -10,8 +10,10 @@ name: Refresh data
 #
 # A source that is down or too slow does not cost the others their month: its
 # last good copy is loaded instead, with its real retrieval date, and the rest
-# publish. The run still ends red, in `report` below, because GitHub emails
-# only failures. A source that answers with something wrong stops everything.
+# publish. The run stays green, with a warning and a summary naming the source:
+# one missed reading is routine here and costs readers little. A source nobody
+# has read for more than 45 days, about two weeks after the refresh that missed
+# it, fails the Watchdog every day until it is read. A source that answers with something wrong still stops everything.
 # See ingestion/fallback.py.
 on:
   schedule:
@@ -294,20 +296,4 @@ jobs:
             sleep 30
           done
           echo "::error title=The refresh is not on the site::PR $PR has not merged. When it has, run the CI workflow on main by hand."
-          exit 1
-
-  # Red on purpose. The refreshed data has gone ahead by now; this is how the
-  # person who would have to look into the missing source hears that there is
-  # one. Without it a source could be down for months behind a green tick.
-  report:
-    needs: [refresh, publish]
-    if: ${{ !cancelled() && needs.refresh.outputs.kept != '' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Report the sources that could not be refreshed
-        env:
-          KEPT: ${{ needs.refresh.outputs.kept }}
-        run: |
-          echo "::error title=Some sources were not refreshed::$KEPT"
           exit 1
