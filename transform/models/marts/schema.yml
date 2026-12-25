@@ -534,14 +534,15 @@ models:
           - accepted_values: {values: [A, B, C, D]}
       - name: commercial_reuse
         description: >
-          Assessed, never assumed. 'unclear' blocks commercial redistribution
-          pending review -- publicly accessible does not mean commercially
-          reusable.
+          What the publisher's licence or terms say, never assumed.
+          'not_stated' where none grant or forbid commercial reuse; 'unclear'
+          blocks publication pending review -- publicly accessible does not
+          mean commercially reusable.
         tests:
           - not_null
           - accepted_values:
               values: [permitted, permitted_with_attribution, restricted,
-                       permission_required, unclear]
+                       permission_required, not_stated, unclear]
       - name: rights_review_status
         tests:
           - not_null

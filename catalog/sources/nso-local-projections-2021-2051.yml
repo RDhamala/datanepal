@@ -10,7 +10,7 @@ acquisition_method: undocumented_endpoint
 source_tier: A
 url: https://censusresults.nsonepal.gov.np/
 licence_id: gov-open
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 vintage: '2025'
 geographic_granularity: municipality
@@ -42,6 +42,7 @@ caveats:
   - >-
     Leaves out people in barracks, hostels, prisons and hospitals.
   - >-
-    No reuse terms stated; we reuse it with attribution.
+    No reuse terms stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
 raw_schemas: [raw_nso_local_projections]
 feeds: [observation_dimensions, observations]

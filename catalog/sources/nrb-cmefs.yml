@@ -16,7 +16,7 @@ acquisition_method: official_download
 source_tier: A
 url: https://www.nrb.org.np/category/current-macroeconomic-situation/?department=red
 licence_id: gov-open
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 geographic_granularity: country
 update_frequency: monthly
@@ -67,6 +67,7 @@ caveats:
     Mid-October 2025 reserves are left out: NRB's tables repeat other months'
     figures there.
   - >-
-    No reuse licence stated; we reuse it with attribution.
+    No reuse licence stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
 raw_schemas: [raw_nrb_cmefs]
 feeds: [observation_dimensions, observations]

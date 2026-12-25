@@ -20,7 +20,7 @@ source_tier: A
 url: https://tourism.gov.np/content/711/nepal-tourism-statistics-2025/
 artifact_url: https://giwmscdnone.gov.np/media/files/Nepal%20Tourism%20Statistics%202025_mkmdltz.xlsx
 licence_id: gov-open
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 vintage: "2025"
 geographic_granularity: country
@@ -84,6 +84,7 @@ caveats:
     Mountaineering covers 2025 only. Earnings come from Nepal Rastra Bank,
     from 2075/76.
   - >-
-    No reuse licence stated; we reuse it with attribution.
+    No reuse licence stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
 raw_schemas: [raw_moctca_tourism]
 feeds: [observation_dimensions, observations]

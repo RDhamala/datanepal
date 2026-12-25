@@ -46,7 +46,7 @@ produce enough to fill these in:
 | `source_tier` | `A` / `B` / `C` / `D` — **provenance authority of the publisher, not technical quality** |
 | `acquisition_method` | `official_api`, `official_download`, `official_html`, `undocumented_endpoint`, `mirror`, `aggregator_api`, `aggregator_download`, `scrape`, `pdf_extraction`, `manual_entry` |
 | `licence_id` | one of the project's known licences, or `unknown` — **never guessed** |
-| `commercial_reuse` | `permitted`, `permitted_with_attribution`, `restricted`, `permission_required`, `unclear` |
+| `commercial_reuse` | `permitted`, `permitted_with_attribution`, `restricted`, `permission_required`, `not_stated`, `unclear` — what the publisher's licence or terms say; `not_stated` when there are none, whatever DataNepal decides to republish |
 | `rights_review_status` | `not_reviewed`, `reviewed_ok`, `reviewed_restricted`, `permission_obtained` |
 | `geographic_granularity` | `country` … `municipality`, `ward`, `constituency`, `point` |
 | `update_frequency` | `one-off`, `decennial`, `annual`, `quarterly`, `monthly`, `weekly`, `daily`, `irregular` |

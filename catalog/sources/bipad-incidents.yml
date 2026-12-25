@@ -12,7 +12,7 @@ source_tier: A
 url: https://bipadportal.gov.np/
 acquisition_url: https://bipadportal.gov.np/api/v1/incident/
 licence_id: gov-open
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 geographic_granularity: municipality
 update_frequency: daily

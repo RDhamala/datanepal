@@ -13,7 +13,7 @@ acquisition_method: official_download
 source_tier: A
 url: https://www.nrb.org.np/database-on-nepalese-economy/external-sector/
 licence_id: gov-open
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 geographic_granularity: country
 update_frequency: annual
@@ -62,6 +62,6 @@ caveats:
     missing.
   - >-
     The newest year is provisional. No reuse licence stated; we reuse it with
-    attribution.
+    attribution. Ask the publisher before commercial use.
 raw_schemas: [raw_nrb_foreign_trade]
 feeds: [observation_dimensions, observations]

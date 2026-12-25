@@ -13,7 +13,7 @@ acquisition_method: undocumented_endpoint
 source_tier: A
 url: https://result.election.gov.np/
 licence_id: gov-open
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 vintage: '2026'
 geographic_granularity: mixed
@@ -89,6 +89,7 @@ caveats:
   - >-
     Constituency boundaries are not shown: their licence is not stated.
   - >-
-    No reuse licence stated; we reuse it with attribution.
+    No reuse licence stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
 raw_schemas: [raw_ecn_hor]
 feeds: [observation_dimensions, observations, place_identifiers, place_names, places]

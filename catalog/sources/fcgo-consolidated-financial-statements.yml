@@ -19,7 +19,7 @@ acquisition_method: pdf_extraction
 source_tier: A
 url: https://fcgo.gov.np/category/con-fin-statements/
 licence_id: gov-open
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 geographic_granularity: municipality
 update_frequency: annual
@@ -104,6 +104,7 @@ caveats:
     Names in the source are garbled, so 46 local governments were matched by
     eye.
   - >-
-    No reuse licence stated; we reuse it with attribution.
+    No reuse licence stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
 raw_schemas: [raw_fcgo_statements]
 feeds: [observation_dimensions, observations]

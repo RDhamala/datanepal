@@ -198,6 +198,14 @@ describe("licences are not overstated", () => {
       .map((s) => s.licence);
     for (const id of affirmative) expect(grantsReuse(id)).toBe(true);
   });
+
+  it("marks no source commercially permitted that its publisher did not grant", () => {
+    const ungranted = manifest().sources.filter((s) => !grantsReuse(s.licence));
+    expect(ungranted.length).toBeGreaterThan(0);
+    for (const s of ungranted) {
+      expect(s.commercial_reuse, s.dataset_id).toBe("not_stated");
+    }
+  });
 });
 
 describe("share released uses one fiscal year's amounts", () => {

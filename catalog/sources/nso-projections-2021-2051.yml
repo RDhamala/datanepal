@@ -10,7 +10,7 @@ acquisition_method: pdf_extraction
 source_tier: A
 url: https://censusresults.nsonepal.gov.np/files/result-folder/Population%20Projections%20for%20Nepal.pdf
 licence_id: gov-open
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 vintage: '2025'
 geographic_granularity: district
@@ -43,6 +43,7 @@ caveats:
   - >-
     High and low scenarios exist for Nepal only.
   - >-
-    No reuse terms stated; we reuse it with attribution.
+    No reuse terms stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
 raw_schemas: [raw_nso_projections]
 feeds: [observation_dimensions, observations]

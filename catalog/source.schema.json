@@ -162,9 +162,10 @@
         "permitted_with_attribution",
         "restricted",
         "permission_required",
+        "not_stated",
         "unclear"
       ],
-      "description": "Assessed, not assumed. 'unclear' blocks commercial redistribution pending review."
+      "description": "What the publisher's licence or terms say, not DataNepal's own decision to republish. 'not_stated' where no licence or terms grant or forbid commercial reuse. 'unclear' blocks publication pending review."
     },
     "rights_review_status": {
       "type": "string",

@@ -14,7 +14,7 @@ acquisition_method: pdf_extraction
 source_tier: A
 url: https://fcgo.gov.np/category/con-fin-statements/
 licence_id: gov-open
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 geographic_granularity: province
 update_frequency: annual
@@ -66,6 +66,7 @@ caveats:
   - >-
     Not adjusted for inflation.
   - >-
-    No reuse licence stated; we reuse it with attribution.
+    No reuse licence stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
 raw_schemas: [raw_fcgo_statements]
 feeds: [observation_dimensions, observations]
