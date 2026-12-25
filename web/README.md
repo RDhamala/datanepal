@@ -23,6 +23,7 @@ the site cannot see the warehouse.
 | `npm run check` | Types, lint, formatting, palette and tests |
 | `npm run targets` | Measures touch targets in the built pages |
 | `npm run budget` | Checks each page type's download size |
+| `npm run places` | Opens and uses every place page |
 
 ## Pages
 

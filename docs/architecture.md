@@ -1,6 +1,6 @@
 # Architecture
 
-The system as built, last checked against the code on 23 December 2026.
+The system as built, last checked against the code on 25 December 2026.
 Decisions expensive to reverse have their own records in [`docs/adr/`](adr/).
 
 ---
@@ -8,8 +8,8 @@ Decisions expensive to reverse have their own records in [`docs/adr/`](adr/).
 ## 1. System overview
 
 ```
-SOURCES        NSO · OCHA · WFP · MoF · FCGO · MoHP · NRB · ADB · ECN
-               BIPAD · Wikidata · World Bank
+SOURCES        NSO · CEHRD · OCHA · WFP · MoF · FCGO · MoHP · MoCTCA · NRB
+               Customs · ADB · ECN · BIPAD · Wikidata · World Bank
                                   │
 INGESTION      dlt, one connector per source
 (Python)       validates shape at the boundary; fails on a changed source
@@ -105,7 +105,8 @@ observations
   place_id          → places        NULLABLE
   period_start      date
   period_end        date
-  period_type       year | fiscal_year | quarter | month | week | day | instant | multi_year
+  period_type       year | fiscal_year | fiscal_year_to_date | season | quarter
+                    | month | week | day | instant | multi_year
   value_numeric     nullable
   value_text        nullable
   unit_id           → units         (includes currency and price basis)
@@ -158,9 +159,9 @@ per-capita figure across places.
 | Health facility counts | yes | `facility_type`/`ownership` dimensions |
 | Commodity prices over time | loaded | `market` places, a `food` dimension, one unit per food, monthly periods ([ADR-0020](adr/0020-a-market-is-a-place-inside-a-local-unit.md)) |
 
-Loaded so far: census population, inflation by fiscal year, election results,
-local grants and spending, health facilities and food prices. School counts are
-not.
+All but the federal budget by category are now loaded. Province spending by
+function is the nearest to it. Nepali months and the fiscal year so far follow
+[ADR-0023](adr/0023-nepali-months-and-fiscal-year-to-date.md).
 
 **Ward figures are the one exception to a single fact table.** They sit in
 `ward_observations`, with the same keys, because every build worker loads
@@ -384,7 +385,7 @@ Architectural invariants enforced:
 - **Few series reach back before 2017 locally.** The local governments date
   from that year, and earlier units are not mapped to them. The 2011 census
   comparison uses NSO's own tables for today's places.
-- **The poverty gap, poverty severity and farming estimates are held.** They are
+- **The poverty gap, poverty severity and farm population are held.** They are
   loaded for review only. See [the notes](nso-estimates.md).
 - **UNFPA's 2023 population projections are kept off pages.** They imply growth
   the census rules out.
@@ -400,8 +401,8 @@ Architectural invariants enforced:
 
 See [ADR-0001](adr/0001-static-first-deployment.md).
 
-Sizes on 23 December 2026: about 730,000 observations, 900,000 ward figures,
-about 950 pages and an export of under 60 MB.
+Sizes on 25 December 2026: about 890,000 observations, 960,000 ward figures,
+971 pages and an export of under 70 MB.
 
 | What grows | First real limit | Why |
 |---|---|---|
