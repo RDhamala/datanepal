@@ -13,17 +13,22 @@
      resolves to exactly one place, the single result is the comparison;
      otherwise each combination is offered and nothing is chosen for the
      reader.
-  2. "place measure" (or "measure place"), when the whole query is not itself a
+  2. "place ward N": that local government's Wards section, if it has a ward
+     N, and otherwise a statement of how many it has. There are no ward pages.
+  3. "district measure" or "measure by province": the indicator page, which
+     draws every district or province, if the indicator reaches that level.
+  4. "place measure" (or "measure place"), when the whole query is not itself a
      place name. The measure is matched against names the site already uses:
      indicator names, topic names and place-page section labels. The answer is
      the place page's section if that place's page has it, the indicator page
      if the indicator is published at that level but has no section, and
      otherwise a plain statement that it is not published for that place, with
      a link to where it is. No value is ever produced here.
-  3. Everything else: a ranked list of places, topics, indicators and datasets.
+  5. Everything else: a ranked list of places, topics, indicators and datasets.
 
   Ranking is in tiers: an exact name (or the published Nepali name, with or
-  without its type suffix) beats a published alternative spelling, which beats
+  without its type suffix) beats a published alternative spelling or the
+  abbreviation the site's maps print (KTM), which beats
   name-plus-parent, which beats a prefix, a word inside a name, a substring,
   and finally a match on the parent line. A type word in the query ("District",
   "Metropolitan City", "गाउँपालिका") promotes places of that type above every
@@ -86,6 +91,10 @@ export type Entry = {
   x?: string;
   /** Levels an indicator is published at: letters from "npdl" */
   v?: string;
+  /** The abbreviation the site's maps print for this place (map-short-names.json) */
+  l?: string;
+  /** How many wards a local government's Wards section lists, numbered from 1 */
+  r?: number;
 };
 
 export type IndexFile =
@@ -144,6 +153,8 @@ export type Prepared = {
   fnbk: string;
   fa: string[];
   fak: string[];
+  /** The other names as written, in `fa` order: published spellings, then the map label */
+  an: string[];
   fc: string;
 };
 
@@ -196,7 +207,8 @@ export function prepare(file: IndexFile): SearchIndex {
     const type = e.y ? (TYPE_FROM_CODE[e.y] ?? null) : null;
     const mask = e.s ?? (e.y ? defaults[e.y] : undefined) ?? 0;
     const fnb = e.n && type ? nepaliBase(e.n, type) : normalise(e.n);
-    const fa = (e.a ?? []).map((a) => normalise(splitType(normalise(a)).rest));
+    const an = [...(e.a ?? []), ...(e.l ? [e.l] : [])];
+    const fa = an.map((a) => normalise(splitType(normalise(a)).rest));
     return {
       e,
       type,
@@ -209,6 +221,7 @@ export function prepare(file: IndexFile): SearchIndex {
       fnbk: fnb.replace(/ /g, ""),
       fa,
       fak: fa.map((a) => a.replace(/ /g, "")),
+      an,
       fc: normalise(e.c),
     };
   });
@@ -331,7 +344,7 @@ function placeNameTier(p: Prepared, text: string): Match | null {
   if (!tk) return null;
   if (tk === p.fk || tk === p.fnk || tk === p.fnbk) return { tier: 0, alias: null };
   const ai = p.fak.indexOf(tk);
-  if (ai >= 0) return { tier: 1, alias: p.e.a![ai] };
+  if (ai >= 0) return { tier: 1, alias: p.an[ai] };
 
   // Name and parent: "Madi Chitawan", "Kathmandu Bagmati".
   const words = text.split(" ");
@@ -349,7 +362,7 @@ function placeNameTier(p: Prepared, text: string): Match | null {
   if (p.ft.startsWith(text) || p.fn.startsWith(text) || p.fnb.startsWith(text))
     return { tier: 3, alias: null };
   const ap = p.fa.findIndex((a) => a.startsWith(text));
-  if (ap >= 0) return { tier: 4, alias: p.e.a![ap] };
+  if (ap >= 0) return { tier: 4, alias: p.an[ap] };
   // Word-boundary match beats a mid-word one: "east" should find
   // "Nawalparasi East" before "Easternmost".
   if (p.ft.includes(` ${text}`) || p.fn.includes(` ${text}`))
@@ -386,6 +399,8 @@ type Scored = {
   alias: string | null;
   /** Found by spelling distance, not by any name as written. */
   near?: boolean;
+  /** Position in an everyday word's list of pages, for breaking a tie. */
+  ao?: number;
 };
 
 /** A page named by an everyday word ranks with a prefix match. */
@@ -446,7 +461,7 @@ function nearName(
   }
   p.fak.forEach((name, i) => {
     const d = editDistance(tk, name, max);
-    if (d <= max && (!best || d < best.d)) best = { d, alias: p.e.a![i] };
+    if (d <= max && (!best || d < best.d)) best = { d, alias: p.an[i] };
   });
   return best;
 }
@@ -457,10 +472,12 @@ function scoreAll(index: SearchIndex, q: string, near = true): Scored[] {
   const out: Scored[] = [];
   for (const p of index.entries) {
     const found: { best: Scored | null } = { best: null };
+    const ai = p.e.k === "place" ? -1 : aliased.indexOf(p.e.h);
+    const ao = ai >= 0 ? ai : undefined;
     const consider = (tier: number, alias: string | null, penalty = 0) => {
       const score = tier * 10 + KIND_RANK[p.e.k] + penalty;
       if (!found.best || score < found.best.score)
-        found.best = { p, score, tier, alias };
+        found.best = { p, score, tier, alias, ao };
     };
     if (p.e.k === "place") {
       const full = placeNameTier(p, q);
@@ -474,8 +491,9 @@ function scoreAll(index: SearchIndex, q: string, near = true): Scored[] {
       const tier = otherTier(p, q);
       if (tier !== null) consider(tier, null);
       else if (p.fc.includes(q)) consider(8, null);
-      // Table order breaks the tie between pages one word stands for.
-      const ai = aliased.indexOf(p.e.h);
+      // Table order breaks the tie between pages one word stands for, and
+      // between pages whose titles all start with it: "inflation" begins three
+      // titles, and the word's table puts the latest monthly figure first.
       if (ai >= 0) consider(ALIAS_TIER + ai / 100, null);
     }
     if (found.best) out.push(found.best);
@@ -503,6 +521,7 @@ function scoreAll(index: SearchIndex, q: string, near = true): Scored[] {
 function compareScored(a: Scored, b: Scored): number {
   return (
     a.score - b.score ||
+    (a.ao ?? 99) - (b.ao ?? 99) ||
     (TYPE_ORDER[a.p.type ?? ""] ?? 9) - (TYPE_ORDER[b.p.type ?? ""] ?? 9) ||
     a.p.e.t.length - b.p.e.t.length ||
     a.p.e.t.localeCompare(b.p.e.t) ||
@@ -855,6 +874,127 @@ function measureQuery(index: SearchIndex, q: string): Outcome | null {
   };
 }
 
+const DEVANAGARI_DIGITS = "०१२३४५६७८९";
+
+/** "Budhanilkhantha ward 3", "ward 3 Budhanilkhantha", "… वडा नं ३". */
+const WARD_AFTER = /^(.+?) (?:ward|वडा)(?: no| नं)? ([0-9०-९]+)$/;
+const WARD_BEFORE = /^(?:ward|वडा)(?: no| नं)? ([0-9०-९]+) (?:of |in )?(.+)$/;
+
+/**
+ * A local government and one of its wards: the answer is its Wards section,
+ * which has a row for every ward. There are no ward pages, so nothing is
+ * offered for a ward the table does not list.
+ *
+ * Unlike a measure answer, a near spelling of the place is accepted here, and
+ * said so: ward questions come from people who live there, and the official
+ * romanisation ("Budhanilkhantha") is often not the one they type.
+ */
+function wardQuery(index: SearchIndex, q: string): Outcome | null {
+  const after = WARD_AFTER.exec(q);
+  const before = after ? null : WARD_BEFORE.exec(q);
+  if (!after && !before) return null;
+  const placeText = after ? after[1] : before![2];
+  const digits = after ? after[2] : before![1];
+  const ward = Number(
+    digits.replace(/[०-९]/g, (d) => String(DEVANAGARI_DIGITS.indexOf(d))),
+  );
+
+  let places = resolvePlaces(index, placeText).filter((p) => p.e.r);
+  let near = false;
+  if (!places.length) {
+    const scored = scoreAll(index, normalise(placeText)).filter(
+      (s) => s.p.e.r && s.near && s.score < WRONG_TYPE,
+    );
+    if (!scored.length) return null;
+    places = scored.filter((s) => s.score === scored[0].score).map((s) => s.p);
+    near = true;
+  }
+  places = places.slice(0, 4);
+  const qualify = places.length > 1;
+  const answers = places.map((p, i): Result => {
+    const name = qualify ? qualified(p) : p.e.t;
+    const wards = p.e.r!;
+    const where = [near ? "Similar spelling" : "", parentLine(p)].filter(Boolean);
+    const has = ward >= 1 && ward <= wards;
+    return {
+      key: `wards:${p.e.h}:${ward}`,
+      kind: has ? "section" : "unavailable",
+      href: `${p.e.h}#wards`,
+      title: has ? `Ward ${ward} · ${name}` : `${name} has no Ward ${ward}`,
+      titleNe: null,
+      badge: "Wards section",
+      sub: [has ? `One of ${wards} wards` : `Its wards are 1 to ${wards}`, ...where]
+        .filter(Boolean)
+        .join(" · "),
+      score: i,
+    };
+  });
+  const pages = places.map((p, i) => placeResult(p, 100 + i, null, near));
+  return {
+    results: [...answers, ...pages],
+    ambiguous: places.length > 1,
+    note: near
+      ? `No local government has that name. Showing the closest spelling, ${places[0].e.t}.`
+      : places.length > 1
+        ? "More than one place has that name. Choose the one you mean."
+        : null,
+  };
+}
+
+/** "district poverty", "poverty by district", "province gdp". */
+const LEVEL_BEFORE = /^(district|province)s? (.+)$/;
+const LEVEL_AFTER = /^(.+?) (?:by|per|in each|for each|across) (district|province)s?$/;
+const LEVEL_PLURAL = /^(.+?) (district|province)s$/;
+
+/**
+ * A measure asked for across a level of government rather than for one
+ * place. The indicator page is where every district or province is drawn,
+ * so that is the answer when the indicator reaches that level.
+ */
+function levelQuery(index: SearchIndex, q: string): Outcome | null {
+  const m = LEVEL_BEFORE.exec(q) ?? LEVEL_AFTER.exec(q) ?? LEVEL_PLURAL.exec(q);
+  if (!m) return null;
+  const [level, text] = LEVEL_BEFORE.test(q) ? [m[1], m[2]] : [m[2], m[1]];
+  // A place whose name ends in the word ("… district") is not a measure.
+  if (resolvePlaces(index, q).length) return null;
+  const measures = matchMeasures(index, text).filter((x) => x.kind === "indicator");
+  if (!measures.length) return null;
+  const letter = level === "district" ? "d" : "p";
+  const noun = level === "district" ? "district" : "province";
+  const hit = measures.find((x) => x.levels?.includes(letter));
+  const page = (x: Measure) => index.entries.find((p) => p.e.h === x.href);
+  if (hit) {
+    return {
+      ambiguous: false,
+      note: null,
+      results: [
+        {
+          ...entryResult(page(hit)!, 0, null),
+          title: `${hit.label} by ${noun}`,
+          sub: `Published for ${coverageText(hit.levels!)}`,
+        },
+      ],
+    };
+  }
+  const first = measures[0];
+  return {
+    ambiguous: false,
+    note: null,
+    results: [
+      {
+        key: `unavailable:${noun}:${first.href}`,
+        kind: "unavailable",
+        href: first.href!,
+        title: `${first.label} is not published by ${noun}`,
+        titleNe: null,
+        badge: "National figure",
+        sub: `Published for ${coverageText(first.levels ?? "")}`,
+        score: 0,
+      },
+    ],
+  };
+}
+
 /**
  * Everything the search box shows for a query.
  *
@@ -907,7 +1047,11 @@ export function search(index: SearchIndex, raw: string): Outcome {
         ],
       };
   }
-  const measure = measureQuery(index, q);
+  const wards = wardQuery(index, q);
+  if (wards) return wards;
+
+  const level = levelQuery(index, q);
+  const measure = level ?? measureQuery(index, q);
 
   const scored = scoreAll(index, q);
   const listed: Result[] = scored.map((s) =>

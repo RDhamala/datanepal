@@ -151,7 +151,7 @@ export const rankOf = (rows: Peer[], value: number) =>
   1 + rows.filter((r) => r.value > value).length;
 export function against(row: Peer, own: Peer, rate: boolean) {
   if (row.place.id === own.place.id) return "Reference";
-  if (rate) return signed(row.value - own.value) + " pp";
+  if (rate) return signed(row.value - own.value) + " percentage points";
   return own.value > 0
     ? signed((100 * (row.value - own.value)) / own.value) + "%"
     : "—";

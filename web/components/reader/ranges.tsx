@@ -173,7 +173,7 @@ export function Wards({
             ? [
                 "Ward " + w.ward,
                 text(w.value),
-                signed(w.value - own) + " pp",
+                signed(w.value - own) + " percentage points",
                 number.format(w.base),
               ]
             : ["Ward " + w.ward, text(w.value), share(w.value, own)],

@@ -31,7 +31,7 @@ const isRate = (points: Point[]) => points.every((p) => p.text.includes("%"));
 export function change(points: Point[], from: number, to: number) {
   const [a, b] = [points[from]?.value, points[to]?.value];
   if (a == null || b == null || from === to) return "";
-  if (isRate(points)) return signed(b - a) + " pp";
+  if (isRate(points)) return signed(b - a) + " percentage points";
   // A balance that changes sign has no meaningful percentage.
   if (a <= 0 || b < 0) return "";
   // Past tenfold, a percentage is harder to read than the multiple.

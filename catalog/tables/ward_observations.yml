@@ -15,8 +15,8 @@ caveats:
     indicator_id, place_id, period_start, period_end, dimension_key).
   - >
     Figures cover people living in households. The 239,098 people in barracks,
-    hostels, prisons and hospitals are reported by district and belong to no
-    ward, so wards sum to 28,925,480 people, not the national 29,164,578.
+    hostels, prisons and hospitals are counted only at district level, so
+    wards sum to 28,925,480 people, not the national 29,164,578.
   - >
     Wards are small: 91 have fewer than 500 residents. A rate in a small ward
     moves a lot with a few people, so read it beside its count.

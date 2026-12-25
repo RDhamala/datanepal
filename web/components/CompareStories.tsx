@@ -331,9 +331,7 @@ function Chart({
         </label>
       )}
       {item.note && <p className="cmp-note">{item.note}</p>}
-      {rate && (
-        <p className="cmp-note">pp: percentage points. In brackets: relative change.</p>
-      )}
+      {rate && <p className="cmp-note">In brackets: relative change.</p>}
       {historicCensus && mode !== "Latest" && (
         <p className="cmp-note">2011 figures use later boundaries.</p>
       )}

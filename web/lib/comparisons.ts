@@ -62,7 +62,8 @@ export function difference(
 ) {
   const delta = value - reference;
   const absolute = (money ? "NPR " : "") + signed(delta);
-  if (!reference) return absolute + (rate ? " pp" : "") + " · % undefined";
+  if (!reference)
+    return absolute + (rate ? " percentage points" : "") + " · % undefined";
   const relative = signed((100 * delta) / Math.abs(reference)) + "%";
-  return absolute + (rate ? " pp" : "") + " (" + relative + ")";
+  return absolute + (rate ? " percentage points" : "") + " (" + relative + ")";
 }

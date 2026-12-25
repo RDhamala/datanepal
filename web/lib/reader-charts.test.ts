@@ -203,7 +203,7 @@ describe("chart views", () => {
       text,
     });
     const rate = [at(10, "10%", 0), at(12.5, "12.5%", 1)];
-    expect(change(rate, 0, 1)).toBe("+2.5 pp");
+    expect(change(rate, 0, 1)).toBe("+2.5 percentage points");
     expect(change([at(10, "10", 0), at(5, "5", 1)], 0, 1)).toBe("−50.0%");
     expect(change([at(10, "10", 0), at(300, "300", 1)], 0, 1)).toBe("30 times as much");
     expect(change([at(0, "0", 0), at(5, "5", 1)], 0, 1)).toBe("");

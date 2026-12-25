@@ -25,7 +25,7 @@ describe("shared comparisons", () => {
   });
 
   it("distinguishes rate gaps from relative differences and handles zero", () => {
-    expect(difference(75, 60, true, false)).toBe("+15 pp (+25%)");
+    expect(difference(75, 60, true, false)).toBe("+15 percentage points (+25%)");
     expect(difference(40, 50, false, false)).toBe("−10 (−20%)");
     expect(difference(40, 0, false, false)).toContain("undefined");
     expect(difference(0, 5, false, false)).toBe("−5 (−100%)");

@@ -773,6 +773,131 @@ describe("forgiving search, against the shipped index (audit F12)", () => {
   });
 });
 
+describe("gaps an outside review found, against the shipped index", () => {
+  it("KTM, BKT and LTP: the district and the local government the map labels", () => {
+    for (const [q, district, local] of [
+      ["KTM", "/np/bagmati/kathmandu/", "/np/bagmati/kathmandu/kathmandu/"],
+      ["BKT", "/np/bagmati/bhaktapur/", "/np/bagmati/bhaktapur/bhaktapur/"],
+      ["LTP", "/np/bagmati/lalitpur/", "/np/bagmati/lalitpur/lalitpur/"],
+    ]) {
+      const o = search(real, q);
+      expect(o.ambiguous, q).toBe(true);
+      expect(
+        o.results.slice(0, 2).map((r) => r.href),
+        q,
+      ).toEqual([district, local]);
+      expect(o.results[0].sub, q).toMatch(new RegExp(`Also written ${q}`));
+    }
+  });
+
+  it("Kavre, Nawal E and Nawal W: the districts the map shortens", () => {
+    for (const [q, href] of [
+      ["Kavre", "/np/bagmati/kavrepalanchok/"],
+      ["Nawal E", "/np/gandaki/nawalparasi-east/"],
+      ["Nawal W", "/np/lumbini/nawalparasi-west/"],
+    ]) {
+      const o = search(real, q);
+      expect(o.ambiguous, q).toBe(false);
+      expect(o.results[0].href, q).toBe(href);
+    }
+  });
+
+  it("labels exactly the places the map does, and changes no official name", () => {
+    const labelled = file.entries.filter((e) => e.l).map((e) => `${e.t}:${e.l}`);
+    expect(labelled.sort()).toEqual(
+      [
+        "Bhaktapur:BKT",
+        "Bhaktapur:BKT",
+        "Kathmandu:KTM",
+        "Kathmandu:KTM",
+        "Kavrepalanchok:Kavre",
+        "Lalitpur:LTP",
+        "Lalitpur:LTP",
+        "Nawalparasi East:Nawal E",
+        "Nawalparasi West:Nawal W",
+      ].sort(),
+    );
+  });
+
+  it("electricity, drinking water, schools and unemployment in Nepali words", () => {
+    for (const [q, href] of [
+      ["बिजुली", "/indicators/households-by-lighting/"],
+      ["bijuli", "/indicators/households-by-lighting/"],
+      ["khanepani", "/indicators/households-by-drinking-water/"],
+      ["खानेपानी", "/indicators/households-by-drinking-water/"],
+      ["विद्यालय", "/indicators/schools/"],
+      ["bidyalaya", "/indicators/schools/"],
+      ["berojgari", "/indicators/unemployment-rate/"],
+      ["बेरोजगारी", "/indicators/unemployment-rate/"],
+    ]) {
+      expect(hrefs(q, real)[0], q).toBe(href);
+    }
+    expect(hrefs("bijuli", real)).toContain("/indicators/electricity-access-pct/");
+    // Never employment in place of unemployment.
+    expect(hrefs("berojgari", real)).toEqual(["/indicators/unemployment-rate/"]);
+  });
+
+  it("inflation and महँगी: the latest monthly figure first", () => {
+    for (const q of ["inflation", "mahangi", "महँगी", "महंगी"]) {
+      expect(hrefs(q, real)[0], q).toBe("/indicators/cpi-inflation-monthly/");
+    }
+    expect(hrefs("Nepal inflation", real)[0]).toBe(
+      "/indicators/cpi-inflation-monthly/",
+    );
+  });
+
+  it("district poverty: the poverty indicator, which draws every district", () => {
+    for (const q of ["district poverty", "poverty by district", "poverty districts"]) {
+      const o = search(real, q);
+      expect(o.results[0].href, q).toBe("/indicators/poverty-rate/");
+      expect(o.results[0].title, q).toMatch(/by district$/);
+    }
+    const o = search(real, "district inflation");
+    expect(o.results[0].kind).toBe("unavailable");
+    expect(o.results[0].title).toMatch(/not published by district/);
+  });
+
+  it("a local government and a ward: that local government's ward table", () => {
+    const o = search(real, "Budhanilkhantha ward 3");
+    expect(o.results[0].href).toBe("/np/bagmati/kathmandu/budhanilkhantha/#wards");
+    expect(o.results[0].title).toBe("Ward 3 · Budhanilkhantha");
+    expect(o.note).toBeNull();
+    for (const q of ["ward 3 Budhanilkhantha", "बुढानिलकण्ठ वडा नं ३"]) {
+      expect(hrefs(q, real)[0], q).toBe("/np/bagmati/kathmandu/budhanilkhantha/#wards");
+    }
+  });
+
+  it("Budhanilkantha ward 3: the nearest spelling, said to be one", () => {
+    const o = search(real, "Budhanilkantha ward 3");
+    expect(o.results[0].href).toBe("/np/bagmati/kathmandu/budhanilkhantha/#wards");
+    expect(o.note).toMatch(/closest spelling, Budhanilkhantha/);
+    expect(o.results[0].sub).toMatch(/Similar spelling/);
+  });
+
+  it("checks the ward exists, and goes to the city, not the district", () => {
+    const missing = search(real, "Budhanilkhantha ward 14");
+    expect(missing.results[0].kind).toBe("unavailable");
+    expect(missing.results[0].title).toBe("Budhanilkhantha has no Ward 14");
+    const ktm = search(real, "Kathmandu ward 32");
+    expect(ktm.ambiguous).toBe(false);
+    expect(ktm.results[0].href).toBe("/np/bagmati/kathmandu/kathmandu/#wards");
+    expect(search(real, "Kathmandu ward 33").results[0].kind).toBe("unavailable");
+  });
+
+  it("gives every local government its ward count, and nothing else one", () => {
+    const locals = file.entries.filter((e) => e.k === "place" && "msur".includes(e.y!));
+    expect(locals).toHaveLength(753);
+    for (const e of locals) expect(e.r, e.t).toBeGreaterThan(0);
+    expect(locals.reduce((n, e) => n + e.r!, 0)).toBe(6743);
+    expect(file.entries.filter((e) => e.r)).toHaveLength(753);
+  });
+
+  it("still finds Chitwan and Sudurpashchim", () => {
+    expect(hrefs("Chitwan", real)[0]).toBe("/np/bagmati/chitawan/");
+    expect(hrefs("Sudurpashchim", real)[0]).toBe("/np/sudur-paschim/");
+  });
+});
+
 describe("the shipped index", () => {
   it("finds the expenditure page by the label on place profiles", () => {
     for (const q of ["Local spending", "spending", "Local government expenditure"]) {

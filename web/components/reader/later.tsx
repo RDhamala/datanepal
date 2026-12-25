@@ -267,7 +267,9 @@ export function DistrictMap({
         </select>
         <span aria-live="polite">
           <b>{own.text}</b>{" "}
-          {Math.abs(gap) < 0.05 ? "same as Nepal" : signed(gap) + " pp against Nepal"}
+          {Math.abs(gap) < 0.05
+            ? "same as Nepal"
+            : signed(gap) + " percentage points against Nepal"}
         </span>
         <button type="button" onClick={() => pick(own.place)}>
           Open {own.place.name} →

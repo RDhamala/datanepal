@@ -3,5 +3,11 @@
     "worldbank-npl": {
       "title": "World Development Indicators"
     }
-  }
+  },
+  "search": [
+    {
+      "words": ["berojgari", "बेरोजगारी"],
+      "pages": ["/indicators/unemployment-rate/"]
+    }
+  ]
 }

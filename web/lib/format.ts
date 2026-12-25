@@ -99,7 +99,10 @@ export function formatChange(
   if (unit?.unit_kind === "ratio") {
     // A rate moving from 5% to 7% rose by 2 percentage points, not by 40%.
     const pp = to - from;
-    return { text: `${pp >= 0 ? "+" : ""}${pp.toFixed(1)} pp`, direction };
+    return {
+      text: `${pp >= 0 ? "+" : ""}${pp.toFixed(1)} percentage points`,
+      direction,
+    };
   }
   const pct = ((to - from) / Math.abs(from)) * 100;
   return {

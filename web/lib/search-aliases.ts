@@ -16,9 +16,11 @@
   quietly pointing a word at nothing.
 
   Words are matched whole, after the same normalisation as everything else in
-  search, and a trailing plural "s" is tried off. They are English only: the
-  site is published in English (ADR-0014), and the Nepali names of indicators
-  already match as published.
+  search, and a trailing plural "s" is tried off. Most are English, as the site
+  is (ADR-0014), and the Nepali names of indicators already match as published.
+  A few reviewed everyday Nepali words are here too, in Devanagari and in the
+  common romanisation ("बिजुली", "bijuli"), because that is what people type for
+  electricity, water, schools and prices. They are vocabulary, never names.
 
   The table ships inside public/search-index.json (build-search-index.mjs),
   which search fetches on first use, not in the page's own JavaScript: every

@@ -13,13 +13,14 @@ type Point = { year: number; value: number };
 
 /** Full figures for a headline: US$1,536, not the axis's US$1.5k; US$14.7bn for billions. */
 export function exactValue(v: number, unit?: Unit): string {
-  // A deficit reads "−Rs 1.5tn": the sign before the symbol, as a real minus.
+  // A deficit reads "−Rs 1.5 trillion": the sign before the symbol, as a real minus.
   if (unit?.unit_kind === "currency" && v < 0) return `\u2212${exactValue(-v, unit)}`;
   if (unit?.unit_kind === "currency") {
     const sym = unit.symbol ?? "";
     // Trillions, billions and millions in words: US$14.7bn, not
-    // US$14,698,762,231 — and Rs 6.6tn, not Rs 6600.1bn.
-    if (Math.abs(v) >= 1e12) return `${sym}${(v / 1e12).toFixed(1)}tn`;
+    // US$14,698,762,231 — and Rs 6.6 trillion, not Rs 6600.1bn. Trillion is
+    // spelt out: "tn" is not an abbreviation readers here know.
+    if (Math.abs(v) >= 1e12) return `${sym}${(v / 1e12).toFixed(1)} trillion`;
     if (Math.abs(v) >= 1e9) return `${sym}${(v / 1e9).toFixed(1)}bn`;
     if (Math.abs(v) >= 1e6) return `${sym}${(v / 1e6).toFixed(1)}m`;
     return v >= 100 ? `${sym}${formatNumber(Math.round(v))}` : `${sym}${v.toFixed(2)}`;
@@ -47,7 +48,7 @@ export function movement(from: number, to: number, unit?: Unit) {
   const perMille = unit?.unit_kind === "ratio" && !/^%/.test(unit.symbol ?? "%");
   const change = formatChange(from, to, perMille ? undefined : unit);
   if (!change || change.direction === "flat") return "unchanged";
-  return `${change.direction} ${change.text.replace(/^[+-]/, "").replace(" pp", " percentage points")}`;
+  return `${change.direction} ${change.text.replace(/^[+-]/, "")}`;
 }
 
 /** A small or zero base can make relative growth obscure the actual values. */
