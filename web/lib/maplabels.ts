@@ -44,6 +44,7 @@
  */
 
 import type { Project, Ring } from "@/lib/geo";
+import shortNames from "@/lib/map-short-names.json";
 
 /** Where a label can go, and how much room it has. */
 export type LabelBox = { x: number; y: number; w: number; h: number };
@@ -110,16 +111,11 @@ export function textWidth(text: string, fontPx: number): number {
 
   Kavre is how Kavrepalanchok is ordinarily written and spoken.
 
-  Add to this list rather than making the engine cleverer.
+  Add to this list rather than making the engine cleverer. It lives in
+  map-short-names.json because search reads it too: a reader who sees KTM on
+  the map and types it should find Kathmandu.
 */
-const SHORT_NAMES: Record<string, string> = {
-  Kathmandu: "KTM",
-  Bhaktapur: "BKT",
-  Lalitpur: "LTP",
-  Kavrepalanchok: "Kavre",
-  "Nawalparasi East": "Nawal E",
-  "Nawalparasi West": "Nawal W",
-};
+const SHORT_NAMES: Record<string, string> = shortNames;
 
 /*
   Names whose short form is used first, not as a last resort.

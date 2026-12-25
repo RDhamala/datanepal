@@ -264,6 +264,36 @@ const maskOf = (placeId) => {
 // publishedAliases in lib/search-normalize.mjs for what is kept and why.
 const aliasesOf = publishedAliases(byId, placeNames);
 
+// The reviewed abbreviations the maps print (lib/maplabels.ts), keyed on the
+// exact name, so both Kathmandus answer to KTM. They are the site's own
+// labels, not a source's spelling, so they ride in `l`, apart from `a`.
+const MAP_LABELS = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), "lib", "map-short-names.json"), "utf8"),
+);
+
+/*
+  How many wards each local government's Wards section lists, so "Budhanilkhantha
+  ward 3" can be sent to that table and "ward 30" told there is no such ward.
+  Wards are numbered from 1 without gaps; anything else fails the build rather
+  than letting search vouch for a ward the table does not show.
+*/
+const wardNumbers = new Map();
+for (const p of places) {
+  if (p.place_type !== "ward") continue;
+  const n = /^ward-(\d+)$/.exec(p.slug)?.[1];
+  if (!n) throw new Error(`Ward ${p.place_id} has slug ${p.slug}`);
+  const list = wardNumbers.get(p.parent_place_id) ?? [];
+  list.push(Number(n));
+  wardNumbers.set(p.parent_place_id, list);
+}
+const wardCount = new Map();
+for (const [parent, list] of wardNumbers) {
+  list.sort((a, b) => a - b);
+  if (list.some((n, i) => n !== i + 1))
+    throw new Error(`Wards of ${parent} are not numbered 1 to ${list.length}`);
+  wardCount.set(parent, list.length);
+}
+
 const entries = [];
 
 // --- places -------------------------------------------------------------
@@ -312,6 +342,12 @@ for (const p of places) {
   };
   const aliases = aliasesOf.get(p.place_id);
   if (aliases?.length) entry.a = aliases;
+  if (MAP_LABELS[p.name_en]) entry.l = MAP_LABELS[p.name_en];
+  if (LOCAL_TYPES.has(p.place_type)) {
+    const wards = wardCount.get(p.place_id);
+    if (!wards) throw new Error(`${p.name_en} (${p.place_id}) has no wards`);
+    entry.r = wards;
+  }
   entry.s = maskOf(p.place_id);
   entries.push(entry);
 }

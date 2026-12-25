@@ -30,7 +30,9 @@
         "number of schools",
         "private schools",
         "community schools",
-        "flash report"
+        "flash report",
+        "bidyalaya",
+        "विद्यालय"
       ],
       "pages": ["/indicators/schools/"]
     },

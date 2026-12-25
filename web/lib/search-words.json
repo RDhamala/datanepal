@@ -35,7 +35,9 @@
       "power",
       "power supply",
       "grid",
-      "light"
+      "light",
+      "bijuli",
+      "बिजुली"
     ],
     ["/indicators/households-by-lighting/", "/indicators/electricity-access-pct/"]
   ],
@@ -60,7 +62,7 @@
     ]
   ],
   [
-    ["water", "tap water", "drinking", "safe water"],
+    ["water", "tap water", "drinking", "safe water", "khanepani", "खानेपानी"],
     ["/indicators/households-by-drinking-water/"]
   ],
   [
@@ -127,6 +129,14 @@
     [
       "/indicators/households-by-female-property/",
       "/indicators/households-by-house-ownership/"
+    ]
+  ],
+  [
+    ["inflation", "mahangi", "महँगी"],
+    [
+      "/indicators/cpi-inflation-monthly/",
+      "/indicators/cpi-inflation-fiscal-year/",
+      "/indicators/cpi-inflation-annual/"
     ]
   ]
 ]
