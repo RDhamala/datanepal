@@ -27,6 +27,8 @@ export type Story = {
   basis?: string;
   source: string;
   url: string;
+  /** The source's entry on the Sources page, /datasets/#<dataset>. */
+  dataset: string;
   text: string;
   points: Point[];
   /** Where the "Explore ..." button goes, when not to the story's own indicator. */
@@ -44,6 +46,8 @@ export type Latest = {
   status: string;
   source: string;
   url: string;
+  /** The source's entry on the Sources page, /datasets/#<dataset>. */
+  dataset: string;
 };
 
 /**
@@ -59,6 +63,7 @@ export function leadWith(s: Story, latest: Latest): Story {
     status: latest.status,
     source: latest.source,
     url: latest.url,
+    dataset: latest.dataset,
     href: "/indicators/" + latest.indicatorId.replaceAll("_", "-") + "/",
     note: "The chart shows each fiscal year's average.",
     secondary: s.period.replace(/^FY .*\((.*)\)$/, "FY $1") + " average " + s.text,
@@ -228,6 +233,7 @@ export function fiscalStories(p: Place): Story[] {
         status: latest.status,
         source,
         url,
+        dataset: latest.dataset,
         points,
         text: latest.text,
       },
@@ -256,6 +262,7 @@ export function povertyStory(p: Place): Story {
     status: p.level < 2 ? "Survey estimate" : "Modelled estimate",
     source,
     url,
+    dataset: "nso-poverty-2023",
     text: rate.value.toFixed(1) + "%",
     points: [],
   };
@@ -282,5 +289,6 @@ export function censusStory(p: Place, i: number): Story {
     note,
     source: "National Statistics Office",
     url: "https://censusresults.nsonepal.gov.np/",
+    dataset: "nso-nphc-2021",
   };
 }

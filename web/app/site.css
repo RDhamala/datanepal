@@ -2016,3 +2016,6 @@ html[data-pointer] :is(a,button,summary):focus-visible { outline:none !important
   .dn-catalogue-body aside label { display:flex; gap:16px; align-items:center; font-size:14px; }
   .dn-catalogue-body select { width:100%; max-width:420px; min-height:44px; border:1px solid var(--color-line); padding:0 8px; }
 }
+
+/* Heard, not seen: a screen reader is told that the link leaves this tab. */
+a[target="_blank"]::after { content:""; content:"" / " (opens in a new tab)"; position:absolute; }

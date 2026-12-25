@@ -1,3 +1,4 @@
+import { OutLink } from "@/components/kit/OutLink";
 import type { Metadata } from "next";
 import { readFileSync } from "node:fs";
 import { grantsReuse, licenceText, requiredCredit, termsUrl } from "@/lib/licence";
@@ -92,7 +93,7 @@ export default async function DatasetsIndex() {
           .map((s) => (
             <p key={s.dataset_id}>
               {siteDatasets[s.dataset_id]?.title ?? s.title} ·{" "}
-              <a href={termsUrl(s)}>{licenceText(s.licence)}</a>
+              <OutLink href={termsUrl(s)}>{licenceText(s.licence)}</OutLink>
               {requiredCredit(s) && <> · Source: {requiredCredit(s)}</>}
             </p>
           ))}
@@ -101,16 +102,20 @@ export default async function DatasetsIndex() {
           the boundaries, the licence, a link to each, and that we changed them. */}
       <p id="maps" className="map-credit">
         Maps adapted from{" "}
-        <a href="https://data.humdata.org/dataset/cod-ab-npl">UN OCHA</a> (
-        <a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY-IGO 3.0</a>)
-        and{" "}
-        <a href="https://github.com/openknowledgenp/localboundaries">
+        <OutLink href="https://data.humdata.org/dataset/cod-ab-npl">UN OCHA</OutLink> (
+        <OutLink href="https://creativecommons.org/licenses/by/3.0/igo/">
+          CC BY-IGO 3.0
+        </OutLink>
+        ) and{" "}
+        <OutLink href="https://github.com/openknowledgenp/localboundaries">
           Open Knowledge Nepal
-        </a>{" "}
-        (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Terrain:{" "}
-        <a href="https://registry.opendata.aws/terrain-tiles/">
+        </OutLink>{" "}
+        (
+        <OutLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</OutLink>
+        ). Terrain:{" "}
+        <OutLink href="https://registry.opendata.aws/terrain-tiles/">
           U.S. Geological Survey
-        </a>
+        </OutLink>
         .
       </p>
     </div>

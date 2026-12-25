@@ -1,3 +1,4 @@
+import { OutLink } from "@/components/kit/OutLink";
 import fs from "node:fs";
 import path from "node:path";
 import Link from "@/components/kit/Link";
@@ -203,9 +204,9 @@ export async function LocalOverview({
                   </p>
                 )}
                 {place.ocha_pcode === "NP0554402" && (
-                  <a href="https://paribartanmun.gov.np/local-level-profile/">
+                  <OutLink href="https://paribartanmun.gov.np/local-level-profile/">
                     Nepali name from the rural municipality
-                  </a>
+                  </OutLink>
                 )}
                 <div className="lp-links">
                   <a href="#sources">Sources and coverage</a>

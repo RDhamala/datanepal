@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/components/kit/SourceLink";
 import { countPilot } from "@/lib/pilot";
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/kit/Link";
@@ -205,8 +206,8 @@ function Elections({
           </p>
         </div>
       ))}
-      <a href="https://result.election.gov.np/">Election Commission Nepal</a> · No open
-      licence stated
+      <SourceLink dataset="ecn-hor-2026">Election Commission Nepal</SourceLink> · No
+      open licence stated
     </section>
   );
 }

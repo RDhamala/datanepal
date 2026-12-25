@@ -1,3 +1,4 @@
+import { OutLink } from "@/components/kit/OutLink";
 import { ShareChart } from "./ShareChart";
 import Link from "@/components/kit/Link";
 import {
@@ -154,9 +155,9 @@ export async function BudgetIndicatorProfile({
 
       {national.years.at(-1)?.label === "FY 2082/83" && (
         <p className="text-ink-soft mt-4 max-w-prose text-[15px]">
-          <a href="https://www.mof.gov.np/content/1751/intergovernmental-financial-transfer-2083-84/">
+          <OutLink href="https://www.mof.gov.np/content/1751/intergovernmental-financial-transfer-2083-84/">
             FY 2083/84 allocations
-          </a>{" "}
+          </OutLink>{" "}
           are not added yet.
         </p>
       )}
@@ -256,9 +257,9 @@ export async function BudgetIndicatorProfile({
           ) && (
             <p className="max-w-prose">
               FY 2080/81: Rs 263.4 billion released nationally (
-              <a href="https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%8F%E0%A4%95%E0%A5%80%E0%A4%95%E0%A5%83%E0%A4%A4%20%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%AF%20%E0%A4%B5%E0%A4%BF%E0%A4%B5%E0%A4%B0%E0%A4%A3_%E0%A4%B8%E0%A4%82%E0%A4%98%2C%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6%20%E0%A4%B0%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A5%80%E0%A4%AF%20%E0%A4%B8%E0%A4%B0%E0%A4%95%E0%A4%BE%E0%A4%B0%E0%A4%B9%E0%A4%B0%E0%A5%81_2081.82_fko2id3.pdf#page=9">
+              <OutLink href="https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%8F%E0%A4%95%E0%A5%80%E0%A4%95%E0%A5%83%E0%A4%A4%20%E0%A4%B5%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%AF%20%E0%A4%B5%E0%A4%BF%E0%A4%B5%E0%A4%B0%E0%A4%A3_%E0%A4%B8%E0%A4%82%E0%A4%98%2C%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6%20%E0%A4%B0%20%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%BE%E0%A4%A8%E0%A5%80%E0%A4%AF%20%E0%A4%B8%E0%A4%B0%E0%A4%95%E0%A4%BE%E0%A4%B0%E0%A4%B9%E0%A4%B0%E0%A5%81_2081.82_fko2id3.pdf#page=9">
                 FCGO
-              </a>
+              </OutLink>
               ); no breakdown by local government.
             </p>
           )}

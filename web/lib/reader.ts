@@ -53,6 +53,7 @@ export const readerData = cache(async () => {
       status: f.status ?? "Reported",
       source: f.source?.publisher ?? "World Bank",
       url: f.source?.url ?? "/datasets/",
+      dataset: "worldbank-npl",
       text: exactValue(f.value, f.unit),
       points: f.points.map((p) => ({ ...p, text: exactValue(p.value, f.unit) })),
     };
@@ -82,5 +83,6 @@ async function latestInflation(): Promise<Latest> {
     status: latest.status,
     source: source?.publisher ?? "Nepal Rastra Bank",
     url: source?.url || source?.publisher_homepage || "/datasets/",
+    dataset: "nrb-cmefs",
   };
 }

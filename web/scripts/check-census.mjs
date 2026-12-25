@@ -73,8 +73,8 @@ async function exercise(p, titles) {
       summary.includes(delta > 0 ? "grew" : "fell") &&
       summary.includes(format(Math.abs(delta), 5)) && pct > 0 &&
       Math.abs(pct - expected) <= (expected < 0.1 ? 0.00501 : 0.05001), "growth");
-    check(one('.dn-reader a[href*="population-2011"]') &&
-      one('.dn-reader a[href*="censusresults"]'), "population sources");
+    check(one('.dn-reader a[href="/datasets/#cbs-nphc-2011-local"]') &&
+      one('.dn-reader a[href="/datasets/#nso-nphc-2021"]'), "population sources");
     if (p.level === 3) check(/excludes? institutions/i.test(text(".dn-reader")), "local count basis");
     one(".dn-reader .dn-rule button").click();
     await wait(() => one(".dn-reader tbody"), "population table");
