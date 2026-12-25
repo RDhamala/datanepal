@@ -399,7 +399,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           )}
           <a href="#about">Source and definition</a>
           <Link className="dn-cta" href={"/compare/?m=" + encodeURIComponent(id)}>
-            Compare places →
+            Compare places
           </Link>
         </nav>
       )}

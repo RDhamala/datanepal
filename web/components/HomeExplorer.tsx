@@ -214,7 +214,7 @@ function Reader({
             story.href ?? indicator(story.id === "age_sex" ? "population" : story.id)
           }
         >
-          Explore {inSentence(story.title)} →
+          Explore {inSentence(story.title)}
         </a>
       </div>
       <div className="dn-tools">
@@ -977,10 +977,10 @@ export function HomeExplorer({
         </div>
         <div className="dn-between dn-rule">
           <a className="dn-cta" href={href(place) + "#profile"}>
-            Full {place.name} profile →
+            Full {place.name} profile
           </a>
           <Link className="dn-cta" href="/indicators/">
-            Browse all indicators →
+            Browse all indicators
           </Link>
         </div>
       </section>
