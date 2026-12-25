@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Place } from "@/lib/place-stories";
 import {
   LINE,
@@ -8,6 +8,24 @@ import {
   type LocalLayout,
 } from "@/lib/local-labels";
 import { useWidth } from "./Atlas";
+
+/**
+ * A picture's address once it has arrived. Safari draws a failed one as a "?"
+ * filling its box, which here is the whole district: so did a dropped download,
+ * and so would an iPhone too old for the format. Without it the map is complete.
+ */
+function useLoaded(src: string) {
+  const [loaded, setLoaded] = useState("");
+  useEffect(() => {
+    const picture = new Image();
+    picture.onload = () => setLoaded(src);
+    picture.src = src;
+    return () => {
+      picture.onload = null;
+    };
+  }, [src]);
+  return loaded === src;
+}
 
 export type Shape = { d: string; x: number; y: number; r: number; b: number };
 type Props = {
@@ -57,6 +75,8 @@ function Drawing({
 }: Props & { drawn: number; className?: string }) {
   const [focus, setFocus] = useState<Place>();
   const ids = choices.map((p) => p.id).join();
+  const relief = `/relief/${choices[0]?.path.split("/")[1]}.avif`;
+  const hills = useLoaded(relief);
   const map = useMemo(
     () =>
       starts?.[drawn] ??
@@ -103,15 +123,17 @@ function Drawing({
         </a>
       ))}
       {/* The district's own hills and plains, over the fills as on the Nepal map. */}
-      <image
-        className="dn-relief"
-        href={`/relief/${choices[0].path.split("/")[1]}.avif`}
-        width={Math.max(...choices.map((p) => data[p.path].r))}
-        height={Math.max(...choices.map((p) => data[p.path].b))}
-        preserveAspectRatio="none"
-        pointerEvents="none"
-        aria-hidden="true"
-      />
+      {hills && (
+        <image
+          className="dn-relief"
+          href={relief}
+          width={Math.max(...choices.map((p) => data[p.path].r))}
+          height={Math.max(...choices.map((p) => data[p.path].b))}
+          preserveAspectRatio="none"
+          pointerEvents="none"
+          aria-hidden="true"
+        />
+      )}
       {focus && data[focus.path] && <path className="dn-ring" d={data[focus.path].d} />}
       {/* The links above already carry the names. */}
       <g
