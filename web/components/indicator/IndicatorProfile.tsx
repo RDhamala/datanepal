@@ -398,7 +398,9 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
             <Link href={"/rankings/?m=" + id}>Rank local governments</Link>
           )}
           <a href="#about">Source and definition</a>
-          <Link href={"/compare/?m=" + encodeURIComponent(id)}>Compare places →</Link>
+          <Link className="dn-cta" href={"/compare/?m=" + encodeURIComponent(id)}>
+            Compare places →
+          </Link>
         </nav>
       )}
       {byConstituency && (

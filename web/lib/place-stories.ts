@@ -29,7 +29,7 @@ export type Story = {
   url: string;
   text: string;
   points: Point[];
-  /** Where "Explore indicator" goes, when not to the story's own indicator. */
+  /** Where the "Explore ..." button goes, when not to the story's own indicator. */
   href?: string;
   /** A second figure printed beneath the first, such as the year's average. */
   secondary?: string;

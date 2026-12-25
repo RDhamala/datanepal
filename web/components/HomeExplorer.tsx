@@ -208,11 +208,13 @@ function Reader({
       <div className="dn-between dn-rule">
         <a href={story.url}>{story.source} ↗</a>
         <a
+          className="dn-cta"
+          data-main
           href={
             story.href ?? indicator(story.id === "age_sex" ? "population" : story.id)
           }
         >
-          Explore indicator →
+          Explore {inSentence(story.title)} →
         </a>
       </div>
       <div className="dn-tools">
@@ -226,6 +228,14 @@ function Reader({
     </article>
   );
 }
+
+/** "Explore literacy rate", but "Explore GDP": what follows a comma or bracket is
+    already in the heading above, and would wrap the button on a phone. */
+const inSentence = (title: string) =>
+  title
+    .replace(/(,| \().*/, "")
+    .replace("Abroad for paid work", "Paid work abroad")
+    .replace(/^[A-Z](?![A-Z])/, (c) => c.toLowerCase());
 
 const groups = [
   "Overview",
@@ -966,8 +976,12 @@ export function HomeExplorer({
           />
         </div>
         <div className="dn-between dn-rule">
-          <a href={href(place) + "#profile"}>{place.name} · All data →</a>
-          <Link href="/indicators/">Browse indicators →</Link>
+          <a className="dn-cta" href={href(place) + "#profile"}>
+            Full {place.name} profile →
+          </a>
+          <Link className="dn-cta" href="/indicators/">
+            Browse all indicators →
+          </Link>
         </div>
       </section>
     </>

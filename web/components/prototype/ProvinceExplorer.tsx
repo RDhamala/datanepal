@@ -702,13 +702,11 @@ export function ProvinceExplorer({
                 type="button"
                 aria-expanded={expanded}
                 onClick={() => setExpanded((e) => !e)}
-                className="text-ink-faint hover:text-ink mt-2 cursor-pointer text-[13px]"
+                className="dn-cta dn-cta-wide"
               >
-                <span className="border-line-strong border-b">
-                  {expanded
-                    ? `Show the top ${previewRows}`
-                    : `Show all ${ranked.length} ${noun}`}
-                </span>
+                {expanded
+                  ? `Show the top ${previewRows}`
+                  : `Show all ${ranked.length} ${noun}`}
               </button>
             )}
             <p className="border-line text-ink-faint mt-4 flex flex-wrap justify-between gap-x-4 border-t pt-2 text-[11px]">
