@@ -26,6 +26,7 @@ import {
   type Place,
 } from "@/lib/data";
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
+import { censusYears } from "@/lib/earlier-census";
 import { hrefOf, nationalFigures } from "@/lib/editorial";
 import { formatNumber, formatWithUnit } from "@/lib/format";
 import { scriptAttrs } from "@/lib/lang";
@@ -73,6 +74,7 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
   const topic = allTopics.find((t) => t.topic_id === ind.topic_id);
   const accent = readerBlue;
   const id = ind.indicator_id;
+  const earlier = censusYears(id);
 
   const [[fig], headline, provinces, districtsData, { sources }] = await Promise.all([
     nationalFigures([id]),
@@ -396,6 +398,11 @@ export async function IndicatorProfile({ indicator: ind }: { indicator: Indicato
           {map && mapMetrics && <a href="#districts">Rankings</a>}
           {canRank(id) && (
             <Link href={"/rankings/?m=" + id}>Rank local governments</Link>
+          )}
+          {earlier && (
+            <Link href={"/?measure=" + id + "#indicators"}>
+              {earlier.join(" and ")}
+            </Link>
           )}
           <a href="#about">Source and definition</a>
           <Link className="dn-cta" href={"/compare/?m=" + encodeURIComponent(id)}>

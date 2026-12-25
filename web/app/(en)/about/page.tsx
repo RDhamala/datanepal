@@ -18,6 +18,10 @@ export default function About() {
         <h1>Public statistics for Nepal</h1>
         <p>Official statistics, place by place.</p>
       </div>
+      <p>
+        DataNepal is independent and not run by the government. It is free to use and
+        built from publicly available data.
+      </p>
       <nav className="dn-about-links" aria-label="Explore DataNepal">
         <Link href="/places/">Places</Link>
         <Link href="/indicators/">Indicators</Link>

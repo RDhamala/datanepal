@@ -43,6 +43,8 @@ export type IndicatorRow = {
   coverageLevel: string;
   levels?: string[];
   hasTimeSeries: boolean;
+  /** Both census years, where the site shows 2011 as well. */
+  censusYears: number[] | null;
   value: { text: string; period: string; status: string | null } | null;
   /** Set when the figure is a leading member rather than a total. */
   leading: { memberName: string; memberCount: number } | null;
@@ -143,7 +145,7 @@ function History({
         className="h-1.5 w-1.5 rounded-full"
         style={{ background: color }}
       />
-      {`${row.value.period} only`}
+      {row.censusYears?.join(" and ") ?? `${row.value.period} only`}
     </span>
   );
 }

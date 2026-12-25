@@ -1349,6 +1349,8 @@
 }
 .about-page { max-width: 42rem; }
 .about-page > p { margin: 1rem 0 1.5rem; }
+/* The rule above the source list belongs to /datasets/, which uses the same id. */
+.about-page #sources { border-top: 0; }
 .about-page details, .reuse {
   border-top: 1px solid var(--color-line);
   padding-block: .35rem;

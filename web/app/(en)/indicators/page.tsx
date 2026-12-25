@@ -29,6 +29,7 @@ import {
   type TopicOption,
 } from "@/components/IndicatorIndex";
 import { coverageByIndicator } from "@/lib/coverage";
+import { censusYears } from "@/lib/earlier-census";
 import { nationalContext } from "@/lib/indicator";
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 
@@ -162,6 +163,7 @@ export default async function IndicatorsIndex() {
       coverageLabel: c?.label ?? "National",
       coverageLevel: c?.level ?? "national",
       hasTimeSeries: c?.hasTimeSeries ?? false,
+      censusYears: censusYears(i.indicator_id),
       value: h
         ? {
             text: part?.text ?? formatWithUnit(h.value, h.unit),
