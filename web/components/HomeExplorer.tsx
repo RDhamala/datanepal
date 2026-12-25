@@ -609,8 +609,8 @@ export function HomeExplorer({
     <>
       <div className="dn-search">
         <p>
-          Explore Nepal’s people, economy and places
-          <span className="dn-wide"> through official statistics</span>.
+          Nepal in data: <span className="dn-wide">official statistics for </span>
+          77 districts, 753 local governments and their wards.
         </p>
         <Search
           size="home"
