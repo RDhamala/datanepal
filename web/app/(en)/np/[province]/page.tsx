@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import {
-  districtsOf,
-  formatNumber,
-  placeBySlug,
-  populationOf,
-  provinces,
-} from "@/lib/data";
+import { placeBySlug, provinces } from "@/lib/data";
 import { editorialPlace } from "@/lib/editorial";
-import { placePreview } from "@/lib/share";
 import { PlacePage } from "@/components/place/PlacePage";
+import { placeMetadata } from "@/lib/seo";
 import { BreadcrumbLd } from "@/components/kit/StructuredData";
 
 type Params = { province: string };
@@ -25,17 +19,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { province } = await params;
   const place = await placeBySlug("province", province);
-  if (!place) return {};
-  const pop = await populationOf(place);
-  const districts = await districtsOf(place.place_id);
-  const title = `${place.name_en} Province`;
-  return {
-    title,
-    openGraph: placePreview(`/np/${province}/`, title),
-    description: pop
-      ? `${place.name_en} Province, Nepal: population ${formatNumber(pop.total)} (${pop.period}${pop.status === "actual" ? " census" : " projection"}), ${districts.length} districts, ${formatNumber(place.area_sqkm)} km².`
-      : `${place.name_en} Province, Nepal.`,
-  };
+  return place ? placeMetadata(place, [], `/np/${province}/`) : {};
 }
 
 const FRAME = { maxWidth: 760, maxHeight: 600 };

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { liveTopics, topicBySlug } from "@/lib/data";
+import { nepalTitle, topicDescription } from "@/lib/seo";
 import { TopicHub } from "@/components/topic/TopicHub";
 
 /*
@@ -23,8 +24,8 @@ export async function generateMetadata({
   const t = await topicBySlug(topic);
   if (!t) return {};
   return {
-    title: t.name_en,
-    description: t.description ?? `${t.name_en} indicators for Nepal.`,
+    title: nepalTitle(t.name_en),
+    description: topicDescription(t),
   };
 }
 

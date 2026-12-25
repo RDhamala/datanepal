@@ -14,7 +14,7 @@ import { ScrollHint } from "@/components/kit/ScrollHint";
 import { SourceNote } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "Places",
+  title: "Provinces, districts and local governments of Nepal",
   description:
     "Every province, district and local government in Nepal, with population, households and literacy from the 2021 census.",
 };

@@ -25,7 +25,7 @@ import compareIndex from "@/generated/compare-index.json";
 */
 
 export const metadata: Metadata = {
-  title: "Compare places",
+  title: "Compare districts and local governments of Nepal",
   description:
     "Put any two to four places in Nepal side by side, whether provinces, districts " +
     "or local governments, on every measure published for all of them.",

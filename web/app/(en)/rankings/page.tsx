@@ -16,7 +16,7 @@ import literacy from "@/generated/rankings/literacy_rate.json";
 import places from "@/generated/rankings/places.json";
 
 export const metadata: Metadata = {
-  title: "Rank local governments",
+  title: "Rank Nepal’s local governments",
   description:
     "Sort all 753 local governments in Nepal by literacy, water, work, language, federal grants and other indicators.",
 };

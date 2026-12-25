@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import {
-  allLocalUnitPaths,
-  formatNumber,
-  localUnitBySlug,
-  placeBySlug,
-  populationOf,
-} from "@/lib/data";
+import { allLocalUnitPaths, localUnitBySlug, placeBySlug } from "@/lib/data";
 import { editorialPlace, TYPE_NAME } from "@/lib/editorial";
-import { placePreview } from "@/lib/share";
 import { PlacePage } from "@/components/place/PlacePage";
+import { placeMetadata } from "@/lib/seo";
 import { BreadcrumbLd } from "@/components/kit/StructuredData";
 
 type Params = { province: string; district: string; local: string };
@@ -37,18 +31,11 @@ export async function generateMetadata({
   const found = await resolve(params);
   if (!found) return {};
   const { prov, dist, place } = found;
-  const label = TYPE_NAME[place.place_type] ?? "Local government";
-  const pop = await populationOf(place);
-  // With its district: 22 local-government names recur across districts, and
-  // without it pairs such as the two Madi Municipalities share one title.
-  const title = `${place.name_en} ${label}, ${dist.name_en}`;
-  return {
-    title,
-    openGraph: placePreview(`/np/${prov.slug}/${dist.slug}/${place.slug}/`, title),
-    description: pop
-      ? `${place.name_en} ${label}, ${dist.name_en} District, ${prov.name_en} Province: population ${formatNumber(pop.total)} at the 2021 census.`
-      : `${place.name_en} ${label}, ${dist.name_en} District, ${prov.name_en} Province.`,
-  };
+  return placeMetadata(
+    place,
+    [dist, prov],
+    `/np/${prov.slug}/${dist.slug}/${place.slug}/`,
+  );
 }
 
 const FRAME = { maxWidth: 760, maxHeight: 600 };

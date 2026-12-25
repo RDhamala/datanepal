@@ -33,9 +33,9 @@ import { nationalContext } from "@/lib/indicator";
 import { ATTRIBUTION_UNAVAILABLE } from "@/lib/phrases";
 
 export const metadata: Metadata = {
-  title: "Indicators",
+  title: "Nepal statistics by indicator",
   description:
-    "Every statistic published by DataNepal, with its latest value and source.",
+    "Every statistic published by DataNepal, from population and literacy to GDP, inflation and remittances, with its latest value for Nepal and its source.",
 };
 
 /*
