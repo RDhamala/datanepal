@@ -10,6 +10,7 @@ import {
 import { editorialPlace, TYPE_NAME } from "@/lib/editorial";
 import { placePreview } from "@/lib/share";
 import { PlacePage } from "@/components/place/PlacePage";
+import { BreadcrumbLd } from "@/components/kit/StructuredData";
 
 type Params = { province: string; district: string; local: string };
 
@@ -38,7 +39,9 @@ export async function generateMetadata({
   const { prov, dist, place } = found;
   const label = TYPE_NAME[place.place_type] ?? "Local government";
   const pop = await populationOf(place);
-  const title = `${place.name_en} ${label}`;
+  // With its district: 22 local-government names recur across districts, and
+  // without it pairs such as the two Madi Municipalities share one title.
+  const title = `${place.name_en} ${label}, ${dist.name_en}`;
   return {
     title,
     openGraph: placePreview(`/np/${prov.slug}/${dist.slug}/${place.slug}/`, title),
@@ -53,5 +56,18 @@ const FRAME = { maxWidth: 760, maxHeight: 600 };
 export default async function LocalUnitPage({ params }: { params: Promise<Params> }) {
   const found = await resolve(params);
   if (!found) notFound();
-  return <PlacePage data={await editorialPlace(found.place, FRAME)} />;
+  const { prov, dist, place } = found;
+  return (
+    <>
+      <BreadcrumbLd
+        trail={[
+          { name: "Nepal", href: "/np/" },
+          { name: `${prov.name_en} Province`, href: `/np/${prov.slug}/` },
+          { name: `${dist.name_en} District`, href: `/np/${prov.slug}/${dist.slug}/` },
+        ]}
+        current={`${place.name_en} ${TYPE_NAME[place.place_type] ?? "Local government"}`}
+      />
+      <PlacePage data={await editorialPlace(place, FRAME)} />
+    </>
+  );
 }

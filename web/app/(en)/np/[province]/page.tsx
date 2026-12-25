@@ -10,6 +10,7 @@ import {
 import { editorialPlace } from "@/lib/editorial";
 import { placePreview } from "@/lib/share";
 import { PlacePage } from "@/components/place/PlacePage";
+import { BreadcrumbLd } from "@/components/kit/StructuredData";
 
 type Params = { province: string };
 
@@ -43,5 +44,13 @@ export default async function ProvincePage({ params }: { params: Promise<Params>
   const { province } = await params;
   const place = await placeBySlug("province", province);
   if (!place) notFound();
-  return <PlacePage data={await editorialPlace(place, FRAME)} />;
+  return (
+    <>
+      <BreadcrumbLd
+        trail={[{ name: "Nepal", href: "/np/" }]}
+        current={`${place.name_en} Province`}
+      />
+      <PlacePage data={await editorialPlace(place, FRAME)} />
+    </>
+  );
 }
