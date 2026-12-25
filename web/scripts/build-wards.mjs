@@ -44,16 +44,22 @@ export function writeWards(dir, places, observations, wardObservations) {
   const wards = current.filter((p) => p.place_type === "ward");
   const districts = current.filter((p) => p.place_type === "district");
   const locals = current.filter(
-    (p) => Number(p.admin_level) === 3 && districts.some((d) => d.place_id === p.parent_place_id),
+    (p) =>
+      Number(p.admin_level) === 3 &&
+      districts.some((d) => d.place_id === p.parent_place_id),
   );
   if (wards.length !== 6743 || locals.length !== 753)
-    throw new Error(`Expected 6743 wards in 753 local governments, found ${wards.length} in ${locals.length}`);
+    throw new Error(
+      `Expected 6743 wards in 753 local governments, found ${wards.length} in ${locals.length}`,
+    );
 
   const own = collect(wardObservations, new Set(wards.map((p) => p.place_id)));
   const whole = collect(observations, new Set(locals.map((p) => p.place_id)));
   const inside = new Map(locals.map((p) => [p.place_id, []]));
   for (const w of wards) {
-    const number = Number(w.ocha_pcode?.split(":ward:")[1] ?? w.slug.replace("ward-", ""));
+    const number = Number(
+      w.ocha_pcode?.split(":ward:")[1] ?? w.slug.replace("ward-", ""),
+    );
     const list = inside.get(w.parent_place_id);
     // Position in the list is the ward number, so a gap would mislabel a ward.
     if (!list || !Number.isInteger(number) || number < 1 || list[number - 1])
@@ -67,13 +73,24 @@ export function writeWards(dir, places, observations, wardObservations) {
       let sum = 0;
       for (let n = 0; n < rows.length; n++) {
         const value = rows[n]?.[i];
-        if (value === undefined) throw new Error(`Ward ${n + 1} of ${p.slug} has no ${key}`);
+        if (value === undefined)
+          throw new Error(`Ward ${n + 1} of ${p.slug} has no ${key}`);
         sum += value;
       }
       if (!rows.length || sum !== total?.[i])
         throw new Error(`Wards of ${p.slug} do not sum for ${key}`);
     });
   }
+
+  // Birth registration rests on few children in some wards: in a ward with
+  // one child, 0% or 100% tells a neighbour that child's status. So a ward
+  // with fewer than MIN_CHILDREN children publishes neither count, and the
+  // file never holds them. One hidden ward could still be worked out from its
+  // local government's total less the others, so wards are hidden in groups:
+  // at least two in a local government, together holding MIN_CHILDREN or
+  // more, adding the next smallest until both hold. Applied after the sums
+  // are checked, which need every real value.
+  for (const p of locals) suppressSmallBirthCounts(inside.get(p.place_id));
 
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -88,4 +105,33 @@ export function writeWards(dir, places, observations, wardObservations) {
         ),
       ),
     );
+}
+
+export const MIN_CHILDREN = 10;
+const CHILDREN = CELLS.indexOf(
+  "population_by_birth_registration/birth_registration=all|sex=all",
+);
+const REGISTERED = CELLS.indexOf(
+  "population_by_birth_registration/birth_registration=registered|sex=all",
+);
+
+/** Blank the birth-registration cells of wards too small to publish, and enough
+    others that the blanked ones cannot be recovered by subtraction. */
+export function suppressSmallBirthCounts(rows) {
+  const order = rows
+    .map((cells, n) => [cells[CHILDREN], n])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const hidden = order.filter(([children]) => children < MIN_CHILDREN);
+  if (!hidden.length) return 0;
+  let total = hidden.reduce((sum, [children]) => sum + children, 0);
+  for (const next of order.slice(hidden.length)) {
+    if (hidden.length >= 2 && total >= MIN_CHILDREN) break;
+    hidden.push(next);
+    total += next[0];
+  }
+  for (const [, n] of hidden) {
+    rows[n][CHILDREN] = null;
+    rows[n][REGISTERED] = null;
+  }
+  return hidden.length;
 }

@@ -5,6 +5,10 @@
  */
 export type WardRow = number[];
 
+/** A ward row as written to the file: birth-registration cells are null where
+ * the ward holds too few children to publish (scripts/build-wards.mjs). */
+export type WardFileRow = (number | null)[];
+
 const HOUSEHOLDS = 1;
 
 type Measure = {
@@ -32,7 +36,8 @@ export const wardMeasures: Record<number, Measure | undefined> = {
 };
 
 /** Children aged 0–5 whose birth is registered, out of all of them. Not a census
- * story, so it has no position there and appears only in the ward table. */
+ * story, so it has no position there and appears only in the ward table. Its
+ * cells are null in wards too small to publish; read it with birthFigures. */
 export const birthRegistration: Measure = {
   cell: 14,
   of: 13,
@@ -40,6 +45,17 @@ export const birthRegistration: Measure = {
 };
 
 export type WardFigure = { ward: number; value: number; base: number };
+
+/** Birth registration for every ward, or null where it is withheld. */
+export function birthFigures(rows: WardFileRow[]): (WardFigure | null)[] {
+  const m = birthRegistration;
+  return rows.map((cells, i) => {
+    const base = cells[m.of!];
+    const part = cells[m.cell];
+    if (base == null || part == null) return null;
+    return { ward: i + 1, base, value: (100 * part) / base };
+  });
+}
 
 /** One figure for every ward, in ward order, with the count it rests on. */
 export function wardFigures(rows: WardRow[], measure: number | Measure): WardFigure[] {
