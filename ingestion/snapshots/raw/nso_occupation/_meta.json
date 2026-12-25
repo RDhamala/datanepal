@@ -1,6 +1,6 @@
 {
   "source": "nso_occupation",
-  "retrieved_at": "2026-12-23T22:33:46.498951-06:00",
+  "retrieved_at": "2026-12-25T19:22:48.910382+00:00",
   "fingerprint": "8b319501cd6c5d85c721fc2e027b3d8c5a60c2bd3483c97c0abf5e72dd3d06c5",
   "tables": {
     "census_occupation": 32940
