@@ -76,6 +76,12 @@ REPLAY_SOURCES = (
 # minutes; at the usual 15 a slightly slow server would read as a dead one.
 DEADLINES = {"nso_wards": 40 * 60}
 
+# Sources whose files cannot be fetched by a machine: the land-cover rasters
+# need an ICIMOD sign-in (ADR-0024). They are read from a local folder, named
+# by the variable here, only when a person sets it to record a new copy;
+# every other run, the refresh's included, replays the committed one.
+MANUAL_SOURCES = {"frtc_landcover": "DATANEPAL_LANDCOVER_DIR"}
+
 
 def run_source(
     name: str,
@@ -100,12 +106,13 @@ def run_source(
 
     # See ingestion/snapshot.py: the slow sources replay a committed copy in
     # CI, unless the connector has changed since it was recorded.
+    manual = name in MANUAL_SOURCES and not os.environ.get(MANUAL_SOURCES[name])
     replay = (
         snapshot.replay_source(name)
-        if replay_only or (from_snapshot and name in REPLAY_SOURCES)
+        if replay_only or manual or (from_snapshot and name in REPLAY_SOURCES)
         else None
     )
-    if replay_only and replay is None:
+    if (replay_only or manual) and replay is None:
         raise RuntimeError(
             f"{name} has no copy made by its present code. Run "
             f"`python -m ingestion.run --source {name} --write-snapshots` and commit it."

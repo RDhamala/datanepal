@@ -36,6 +36,14 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
 ]
+# Only for recording the land-cover snapshot from downloaded rasters
+# (ingestion/sources/frtc_landcover.py, ADR-0024). CI and the refresh replay
+# the snapshot and never import these. rasterio's wheels bundle GDAL.
+landcover = [
+    "rasterio>=1.4,<2",
+    "pyproj>=3.6,<4",
+    "numpy>=1.26",
+]
 
 [tool.ruff]
 line-length = 100
