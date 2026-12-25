@@ -11,7 +11,7 @@ acquisition_method: official_download
 source_tier: A
 url: https://nhfr.mohp.gov.np/search
 licence_id: gov-open
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 geographic_granularity: municipality
 update_frequency: irregular
@@ -45,6 +45,7 @@ caveats:
     Health posts and basic health service centres are shown together as
     primary care.
   - >-
-    No reuse terms stated; we reuse it with attribution.
+    No reuse terms stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
 raw_schemas: [raw_mohp_facilities]
 feeds: [observation_dimensions, observations]

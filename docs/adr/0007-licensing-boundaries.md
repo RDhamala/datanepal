@@ -30,6 +30,9 @@ cc0-1.0 < cc-by-4.0 < cc-by-igo-3.0 < gov-open < cc-by-sa-4.0 < odbl-1.0 < unkno
 `licences` records `share_alike`, `attribution_required`, `commercial_ok`, and
 `redistribution_ok` as **booleans**, so compatibility is a join rather than a
 judgement.
+`commercial_ok` and `redistribution_ok` are empty, not true, where the publisher
+states nothing (`gov-open`, `nso-official-statistics`): DataNepal's decision to
+republish is not a grant to anyone else (amended 2026-12-24).
 
 `assert_no_licence_contamination` fails the build if a share-alike source feeds a
 table not itself marked share-alike, or if any source forbids redistribution.

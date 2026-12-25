@@ -14,7 +14,7 @@ source_tier: A
 url: https://www.customs.gov.np/content/1139/ftskkksss/
 licence_id: gov-open
 licence_statement_url: https://www.customs.gov.np/
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 geographic_granularity: country
 update_frequency: monthly
@@ -68,6 +68,7 @@ caveats:
   - >-
     Some partners are groups, not countries, so that the parts add up.
   - >-
-    No reuse licence stated; we reuse it with attribution.
+    No reuse licence stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
 raw_schemas: [raw_customs_trade]
 feeds: [observation_dimensions, observations]

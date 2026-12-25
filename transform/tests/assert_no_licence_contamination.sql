@@ -16,6 +16,10 @@
   Currently no share-alike source is in use: OpenStreetMap was rejected as a
   name source on exactly these grounds, in favour of CC0 Wikidata. This test is
   the guard that keeps that decision from being quietly undone.
+
+  redistribution_ok is empty where the publisher states nothing (gov-open,
+  nso-official-statistics). Only an explicit false blocks a table: silence is
+  not a prohibition, and publishing it is DataNepal's decision (ADR-0006).
 */
 
 with table_sources as (
@@ -39,7 +43,7 @@ per_table as (
     select
         table_name,
         max(case when share_alike then 1 else 0 end)       as any_share_alike,
-        min(case when redistribution_ok then 1 else 0 end) as all_redistributable,
+        min(case when redistribution_ok is false then 0 else 1 end) as all_redistributable,
         string_agg(distinct licence_id, ', ')              as licences
     from with_licences
     group by table_name

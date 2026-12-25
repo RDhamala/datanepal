@@ -15,7 +15,7 @@ url: https://cehrd.gov.np/content/15831/flash-i-report-2082/
 acquisition_url: https://cehrd.gov.np/content/14541/annex-file/
 methodology_url: https://giwmscdnone.gov.np/media/pdf_upload/Flash%201%20Report%202082_zopasfi.pdf
 licence_id: gov-open
-commercial_reuse: permitted_with_attribution
+commercial_reuse: not_stated
 rights_review_status: reviewed_ok
 geographic_granularity: municipality
 update_frequency: annual
@@ -50,6 +50,7 @@ caveats:
     Enrolment rates are not shown. CEHRD's local rates reach over 1,000% where
     the population they divide by is too small, and its net rates stop at 100%.
   - >-
-    No reuse terms stated; we reuse it with attribution.
+    No reuse terms stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
 raw_schemas: [raw_cehrd_flash]
 feeds: [observation_dimensions, observations]
