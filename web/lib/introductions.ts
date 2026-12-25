@@ -19,7 +19,7 @@ const introductions: Partial<Record<string, string>> = {
   agricultural_holding_area: "Land farms operate. 2022 estimate.",
   agricultural_parcels: "Separate pieces of farm land. 2022 estimate.",
   literacy_rate: "People aged 5+ who can read and write.",
-  population: "Years after the census are projections.",
+  population: "Everyone counted in the 2021 census.",
   population_5plus: "The base for the literacy rate.",
   absent_population_abroad: "Reported by their households in Nepal.",
   hor_fptp_elected_member: "Who won each of the 165 direct seats in 2026.",
