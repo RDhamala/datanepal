@@ -1369,8 +1369,9 @@
 .about-page summary::after, .reuse summary::after { content: "+"; color: var(--color-brand); }
 .about-page [open] summary::after, .reuse[open] summary::after { content: "−"; }
 .about-page details p, .reuse p { margin-bottom: .7rem; }
-.about-page details ul { margin-bottom: 1rem; }
 .reuse a { display: inline-block; min-height: 28px; }
+.map-credit { border-top: 1px solid var(--color-line); padding-block: .8rem; font-size: .8125rem; line-height: 28px; color: var(--color-ink-soft); }
+.map-credit a { display: inline-block; min-height: 28px; }
 
 #pilot { scroll-margin-top: 5rem; font-size: .875rem; }
 #pilot, .pilot-opt { color: var(--color-brand); min-height: 44px; cursor: pointer; }

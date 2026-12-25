@@ -238,9 +238,6 @@ export function SiteFooter() {
         <nav aria-label="About DataNepal">
           <Link href="/about/">About</Link>
           <Link href="/datasets/">Sources</Link>
-          <Link href="/about/#maps" onClick={openHere}>
-            Map credits
-          </Link>
           <Link href="/about/#pilot" onClick={openHere}>
             Feedback
           </Link>

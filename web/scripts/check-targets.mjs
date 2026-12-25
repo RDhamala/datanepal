@@ -802,7 +802,7 @@ try {
               );
               return "overflow " + el?.outerHTML.slice(0,160);
             }
-            if (!document.querySelector('.site-footer a[href="/about/#maps"]') ||
+            if (!document.querySelector('.site-footer a[href="/about/#pilot"]') ||
                 !document.querySelector('.site-footer .dn-top')) return "Missing classic footer";
             const controls = document.querySelectorAll(
               ".dn-controls :is(button,select), .cmp-tabs button, .source-tools :is(input,select), .indicator-tools :is(input,select)"
