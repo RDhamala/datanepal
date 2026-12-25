@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   */
   alternates: { canonical: "./" },
   title: {
-    default: "DataNepal — Nepal, in data",
+    default: "DataNepal: Official statistics for Nepal",
     template: "%s — DataNepal",
   },
   description:
