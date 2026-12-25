@@ -15,8 +15,10 @@ import {
   censusStory,
   display,
   fiscalStories,
+  leadWith,
   number,
   povertyStory,
+  type Latest,
   type Place,
   type Story,
 } from "@/lib/place-stories";
@@ -40,6 +42,8 @@ type Props = {
   nearby?: Nearby;
   election: Distribution;
   series: Story[];
+  /** Nepal's latest monthly inflation, which its inflation figure leads with. */
+  inflation?: Latest;
 };
 
 // Loaded when opened: the homepage has little JavaScript budget left.
@@ -111,6 +115,7 @@ function Reader({
         story.period,
         story.status,
         story.basis,
+        story.secondary,
         story.source,
         story.url,
         ...(story.id === "population" && index >= 0 && story.points.length === 2
@@ -159,6 +164,7 @@ function Reader({
         {!["Count", "Rate"].includes(story.status) && " · " + story.status}
         {story.basis && " · " + story.basis}
       </small>
+      {story.secondary && <small>{story.secondary}</small>}
       {!seats && story.note && <p>{story.note}</p>}
       {seats ? (
         <>
@@ -201,7 +207,11 @@ function Reader({
       )}
       <div className="dn-between dn-rule">
         <a href={story.url}>{story.source} ↗</a>
-        <a href={indicator(story.id === "age_sex" ? "population" : story.id)}>
+        <a
+          href={
+            story.href ?? indicator(story.id === "age_sex" ? "population" : story.id)
+          }
+        >
           Explore indicator →
         </a>
       </div>
@@ -247,7 +257,12 @@ const isCensus = (s: Story) =>
   census.some(([id, title]) => id === s.id && title === s.title);
 const keyOf = (s: Story) =>
   s.id === "literate_population" ? s.id + "-" + s.title : s.id;
-function available(place: Place, series: Story[], election: Distribution) {
+function available(
+  place: Place,
+  series: Story[],
+  election: Distribution,
+  inflation?: Latest,
+) {
   // Rank the finished stories without changing the census value array indices.
   const base = census.map((_, i) => censusStory(place, i));
   const population = base.find((s) => s.id === "population")!;
@@ -284,7 +299,12 @@ function available(place: Place, series: Story[], election: Distribution) {
     text: number.format(place.education),
     points: [],
   });
-  const fiscal = [povertyStory(place), ...fiscalStories(place)];
+  // Monthly inflation is published for Nepal only, so only Nepal leads with it.
+  const fiscal = [povertyStory(place), ...fiscalStories(place)].map((s) =>
+    s.id === "cpi_inflation_fiscal_year" && inflation && place.level === 0
+      ? leadWith(s, inflation)
+      : s,
+  );
   // Constituencies do not follow municipal boundaries, so results stop here.
   const seats: Story[] =
     place.seats && place.level > 0
@@ -301,7 +321,13 @@ function available(place: Place, series: Story[], election: Distribution) {
     : [electionStory(election), ...ordered, ...fiscal, ...series];
 }
 
-export function HomeExplorer({ election, series, initial = nepal, nearby }: Props) {
+export function HomeExplorer({
+  election,
+  series,
+  inflation,
+  initial = nepal,
+  nearby,
+}: Props) {
   const [place, setPlace] = useState(initial);
   const [phone, setPhone] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -339,7 +365,7 @@ export function HomeExplorer({ election, series, initial = nepal, nearby }: Prop
   const [more, setMore] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const request = useRef(0);
-  const stories = available(place, series, election);
+  const stories = available(place, series, election, inflation);
   const tabs = Array.from(new Set([...groups, ...stories.map((s) => s.topic)])).filter(
     (t) => t === "Overview" || t === "Census" || stories.some((s) => s.topic === t),
   );
@@ -374,7 +400,7 @@ export function HomeExplorer({ election, series, initial = nepal, nearby }: Prop
   const choices = [...(around?.places ?? [])].sort(alphabetical);
 
   function select(p: Place, id = "", group = "") {
-    const list = available(p, series, election);
+    const list = available(p, series, election, inflation);
     const next = list.find((s) => keyOf(s) === id || s.id === id);
     const useOverview = group === "Overview" && overview.includes(id);
     if (group === "Census" && next && isCensus(next)) setTopic("Census");
@@ -485,7 +511,7 @@ export function HomeExplorer({ election, series, initial = nepal, nearby }: Prop
   async function navigate(path: string) {
     const token = ++request.current;
     if (path.startsWith("/indicators/")) {
-      const item = available(nepal, series, election).find(
+      const item = available(nepal, series, election, inflation).find(
         (s) => indicator(s.id) === path,
       );
       if (!item) return false;

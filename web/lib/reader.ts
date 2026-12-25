@@ -1,7 +1,16 @@
-import { country, distributionsFor, indicators, topics } from "@/lib/data";
+import {
+  country,
+  distributionsFor,
+  indicators,
+  producerOf,
+  topics,
+  units,
+} from "@/lib/data";
 import { nationalFigures } from "@/lib/editorial";
 import { exactValue } from "@/lib/findings";
 import { introductionOf } from "@/lib/introductions";
+import { monthlySeriesFor } from "@/lib/nrb-months";
+import type { Latest } from "@/lib/place-stories";
 import { cache } from "react";
 
 /**
@@ -21,13 +30,14 @@ export const readerData = cache(async () => {
     topics(),
   ]);
   if (!np) throw new Error("Missing country");
-  const [distributions, figures] = await Promise.all([
+  const [distributions, figures, inflation] = await Promise.all([
     distributionsFor(np.place_id),
     nationalFigures(
       catalogue
         .filter((i) => i.dataset_id === "worldbank-npl")
         .map((i) => i.indicator_id),
     ),
+    latestInflation(),
   ]);
   const seats = distributions.find((d) => d.indicatorId === "hor_fptp_seats_won");
   if (!seats) throw new Error("Incomplete home release");
@@ -47,5 +57,30 @@ export const readerData = cache(async () => {
       points: f.points.map((p) => ({ ...p, text: exactValue(p.value, f.unit) })),
     };
   });
-  return { election: seats, series };
+  return { election: seats, series, inflation };
 });
+
+/** The latest month's inflation on a year earlier, which the homepage leads with. */
+async function latestInflation(): Promise<Latest> {
+  const [monthly, us] = await Promise.all([
+    monthlySeriesFor("cpi_inflation_monthly"),
+    units(),
+  ]);
+  // Without it the homepage would lead with the year's average again, quietly.
+  if (!monthly) throw new Error("Missing monthly inflation");
+  const { latest } = monthly;
+  const source = producerOf("nrb-cmefs");
+  return {
+    indicatorId: monthly.indicatorId,
+    text: exactValue(
+      latest.value,
+      us.find((u) => u.unit_id === monthly.unitId),
+    ),
+    // "mid-Nov 2026" starts a line here.
+    period:
+      latest.label.charAt(0).toUpperCase() + latest.label.slice(1) + " · year on year",
+    status: latest.status,
+    source: source?.publisher ?? "Nepal Rastra Bank",
+    url: source?.url || source?.publisher_homepage || "/datasets/",
+  };
+}
