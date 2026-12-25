@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/components/kit/SourceLink";
 import { useEffect, useRef, useState } from "react";
 import { TopicChart, topicCells } from "@/components/CompareTopics";
 import Link from "@/components/kit/Link";
@@ -337,9 +338,9 @@ function Chart({
       )}
       <footer>
         {historicCensus && mode !== "Latest" && (
-          <Link href="/datasets/#cbs-nphc-2011-local">CBS 2011</Link>
+          <SourceLink dataset="cbs-nphc-2011-local">CBS 2011</SourceLink>
         )}
-        <a href={story.url}>{story.source} ↗</a>
+        <SourceLink dataset={story.dataset}>{story.source}</SourceLink>
         <button
           onClick={() =>
             cite(citation, id, mode, trend ? String(point.year) : undefined)
@@ -581,7 +582,9 @@ export function CompareStories(props: Props) {
                           ? last.label + " · " + (last.cells[0].status ?? story!.status)
                           : summary?.when}
                       </small>
-                      {story && <a href={story.url}>{story.source} ↗</a>}
+                      {story && (
+                        <SourceLink dataset={story.dataset}>{story.source}</SourceLink>
+                      )}
                     </th>
                     {selected.map((p, i) => (
                       <td key={p.path}>

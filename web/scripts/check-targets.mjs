@@ -529,7 +529,7 @@ async function exerciseExplorer() {
   await wait(() => switcher().options.length === 23 && find(".dn-literacy"), "Kathmandu census");
   const verifyHistory = async (place) => {
     await wait(() => find(".dn-change")?.textContent.includes("percentage points"), place + " change");
-    if (!find(".dn-reader a[href*='population-2011']") || !find(".dn-reader a[href*='censusresults']"))
+    if (!find(".dn-reader a[href='/datasets/#cbs-nphc-2011-local']") || !find(".dn-reader a[href='/datasets/#nso-nphc-2021']"))
       throw new Error(place + " missing sources");
     if (find("a[download]") || /download csv/i.test(document.body.textContent))
       throw new Error(place + " has a download control");

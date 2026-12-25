@@ -1,3 +1,4 @@
+import { OutLink } from "@/components/kit/OutLink";
 import type { Place } from "@/lib/data";
 import {
   budgetFor,
@@ -291,9 +292,7 @@ export async function BudgetSection({
               .map((y, j) => (
                 <span key={y.label}>
                   {j > 0 && ", "}
-                  <a href={docs[y.label]} rel="noopener noreferrer">
-                    {y.label.replace("FY ", "")}
-                  </a>
+                  <OutLink href={docs[y.label]}>{y.label.replace("FY ", "")}</OutLink>
                 </span>
               ))}
           </span>

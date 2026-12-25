@@ -1,5 +1,6 @@
 "use client";
 
+import { OutLink } from "@/components/kit/OutLink";
 import { useId, useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { scriptAttrs } from "@/lib/lang";
@@ -32,7 +33,7 @@ export function ConstituencyFinder({ rows }: { rows: FinderRow[] }) {
     <div className="max-w-4xl">
       <p className="text-ink-soft mb-4 text-[14px]">
         Each independent counts as a separate candidate. Results:{" "}
-        <a href="https://result.election.gov.np/">Election Commission</a>.
+        <OutLink href="https://result.election.gov.np/">Election Commission</OutLink>.
       </p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <label htmlFor={`${id}-q`} className="text-ink-soft text-[13px]">

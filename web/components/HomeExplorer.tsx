@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/components/kit/SourceLink";
 import { useEffect, useState, useRef } from "react";
 import type { Distribution } from "@/lib/data";
 import dynamic from "next/dynamic";
@@ -73,6 +74,7 @@ function electionStory(e: Distribution): Story {
     status: "Result",
     source: "Election Commission Nepal",
     url: "https://result.election.gov.np/",
+    dataset: "ecn-hor-2026",
     points: [],
     note: e.members[0].name + " won " + e.members[0].value + " of " + total + ".",
   };
@@ -206,7 +208,7 @@ function Reader({
         />
       )}
       <div className="dn-between dn-rule">
-        <a href={story.url}>{story.source} ↗</a>
+        <SourceLink dataset={story.dataset}>{story.source}</SourceLink>
         <a
           className="dn-cta"
           data-main
@@ -699,9 +701,9 @@ export function HomeExplorer({
             <p>
               <strong>{display(preview.values[0], 0)}</strong> literacy · ages 5+
             </p>
-            <a className="dn-source" href={censusStory(preview, 0).url}>
+            <SourceLink className="dn-source" dataset={censusStory(preview, 0).dataset}>
               2021 Census
-            </a>
+            </SourceLink>
             {district && (
               <label>
                 Local government

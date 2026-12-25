@@ -1,3 +1,4 @@
+import { OutLink } from "@/components/kit/OutLink";
 import Link from "@/components/kit/Link";
 import type { SourceDataset } from "@/lib/data";
 import { TYPE } from "@/lib/viz";
@@ -97,10 +98,10 @@ export function SourceDetail({
   return (
     <>
       <div>
-        <a href={s.url}>
+        <OutLink href={s.url}>
           {label}
           <span aria-hidden> ↗</span>
-        </a>
+        </OutLink>
         <p>{s.publisher}</p>
       </div>
       <div>{s.vintage}</div>
