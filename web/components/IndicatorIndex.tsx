@@ -494,7 +494,7 @@ export function IndicatorIndex({
               </ul>
               {!filtered && folds(list) && !open.includes(t.id) && (
                 <button
-                  className="dn-show-all"
+                  className="dn-cta dn-cta-wide dn-show-all"
                   onClick={(e) => {
                     const rows = e.currentTarget.previousElementSibling;
                     setOpen([...open, t.id]);

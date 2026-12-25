@@ -32,7 +32,6 @@
 .rankings-bar i { display:block; height:100%; background:var(--blue); }
 .rankings-bar b { position:absolute; top:-4px; bottom:-4px; border-left:2px dashed var(--color-ink); background:#fff; transform:translateX(-1px); }
 .rankings-list strong { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
-.rankings-more { min-height:44px; margin-top:12px; color:var(--blue); font-size:15px; text-decoration:underline; text-underline-offset:3px; }
 .rankings-empty { min-height:12rem; padding:28px 0; color:var(--soft); font-size:16px; }
 .rankings-empty button { min-height:44px; color:var(--blue); text-decoration:underline; }
 .rankings-loading { min-height:80rem; }

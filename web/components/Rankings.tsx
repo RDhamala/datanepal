@@ -324,12 +324,12 @@ export function Rankings({
       {list && count > FIRST && !failed && (
         <button
           type="button"
-          className="rankings-more"
+          className="dn-cta dn-cta-wide"
           disabled={!rows}
           aria-expanded={all}
           onClick={() => setAll(!all)}
         >
-          {all ? `Show the first ${FIRST}` : `Show all ${count}`}
+          {all ? `Show the first ${FIRST}` : `Show all ${count} local governments`}
         </button>
       )}
       {absent > 0 && (
