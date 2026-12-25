@@ -1,6 +1,6 @@
 {
   "source": "nso_census",
-  "retrieved_at": "2026-12-23T04:13:48.919876+00:00",
+  "retrieved_at": "2026-12-25T19:14:29.056097+00:00",
   "fingerprint": "e37608ff624c89c4eb8066c184d97ae2763b1d3a9fb1013a6cd87e79bb5e6e1e",
   "tables": {
     "census_absent_characteristics": 55308,
