@@ -81,6 +81,7 @@ export function MobileFigures({
               {period(s)}
               {s.status.toLowerCase().includes("provisional") && " · Provisional"}
             </small>
+            {s.secondary && <small>{s.secondary}</small>}
           </button>
         ))}
       </div>

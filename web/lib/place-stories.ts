@@ -28,7 +28,41 @@ export type Story = {
   url: string;
   text: string;
   points: Point[];
+  /** Where "Explore indicator" goes, when not to the story's own indicator. */
+  href?: string;
+  /** A second figure printed beneath the first, such as the year's average. */
+  secondary?: string;
 };
+
+/** A newer figure from another series, which a story can lead with. */
+export type Latest = {
+  indicatorId: string;
+  text: string;
+  /** "Mid-Nov 2026 · year on year". */
+  period: string;
+  status: string;
+  source: string;
+  url: string;
+};
+
+/**
+ * Inflation leads with the latest month on a year earlier, because that is
+ * what "inflation now" means. The fiscal year's average moves to the line
+ * beneath it, and its history stays the chart.
+ */
+export function leadWith(s: Story, latest: Latest): Story {
+  return {
+    ...s,
+    text: latest.text,
+    period: latest.period,
+    status: latest.status,
+    source: latest.source,
+    url: latest.url,
+    href: "/indicators/" + latest.indicatorId.replaceAll("_", "-") + "/",
+    note: "The chart shows each fiscal year's average.",
+    secondary: s.period.replace(/^FY .*\((.*)\)$/, "FY $1") + " average " + s.text,
+  };
+}
 
 // A note says what the title and period do not. A plain count needs none.
 export const census = [
