@@ -252,3 +252,16 @@ before anything ships.
 5. **Still open.**
 
 The status stays Proposed until the reply arrives.
+
+## Later the same day
+
+The owner has spoken to the publisher and considers the licence settled, so
+the written reply is no longer needed. Land cover then moved to **phase 2**:
+the launch carries only figures that are clean and settled, and these are
+model estimates whose built-up class triples in a single year, in a series
+that may break between its two releases. The counting step
+(`ingestion/sources/frtc_landcover.py`) is written and tested on a synthetic
+raster. It reads the rasters from a folder named by `DATANEPAL_LANDCOVER_DIR`,
+and every other run replays the committed snapshot. Nothing downstream of the
+raw table exists yet. The rasters still need an ICIMOD sign-in. The status
+stays Proposed until the dataset is built.
