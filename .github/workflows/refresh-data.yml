@@ -232,8 +232,20 @@ jobs:
 
           Changed files are in the commit; the diff is parquet, so read
           the published tables on the live branch rather than the binaries." || {
-              echo "::error title=Refreshed data is ready but has no pull request::If Settings > Actions > General does not allow GitHub Actions to create pull requests, open it by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
-              exit 1
+              # Expected, not a fault: the owner keeps "Allow GitHub Actions to
+              # create and approve pull requests" off and opens refresh PRs by
+              # hand. The data is tested and pushed, so the run is a success;
+              # a red run every month for a choice teaches everyone to ignore
+              # red. A warning and the summary carry the link instead. A real
+              # fault (ingest, dbt tests, export) still fails the refresh job.
+              URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
+              echo "::warning title=Refreshed data is ready: open its pull request by hand::$URL"
+              {
+                echo "## Refreshed data is ready"
+                echo
+                echo "Tested and pushed to \`$BRANCH\`. GitHub Actions may not open pull requests here, so open it by hand: $URL"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
             }
           fi
 
@@ -255,6 +267,9 @@ jobs:
   # the merge and dispatch CI on main, which the token may do.
   land:
     needs: publish
+    # Only when publish opened a pull request: not when nothing changed, and
+    # not when the pull request is left to be opened by hand.
+    if: ${{ needs.publish.outputs.pr != '' }}
     runs-on: ubuntu-latest
     # The pull request's checks take about twelve minutes.
     timeout-minutes: 60
