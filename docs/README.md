@@ -18,6 +18,7 @@ here are in [`CLAUDE.md`](../CLAUDE.md).
 
 | Page | Covers |
 |---|---|
+| [Flash I school census](cehrd-flash.md) | What is published, how places are matched and what is held |
 | [Poverty and farming estimates](nso-estimates.md) | What was transcribed, what is published and what is held |
 | [Seats since 2017](seat-history.md) | A local review of earlier elections, not published |
 | [ADB Key Indicators](research/adb-kidb-source.md) | National accounts taken through ADB |

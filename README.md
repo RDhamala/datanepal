@@ -1,7 +1,7 @@
 # DataNepal
 
-Nepal's public statistics in one place: population, poverty, budgets, health,
-prices, elections and more, for the country, its 7 provinces, 77 districts and
+Nepal's public statistics in one place: population, poverty, schools, budgets,
+health, prices, elections and more, for the country, its 7 provinces, 77 districts and
 753 local governments.
 
 **[datanepal.org](https://datanepal.org)** · Questions and corrections: info@datanepal.org
@@ -17,18 +17,23 @@ publisher.
 
 | Subject | Source | Detail |
 |---|---|---|
-| Census 2021: people, households, housing, literacy, school, work, migration | National Statistics Office (NSO) | Local government; some tables by ward |
+| Census 2021: people, households, housing, literacy, work, migration, birth registration | National Statistics Office (NSO) | Local government; some tables by ward |
 | Population projections | NSO | District to 2051, local government to 2036 |
 | Poverty estimates | NSO | Local government |
+| Agriculture census 2021/22: farms and farm land | NSO | District; land by local government |
+| Schools, students and teachers | Center for Education and Human Resource Development | Local government |
 | Federal grants to local governments | Ministry of Finance | Local government |
 | Local spending and transfers received | Financial Comptroller General Office | Local government |
+| Province spending by function | Financial Comptroller General Office | Province |
 | Health facilities | Ministry of Health and Population | Local government |
 | Disaster records | BIPAD Portal | Local government |
 | House of Representatives election 2026 | Election Commission | Constituency |
 | Rainfall | World Food Programme (WFP) | District |
 | Food prices | WFP | 25 market towns |
 | Provincial GDP | Nepal Rastra Bank | Province |
-| Consumer prices, exports and imports | Nepal Rastra Bank | National |
+| Prices, trade, remittances and reserves, some monthly | Nepal Rastra Bank | National |
+| Trade by partner country and kind of goods | Department of Customs | National |
+| Tourism | Ministry of Culture, Tourism and Civil Aviation | National |
 | National accounts and current account | NSO and Nepal Rastra Bank, through the Asian Development Bank | National |
 | World Development Indicators | World Bank | National |
 | Boundaries and place codes | OCHA | Local government |

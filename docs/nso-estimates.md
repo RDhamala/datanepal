@@ -6,7 +6,8 @@ rates and numbers of people are published (`int_poverty_estimates`); the
 poverty gap and severity are staged for review only. Both agricultural tables
 publish as `nso-nsca-2021-22`: holdings, land and parcels for Nepal, provinces
 and districts, and land with NSO's 95% limits for local governments. Farm
-population stays in staging. Collected on 20 December 2026; the survey table on 23 December 2026. The NSO published all three reports. The extracts are
+population stays in staging. Collected on 20 December 2026; the survey table on
+23 December 2026. The NSO published all three reports. The extracts are
 structured transcriptions of the indexed official tables, with the OCHA
 P-code appended during review. They are not copies of the portal spreadsheets.
 

@@ -56,7 +56,11 @@ walk it in order:
    pull requests". Off by default. Check it with
    `gh api repos/RDhamala/datanepal/actions/permissions/workflow` →
    `can_approve_pull_request_reviews: true`. Changing it is the owner's call,
-   not yours; ask, and note that the section has its own Save button.
+   not yours; ask, and note that the section has its own Save button. While it
+   is off the run still succeeds: it leaves the tested data on its branch, with a
+   warning and a link in the run summary for opening the PR by hand. Links 5-7
+   then do not run, so nothing reaches the site until someone opens that PR and
+   merges it.
 5. **The PR gets checks.** Events caused by `GITHUB_TOKEN` start no workflows,
    with two exceptions: `workflow_dispatch` and `repository_dispatch`. So the
    PR the job opens gets no `build`/`web` of its own; the job dispatches
@@ -121,7 +125,7 @@ already retried, a re-run is fine; say that is what you are doing.
 
 `gh workflow run "Refresh data" --repo RDhamala/datanepal --ref main`. It hits
 every upstream and, if anything changed, opens a PR that merges itself once
-checks pass -- an outward-facing action, so confirm with the user first. If the
+checks pass, or leaves a branch if Actions may not open one (link 4) -- an outward-facing action, so confirm with the user first. If the
 data has not changed since the last refresh, the job exits with
 "No data changes" and opens nothing; that is success.
 
