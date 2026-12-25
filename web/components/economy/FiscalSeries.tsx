@@ -42,7 +42,7 @@ const ACCENT = readerBlue;
 const MINUS = "\u2212";
 
 /** A figure as the page writes it, with a real minus sign before the symbol:
- *  "−Rs 1.5tn", "−2.4%", never "Rs -1.5tn". */
+ *  "−Rs 1.5 trillion", "−2.4%", never "Rs -1.5 trillion". */
 export function fiscalValue(v: number, unit: Unit | undefined) {
   const text = exactValue(Math.abs(v), unit);
   return v < 0 ? `${MINUS}${text}` : text;

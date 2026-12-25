@@ -207,7 +207,11 @@ function provinceRates(c: Context, i: number): Option {
     view: () => ({
       label: "Dashed line: Nepal " + display(nepal, i),
       head: ["Province", c.story.title, "Against Nepal"],
-      rows: rows.map((r) => [r.place.name, r.text, T.signed(r.value - nepal) + " pp"]),
+      rows: rows.map((r) => [
+        r.place.name,
+        r.text,
+        T.signed(r.value - nepal) + " percentage points",
+      ]),
       chart: <Deviations rows={rows} nepal={nepal} />,
       note: "Select a row for its gap with Nepal.",
     }),
@@ -234,7 +238,7 @@ function districtMap(c: Context, i: number): Option[] {
           P.rankOf(rows, r.value),
           placeLink(c, r.place),
           r.text,
-          T.signed(r.value - nepal) + " pp",
+          T.signed(r.value - nepal) + " percentage points",
         ]),
         chart: <DistrictMap rows={rows} nepal={nepal} pick={c.pick} />,
         note: "Darker is higher. Select a district.",
@@ -339,7 +343,9 @@ function rateLevels(c: Context, i: number): Option[] {
         rows: chain.map((p) => [
           placeLink(c, p),
           display(p.values[i], i),
-          p === c.nepal ? "—" : T.signed(p.values[i] - c.nepal.values[i]) + " pp",
+          p === c.nepal
+            ? "—"
+            : T.signed(p.values[i] - c.nepal.values[i]) + " percentage points",
         ]),
         chart: (
           <LevelDots
@@ -449,7 +455,7 @@ function bySex(c: Context): Option {
   // Seven rows around the chosen place, as in the ranking. The table has all.
   const at = others.findIndex((r) => r.place.id === place.id);
   const start = Math.max(0, Math.min(at - 3, others.length - 7));
-  const gap = (w: number, m: number) => T.signed(m - w) + " pp";
+  const gap = (w: number, m: number) => T.signed(m - w) + " percentage points";
   return {
     id: "sex",
     name: "By sex",

@@ -669,7 +669,7 @@ describe("formatting", () => {
     expect(formatWithUnit(-1_527_092_533_000, usd)).toBe("\u2212US$1.5T");
     expect(formatWithUnit(-12.5, usd)).toBe("\u2212US$12.50");
     const rs = { ...us.find((u) => u.unit_id === "npr_current")!, symbol: "Rs " };
-    expect(exactValue(-1_527_092_533_000, rs)).toBe("\u2212Rs 1.5tn");
+    expect(exactValue(-1_527_092_533_000, rs)).toBe("\u2212Rs 1.5 trillion");
   });
 
   it("stays quiet for actual values and speaks up otherwise", () => {

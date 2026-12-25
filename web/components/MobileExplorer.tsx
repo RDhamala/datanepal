@@ -24,7 +24,10 @@ function period(s: Story) {
 function value(s: Story) {
   if (s.id !== "gdp_current_npr") return s.text;
   const n = s.points.at(-1)!.value;
-  return n >= 1e12 ? (n / 1e12).toFixed(2) + " tn" : (n / 1e9).toFixed(1) + " bn";
+  // GDP is in rupees: "Rs 5.70 trillion", as the budget is written.
+  return n >= 1e12
+    ? "Rs " + (n / 1e12).toFixed(2) + " trillion"
+    : "Rs " + (n / 1e9).toFixed(1) + " billion";
 }
 
 export function MobileFigures({
