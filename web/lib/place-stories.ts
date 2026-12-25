@@ -1,5 +1,6 @@
 import type places from "../generated/home.json";
 import sources from "../generated/home-sources.json";
+import { rupees } from "./rupees";
 
 export type Place = (typeof places)[number];
 /** The order the district map lays its names out in, on the page and at build. */
@@ -208,13 +209,7 @@ export function fiscalStories(p: Place): Story[] {
         String(year + 1).slice(-2) +
         ")";
       const text =
-        id === "cpi_inflation_fiscal_year"
-          ? value.toFixed(2) + "%"
-          : "NPR " +
-            new Intl.NumberFormat("en-US", {
-              notation: "compact",
-              maximumFractionDigits: 2,
-            }).format(value);
+        id === "cpi_inflation_fiscal_year" ? value.toFixed(2) + "%" : rupees(value);
       return { year, value, text, label, status, dataset };
     });
     const latest = points.at(-1);

@@ -9,6 +9,7 @@ import {
   type Place,
   type Story,
 } from "@/lib/place-stories";
+import { rupees } from "@/lib/rupees";
 import { wardMeasures } from "@/lib/wards";
 import groups from "@/lib/breakdown-groups.json";
 import { PopulationPyramid } from "../PopulationPyramid";
@@ -87,11 +88,6 @@ export type Context = {
   table: boolean;
 };
 
-const compact = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumFractionDigits: 2,
-});
-const npr = (n: number) => "NPR " + compact.format(n);
 const levels = ["Nepal", "Provinces", "Districts", "Local governments"];
 const archive = "https://www.nsonepal.gov.np/content/7695/7695-population-2011/";
 const boundaries = (
@@ -258,7 +254,7 @@ function perPerson(
     const point = latest(p);
     if (!point || point.year !== year) return;
     const value = point.value / p.residents;
-    return { value, text: "NPR " + number.format(Math.round(value)) };
+    return { value, text: rupees(value) };
   };
   const nepal = each(c.nepal);
   if (!nepal) return [];
@@ -892,7 +888,7 @@ function fiscalOptions(c: Context): Option[] | undefined {
                 number.format(r.planned),
                 r.actual == null ? "Not reported" : number.format(r.actual),
               ]),
-              chart: <GrantPairs rows={rows} format={npr} />,
+              chart: <GrantPairs rows={rows} format={rupees} />,
               note:
                 "Actual transfers are published for two of the four years. Missing is not zero." +
                 (place.level < 3 ? " " + localSum(place) : ""),
@@ -908,7 +904,7 @@ function fiscalOptions(c: Context): Option[] | undefined {
               const parts = g.types.map((value, j) => ({ name: names[j], value }));
               return {
                 year: short(story.points[i].label),
-                text: npr(P.total(parts)),
+                text: rupees(P.total(parts)),
                 parts,
               };
             });
@@ -919,7 +915,7 @@ function fiscalOptions(c: Context): Option[] | undefined {
                 n,
                 ...years.map((y) => number.format(y.parts[j].value)),
               ]),
-              chart: <YearStacks years={years} noun="Allocated" format={npr} />,
+              chart: <YearStacks years={years} noun="Allocated" format={rupees} />,
               note: "Allocations are planned transfers.",
             };
           },
@@ -959,7 +955,11 @@ function fiscalOptions(c: Context): Option[] | undefined {
                       ...years.map((y) => number.format(Math.round(y.parts[i].value))),
                     ]),
                     chart: (
-                      <YearStacks years={years} noun="Amount and share" format={npr} />
+                      <YearStacks
+                        years={years}
+                        noun="Amount and share"
+                        format={rupees}
+                      />
                     ),
                     note: localSum(place),
                   };
