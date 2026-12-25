@@ -76,16 +76,20 @@ if (!home) {
   const footer =
     home.match(/<footer\b[^>]*class="site-footer"[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? "";
   const about = render("about") ?? "";
-  // The boundary licences ask for credit, and this one link gives it for every map.
-  for (const href of ["/", "/about/", "/about/#maps", "/about/#pilot", "/datasets/", "#main"]) {
+  for (const href of ["/", "/about/", "/about/#pilot", "/datasets/", "#main"]) {
     if (!footer.includes(`href="${href}"`)) fail("", `missing footer link to ${href}`);
   }
   if (!footer.includes("Back to top")) fail("", "missing footer controls");
   for (const href of ["/places/", "/indicators/", "/compare/"]) {
     if (!about.includes(`href="${href}"`)) fail("about", `missing navigation to ${href}`);
   }
-  for (const anchor of ["maps", "privacy", "corrections"]) {
+  for (const anchor of ["privacy", "corrections"]) {
     if (!about.includes(`id="${anchor}"`)) fail("about", `missing #${anchor}`);
+  }
+  // The boundary licences require this credit. It is the only one on the site.
+  const credit = render("datasets")?.match(/<p id="maps"[\s\S]*?<\/p>/)?.[0] ?? "";
+  for (const part of ["UN OCHA", "CC BY-IGO 3.0", "Open Knowledge Nepal", "CC BY 4.0"]) {
+    if (!credit.includes(part)) fail("datasets", `map credit does not name ${part}`);
   }
   // A wrong figure can be reported without an account anywhere.
   if (!/id="corrections"[^>]*>(?:<!--.*?-->)?<a href="mailto:/.test(about)) {

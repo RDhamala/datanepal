@@ -10,7 +10,7 @@ a district's local governments. Each is 660 px on its longer side.
 - Source: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), zoom 8
   for Nepal, 10 for the districts, and 11 for the smaller ones.
   The tiles over Nepal are SRTM and GMTED2010, courtesy of the U.S. Geological
-  Survey, both public domain. Credited under Map credits on the About page.
+  Survey, both public domain. Credited in the map line at the end of the Sources page.
 - Made on 2026-12-23. Elevation was placed on the atlas drawing
   (`lib/atlas/districts.json`) with an affine fit to the 77 district boxes, median
   error 0.3 of a drawing unit, then shaded from the north-west. Ground above about

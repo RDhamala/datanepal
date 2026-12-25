@@ -38,7 +38,7 @@ for (const [path, marker] of [
     throw new Error("Unexpected revision at " + path + ": " + actual + ", expected " + expected);
   }
   revision = actual;
-  if (!html.includes('class="dn-top"') || !html.includes('href="/about/#maps"')) {
+  if (!html.includes('class="dn-top"') || !html.includes('href="/about/#pilot"')) {
     throw new Error("Missing classic footer at " + path);
   }
   if (!html.includes(marker)) throw new Error("Missing content at " + path);
