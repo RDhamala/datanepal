@@ -21,9 +21,10 @@ something *wrong* -- a 404, a failed shape guard -- still stops the run, and so
 does one whose connector or `ingestion/http.py` has changed since its copy was
 recorded; the next good refresh records a new one.
 
-**A red refresh may have published.** If only the `report` job failed, the data
-went ahead and the run is red to name the sources that kept their old copy.
-Nothing needs fixing unless the same source is named again next month.
+**A green refresh may have kept an old copy.** The run warns and names the
+source in its summary, and the PR body says so too. Run the refresh again within
+two weeks: `scripts/watchdog.py` fails every day once a published source is more
+than 45 days old, about a fortnight after the monthly refresh that missed it.
 
 | Workflow | Trigger | What it does |
 |---|---|---|

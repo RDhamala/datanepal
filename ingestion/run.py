@@ -174,7 +174,7 @@ def report(kept: list[str], failed: list[str]) -> None:
             ):
                 if lines:
                     f.write(f"## {heading}\n\n" + "".join(f"- {x}\n" for x in lines) + "\n")
-    # Read by the refresh's pull request and its last job. One line, because
+    # Read by the refresh's pull request. One line, because
     # an output is one line; every entry already is.
     if path := os.environ.get("GITHUB_OUTPUT"):
         with open(path, "a", encoding="utf-8") as f:
