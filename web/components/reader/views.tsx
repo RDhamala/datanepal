@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/kit/SourceLink";
 import { type ReactNode } from "react";
 import {
   censusStory,
@@ -92,7 +93,8 @@ const levels = ["Nepal", "Provinces", "Districts", "Local governments"];
 const archive = "https://www.nsonepal.gov.np/content/7695/7695-population-2011/";
 const boundaries = (
   <>
-    2011 figures use later boundaries. <a href={archive}>CBS 2011 ↗</a>
+    2011 figures use later boundaries.{" "}
+    <SourceLink dataset="cbs-nphc-2011-local">CBS 2011</SourceLink>
   </>
 );
 const localSum = (p: Place) =>

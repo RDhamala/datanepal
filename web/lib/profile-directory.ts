@@ -7,7 +7,7 @@ export type Breakdown = {
   start: string;
   status: string;
   unit: string;
-  source: { publisher: string; url: string; licence: string };
+  source: { dataset: string; publisher: string; url: string; licence: string };
   rows: {
     member: string;
     label: string;

@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/kit/SourceLink";
 import { formatNumber } from "@/lib/format";
 import {
   period,
@@ -67,7 +68,7 @@ function Table({ table: t, note }: { table: Breakdown; note: string | null }) {
       </table>
       {note && <p>{note}</p>}
       <div className="lp-line">
-        <a href={t.source.url}>{t.source.publisher}</a>
+        <SourceLink dataset={t.source.dataset}>{t.source.publisher}</SourceLink>
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ export function writeProfileTables(dir, profiles, observations, members, dataset
   const byPlace = new Map(profiles.map((p) => [p.id, new Map()]));
   const labels = new Map(members.map((m) => [m.dimension_id + "=" + m.member_id, m]));
   const sources = new Map(datasets.map((d) => [d.dataset_id, {
-    publisher: d.publisher_name_en, url: d.url, licence: d.licence_id,
+    dataset: d.dataset_id, publisher: d.publisher_name_en, url: d.url, licence: d.licence_id,
   }]));
 
   for (const o of observations) {

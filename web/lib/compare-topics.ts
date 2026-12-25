@@ -132,6 +132,7 @@ export function shareComparisons(places: Place[], loaded: Loaded): Comparison[] 
         status: "Rate",
         source: "National Statistics Office",
         url: "https://censusresults.nsonepal.gov.np/",
+        dataset: "nso-nphc-2021",
         text: cells[0].text,
         points: [cells[0]],
       },

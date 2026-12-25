@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/components/kit/SourceLink";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "@/components/kit/Link";
 import { useCitation } from "@/components/useCitation";
@@ -38,6 +39,7 @@ type Props = {
 type Drawing = {
   period: string;
   source: string[];
+  dataset: string;
   note: string;
   chart: ReactNode;
   head: string[];
@@ -102,6 +104,7 @@ function poverty({ places, selected }: Props): Drawing {
   return {
     period: "2022/23 · Estimates",
     source: [story.source, story.url],
+    dataset: story.dataset,
     note:
       story.note +
       " Dot: estimate. Bar: likely range. Places whose ranges overlap may not really differ.",
@@ -158,6 +161,7 @@ function health({ places, selected, loaded }: Props): Drawing {
   return {
     period: meta.health + " · For every 10,000 people",
     source: meta.sources["mohp-nhfr"],
+    dataset: "mohp-nhfr",
     note: "Public health posts and centres on the government’s registry. City residents also use hospitals.",
     chart: (
       <Bars
@@ -192,6 +196,7 @@ function disasters({ places, selected, loaded }: Props): Drawing {
   return {
     period: period + (local ? " · Recorded deaths" : " · A year, per 100,000 people"),
     source: loaded!.meta.sources["bipad-incidents"],
+    dataset: "bipad-incidents",
     note:
       "From the national register, which depends on someone reporting each disaster. " +
       (local
@@ -248,6 +253,7 @@ function rain({ places, selected, loaded }: Props): Drawing {
   return {
     period: "1989 to 2018 average · Satellite estimates",
     source: meta.sources["wfp-rainfall-npl"],
+    dataset: "wfp-rainfall-npl",
     note: "Averages across each area. A single town can be far wetter or drier.",
     chart: (
       <Bars
@@ -291,6 +297,7 @@ function groups(
   return {
     period: "2021 Census · Share of " + (spec.base ?? "residents"),
     source: ["National Statistics Office", "https://censusresults.nsonepal.gov.np/"],
+    dataset: "nso-nphc-2021",
     note:
       spec.note +
       (lines.length > shown.length ? " The table lists every group." : "") +
@@ -429,7 +436,7 @@ export function TopicChart(props: Props) {
           )}
           <p className="cmp-note">{drawing.note}</p>
           <footer>
-            <a href={drawing.source[1]}>{drawing.source[0]} ↗</a>
+            <SourceLink dataset={drawing.dataset}>{drawing.source[0]}</SourceLink>
             <button
               onClick={() =>
                 cite(

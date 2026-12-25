@@ -39,6 +39,7 @@ test("Nepal's inflation leads with the latest month, not the year's average", as
     status: "actual",
     source: "Nepal Rastra Bank",
     url: "",
+    dataset: "nrb-cpi",
     text: "3.08%",
     points: [],
   };

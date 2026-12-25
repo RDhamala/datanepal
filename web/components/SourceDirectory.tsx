@@ -1,5 +1,6 @@
 "use client";
 
+import { OutLink } from "@/components/kit/OutLink";
 import { useEffect, useState } from "react";
 import Link from "@/components/kit/Link";
 import { CopyLink } from "@/components/kit/CopyLink";
@@ -131,7 +132,7 @@ export function SourceDirectory({ sources }: { sources: Dataset[] }) {
                   <dt>Publisher</dt>
                   <dd>
                     {s.homepage ? (
-                      <a href={s.homepage}>{s.publisher} ↗</a>
+                      <OutLink href={s.homepage}>{s.publisher} ↗</OutLink>
                     ) : (
                       s.publisher
                     )}
@@ -166,13 +167,13 @@ export function SourceDirectory({ sources }: { sources: Dataset[] }) {
                   )}
                   <dt>Licence</dt>
                   <dd>
-                    <a href={s.terms}>{s.licence} ↗</a>
+                    <OutLink href={s.terms}>{s.licence} ↗</OutLink>
                   </dd>
                 </dl>
                 <div>
                   <h2>{s.title}</h2>
-                  <a href={s.url}>Visit original source ↗</a>
-                  {s.method && <a href={s.method}>Methodology ↗</a>}
+                  <OutLink href={s.url}>Visit original source ↗</OutLink>
+                  {s.method && <OutLink href={s.method}>Methodology ↗</OutLink>}
                   {s.credit && <p>{s.credit}</p>}
                   {s.notes.length > 0 && <h3>What to know</h3>}
                   {s.notes.map((note, i) => (

@@ -1,3 +1,4 @@
+import { OutLink } from "@/components/kit/OutLink";
 import Link from "@/components/kit/Link";
 import { ROLE } from "@/components/editorial/system";
 import type { SourceDataset } from "@/lib/data";
@@ -186,22 +187,14 @@ export function SourceNote({ sources }: { sources: SourceDataset[] }) {
                 full, with the access date, instead of "via". */}
             {requiredCredit(s) ? (
               <>
-                {s.publisher}.{" "}
-                <a href={s.url} rel="noopener noreferrer" target="_blank">
-                  {requiredCredit(s)}
-                </a>
+                {s.publisher}. <OutLink href={s.url}>{requiredCredit(s)}</OutLink>
               </>
             ) : s.acquired_indirectly && s.acquired_from !== s.publisher ? (
               <>
-                {s.publisher}, via{" "}
-                <a href={s.url} rel="noopener noreferrer" target="_blank">
-                  {s.acquired_from}
-                </a>
+                {s.publisher}, via <OutLink href={s.url}>{s.acquired_from}</OutLink>
               </>
             ) : (
-              <a href={s.url} rel="noopener noreferrer" target="_blank">
-                {s.publisher}
-              </a>
+              <OutLink href={s.url}>{s.publisher}</OutLink>
             )}
             <span className="text-ink-faint"> ({s.vintage})</span>
           </span>
