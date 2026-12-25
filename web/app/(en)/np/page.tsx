@@ -6,7 +6,7 @@ import { placePreview } from "@/lib/share";
 import { PlacePage } from "@/components/place/PlacePage";
 
 export const metadata: Metadata = {
-  title: "Nepal",
+  title: "Nepal statistics: population, economy and more",
   description:
     "Nepal in data: population, education, economy, government, health and more, " +
     "with the provinces, districts and local governments beneath.",

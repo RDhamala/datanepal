@@ -18,11 +18,11 @@ export const metadata: Metadata = {
   */
   alternates: { canonical: "./" },
   title: {
-    default: "DataNepal — Nepal, in data",
+    default: "DataNepal: Official statistics for Nepal",
     template: "%s — DataNepal",
   },
   description:
-    "Open, documented public data for Nepal. Population, economy and geography for every province and district, with every figure traceable to its publisher.",
+    "Official statistics for Nepal: population, economy, education, health, elections and more, down to all 753 local governments, each figure with its source.",
   /*
     No title, description or url here. A page's Open Graph block replaces its
     parent's whole, and only place pages set one (lib/share.ts, for their own

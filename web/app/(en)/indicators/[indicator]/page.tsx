@@ -18,6 +18,7 @@ import { citeIndicator } from "@/lib/cite";
 import { CiteThis } from "@/components/kit/CiteThis";
 import datasetSections from "@/generated/sections";
 import { FiscalSeriesProfile } from "@/components/indicator/FiscalSeriesProfile";
+import { nepalTitle } from "@/lib/seo";
 import { IndicatorProfile } from "@/components/indicator/IndicatorProfile";
 
 /*
@@ -47,7 +48,7 @@ export async function generateMetadata({
   const i = await indicatorBySlug(indicator);
   if (!i) return {};
   return {
-    title: i.name_en,
+    title: nepalTitle(i.name_en),
     description: metaDescription(i.definition ?? `${i.name_en} for Nepal.`),
   };
 }

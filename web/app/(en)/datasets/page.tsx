@@ -6,7 +6,7 @@ import { siteDatasets } from "@/lib/registry";
 import { SourceDirectory, type Dataset } from "@/components/SourceDirectory";
 
 export const metadata: Metadata = {
-  title: "Sources",
+  title: "Sources of Nepal statistics",
   description: "Sources, publishers and reference years for DataNepal’s statistics.",
 };
 
