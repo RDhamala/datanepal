@@ -135,8 +135,6 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
 @media(max-width:719px) {
  .dn-search,#indicators { width:calc(100% - 36px); }
  .dn-search { padding:18px 0; }
- .dn-search p { font-size:14px; }
- .dn-search p b { font-size:18px; }
  #main .dn-search .home-search input { font-size:clamp(25px,7vw,34px); padding:5px 0 5px 34px; }
  .home-search > svg { width:22px; height:22px; }
  .dn-suggest { justify-content:space-between; gap:0 6px; font-size:clamp(12px,3.4vw,14px); }
@@ -271,9 +269,9 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
 @media (max-width:719px) {
   body:has(.dn-home dialog[open]),body:has(#atlas[data-expanded=true]) { overflow:hidden; }
   .dn-home .dn-search { padding:12px 0 0; }
-  /* The name on one line and what it covers on the next, sized to fit 320 px. */
-  .dn-home .dn-search p { font-size:clamp(11px,calc((100vw - 36px)/25.5),15px); white-space:nowrap; margin:0 0 4px; }
-  .dn-home .dn-search p b { display:block; }
+  /* Out of sight, to keep a phone's first screen clean, but still in the page
+     for search engines and screen readers. */
+  .dn-home .dn-search p { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .dn-home .dn-suggest { margin:0; }
   .dn-home .dn-map { padding-top:10px; }
   .dn-home .dn-viewport { margin:0 auto; }
