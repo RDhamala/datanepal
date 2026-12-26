@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 
-/** The outline beside the name, in the shape the stylesheet also draws. */
+/** The outline in the square beside the name, which the stylesheet draws. */
 const MARK = fs.readFileSync(path.join(process.cwd(), "assets/mark.svg"), "utf8");
 const { d } = MARK.match(/ d="(?<d>[^"]+)"/)!.groups!;
 
