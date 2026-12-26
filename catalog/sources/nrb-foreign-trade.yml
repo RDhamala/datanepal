@@ -1,0 +1,67 @@
+dataset_id: nrb-foreign-trade
+title: Nepal — Merchandise Trade by Partner and Kind of Goods (NRB Database on Nepalese Economy)
+description: >
+  Merchandise exports, imports and the trade balance of Nepal in rupees, by
+  fiscal year: with India, China and all other countries, and by the ten
+  sections of the Standard International Trade Classification. From three
+  workbooks on the External Sector page of Nepal Rastra Bank's Database on
+  Nepalese Economy. NRB compiles them from the Department of Customs'
+  records.
+publisher_org_id: nrb
+acquired_from_org_id: nrb
+acquisition_method: official_download
+source_tier: A
+url: https://www.nrb.org.np/database-on-nepalese-economy/external-sector/
+licence_id: gov-open
+commercial_reuse: not_stated
+rights_review_status: reviewed_ok
+geographic_granularity: country
+update_frequency: annual
+revises_published_values: true
+ingestion_difficulty: moderate
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Goods crossing the border as customs records them. Services, such as
+#   tourism and transport, are not included, and neither is unrecorded trade.
+# - Exports are valued free on board and imports with cost, insurance and
+#   freight, so the balance overstates the gap in the goods themselves.
+# - Exports count goods made from imported materials at full value. In 2082/83
+#   NRB's list of major exports to India has Rs 129 billion of soybean oil,
+#   and its list of imports from other countries has Rs 122 billion of crude
+#   soybean oil. A rise in exports is not a rise in what Nepal produces by the
+#   same amount.
+# - Only India and China are named. All other countries are one group.
+# - The kinds of goods exported to China in 2075/76 are missing: NRB's sheet
+#   has no row for that year. China's total for the year is published, from
+#   NRB's table by partner.
+# - In 2076/77 NRB's sheet for all partners counts Rs 1.57 billion of exports
+#   as crude materials that its sheets by partner count as food. Both are
+#   published as printed.
+# - The newest year is provisional, and NRB revises earlier years.
+# - Only fiscal years from 2075/76 (2018/19) are published, because the
+#   platform dates fiscal years from a cited seed that starts there. Earlier
+#   years, from 2069/70, stay in staging.
+# - NRB states no reuse licence; the site footer claims all rights reserved.
+#   `gov-open` and attribution are the standing project decision recorded
+#   against the `nrb` organisation in catalog/registry. See
+#   docs/research/nrb-economy-source.md.
+caveats:
+  - >-
+    Goods recorded by customs only; services and unrecorded trade are left
+    out.
+  - >-
+    Imports include freight and insurance and exports do not, so the gap looks
+    larger.
+  - >-
+    Exports count goods made from imported materials at full value, such as
+    soybean oil.
+  - >-
+    Only India and China are named; other countries are one group.
+  - >-
+    Source gaps are kept as printed: goods sent to China in 2075/76 are
+    missing.
+  - >-
+    The newest year is provisional. No reuse licence stated; we reuse it with
+    attribution. Ask the publisher before commercial use.
+raw_schemas: [raw_nrb_foreign_trade]
+feeds: [observation_dimensions, observations]

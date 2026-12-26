@@ -1,0 +1,69 @@
+table: places
+title: Nepal places
+title_ne: नेपालका स्थानहरू
+description: >
+  Every place DataNepal can attach an observation to, across all types:
+  country, provinces, districts, local units, the 6,743 wards, protected
+  areas, the 165 House of Representatives constituencies and 25 market towns.
+  Keyed by a stable internal place_id with explicit parent relationships.
+sources: [datanepal-internal]
+grain: One row per place.
+geography_level: mixed
+caveats:
+  - >
+    Markets (place_type market) are the 25 towns whose food prices the World
+    Food Programme collects, each a child of the local unit its point falls in.
+    They are points, not areas, and have no admin_level.
+  - >
+    Wards (place_type ward, admin_level 4) are the 6,743 the 2021 census
+    enumerated, each a child of its local unit. No source publishes a national
+    ward code, so theirs, registered in place_identifiers as datanepal_ward, is
+    composed from the local unit's P-code and the ward number, and so are their
+    names. They have no boundary, area or centre, and no start date: some wards
+    have been redrawn since 2017 and no source held here dates each one.
+  - >
+    place_id is a DataNepal surrogate, not a source code. Source identifiers
+    (OCHA P-codes, Wikidata QIDs) live in place_identifiers so a place survives
+    a source renumbering its codes.
+  - >
+    Parent relationships are explicit foreign keys, not derived from P-code
+    substrings. Substring nesting works for the administrative hierarchy and
+    breaks for constituencies and protected areas.
+  - >
+    Electoral constituencies (place_type electoral_constituency) are the 165
+    first-past-the-post seats of the 2017 delimitation, each a child of its
+    district. Their names are composed from the district's name and the seat
+    number, not taken from a source; they carry no boundary and no area, and
+    their validity starts open because the delimitation's date of effect is
+    not held. A constituency is not a sum of local units -- seats are drawn
+    from wards, so some local units are split between two.
+  - >
+    Nepali names cover the country, all 7 provinces, all 77 districts and 752
+    of 753 local units. Local units come from NSO, the publisher of record,
+    which keys each Devanagari name by the same romanisation its census tables
+    use -- so the two join on a string both sides already agree on rather than
+    being matched across independent transliterations. Wikidata is the fallback
+    and supplies three units whose NSO row is excluded for a transcoding or
+    truncation defect (nso_name_exclusions.csv). Districts come from Wikidata,
+    67 of 77 by name and 10 through district_name_fixes.csv. One local unit,
+    Pariwartan, has no name: NSO's Nepali for it is a different name rather
+    than a different spelling, and nothing available here settles which is
+    current. NULL means no verified name exists; names are never
+    transliterated.
+  - >
+    This table includes places that no longer exist. Filter on is_current
+    unless you specifically want historical geography. is_current is derived
+    from valid_to being NULL and is never stored separately.
+  - >
+    Validity is the half-open interval [valid_from, valid_to). valid_from is
+    NULL for the country and for protected areas, meaning no verified start
+    date rather than existence without beginning.
+  - >
+    Local units carry valid_from 2017-03-10, the date 744 were gazetted. The
+    count later rose to 753 and the gazette date for the additional nine, all
+    in Madhesh, is not established — so that date is right for 744 of them and
+    possibly early for nine.
+  - >
+    Pre-federal districts have a NULL parent_place_id. They nested under zones
+    and development regions, which are not modelled, and old Nawalparasi
+    spanned what are now two provinces, so naming one would be false.

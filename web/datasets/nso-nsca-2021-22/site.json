@@ -1,0 +1,42 @@
+{
+  "datasets": {
+    "nso-nsca-2021-22": {
+      "title": "Agriculture census",
+      "ownView": true
+    }
+  },
+  "indicators": {
+    "agricultural_holdings": {
+      "reaches": "district",
+      "ownView": true
+    },
+    "agricultural_holding_area": {
+      "reaches": "local",
+      "ownView": true
+    },
+    "agricultural_parcels": {
+      "reaches": "district",
+      "ownView": true
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "agriculture census",
+        "farms",
+        "farm holdings",
+        "holdings",
+        "landholding"
+      ],
+      "pages": ["/indicators/agricultural-holdings/"]
+    },
+    {
+      "words": ["farm land", "agricultural land area", "cultivated land", "hectares"],
+      "pages": ["/indicators/agricultural-holding-area/"]
+    },
+    {
+      "words": ["land parcels", "plots", "land fragmentation"],
+      "pages": ["/indicators/agricultural-parcels/"]
+    }
+  ]
+}

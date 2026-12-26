@@ -1,0 +1,56 @@
+dataset_id: cehrd-flash
+title: Nepal — Flash I school census
+description: >
+  The education ministry's start-of-year school census, as the Centre for
+  Education and Human Resource Development (CEHRD) publishes it in the annexes
+  to its Flash I report. Ingested: schools, students in grades 1 to 12 and
+  teachers in community schools, for every local government, district,
+  province and Nepal, from the 2081 (2024/25) and 2082 (2025/26) editions,
+  the two published as spreadsheets.
+publisher_org_id: cehrd
+acquired_from_org_id: cehrd
+acquisition_method: official_download
+source_tier: A
+url: https://cehrd.gov.np/content/15831/flash-i-report-2082/
+acquisition_url: https://cehrd.gov.np/content/14541/annex-file/
+methodology_url: https://giwmscdnone.gov.np/media/pdf_upload/Flash%201%20Report%202082_zopasfi.pdf
+licence_id: gov-open
+commercial_reuse: not_stated
+rights_review_status: reviewed_ok
+geographic_granularity: municipality
+update_frequency: annual
+revises_published_values: false
+ingestion_difficulty: moderate
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Reuse terms: none stated. Neither the Flash pages, the reports nor
+#   cehrd.gov.np's footer carry a licence, copyright or terms-of-use statement
+#   (checked 23 December 2026). gov-open is this project's record for exactly
+#   that: published by a government body with no explicit licence, reused with
+#   attribution, not verified.
+# - robots.txt on cehrd.gov.np: "User-agent: * / Crawl-delay: 10", no Disallow.
+#   The spreadsheets are on giwmscdnone.gov.np, which has no robots.txt.
+# - Editions 2074 to 2080 are on cehrd.gov.np as PDF reports or empty pages, so
+#   only 2081 and 2082 are read.
+# - Places are matched by name: the annexes carry no codes. See
+#   int_cehrd_flash_places and the two cehrd_flash_ seeds.
+# - Read but not published: teachers in institutional schools (2082 repeats
+#   2081's figures), teachers in 2081 (three tables disagree), Annex 12's
+#   students per teacher (names out of step with figures), and Annex 7's
+#   enrolment rates. docs/cehrd-flash.md has the evidence for each.
+caveats:
+  - >-
+    Students are counted where they study, so a town with large schools gains
+    students from the places around it.
+  - >-
+    Teachers are for community schools in 2025/26 only. CEHRD's private-school
+    teacher figures repeat the year before, and its 2024/25 teacher tables
+    disagree with each other.
+  - >-
+    Enrolment rates are not shown. CEHRD's local rates reach over 1,000% where
+    the population they divide by is too small, and its net rates stop at 100%.
+  - >-
+    No reuse terms stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
+raw_schemas: [raw_cehrd_flash]
+feeds: [observation_dimensions, observations]

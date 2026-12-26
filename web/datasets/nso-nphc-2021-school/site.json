@@ -1,0 +1,19 @@
+{
+  "indicators": {
+    "population_by_school_attendance": {
+      "reaches": "local"
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "school",
+        "school attendance",
+        "out of school",
+        "children in school",
+        "never attended school"
+      ],
+      "pages": ["/indicators/population-by-school-attendance/"]
+    }
+  ]
+}

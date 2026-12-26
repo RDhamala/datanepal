@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: bipad_municipality_crosswalk
+    description: >
+      The BIPAD portal's local-unit ids, mapped to the spine's P-codes. BIPAD
+      publishes no P-code. Units are only ever compared within one district and
+      one unit type, where both lists hold the same number. There, `name` (597)
+      is the same romanised name; `position` (107) is the nearest of the
+      remaining units by centre point, taken only where each is the other's
+      nearest; `elimination` (49) is the one unit left. No spelling is scored.
+      `python -m ingestion.crosswalks.bipad_places` regenerates both seeds.
+    columns:
+      - name: municipality_id
+        tests: [unique, not_null]
+      - name: ocha_pcode
+        tests: [unique, not_null]
+      - name: method
+        tests:
+          - not_null
+          - accepted_values:
+              values: [name, position, elimination]

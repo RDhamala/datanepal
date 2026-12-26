@@ -1,0 +1,142 @@
+[
+  [
+    [
+      "voter",
+      "vote",
+      "voting",
+      "turnout",
+      "voter turnout",
+      "election",
+      "election result",
+      "ballot",
+      "parliament",
+      "member of parliament",
+      "candidate",
+      "party",
+      "parties",
+      "political party",
+      "political parties",
+      "seat"
+    ],
+    [
+      "/topics/elections/",
+      "/indicators/hor-fptp-elected-member/",
+      "/indicators/hor-fptp-votes-received/",
+      "/indicators/hor-fptp-seats-won/",
+      "/indicators/hor-pr-vote-share-pct/",
+      "/indicators/hor-pr-votes-received/"
+    ]
+  ],
+  [
+    [
+      "electricity",
+      "electric",
+      "electrification",
+      "power",
+      "power supply",
+      "grid",
+      "light",
+      "bijuli",
+      "बिजुली"
+    ],
+    ["/indicators/households-by-lighting/", "/indicators/electricity-access-pct/"]
+  ],
+  [
+    [
+      "internet",
+      "online",
+      "broadband",
+      "wifi",
+      "mobile",
+      "mobile phone",
+      "phone",
+      "smartphone",
+      "telephone",
+      "computer",
+      "laptop"
+    ],
+    [
+      "/indicators/households-by-facility/",
+      "/indicators/internet-users-pct/",
+      "/indicators/mobile-subscriptions-per100/"
+    ]
+  ],
+  [
+    ["water", "tap water", "drinking", "safe water", "khanepani", "खानेपानी"],
+    ["/indicators/households-by-drinking-water/"]
+  ],
+  [
+    ["toilet", "sanitation", "latrine", "bathroom"],
+    ["/indicators/households-by-toilet/"]
+  ],
+  [
+    ["remittance", "remit", "money sent home"],
+    [
+      "/indicators/remittances-received-usd/",
+      "/indicators/remittances-percent-gdp/",
+      "/indicators/absent-population-abroad/"
+    ]
+  ],
+  [
+    [
+      "migration",
+      "migrant",
+      "migrant worker",
+      "emigration",
+      "foreign employment",
+      "working abroad"
+    ],
+    [
+      "/indicators/absent-population-abroad/",
+      "/indicators/absent-population-by-country/",
+      "/indicators/absent-population-by-reason/",
+      "/topics/labour/"
+    ]
+  ],
+  [
+    [
+      "budget",
+      "grant",
+      "federal grant",
+      "transfer",
+      "fiscal transfer",
+      "federal transfer",
+      "expenditure"
+    ],
+    [
+      "/indicators/federal-transfers-to-local-governments/",
+      "/indicators/local-government-expenditure/",
+      "/topics/government/"
+    ]
+  ],
+  [
+    ["cooking", "firewood", "lpg", "cooking gas"],
+    [
+      "/indicators/households-by-cooking-fuel/",
+      "/indicators/clean-cooking-fuel-access-pct/"
+    ]
+  ],
+  [
+    ["job", "occupation", "farming", "farmer", "self employed"],
+    [
+      "/indicators/population-by-industry/",
+      "/indicators/population-by-employment-status/",
+      "/indicators/population-by-economic-activity/"
+    ]
+  ],
+  [
+    ["land ownership", "women property", "property", "house ownership"],
+    [
+      "/indicators/households-by-female-property/",
+      "/indicators/households-by-house-ownership/"
+    ]
+  ],
+  [
+    ["inflation", "mahangi", "महँगी"],
+    [
+      "/indicators/cpi-inflation-monthly/",
+      "/indicators/cpi-inflation-fiscal-year/",
+      "/indicators/cpi-inflation-annual/"
+    ]
+  ]
+]

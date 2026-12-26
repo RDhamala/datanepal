@@ -1,0 +1,3 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+facility_type,Type of health facility,,"DataNepal's grouping of the registry's facility levels: primary care, hospital, Ayurveda and other traditional medicine, clinic, laboratory or imaging, and not stated. Exhaustive and disjoint; 'all' is every registered facility.",false
+operator,Who runs it,,"Whether the registry lists a facility under government, federal to local, or not. Exhaustive and disjoint; 'all' is their sum.",false

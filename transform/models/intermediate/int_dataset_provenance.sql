@@ -1,0 +1,79 @@
+{{ config(materialized = 'table') }}
+
+/*
+  The provenance dates that can be read from the data rather than typed into
+  the catalog: when each dataset was last retrieved, and the span it covers.
+
+  These were hand-maintained in the catalog source YAML, and nothing in the
+  pipeline ever updated them. After the 2026-12-15 refresh every source still
+  claimed to have been retrieved on 2026-08-23, the World Bank's coverage still
+  ended at 2024 with eleven indicators reaching 2025, and COD-AB still said
+  2024 for a release whose stated reference period runs to 2026-09-30. On a
+  platform whose argument is provenance, a date that understates freshness is
+  still a false date, and it got more wrong with every monthly run.
+
+  retrieved      the latest successful dlt load of the dataset's raw schema.
+                 Where a dataset loads through two schemas (COD-AB's table and
+                 its geometry), the older of the two: the dataset is only as
+                 fresh as its stalest part.
+  time_coverage  first-last year of the dataset's observations. COD-AB has no
+                 observations, so it uses OCHA's own stated reference period
+                 from the HDX package metadata. A dataset with neither (the
+                 Wikidata names) is a live snapshot, so it covers the year it
+                 was retrieved.
+*/
+
+with loads as (
+    -- Written by catalog/sync_seeds.py from each source's `raw_schemas`.
+    select * from {{ ref('gen_dataset_loads') }}
+),
+
+retrieved as (
+    select
+        dataset_id,
+        -- The health facility registry loads from dated recordings, so a
+        -- monthly load of an old one must not claim a new retrieval.
+        case dataset_id
+            when 'mohp-nhfr' then (
+                select max(recorded_on) from {{ ref('stg_mohp__facility_counts') }}
+            )
+            else cast(timezone('UTC', min(last_load)) as date)
+        end as retrieved
+    from loads
+    group by dataset_id
+),
+
+observed as (
+    select
+        dataset_id,
+        min(year(period_start)) as first_year,
+        max(year(period_end))   as last_year
+    from {{ ref('int_observations') }}
+    group by dataset_id
+),
+
+stated as (
+    select
+        'cod-ab-npl'                                       as dataset_id,
+        year(cast(reference_start as date))                as first_year,
+        year(cast(coalesce(reference_end, last_modified) as date)) as last_year
+    from {{ source('raw_hdx_admin', 'package') }}
+),
+
+spans as (
+    select * from observed
+    union all
+    select * from stated
+    where dataset_id not in (select dataset_id from observed)
+)
+
+select
+    r.dataset_id,
+    r.retrieved,
+    case
+        when s.first_year is null then cast(year(r.retrieved) as varchar)
+        when s.first_year = s.last_year then cast(s.first_year as varchar)
+        else s.first_year || '-' || s.last_year
+    end as time_coverage
+from retrieved r
+left join spans s using (dataset_id)

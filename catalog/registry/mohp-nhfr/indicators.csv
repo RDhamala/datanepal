@@ -1,0 +1,2 @@
+indicator_id,dataset_id,topic_id,name_en,name_ne,definition,default_unit_id,value_type,is_additive,notes,list_order
+health_facilities,mohp-nhfr,health,Registered health facilities,,"Facilities on the Ministry of Health's register on the day it was read, by type and by whether government runs them.",count,numeric,true,"Counts registered facilities, not beds, staff or quality. Private ones appear only once registered. About 1% are closed but still counted.",870

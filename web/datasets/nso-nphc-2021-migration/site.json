@@ -1,0 +1,36 @@
+{
+  "indicators": {
+    "moved_within_nepal_rate": {
+      "ownView": true,
+      "reaches": "local"
+    },
+    "population_by_former_home": {
+      "page": false
+    },
+    "movers_by_former_province": {
+      "page": false
+    },
+    "movers_by_reason": {
+      "page": false
+    },
+    "movers_by_length_of_stay": {
+      "page": false
+    },
+    "population_by_birthplace": {
+      "page": false
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "internal migration",
+        "moved within nepal",
+        "moving",
+        "birthplace",
+        "born elsewhere",
+        "marriage migration"
+      ],
+      "pages": ["/indicators/moved-within-nepal-rate/"]
+    }
+  ]
+}

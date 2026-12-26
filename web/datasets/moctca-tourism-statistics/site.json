@@ -1,0 +1,34 @@
+{
+  "datasets": {
+    "moctca-tourism-statistics": {
+      "title": "Tourism statistics"
+    }
+  },
+  "indicators": {
+    "mountaineering_climbers": {
+      "page": false
+    },
+    "mountaineering_teams": {
+      "page": false
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "tourism",
+        "tourists",
+        "tourist arrivals",
+        "visitors to nepal",
+        "foreign visitors",
+        "national park visitors",
+        "trekking",
+        "mountaineering",
+        "everest expeditions",
+        "climbing permits",
+        "tourism earnings",
+        "tourism income"
+      ],
+      "pages": ["/topics/tourism/", "/indicators/tourist-arrivals/"]
+    }
+  ]
+}

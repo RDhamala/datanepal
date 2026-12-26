@@ -1,0 +1,2 @@
+indicator_id,dataset_id,topic_id,name_en,name_ne,definition,default_unit_id,value_type,is_additive,notes,list_order
+population,cod-ps-npl,population,Population,जनसंख्या,"Resident population. Years after the last census are projections, not counts.",persons,numeric,true,"Totals appear beside their parts, by sex and age: add the parts or use the total, never both.",10

@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: raw_nso_migration
+    schema: raw_nso_migration
+    description: >
+      Birthplace, last home and moves within Nepal from the same census, loaded
+      by a connector of its own so that editing it leaves the raw_nso_census and
+      raw_nso_wards snapshots valid.
+    tables:
+      - name: census_migration
+        description: >
+          People by birthplace (Indv22) and by last home (Indv25), and people
+          who moved within Nepal by province they came from (Indv27), years
+          since the move (Indv28) and main reason (Indv29). One row per area,
+          table, sex and category with the total as category 'all'. Includes one
+          set of rows per district at level 'institutional'.
+      - name: ward_birthplace
+        description: >
+          People of each ward by whether they were born in its local
+          government, elsewhere in Nepal or abroad. One row per ward.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

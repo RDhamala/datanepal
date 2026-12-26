@@ -1,0 +1,73 @@
+dataset_id: nrb-cmefs
+title: Nepal — Current Macroeconomic and Financial Situation (Nepal Rastra Bank, monthly)
+title_ne: चालु आर्थिक तथा वित्तीय स्थिति
+description: >
+  Nepal Rastra Bank's monthly reading of the economy, from the tables
+  workbook it publishes with each Current Macroeconomic and Financial
+  Situation report. Workers' remittances, the current account and the
+  overall balance of payments by fiscal year and for the fiscal year so far;
+  exports, imports and the trade balance for the fiscal year so far; consumer
+  price inflation on the same month a year earlier; and gross foreign
+  exchange reserves and the months of imports they cover, at the end of each
+  Nepali month. Usually six to eight weeks behind the month it describes.
+publisher_org_id: nrb
+acquired_from_org_id: nrb
+acquisition_method: official_download
+source_tier: A
+url: https://www.nrb.org.np/category/current-macroeconomic-situation/?department=red
+licence_id: gov-open
+commercial_reuse: not_stated
+rights_review_status: reviewed_ok
+geographic_granularity: country
+update_frequency: monthly
+revises_published_values: true
+ingestion_difficulty: moderate
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Monthly flows are fiscal-year-to-date totals, as NRB prints them: the
+#   figure for the end of Kartik is the sum from Shrawan 1. They are labelled
+#   "first four months of FY 2083/84" and compared only with the same months
+#   a year earlier. The twelfth month is the whole year and is not published
+#   as a part of it.
+# - Months are Nepali months, dated by np_fiscal_months, a Bikram Sambat
+#   calendar table the build checks against every cited fiscal year
+#   (ADR-0023). NRB labels a month by the Gregorian month its last day falls
+#   in: "mid-November" is the end of Kartik.
+# - Status: a fiscal year NRB marks P anywhere in the workbook, and the
+#   edition's own year, are provisional; years marked R or unmarked are
+#   actual.
+# - Fiscal years from 2075/76 (2018/19), where np_fiscal_years starts; the
+#   monthly CPI from 2076/77, where NRB's annex starts.
+# - For 2077/78 and 2078/79 the overall CPI changes are the figures NRB
+#   printed at the time on the 2014/15 base; recomputing from the chained
+#   2023/24 index differs by up to 0.24 points. NRB's printed change is
+#   published, and the connector names that window.
+# - Whole-year trade comes from nrb-foreign-trade and the current account as
+#   a share of GDP from adb-kidb-nrb, not from here.
+#   assert_nrb_cmefs_agrees_with_annual_sources checks the tables agree.
+# - The December 2026 edition's monthly trade annex ended in a row of #REF!
+#   errors for its newest month. The connector drops a final row of errors,
+#   and only that, so trade can be a month behind the other series.
+# - The same edition's reserves annex prints mid-October 2025 with figures
+#   from two other months (dollars: mid-November 2026's; rupees:
+#   mid-November 2025's; implied Rs 109 a dollar against Rs 140 either
+#   side). The connector drops it by name in KNOWN_BAD_ROWS and fails once
+#   NRB corrects it.
+# - NRB states no reuse licence; the site footer claims all rights reserved.
+#   `gov-open` and attribution are the standing project decision recorded
+#   against the `nrb` organisation in catalog/registry. See
+#   docs/research/nrb-economy-source.md.
+caveats:
+  - >-
+    Monthly flows are totals for the year so far, compared with the same
+    months a year earlier.
+  - >-
+    The last two fiscal years are provisional.
+  - >-
+    Mid-October 2025 reserves are left out: NRB's tables repeat other months'
+    figures there.
+  - >-
+    No reuse licence stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
+raw_schemas: [raw_nrb_cmefs]
+feeds: [observation_dimensions, observations]

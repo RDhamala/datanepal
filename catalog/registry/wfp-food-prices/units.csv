@@ -1,0 +1,5 @@
+unit_id,unit_kind,symbol,name_en,currency_code,price_basis,notes,name_ne,symbol_ne,ne_reviewed
+npr_per_kg,currency,रू,Nepalese rupees per kilogram (current prices),NPR,current,A retail price. Never summed.,नेपाली रुपैयाँ प्रति किलोग्राम (चालू मूल्य),रू,false
+npr_per_litre,currency,रू,Nepalese rupees per litre (current prices),NPR,current,A retail price. Never summed.,नेपाली रुपैयाँ प्रति लिटर (चालू मूल्य),रू,false
+npr_per_dozen,currency,रू,Nepalese rupees per dozen (current prices),NPR,current,A retail price for twelve. Never summed.,नेपाली रुपैयाँ प्रति दर्जन (चालू मूल्य),रू,false
+npr_each,currency,रू,Nepalese rupees per item (current prices),NPR,current,A retail price for one. Never summed.,नेपाली रुपैयाँ प्रति गोटा (चालू मूल्य),रू,false

@@ -1,0 +1,6 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+school_attendance,all,All,सबै,0,
+school_attendance,attending,Attending school,,1,
+school_attendance,attended_before,Attended before,,2,
+school_attendance,never_attended,Never attended,,3,
+school_attendance,not_stated,Not stated,उल्लेख नभएको,4,

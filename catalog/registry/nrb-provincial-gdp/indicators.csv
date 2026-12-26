@@ -1,0 +1,2 @@
+indicator_id,dataset_id,topic_id,name_en,name_ne,definition,default_unit_id,value_type,is_additive,notes,list_order
+gdp_current_npr,nrb-provincial-gdp,economy,Gross domestic product,कुल गार्हस्थ उत्पादन,"The value of everything produced in a fiscal year, at that year's prices. Province figures add up to Nepal's.",npr_current,numeric,true,"Provinces add up to Nepal. Current prices, so years cannot be compared without adjusting for inflation. The newest year is provisional.",480

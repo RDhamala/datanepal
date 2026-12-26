@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: raw_wfp_food_prices
+    schema: raw_wfp_food_prices
+    description: >
+      World Food Programme retail food prices by market and month, via HDX.
+      Markets carry WFP ids and a point, no P-code; wfp_market_crosswalk ties
+      each to its local unit. See ingestion/sources/wfp_food_prices.py.
+    tables:
+      - name: prices
+        description: One row per market, food and month, from 2001, as WFP publishes it.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

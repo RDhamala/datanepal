@@ -1,0 +1,12 @@
+{
+  "dataset_id": "nso-population-composition-2024",
+  "publisher": "National Statistics Office",
+  "title": "Population Composition of Nepal",
+  "vintage": "2024",
+  "source_url": "https://censusnepal.cbs.gov.np/results/files/result-folder/Final%20Population%20Composition.pdf",
+  "national_and_provincial": "Table 3.3",
+  "district": "Annex 2",
+  "licence_id": "nso-official-statistics",
+  "contains_personal_data": false,
+  "geography": "2011 counts as tabulated in the 2021 census report for seven provinces and 77 districts. No local estimates."
+}

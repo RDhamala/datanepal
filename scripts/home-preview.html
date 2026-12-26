@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DataNepal · Census explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#15202d;font:16px/1.5 Arial,sans-serif;--blue:#174f88;--red:#b42040;--line:#d4dce0;font-variant-numeric:tabular-nums}main,header,footer{max-width:1200px;margin:auto;padding:0 20px}header,footer,.row,nav,.crumbs{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{height:80px;border-bottom:1px solid var(--line)}h1,h2,h3,.logo,output,input{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.045em;line-height:1.12;margin:0}.logo{font-size:35px;font-weight:bold;display:flex;gap:10px;align-items:center;color:#15202d}a,button,select{color:var(--blue);font:inherit;background:none;border:0;padding:0;text-decoration:none;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}button:hover,a:hover{text-decoration:underline;color:var(--red)}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,path:focus-visible{outline:3px solid #ad2340;outline-offset:2px}nav{gap:26px}nav a{color:inherit;font-size:15px}small,.fine,footer{font-size:14px;color:#4e5d6c}.search{max-width:800px;margin:35px auto 22px;position:relative}label{display:flex;align-items:center;gap:20px;padding:9px 0;border-bottom:1px solid}input{font-size:46px;border:0;min-width:0;flex:1;color:inherit}input::placeholder{color:#4e5d6b}kbd{border:1px solid var(--line);padding:0 6px;border-radius:3px}#try{display:flex;gap:19px;align-items:center;font-size:14px}#try button,footer a,.source{text-decoration:underline;text-underline-offset:4px}#results{position:absolute;background:white;width:100%;z-index:3;box-shadow:0 6px 20px #15202d24;max-height:310px;overflow:auto}#results button{width:100%;padding:7px 14px;justify-content:space-between;border-bottom:1px solid var(--line);text-align:left;gap:12px}#results button:hover{background:#f1f7fc}
+#map{position:relative;border-block:1px solid var(--line);background:#f3f8fc;padding:16px 0 12px}#atlas{width:90%;display:block;margin:auto;max-height:535px}path{stroke:white;stroke-width:9;fill:#91bada;cursor:pointer}path.near{fill:#487eb1}path.active{fill:var(--red)}path:hover,path:focus-visible{fill:#174f88}#detail{position:absolute;top:30px;right:22px;text-align:right;max-width:45%;pointer-events:none}#detail h1{font-size:clamp(32px,4vw,55px);margin:6px 0 8px;overflow-wrap:anywhere}#detail b{font-size:29px;font-weight:400}#detail a{pointer-events:auto}.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:bold;color:#475769}#controls{padding:0 18px;gap:6px}select{border:1px solid #bccad3;background:white;padding:0 10px;max-width:240px;font-size:15px;color:#192c41}.crumbs{gap:11px;justify-content:start}.crumbs span{color:#556676}#labels{pointer-events:none;font:150px Arial}
+#indicators{padding:52px 0}.rule{border-bottom:1px solid #182738;padding-bottom:10px}h2,h3{font-size:38px}#layout{display:grid;grid-template-columns:40% 1fr}#metrics{padding:24px 34px 0 0}#metrics button{width:100%;border-bottom:1px solid var(--line);padding:15px 12px;text-align:left;justify-content:space-between;color:inherit;gap:12px}#metrics button[aria-pressed=true]{background:#eaf4fc;box-shadow:inset 3px 0 var(--blue);color:var(--blue);font-weight:bold}article{border-left:1px solid var(--line);padding:26px 0 0 42px}h3{margin:8px 0}output{display:block;color:var(--blue);font-size:58px}p{margin:12px 0}.bar{display:grid;width:100%;grid-template-columns:42px auto 104px;align-items:center;gap:12px;color:inherit}.track{background:#eef2f6}.ink{display:block;background:#80a8c8;height:16px}.bar[aria-pressed=true] .ink{background:#174f88}.bar strong{text-align:right}.delta{color:var(--blue)}table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right}th:first-child{text-align:left}footer{border-top:1px solid #192c41;padding-block:16px}.sources{border-top:1px solid var(--line);display:flex;gap:16px;flex-wrap:wrap;margin-top:25px}.sources a{font-size:14px}#chooser{display:none}#info{margin:12px 0;font-size:15px}
+@media(max-width:760px){header,main,footer{padding-inline:14px}header{height:64px}.logo{font-size:27px}nav{gap:12px}nav a{font-size:14px}nav a:last-child,kbd,#metrics{display:none}.search{margin:16px auto 12px}input{font-size:clamp(24px,6.9vw,35px)}label{gap:9px}label svg{width:20px}#try{gap:12px;font-size:13px}#try button:last-child{display:none}#map{display:flex;flex-direction:column;padding:0 0 12px}#atlas{width:100%}#detail{position:relative;top:auto;right:auto;text-align:left;max-width:none;padding:12px 12px 0;order:-1}#detail h1{font-size:30px;margin:0}#detail b{font-size:22px}#detail a{position:absolute;right:10px;bottom:-10px;top:auto;font-size:13px}#detail .kicker{font-size:11px}#labels{display:none}#controls{padding:0 10px}#controls select{width:100%;min-width:0;max-width:none;font-size:16px}#controls .picks{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#controls select:last-child:nth-child(3){grid-column:span 2}.crumbs{gap:6px;font-size:14px;line-height:1.1}#layout{display:block}article{padding:18px 0;border:0}#indicators{padding:26px 0}h2,h3{font-size:29px}#chooser{display:block;width:100%;max-width:none;margin-top:14px;font-size:16px}output{font-size:46px}.sources{gap:8px}.bar{gap:5px;grid-template-columns:38px auto 88px}footer{gap:6px;padding-block:12px}.rule{gap:4px}.rule h2{max-width:80%}}
+</style>
+<header><a class="logo" href="#NP"><svg viewBox="0 0 28 32" width="26" height="30" aria-hidden="true"><polygon points="1,1 24,16 12,16 27,30 1,30" fill="#b42040"/><circle cx="7" cy="11" r="2" fill="white"/><circle cx="7" cy="23" r="2.4" fill="white"/></svg>DataNepal</a><nav><a href="#indicators">Indicators</a><a href="#sources">Sources</a></nav></header>
+<main>
+<section class="search"><label><svg width="28" height="28" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="19" y1="19" x2="28" y2="28"/></svg><input autocomplete="off" aria-label="Search places and figures" placeholder="Find a place or a figure" id="search"><kbd>/</kbd></label><div id="results"></div><div id="try"><small>Try</small></div></section>
+<section id="map"><svg id="atlas" viewBox="-800 -220 10000 5500" aria-label="Nepal districts. Select a district or use the selectors below." role="group"></svg><div id="detail"></div><div class="row" id="controls"><div class="crumbs"></div><div class="picks"></div></div></section>
+<section id="indicators"><div class="row rule"><h2 id="title">National indicators</h2><a href="#map">↑ Map</a></div><div id="layout"><div id="metrics"></div><select id="chooser" aria-label="Indicator"></select><article aria-live="polite"></article></div></section>
+<footer id="sources"><span>DataNepal · Census preview</span><a href="https://www.nsonepal.gov.np/content/7695/7695-population-2011/">2011 census archive ↗</a><a href="https://censusresults.nsonepal.gov.np/">2021 census results ↗</a></footer></main>
+<script>
+const [data,shapes]=DATA_GOES_HERE;
+const $=s=>document.querySelector(s), entries=Object.entries(data), atlas=$('#atlas'), search=$('#search');
+const metrics=['Literacy rate','Households','Living abroad','Population aged 5+','Literate population'];
+const notes=['People aged 5 and over who can read and write.','Households counted at the census.','People reported by their households as living abroad on census day.','People aged five years or older.','People aged five or older who can read and write.'];
+const nf=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
+const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const name=c=>escapeText(data[c][0]),parent=c=>data[c][1],level=c=>({2:'Country',4:'Province',6:'District',9:'Local government'})[c.length];
+const initial=location.hash.slice(1).split('/');
+let place=Object.hasOwn(data,initial[0])?initial[0]:'NP',m=Number(initial[1])||0,year=1,tab=false;
+if(!Number.isInteger(m)||!metrics[m])m=0;
+const val=(c,i,y)=>data[c][2][i*2+y],fmt=(x,i=m)=>i===0?x.toFixed(1)+'%':nf.format(x);
+const label=(c)=>parent(c)?name(parent(c))+' / '+level(c):'National overview';
+const stat=c=>'<div class="kicker">'+label(c)+'</div><h1>'+name(c)+'</h1><div><b>'+fmt(val(c,m,1))+'</b> '+metrics[m].toLowerCase()+'</div><small>2021 Census · '+(m?'Count':'Rate')+'</small><div><a href="#indicators">See indicators ↓</a></div>';
+function preview(c){$('#detail').innerHTML=stat(c)}
+function save(){try{history.replaceState(null,'','#'+place+'/'+m)}catch{}}
+const buttons=(id,t)=>'<button type="button" data-id="'+id+'">'+t+'</button>';
+const labels={Darchula:[790,600,340,460],Humla:[1830,490,2470,55],Kailali:[978,2040,505,2720],Dang:[2440,2970,2240,3810],Gorkha:[4750,2550,4700,1600],Kathmandu:[5390,3260,6070,2500],Rautahat:[5430,4060,5130,4830],Taplejung:[7810,3500,8020,2550],Jhapa:[8020,4530,7690,5130]};
+let layer='';
+for(const [c,d] of Object.entries(shapes)){
+ const el=document.createElementNS(atlas.namespaceURI,'path');
+ for(const [k,v] of Object.entries({d,tabindex:0,role:'button','aria-label':data[c][0]+' district','data-id':c,'fill-rule':'evenodd'}))el.setAttribute(k,v);
+ el.onpointerenter=()=>preview(c);el.onpointerleave=()=>preview(place);el.onfocus=()=>preview(c);el.onblur=()=>preview(place);
+ el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(c)}};
+ atlas.append(el);
+ const a=labels[data[c][0]];
+ if(a){const [x,y,u,v]=a;layer+='<g data-label="'+c+'"><line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="#586879" stroke-width="8"/><circle cx="'+x+'" cy="'+y+'" r="31" stroke="white" stroke-width="15"/><text x="'+u+'" y="'+(v<y?v-28:v+140)+'" text-anchor="middle">'+name(c)+'</text></g>'}
+}
+atlas.insertAdjacentHTML('beforeend','<g id="labels">'+layer+'</g>');
+function selectPlace(size,root,title){
+ return '<select aria-label="'+title+'" data-size="'+size+'"><option value="'+root+'">'+title+'</option>'+entries.filter(([c])=>c.length===size&&(root==='NP'||parent(c)===root)).sort((a,b)=>a[1][0].localeCompare(b[1][0])).map(([c])=>'<option value="'+c+'" '+(place.startsWith(c)?'selected':'')+'>'+name(c)+'</option>').join('')+'</select>'
+}
+function pick(c,focus){
+ place=c;year=1;tab=false;save();preview(c);
+ const district=c.slice(0,6),province=c.slice(0,4);
+ for(const path of atlas.querySelectorAll('path')){
+   const id=path.dataset.id;path.classList.toggle('active',id===district);
+   path.classList.toggle('near',c.length===4&&id.startsWith(c));path.setAttribute('aria-pressed',String(id===district))
+ }
+ atlas.querySelectorAll('[data-label]').forEach(g=>g.setAttribute('fill',g.dataset.label===district?'#b42040':'#15202d'));
+ const chain=[];for(let key=c;key;key=parent(key))chain.unshift(key);
+ $('.crumbs').innerHTML=chain.map(k=>k===c?'<span>'+name(k)+'</span>':buttons(k,name(k))).join(' / ');
+ $('.picks').innerHTML=selectPlace(4,'NP','All provinces')+' '+selectPlace(6,province,'All districts')+(c.length>=6?' '+selectPlace(9,district,'Local governments'):'');
+ if(focus)$('[data-size="'+focus+'"]')?.focus({preventScroll:true});
+ $('#title').textContent=(c==='NP'?'National':level(c))+' indicators';
+ render();
+}
+function render(){
+ $('#metrics').innerHTML=metrics.map((t,i)=>'<button data-m="'+i+'" aria-pressed="'+(m===i)+'">'+t+' <span>'+fmt(val(place,i,1),i)+'</span></button>').join('')+'<p class="fine">2021 Census · Latest counts and rates</p>';
+ $('#chooser').innerHTML=metrics.map((t,i)=>'<option value="'+i+'" '+(i===m?'selected':'')+'>'+t+'</option>').join('');
+ chart()
+}
+function chart(){
+ let a=val(place,m,0),b=val(place,m,1),max=m?Math.max(1,a,b):100;
+ let delta=b-a,sign=delta>0?'+':'',relative=a>0?' ('+sign+nf.format(100*delta/a)+'%)':'';
+ let change=sign+nf.format(delta)+(m?'':' percentage points')+relative;
+ let vis=tab?'<table><thead><tr><th>Census</th><th>'+metrics[m]+'</th></tr></thead><tbody>'+[a,b].map((v,i)=>'<tr><th>'+(2011+10*i)+'</th><td>'+fmt(v)+'</td></tr>').join('')+'</tbody></table>':[a,b].map((v,i)=>'<button class="bar" data-y="'+i+'" aria-pressed="'+(year===i)+'"><span>'+(2011+10*i)+'</span><span class="track"><span class="ink" style="width:'+100*v/max+'%"></span></span><strong>'+fmt(v)+'</strong></button>').join('');
+
+ $('article').innerHTML='<div class="kicker">'+name(place)+' / '+level(place)+'</div><h3>'+metrics[m]+'</h3><output>'+fmt(year?b:a)+'</output><small>'+(year?2021:2011)+' Census · '+(m?'Count':'Rate')+'</small><p id="info">'+notes[m]+'</p><div class="row"><strong>2011 to 2021</strong><button id="switch">'+(tab?'Show as chart':'Show as table')+'</button></div>'+vis+'<p class="delta">'+change+' since 2011</p><p class="fine">'+(place.length===9?'Local counts exclude institutions. ':m===1?'Includes institutional households. ':'')+'2011 counts use the later geographic structure.</p><div class="sources"><a class="source" href="https://www.nsonepal.gov.np/content/7695/7695-population-2011/">CBS 2011 · Table '+(m===2?'1.10':m===1?'2.1':'2.6')+' ↗</a><a class="source" href="https://censusresults.nsonepal.gov.np/">NSO 2021 ↗</a></div>'
+}
+function metric(i){m=i;tab=false;year=1;save();preview(place);render()}
+const results=$('#results');
+function closeSearch(){results.replaceChildren();search.value=''}
+function suggest(){
+ const q=search.value.trim().toLowerCase();if(!q){closeSearch();return}
+ const hits=entries.filter(([c,d])=>(d[0]+' '+(parent(c)?data[parent(c)][0]:'')).toLowerCase().includes(q)).sort((a,b)=>Number(b[1][0].toLowerCase()===q)-Number(a[1][0].toLowerCase()===q));
+ results.innerHTML=metrics.map((t,i)=>(t+(i===2?' migration abroad':'' )).toLowerCase().includes(q)?'<button data-m="'+i+'">'+t+'<small>Indicator</small></button>':'').join('')+hits.slice(0,9).map(([c])=>buttons(c,name(c)+'<small>'+label(c)+'</small>')).join('')||'<p>No results. Try a district name.</p>'
+}
+$('#try').insertAdjacentHTML('beforeend',buttons('NP0327','Kathmandu')+buttons('NP0436401','Chumanubri')+'<button data-m="0">Literacy</button><button data-m="2">Migration</button>');
+search.oninput=suggest;
+document.onkeydown=e=>{
+ if(e.key==='Escape'){closeSearch();search.focus()}
+ if(e.key==='/'&&document.activeElement!==search){e.preventDefault();search.focus()}
+ if(e.target===search&&e.key==='Enter')results.querySelector('button')?.click();
+ if((e.target===search||results.contains(e.target))&&e.key==='ArrowDown'){e.preventDefault();(e.target===search?results.firstElementChild:e.target.nextElementSibling)?.focus()}
+ if(results.contains(e.target)&&e.key==='ArrowUp'){e.preventDefault();(e.target.previousElementSibling||search).focus()}
+};
+document.onchange=e=>{if(e.target.dataset.size)pick(e.target.value,e.target.dataset.size);if(e.target.id==='chooser')metric(+e.target.value)};
+document.onclick=e=>{
+ const b=e.target.closest('[data-m],[data-id],[data-y],#switch,.logo');
+ const fromSearch=!!e.target.closest('.search');
+ if(e.target!==search)closeSearch();
+ if(!b)return;
+ if(b.matches('.logo')){e.preventDefault();pick('NP');scrollTo(0,0)}
+ if(b.dataset.id){pick(b.dataset.id);if(fromSearch)$('#map').scrollIntoView()}
+ if(b.dataset.m!=null){metric(+b.dataset.m);if(fromSearch)$('#indicators').scrollIntoView();else $('#metrics [aria-pressed=true]').focus({preventScroll:true})}
+ if(b.id==='switch'){tab=!tab;chart();$('#switch').focus({preventScroll:true})}
+ if(b.dataset.y!=null){year=+b.dataset.y;chart();$('.bar[aria-pressed=true]').focus({preventScroll:true})}
+};
+pick(place)
+</script></html>

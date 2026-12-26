@@ -1,0 +1,56 @@
+{
+  "datasets": {
+    "cehrd-flash": {
+      "title": "Schools and teachers",
+      "ownView": true
+    }
+  },
+  "indicators": {
+    "schools": {
+      "reaches": "local",
+      "ownView": true
+    },
+    "school_students": {
+      "reaches": "local",
+      "ownView": true
+    },
+    "community_school_teachers": {
+      "reaches": "local",
+      "ownView": true
+    },
+    "community_school_students_per_teacher": {
+      "reaches": "local",
+      "ownView": true
+    }
+  },
+  "search": [
+    {
+      "words": [
+        "schools",
+        "number of schools",
+        "private schools",
+        "community schools",
+        "flash report",
+        "bidyalaya",
+        "विद्यालय"
+      ],
+      "pages": ["/indicators/schools/"]
+    },
+    {
+      "words": ["students", "enrolment", "enrollment", "pupils"],
+      "pages": ["/indicators/school-students/"]
+    },
+    {
+      "words": [
+        "teachers",
+        "student teacher ratio",
+        "pupil teacher ratio",
+        "students per teacher"
+      ],
+      "pages": [
+        "/indicators/community-school-teachers/",
+        "/indicators/community-school-students-per-teacher/"
+      ]
+    }
+  ]
+}

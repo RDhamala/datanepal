@@ -1,0 +1,83 @@
+dataset_id: nso-nsca-2021-22
+title: Nepal — National Sample Census of Agriculture 2021/22 (NSO)
+title_ne: राष्ट्रिय नमुना कृषि गणना २०७८
+description: >
+  The National Statistics Office's seventh census of agriculture. Farm
+  holdings, the land they operate (wet and dry) and their parcels for Nepal,
+  the seven provinces and 77 districts, and farm land for all 753 local
+  governments with NSO's margins of error. Every figure is a sample estimate,
+  recorded during fieldwork from 19 April to 2 June 2022.
+publisher_org_id: nso
+acquired_from_org_id: nso
+acquisition_method: pdf_extraction
+source_tier: A
+url: https://nsonepal.gov.np/content/7507/
+licence_id: gov-open
+commercial_reuse: not_stated
+rights_review_status: reviewed_ok
+vintage: '2022'
+geographic_granularity: mixed
+update_frequency: one-off
+revises_published_values: false
+ingestion_difficulty: moderate
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Two tables, transcribed from the official reports into
+#   ingestion/snapshots/nso/ (docs/nso-estimates.md): the national report's
+#   table 1 (holdings, wet/dry/all land and parcels for Nepal, provinces and
+#   districts) and the technical report on reliability's M1 and M2 (farm
+#   population and land for local governments, with standard errors, 95%
+#   limits and relative standard errors). The connector checks intervals
+#   against standard errors, local land against districts, districts against
+#   provinces and Nepal, and Nepal against table 1: 4,130,789 holdings,
+#   2,218,409.9 ha, 11,583,950 parcels.
+# - Places. The extracts carry P-codes attached during transcription, which
+#   are not a publisher's identifier. int_nsca_places resolves every row again
+#   from NSO's printed names, the way the population census is matched:
+#   (district, base name, unit type), the type from the name's suffix and
+#   required to agree with the spine. 724 of 753 local names match the spine
+#   or NSO's 2021 census spelling directly; 29 are in nsca_name_fixes (15 by
+#   elimination, 14 in pairs), and 9 district spellings in
+#   nsca_district_names. assert_nsca_places_agree_with_pcodes fails the build
+#   unless both routes reach the same place for all 838 rows. They do.
+# - Uncertainty. Median relative standard error of local land is 8.1%. Nine
+#   of 753 exceed 25%, the largest Kathmandu Metropolitan City at 45% (400 ha);
+#   none exceeds 50%. Published in observation_intervals with NSO's own limits.
+# - The 753 local estimates sum to 2,218,416 ha against 2,218,409.9 nationally;
+#   each district reconciles within the rounding of its local estimates.
+# - Farm population (M1) is transcribed and checked but not published: it has
+#   no province or district figure. Its 753 estimates sum to 19,447,954
+#   against the report's national 19,447,955.
+# - Wet land is low land that holds surface water and suits main paddy; dry
+#   land is all other. Not irrigated versus unirrigated.
+# - Dated to the enumeration window (national report, section 1.8). The
+#   census's reference year for activity, such as crops, is 2021 (section
+#   1.5); none of those measures is published.
+# - Licence, rechecked 2026-12-24: the NSO page for the census results
+#   (content/7507) states no licence or reuse terms; nsonepal.gov.np's
+#   robots.txt disallows nothing (Crawl-delay: 10). agricensusnepal.gov.np,
+#   which hosts the technical report, did not answer. The population census's
+#   nso-official-statistics rests on its own portal's how-to-use page
+#   (censusresults.nsonepal.gov.np), which does not cover this report, so it
+#   is not borrowed. `gov-open` is the project's value for government data
+#   published without explicit terms (ADR-0006), as for NSO's poverty
+#   estimates: reusable with attribution, not verified. Anyone relying on
+#   these figures commercially should confirm terms with NSO.
+# - Relative standard errors are NSO's own (M2), published in
+#   observation_intervals. The bands on the site are 547 under 10%, 197 from
+#   10% to 25% and 9 over 25%.
+caveats:
+  - >-
+    A sample census: every figure is an estimate. For local governments the
+    margin of error is shown; in nine it is over 25% of the figure.
+  - >-
+    Local farm land comes from a separate table from the district figures, and
+    adds up to them only within rounding.
+  - >-
+    A holding is a farm run by one holder, not a household. Wet land is land
+    that holds water for paddy, not irrigated land.
+  - >-
+    No reuse terms stated; we reuse it with attribution. Ask the office before
+    commercial use.
+raw_schemas: [raw_nso_estimates]
+feeds: [observation_dimensions, observation_intervals, observations]

@@ -1,0 +1,12 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+cofog,all,All functions,,0,
+cofog,general_public_services,General public services,,1,
+cofog,defence,Defence,,2,
+cofog,public_order_safety,Public order and safety,,3,
+cofog,economic_affairs,Economic affairs,,4,
+cofog,environmental_protection,Environmental protection,,5,
+cofog,housing_community_amenities,Housing and community amenities,,6,
+cofog,health,Health,,7,
+cofog,recreation_culture_religion,"Recreation, culture and religion",,8,
+cofog,education,Education,,9,
+cofog,social_protection,Social protection,,10,

@@ -1,0 +1,8 @@
+{
+  "source": "mof_transfers",
+  "retrieved_at": "2026-12-25T19:07:59.791820+00:00",
+  "fingerprint": "669b3a285ddb0ec653101831547e9b90d35c137fc438a6781d51239d03cc2567",
+  "tables": {
+    "local_transfers": 3012
+  }
+}

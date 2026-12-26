@@ -1,0 +1,9 @@
+pcode,area,headcount_pct,low_95,high_95,sample_households
+NP,Nepal,20.27,18.65,21.89,9600
+NP01,Koshi,17.19,13.79,20.60,1416
+NP02,Madhesh,22.53,18.54,26.53,1392
+NP03,Bagmati,12.59,10.10,15.08,2028
+NP04,Gandaki,11.88,8.65,15.11,1200
+NP05,Lumbini,24.35,19.59,29.10,1416
+NP06,Karnali,26.69,21.70,31.68,1008
+NP07,Sudurpaschim,34.16,29.08,39.24,1140

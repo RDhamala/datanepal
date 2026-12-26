@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw_mohp_facilities
+    schema: raw_mohp_facilities
+    description: >
+      The Ministry of Health's National Health Facility Registry, counted by
+      local government at ingestion. No facility, name or contact is stored.
+    tables:
+      - name: facility_counts
+        description: >
+          Facilities by registry local government code, level and authority,
+          one set per dated recording in ingestion/snapshots/nhfr/.
+      - name: _dlt_loads
+        description: dlt's load log.

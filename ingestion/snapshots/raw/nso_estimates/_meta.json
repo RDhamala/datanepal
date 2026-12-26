@@ -1,0 +1,11 @@
+{
+  "source": "nso_estimates",
+  "retrieved_at": "2026-12-25T19:16:17.682535+00:00",
+  "fingerprint": "90fd106fdfeafe9de1853c0e5f717f89da0a05cf1e718af94bd6bd5eb145ec58",
+  "tables": {
+    "agriculture_2021_22": 85,
+    "agriculture_local_2021_22": 753,
+    "poverty_2023": 830,
+    "poverty_survey_2022_23": 8
+  }
+}

@@ -1,0 +1,46 @@
+dataset_id: wfp-rainfall-npl
+title: Nepal — Rainfall Indicators at Subnational Level
+description: >
+  Rainfall for each province and district in every ten-day period since January
+  1981, in millimetres, with its 1989 to 2018 average. The World Food Programme
+  averages the CHIRPS version 2 grid of the Climate Hazards Center, UC Santa
+  Barbara, inside each boundary. Published here: complete years, complete
+  monsoon seasons (June to September), and the average for each month.
+publisher_org_id: wfp
+acquired_from_org_id: hdx
+acquisition_method: aggregator_download
+source_tier: B
+url: https://data.humdata.org/dataset/npl-rainfall-subnational
+licence_id: cc-by-4.0
+licence_statement_url: https://data.humdata.org/dataset/npl-rainfall-subnational
+methodology_url: https://www.chc.ucsb.edu/data/chirps
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+geographic_granularity: district
+update_frequency: monthly
+revises_published_values: true
+ingestion_difficulty: easy
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - These are estimates from satellite images corrected with rain gauges on a
+#   grid of about 5 km, not gauge readings. Nepal's own gauges are run by the
+#   Department of Hydrology and Meteorology, whose figures for one station can
+#   differ widely from the average over a district.
+# - Each figure is an average over the whole area of a province or district.
+#   Small districts rest on few grid cells: Bhaktapur has 4 and Lalitpur 15.
+#   There is no figure for local governments.
+# - Only figures the source marks final are published. Forecasts and
+#   preliminary figures are dropped, so the latest weeks are missing by design
+#   and a year or a monsoon appears once all of it is final.
+# - WFP publishes no national figure. Nepal's is worked out by DataNepal from
+#   the seven provinces, weighted by their grid cells.
+caveats:
+  - >-
+    Satellite and gauge estimates, averaged over a province or district; none
+    for local governments.
+  - >-
+    Only final figures are shown, so the latest weeks are missing.
+  - >-
+    Nepal's figure is our average of the seven provinces.
+raw_schemas: [raw_wfp_rainfall]
+feeds: [observation_dimensions, observations]

@@ -1,0 +1,27 @@
+{
+  "dataset_id": "cbs-nphc-2011-local",
+  "publisher": "Central Bureau of Statistics, Nepal",
+  "archive": "National Statistics Office",
+  "title": "National Population and Housing Census 2011, local level tables",
+  "vintage": "2011",
+  "url": "https://www.nsonepal.gov.np/content/7695/7695-population-2011/",
+  "licence_id": "nso-official-statistics",
+  "contains_personal_data": false,
+  "geography": "2011 figures tabulated for the later local structure. Institutions are reported at district level only.",
+  "individual": {
+    "url": "https://giwmscdnone.gov.np/media/app/public/36/posts/1695381122_13.xlsx",
+    "sha256": "f106c7db5e962aa13fce3995b97b9607239e580335ea86d16bd888dc5e0f39f3",
+    "tables": [
+      "GP_Indv_Table01",
+      "GP_Indv_Table06"
+    ]
+  },
+  "household": {
+    "url": "https://giwmscdnone.gov.np/media/app/public/36/posts/1695381122_54.xlsx",
+    "sha256": "c8823a76f9e5c9af20a6b3729456894b371bd830f32c00c0f65e24e7972c91e9",
+    "tables": [
+      "GP_Hhld_Table10"
+    ]
+  },
+  "national_controls": "https://censusnepal.cbs.gov.np/results/files/result-folder/National%20Report_English.pdf#page=18"
+}

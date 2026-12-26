@@ -1,0 +1,21 @@
+version: 2
+
+seeds:
+  - name: place_succession_edges
+    description: >
+      Edges from a predecessor place to its successors. Both endpoints are
+      named by (id_system, id_value) and resolved through place_identifiers, so
+      a row can point from a historical place with no P-code to a current one
+      with no historical id.
+    columns:
+      - name: predecessor_id_value
+        tests: [not_null]
+      - name: successor_id_value
+        tests: [not_null]
+      - name: succession_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: [split, merged, renamed, reassigned, created, abolished]
+      - name: effective_date
+        tests: [not_null]

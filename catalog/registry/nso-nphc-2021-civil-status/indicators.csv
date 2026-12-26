@@ -1,0 +1,3 @@
+indicator_id,dataset_id,topic_id,name_en,name_ne,definition,default_unit_id,value_type,is_additive,notes,list_order
+population_by_marital_status,nso-nphc-2021,population,"People aged 10 and over, by marital status",,"People aged 10 and over by marital status at the census, and by sex. Married includes people living together as married.",persons,numeric,true,People in institutions count only at district level.,815
+population_by_birth_registration,nso-nphc-2021,population,"Children aged 0 to 5, by birth registration",,"Children aged 0 to 5 by whether their birth is registered, and by sex.",persons,numeric,true,"People in institutions count only at district level, so wards sum to their local government.",820

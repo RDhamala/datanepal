@@ -1,0 +1,5 @@
+dataset_id,indicator_id,period_start,reason
+bipad-incidents,disaster_deaths,,"The register is corrected after the fact. When the last record for a place, year and kind of disaster is moved or removed, that figure goes with it. The connector and assert_disaster_records_reconcile guard the totals instead."
+bipad-incidents,disaster_incidents,,"The register is corrected after the fact. When the last record for a place, year and kind of disaster is moved or removed, that figure goes with it. The connector and assert_disaster_records_reconcile guard the totals instead."
+bipad-incidents,disaster_injuries,,"The register is corrected after the fact. When the last record for a place, year and kind of disaster is moved or removed, that figure goes with it. The connector and assert_disaster_records_reconcile guard the totals instead."
+bipad-incidents,disaster_houses_destroyed,,"The register is corrected after the fact. When the last record for a place, year and kind of disaster is moved or removed, that figure goes with it. The connector and assert_disaster_records_reconcile guard the totals instead."

@@ -1,0 +1,587 @@
+version: 2
+
+models:
+  # ------------------------------------------------------------------ facts
+
+  - name: observations
+    description: >
+      The canonical fact table. One row per measurement: indicator, optional
+      place, period, dimension set, value.
+    columns:
+      - name: observation_id
+        description: Deterministic hash of the natural key. Stable across builds.
+        tests: [unique, not_null]
+
+      # Every observation must resolve to a documented dataset, a defined
+      # indicator, and a known unit. These three relationships are what make
+      # "every published value is traceable" an enforced property rather than an
+      # aspiration.
+      - name: dataset_id
+        tests:
+          - not_null
+          - relationships: {to: ref('datasets'), field: dataset_id}
+      - name: indicator_id
+        tests:
+          - not_null
+          - relationships: {to: ref('indicators'), field: indicator_id}
+      - name: unit_id
+        tests:
+          - not_null
+          - relationships: {to: ref('units'), field: unit_id}
+
+      - name: place_id
+        description: >
+          Nullable by design. Not every measurement is geographic; a
+          non-spatial indicator should not have to invent a place to exist.
+        tests:
+          - relationships: {to: ref('places'), field: place_id}
+
+      - name: period_start
+        tests: [not_null]
+      - name: period_end
+        tests: [not_null]
+      - name: period_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: [year, fiscal_year, fiscal_year_to_date, season, quarter, month, week, day, instant, multi_year]
+
+      - name: status
+        description: >
+          Distinguishes a suppressed value from a zero from an unobserved one.
+          'allocation' is an amount a government has appropriated for a period,
+          as opposed to an amount spent or received (ADR-0011).
+        tests:
+          - not_null
+          - accepted_values:
+              values: [actual, provisional, estimate, projection, forecast, allocation, suppressed, not_collected]
+
+      - name: dimension_key
+        description: >
+          Fingerprint of the dimension set, so duplicate detection needs no join.
+        tests: [not_null]
+
+    tests:
+      # The real uniqueness constraint. observation_id is derived from exactly
+      # these columns, so this and the unique test on the id are belt and
+      # braces -- if they ever disagree, the hash is wrong.
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - dataset_id
+            - indicator_id
+            - place_id
+            - period_start
+            - period_end
+            - dimension_key
+
+  - name: observation_dimensions
+    description: Long-format dimension members per observation.
+    columns:
+      - name: observation_id
+        tests:
+          - not_null
+          - relationships: {to: ref('observations'), field: observation_id}
+      - name: dimension_id
+        tests:
+          - not_null
+          - relationships: {to: ref('dimensions'), field: dimension_id}
+      - name: member_id
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [observation_id, dimension_id, member_id]
+
+  - name: observation_intervals
+    description: Standard error and 95% interval of an estimated observation (docs/adr/0017).
+    columns:
+      - name: observation_id
+        tests:
+          - unique
+          - not_null
+          - relationships: {to: ref('observations'), field: observation_id}
+      - name: lower_95
+        tests: [not_null]
+      - name: upper_95
+        tests: [not_null]
+      - name: interval_basis
+        tests:
+          - not_null
+          - accepted_values: {values: [published, normal_approximation]}
+      - name: relative_standard_error
+        description: >
+          The standard error as a share of the estimate, as the source prints
+          it (0.081 is 8.1%). Null where the source does not print one; it is
+          never derived here, because rounded figures put places near a band
+          edge on the wrong side.
+
+  # ------------------------------------------------------------- geography
+
+  - name: ward_observations
+    description: >
+      Census 2021 figures for all 6,743 wards, with the indicators, units and
+      dimension keys `observations` uses for local units. A separate table so
+      the site build does not load it into every worker (docs/adr/0015).
+    columns:
+      - name: dataset_id
+        tests:
+          - not_null
+          - relationships: {to: ref('datasets'), field: dataset_id}
+      - name: indicator_id
+        tests:
+          - not_null
+          - relationships: {to: ref('indicators'), field: indicator_id}
+      - name: unit_id
+        tests:
+          - not_null
+          - relationships: {to: ref('units'), field: unit_id}
+      - name: place_id
+        tests:
+          - not_null
+          - relationships: {to: ref('places'), field: place_id}
+      - name: value_numeric
+        tests: [not_null]
+      - name: status
+        tests:
+          - not_null
+          - accepted_values: {values: [actual]}
+      - name: dimension_key
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - dataset_id
+            - indicator_id
+            - place_id
+            - period_start
+            - period_end
+            - dimension_key
+
+  - name: places
+    description: Every place an observation can attach to, across all types.
+    columns:
+      - name: place_id
+        description: >
+          DataNepal surrogate, deliberately not a source code. See
+          macros/place_id.sql for why.
+        tests: [unique, not_null]
+      - name: place_type
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - country
+                - province
+                - district
+                - metropolitan
+                - sub_metropolitan
+                - municipality
+                - rural_municipality
+                - ward
+                - protected_area
+                - electoral_constituency
+                - market
+      - name: name_en
+        tests: [not_null]
+      - name: slug
+        tests: [not_null]
+      - name: parent_place_id
+        description: >
+          Explicit key, not a P-code substring. Null for the country, and for
+          pre-federal districts, which nested under zones this platform does
+          not model.
+        tests:
+          - relationships: {to: ref('places'), field: place_id}
+      - name: valid_from
+        description: >
+          Start of the half-open validity interval. NULL means no verified
+          start date -- the country, protected areas, constituencies and wards.
+      - name: valid_to
+        description: >
+          End of the validity interval, exclusive. NULL means currently valid.
+      - name: is_current
+        description: >
+          Derived from valid_to, never stored independently. Almost every
+          consumer wants `where is_current`. See docs/adr/0008.
+        tests: [not_null]
+      - name: superseded_by_place_id
+        description: >
+          Set only where a place has exactly one successor. NULL for a split,
+          where picking one successor would be arbitrary -- use
+          place_successions.
+        tests:
+          - relationships: {to: ref('places'), field: place_id}
+      - name: dataset_id
+        tests:
+          - relationships: {to: ref('datasets'), field: dataset_id}
+
+  - name: place_successions
+    description: >
+      Which places became which, and when. One row per (predecessor,
+      successor): a split is one predecessor with several successors, a merge
+      the reverse.
+    columns:
+      - name: succession_id
+        tests: [unique, not_null]
+      - name: predecessor_place_id
+        tests:
+          - not_null
+          - relationships: {to: ref('places'), field: place_id}
+      - name: successor_place_id
+        tests:
+          - not_null
+          - relationships: {to: ref('places'), field: place_id}
+      - name: succession_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: [split, merged, renamed, reassigned, created, abolished]
+      - name: effective_date
+        tests: [not_null]
+      - name: share_basis
+        description: >
+          What a share_value is a share of. NULL wherever share_value is NULL.
+        tests:
+          - accepted_values:
+              values: [whole_unit, area, population, households]
+              config: {where: "share_basis is not null"}
+      - name: share_value
+        description: >
+          Recorded only where the apportionment is exact. NULL means the
+          platform is declining to estimate, not that the figure is missing.
+      - name: dataset_id
+        tests:
+          - relationships: {to: ref('datasets'), field: dataset_id}
+
+  - name: place_boundaries
+    description: >
+      Simplified boundary geometry per place, as GeoJSON MultiPolygon strings in
+      lon/lat.
+    columns:
+      - name: place_id
+        tests:
+          - unique
+          - not_null
+          - relationships: {to: ref('places'), field: place_id}
+      - name: geometry_geojson
+        tests: [not_null]
+      - name: admin_level
+        tests:
+          - not_null
+          - accepted_values: {values: [1, 2, 3], quote: false}
+
+  - name: place_identifiers
+    description: >
+      Identifiers by which a place can be addressed, mapped to canonical
+      place_ids. External in every case but two. A pre-federal district that
+      no longer exists has no P-code, no Wikidata item and no NSO code,
+      because every one of those systems describes the geography of today.
+      It still has to be addressable, or a succession edge cannot name the
+      place it points away from, so `datanepal_historical` carries the seed's
+      own key. `datanepal_ward` is the other internal system, for the same
+      reason: no source publishes a national ward code, so one is composed from
+      the local unit's P-code and the ward number (docs/adr/0015). An internal
+      identifier is a last resort, not a convenience.
+    columns:
+      - name: place_id
+        tests:
+          - not_null
+          - relationships: {to: ref('places'), field: place_id}
+      - name: id_system
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                [
+                  ocha_pcode,
+                  wikidata_qid,
+                  iso_3166_2,
+                  iso_3166_1_alpha2,
+                  nso_code,
+                  ecn_district,
+                  ecn_constituency,
+                  datanepal_historical,
+                  mof_budget_code,
+                  datanepal_ward,
+                  wfp_market,
+                ]
+      - name: id_value
+        tests: [not_null]
+    tests:
+      # Identifiers are unique within their system, never globally. Two systems
+      # may both use the string '3'; the same system must not use it twice.
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [id_system, id_value]
+
+  - name: place_names
+    description: >
+      Every spelling of every place, by the source that uses it, beside the
+      one the platform displays. The companion to place_identifiers: that
+      table maps codes, this one maps the names sources actually print. See
+      the model for why each spelling is recorded rather than normalised away.
+    columns:
+      - name: place_id
+        tests:
+          - not_null
+          - relationships: {to: ref('places'), field: place_id}
+      - name: lang
+        tests:
+          - not_null
+          - accepted_values: {values: [en, ne]}
+      - name: name
+        tests: [not_null]
+      - name: match_key
+        description: >
+          The spelling folded for lookup by explicit rules (macros/names.sql):
+          मोरङ जिल्ला and मोरङ्ग both give मोरंग. Never for display. Identifies
+          a name within a place type, and within a district for local units
+          and protected areas.
+        tests: [not_null]
+      - name: name_kind
+        tests:
+          - not_null
+          - accepted_values: {values: [display, source]}
+      - name: dataset_id
+        tests:
+          - not_null
+          - relationships: {to: ref('datasets'), field: dataset_id}
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [place_id, lang, name, name_kind, dataset_id]
+
+  # ------------------------------------------------------------- reference
+
+  - name: topics
+    description: Subject areas users browse by.
+    columns:
+      - name: topic_id
+        tests: [unique, not_null]
+      - name: slug
+        tests: [unique, not_null]
+      - name: name_en
+        tests: [not_null]
+      - name: status
+        tests:
+          - not_null
+          - accepted_values: {values: [live, planned]}
+
+  - name: indicators
+    description: What each measured concept means, its unit, and its additivity.
+    columns:
+      - name: indicator_id
+        tests: [unique, not_null]
+      - name: topic_id
+        description: >
+          An indicator with no topic is unreachable by browsing, which on a
+          discovery-oriented site means effectively unpublished.
+        tests:
+          - not_null
+          - relationships: {to: ref('topics'), field: topic_id}
+      - name: name_en
+        description: >
+          Unique, not just present. Two indicators sharing a display name are
+          indistinguishable to a reader and produce two links with the same
+          accessible name pointing at different pages. This caught
+          remittances_received_usd and remittances_percent_gdp, which were both
+          named "Personal remittances received" -- the same World Bank concept in
+          two units. Every consistency check passed; only rendering the topic
+          page showed it.
+        tests: [not_null, unique]
+      - name: name_ne
+        description: Same reasoning as name_en, where a Nepali name exists.
+        tests:
+          - unique:
+              config:
+                where: name_ne is not null
+      - name: default_unit_id
+        description: The unit policy. An indicator without one is unusable.
+        tests:
+          - not_null
+          - relationships: {to: ref('units'), field: unit_id}
+      - name: dataset_id
+        tests:
+          - not_null
+          - relationships: {to: ref('datasets'), field: dataset_id}
+      - name: value_type
+        tests:
+          - not_null
+          - accepted_values: {values: [numeric, text, boolean]}
+      - name: is_additive
+        description: >
+          Whether summing across places is meaningful. Aggregating a rate is the
+          most common way to produce a confidently wrong number, so the policy
+          is data rather than documentation.
+        tests: [not_null]
+
+  - name: units
+    columns:
+      - name: unit_id
+        tests: [unique, not_null]
+      - name: unit_kind
+        tests:
+          - not_null
+          - accepted_values: {values: [count, ratio, currency, area, length, mass, index, duration, label]}
+      - name: name_en
+        tests: [not_null]
+      - name: name_ne
+        description: >
+          Nepali name of the unit, drafted and awaiting review (ADR-0012).
+        tests: [not_null]
+      - name: symbol_ne
+        description: >
+          The symbol on the Nepali edition, written out for every unit that has
+          a symbol: a word such as "yr" has no meaning in a Nepali sentence, and
+          the web formatter refuses to print one. "{n}" marks where the number
+          goes when Nepali puts the unit first, as in "प्रति १००० जीवित जन्ममा
+          {n}" for "{n}/1000 live births".
+      - name: ne_reviewed
+        description: >
+          Whether a fluent reader has approved name_ne and symbol_ne. The
+          Nepali edition stays a preview until every unit and every interface
+          string is reviewed.
+        tests: [not_null]
+
+  - name: dimensions
+    columns:
+      - name: dimension_id
+        tests: [unique, not_null]
+      - name: name_en
+        tests: [not_null]
+
+  - name: dimension_members
+    columns:
+      - name: dimension_id
+        tests:
+          - not_null
+          - relationships: {to: ref('dimensions'), field: dimension_id}
+      - name: member_id
+        tests: [not_null]
+      - name: parent_member_id
+        description: Set for hierarchical dimensions such as budget categories.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [dimension_id, member_id]
+
+  - name: organisations
+    description: >
+      The source registry. Every organisation DataNepal cites as a publisher, an
+      acquisition source, or both.
+    columns:
+      - name: org_id
+        tests: [unique, not_null]
+      - name: name_en
+        tests: [not_null]
+      - name: source_tier
+        description: >
+          Provenance authority, not data quality. A Tier A ministry publishing a
+          PDF outranks a Tier C aggregator's clean CSV of the same numbers.
+        tests:
+          - not_null
+          - accepted_values: {values: [A, B, C, D]}
+      - name: org_type
+        tests: [not_null]
+      - name: status
+        tests:
+          - accepted_values: {values: [active, inactive]}
+
+  - name: datasets
+    description: >
+      Dataset registry, with publisher and acquisition source resolved to names.
+    columns:
+      - name: dataset_id
+        tests: [unique, not_null]
+      - name: title
+        tests: [not_null]
+
+      # Derived (int_dataset_provenance) and, for vintage, defaulted in this
+      # mart. NULL here means a source the derivation does not know about.
+      - name: retrieved
+        tests:
+          - not_null:
+              config: {where: "dataset_id <> 'datanepal-internal'"}
+      - name: vintage
+        tests:
+          - not_null:
+              config: {where: "dataset_id <> 'datanepal-internal'"}
+      - name: time_coverage
+        tests:
+          - not_null:
+              config: {where: "dataset_id <> 'datanepal-internal'"}
+
+      # Who produced it, and where this copy came from. Both must resolve to the
+      # registry: provenance pointing at a free-text string is provenance that
+      # cannot be checked.
+      - name: publisher_org_id
+        tests:
+          - not_null
+          - relationships: {to: ref('organisations'), field: org_id}
+      - name: acquired_from_org_id
+        tests:
+          - not_null
+          - relationships: {to: ref('organisations'), field: org_id}
+      - name: acquisition_method
+        description: >
+          Drives ingestion fragility and the review bar. An undocumented endpoint
+          or a PDF extraction needs more scrutiny than an official API.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [official_api, official_download, official_html, undocumented_endpoint,
+                       mirror, aggregator_api, aggregator_download, scrape,
+                       pdf_extraction, manual_entry]
+      - name: source_tier
+        tests:
+          - not_null
+          - accepted_values: {values: [A, B, C, D]}
+      - name: commercial_reuse
+        description: >
+          What the publisher's licence or terms say, never assumed.
+          'not_stated' where none grant or forbid commercial reuse; 'unclear'
+          blocks publication pending review -- publicly accessible does not
+          mean commercially reusable.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [permitted, permitted_with_attribution, restricted,
+                       permission_required, not_stated, unclear]
+      - name: rights_review_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: [not_reviewed, reviewed_ok, reviewed_restricted, permission_obtained]
+      - name: licence_id
+        description: >
+          Never guessed. 'unknown' is a valid and meaningful value; a blank is not.
+        tests:
+          - not_null
+          - relationships: {to: ref('licences'), field: licence_id}
+
+  - name: licences
+    columns:
+      - name: licence_id
+        tests: [unique, not_null]
+      - name: share_alike
+        description: >
+          Recorded as a boolean so licence compatibility is testable rather than
+          argued about. See tests/assert_no_licence_contamination.sql.
+        tests: [not_null]
+      - name: attribution_required
+        tests: [not_null]
+
+  # ----------------------------------------------------------- convenience
+
+  - name: geography
+    description: The 753 local units with district and province lineage flattened on.
+    columns:
+      - name: place_id
+        tests: [unique, not_null]
+      - name: palika_pcode
+        tests: [unique, not_null]
+      - name: palika_name_en
+        tests: [not_null]
+
+  - name: protected_areas
+    columns:
+      - name: place_id
+        tests: [unique, not_null]
+      - name: area_name_en
+        tests: [not_null]

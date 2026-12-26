@@ -1,0 +1,790 @@
+@import "tailwindcss";
+
+/*
+  DataNepal design tokens.
+
+  Every colour has one role. Nothing here is decorative: if a value is not
+  carrying meaning (identity, magnitude, state, hierarchy) it does not exist.
+
+  Both modes are *selected* values, not an inversion. The sequential ramp flips
+  its anchor in dark mode — light-to-dark reads as low-to-high on a white
+  surface and the reverse on a dark one.
+
+  Validation:
+    categorical slots 1-2   contrast >= 3:1 on the surface and bar tracks
+                            checked for separation with colour vision deficiencies
+    sequential ramp         lightness monotonic, span 0.49 light / 0.56 dark
+                            (sequential ramps are checked for monotonicity, not
+                            adjacency CVD — the categorical validator fails them
+                            by design)
+*/
+
+@theme {
+  /* ---- surfaces ---- */
+  --color-surface: #ffffff;
+  --color-surface-raised: #fbfbfa;
+  --color-surface-sunken: #f5f5f3;
+  --color-surface-inset: #eeeeeb;
+
+  /* ---- lines ---- */
+  --color-line: #e5e5e0;
+  --color-line-strong: #c9c9c2;
+
+  /* ---- ink. Text wears these, never a series colour. ---- */
+  --color-ink: #0f0f0e;
+  --color-ink-soft: #4d4c49;
+  /* 4.67:1 on surface-inset, the darkest surface it lands on. It was #77766e,
+     which is 3.93:1 there and 4.18:1 on surface-sunken -- the year chip beside
+     every headline figure, under the 4.5:1 floor for text this size. */
+  --color-ink-faint: #6b6a63;
+
+  /*
+    ---- brand & action ----
+
+    One accent, one value. `--color-link` used to carry its own separate blue,
+    which meant the site's "signature accent" was actually two near-identical
+    blues with no principled difference -- it aliases to --color-brand instead,
+    so there is genuinely one restrained accent rather than two competing ones.
+
+    Deliberately not the same value as --color-series-1: reusing a data-series
+    colour as chrome (a focus ring, a link, a button) makes charts read as
+    branding instead of data, which is the mistake this keeps distinct. Every
+    other chrome accent (focus rings, checkbox accents, link colour) should
+    reference this token or --color-link, never a series colour.
+  */
+  --color-brand: #1c5aa6;
+  /*
+    Elevation and accent surfaces.
+
+    The page was hairline rules on pure white everywhere, which reads as a
+    wireframe rather than a product. These give the few surfaces that carry the
+    most weight -- the figure strip, the explorer -- a quiet lift, without
+    turning the page into a grid of cards.
+  */
+  --color-surface-accent: #f4f8fd;
+  --color-accent-soft: #dbe8f7;
+  --shadow-raise: 0 1px 2px rgba(16, 15, 14, 0.04), 0 2px 8px rgba(16, 15, 14, 0.04);
+  --shadow-lift: 0 1px 2px rgba(16, 15, 14, 0.05), 0 6px 20px rgba(16, 15, 14, 0.07);
+  --color-link: var(--color-brand);
+  --color-selected: #e3edfa;
+
+  /* ---- categorical series: identity, fixed order, never cycled. Chart data
+     only -- see the brand & action note above. ---- */
+  --color-series-1: #2a78d6;
+  --color-series-2: #db5a28;
+
+  /* ---- every chart's main series, and the marker beside a chart's title.
+     The same blue as readerBlue in components/kit/topic.ts (ADR-0016). ---- */
+  --color-chart: #185596;
+
+  /* ---- women and men: the approved pyramid's pair, wherever a chart splits
+     by sex. The names are always printed, because the two differ in lightness
+     as well as hue. `npm run palette` checks them. ---- */
+  --color-women: #148578;
+  --color-men: #185596;
+
+  /* ---- sequential ramp: magnitude, light -> dark ---- */
+  --color-seq-1: #eef4fd;
+  --color-seq-2: #c3dbf7;
+  --color-seq-3: #7fb0e9;
+  --color-seq-4: #3d84da;
+  --color-seq-5: #1c5aa6;
+
+  /*
+    ---- grouping tints: identity on a reference map ----
+
+    For the administrative reference map, where fill answers "which province is
+    this district in" rather than "how large is it". Four is the most any planar
+    map needs, so no province ever shares a tint with a neighbour, and four
+    low-chroma tints across two hue families stay a long way short of a rainbow.
+
+    Deliberately pale: the grouping signal is the heavy province stroke. These
+    only reinforce it, and they sit under black district labels.
+
+    Every pair is separable, not just consecutive ones. An earlier version only
+    separated consecutive indices, reasoning that greedy colouring pairs those
+    most often. Greedy colouring takes the lowest free index, so on Nepal's
+    province graph it chose 0, 1 and 2 -- and 0 vs 2 was the weak blue-on-blue
+    pair, which landed squarely on the Bagmati/Gandaki border. Validated by
+    scripts/check-palette.mjs, which now holds all six pairs to the same floor.
+  */
+  --color-group-1: #e9eff7;
+  --color-group-2: #eaece5;
+  --color-group-3: #d5e2f2;
+  --color-group-4: #d7dcd0;
+
+  /* ---- movement. Not good/bad: more inflation is not "bad data". ---- */
+  --color-rise: #1f6f4a;
+  --color-fall: #a33b2a;
+
+  /*
+    ---- type scale: explicit roles, largest first ----
+
+    display    page identity. One per page, the h1.
+    stat-lead  the leading figure of a module, where a module has one.
+    stat       a figure in a group: fact strip, tile row, KPI.
+    title      a secondary title -- today the Devanagari pairing under an h1.
+               Not the page title, despite the name; renaming it would touch
+               every consumer, so the role is documented here instead.
+    heading    a section heading.
+    body       15px, set on <body>.
+    label      all-caps micro label above a figure.
+
+    The rule the pages depend on: **a figure outranks the heading above it,
+    and nothing outranks the page title.** That had quietly stopped being true.
+    FactStrip hardcoded its values at 1.35-1.4rem, which at wide viewports is
+    22px -- exactly where --text-heading tops out -- so a district's population
+    rendered at the same size as the words "Population & Demographics" and the
+    strip read as a row of subheadings rather than as the page's facts. Three
+    different ad-hoc number sizes were in play (22, 32, 34) with no rule
+    between them.
+
+    Fluid where the range matters. --text-display was a fixed 52px, which is
+    assertive on a 390px phone; it now starts at 36px and reaches 52px by the
+    time the container is wide enough to carry it.
+  */
+  --text-display: clamp(2.25rem, 1.55rem + 2.4vw, 3.25rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.035em;
+  --text-stat-lead: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+  --text-stat-lead--line-height: 1;
+  --text-stat-lead--letter-spacing: -0.03em;
+  --text-title: 1.875rem;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.025em;
+  /*
+    Section headings scale with the viewport, the same way the homepage h1 does.
+
+    A fixed 17px against 15px body is a 1.13x ratio. On a phone the column edge
+    does the separating and that reads fine; across the 84rem container there is
+    nothing else doing that work, so every section title -- "Explore Nepal",
+    "Long-run trends", "Latest updates" -- sat at almost exactly body weight and
+    the page read as one undifferentiated column. Ramps 17px -> 22px between
+    768px and 1280px, which keeps clear water below --text-title (30px).
+  */
+  --text-heading: clamp(1.0625rem, 0.594rem + 0.977vw, 1.375rem);
+  --text-heading--line-height: 1.3;
+  --text-heading--letter-spacing: -0.014em;
+  --text-stat: clamp(1.5rem, 1.3rem + 0.7vw, 1.875rem);
+  --text-stat--line-height: 1;
+  --text-stat--letter-spacing: -0.03em;
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1.3;
+  --text-label--letter-spacing: 0.07em;
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  /*
+    "Noto Sans Devanagari" is declared by the @font-face rules at the bottom of
+    this file and served from public/fonts, so naming it here is safe -- it does
+    not depend on the visitor having it installed, which they will not: it is
+    not a system font on Windows or macOS.
+
+    The Fallback entry is a metric-matched Arial. It carries ascent, descent and
+    size-adjust overrides so the line box is the same height before and after the
+    real face arrives, which is what stops a Nepali name reflowing the row it
+    sits in. "Kantipur" is kept for the rare visitor who has it locally.
+  */
+  --font-devanagari:
+    "Noto Sans Devanagari", "Noto Sans Devanagari Fallback", "Kantipur", ui-sans-serif,
+    system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /*
+    Width scale. One container width for everything is why the old layout
+    wasted desktop space: prose wants ~70 characters, a 77-row data table wants
+    everything it can get, and a map wants to be square-ish.
+  */
+  --container-prose: 42rem; /* editorial text */
+  --container-page: 84rem; /* page chrome, grids */
+  --container-wide: 96rem; /* full-bleed data surfaces */
+}
+
+@theme static {
+  /*
+    The serif display face, named once. Headings set it inline through
+    ROLE in components/editorial/system.tsx, and the full font stack written
+    into every heading's style attribute was 150 bytes a heading, twice over
+    once the page payload repeats it.
+  */
+  --font-serif:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
+    "Times New Roman", serif;
+}
+
+@layer theme {
+  @media screen and (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      --color-surface: #100f0e;
+      --color-surface-raised: #181817;
+      --color-surface-sunken: #222221;
+      --color-surface-inset: #2b2b29;
+
+      --color-line: #302f2d;
+      --color-line-strong: #474641;
+
+      --color-ink: #ffffff;
+      --color-ink-soft: #c5c4ba;
+      --color-ink-faint: #94938a;
+
+      --color-brand: #6ba6e6;
+      --color-surface-accent: #15202e;
+      --color-accent-soft: #1f3550;
+      --shadow-raise: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+      --shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.55), 0 6px 20px rgba(0, 0, 0, 0.45);
+      --color-link: var(--color-brand);
+      --color-selected: #1b2f4a;
+
+      --color-series-1: #3987e5;
+      --color-series-2: #d95926;
+      --color-chart: #7fb0ee;
+      --color-women: #3fae9c;
+      --color-men: #7fb0ee;
+
+      /* Anchor flipped: dark = low on a dark surface. */
+      --color-seq-1: #16283d;
+      --color-seq-2: #1d4270;
+      --color-seq-3: #2a6bb5;
+      --color-seq-4: #5698e2;
+      --color-seq-5: #a8caf1;
+
+      --color-group-1: #1a222e;
+      --color-group-2: #1d1f1b;
+      --color-group-3: #243046;
+      --color-group-4: #2b3029;
+
+
+
+      --color-rise: #5fbe8d;
+      --color-fall: #e08974;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern";
+  }
+
+  /*
+    Devanagari has a smaller x-height than Latin at the same point size, so
+    equal sizing does not read as equal weight. Nepali text gets a small optical
+    bump and a font stack that actually has the glyphs, rather than falling back
+    to whatever the OS picks.
+  */
+  :lang(ne),
+  .ne {
+    font-family: var(--font-devanagari);
+    line-height: 1.5;
+  }
+
+  /*
+    The bump is relative, so it must land once, where the text switches into
+    Nepali. On the English edition that is each Nepali span. On the Nepali
+    edition every element is :lang(ne), and an em bump on every element
+    compounds down the tree (1.06 to the nth): it also outranks an SVG's
+    font-size attribute, so 10px map labels drew at 36px. There the whole
+    document switches at once, so the body takes the bump and nothing else.
+  */
+  :where(html:lang(en)) :is(:lang(ne), .ne) {
+    font-size: 1.06em;
+  }
+  html:lang(ne) body {
+    font-size: calc(15px * 1.06);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  a {
+    color: var(--color-link);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /*
+    A link inside running text has to be findable without colour (WCAG 1.4.1).
+    Colour alone was the only signal, so a reader with any colour-vision
+    deficiency read the sources paragraph as a flat sentence with no way in.
+
+    Scoped to prose rather than applied to every `a`, because navigation, cards,
+    table rows and map shapes are not running text: they sit in a list of
+    links, where position already says "link", and underlining all of them
+    would make the page look like a 1996 directory. Anything in prose that is
+    really a control can still opt out with `no-underline`.
+
+    `td` is in the list because those cells mix a linked name with an unlinked
+    Nepali one, which is the same problem in a table: the blue against the
+    surrounding ink is 2.79:1, and no link colour clears 3:1 against ink while
+    staying readable on white. Row headers are excluded -- a `th` holds only
+    the name.
+  */
+  p a:not(.no-underline),
+  dd a:not(.no-underline),
+  td a:not(.no-underline),
+  figcaption a:not(.no-underline),
+  blockquote a:not(.no-underline) {
+    text-decoration: underline;
+    text-decoration-thickness: from-font;
+    text-underline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-selected);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* Map and chart geometry inherits stroke from the surface so borders between
+     shapes read as separation rather than as data. */
+  .geo-shape {
+    /*
+      A surface-coloured hairline reads as separation against a saturated fill
+      and disappears against a pale one -- the lightest class of a sequential
+      ramp is very nearly the page. Mixing a little ink in keeps the border
+      present at both ends of the ramp.
+    */
+    stroke: color-mix(in srgb, var(--color-ink-faint) 45%, var(--color-surface));
+    stroke-width: 0.7;
+    vector-effect: non-scaling-stroke;
+    transition: fill 120ms ease;
+  }
+  a:hover > .geo-shape,
+  a:focus-visible > .geo-shape {
+    stroke: var(--color-ink);
+    stroke-width: 1.4;
+  }
+
+  /*
+    Reference-map strokes. Grouping is carried by line weight, not colour: a
+    district hairline against a heavy province outline is how an atlas shows
+    "these belong together", and it survives greyscale, colour-vision
+    deficiency, and the palest possible fills.
+  */
+  /*
+    Local-unit borders carry the structure of this map, so they have to be
+    visible. They were --color-line-strong at 0.5, which against fills chosen to
+    be near-white left a district of eleven local governments reading as one
+    grey blob: the shapes were there and the divisions between them were not.
+
+    Now ink-faint at 0.8. Still clearly subordinate to the provincial outline
+    below, which is ink-soft at 1.6 -- the hierarchy is weight, and both ends of
+    it need to be legible for that to mean anything.
+  */
+  .geo-district {
+    stroke: var(--color-ink-faint);
+    stroke-width: 0.8;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    transition: fill 120ms ease;
+  }
+  a:hover > .geo-district,
+  a:focus-visible > .geo-district {
+    fill: var(--color-selected);
+    stroke: var(--color-ink);
+    stroke-width: 2;
+  }
+  .geo-province-outline {
+    fill: none;
+    stroke: var(--color-ink-soft);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+}
+
+/* -------------------------------------------------------------- typefaces */
+
+/*
+  Noto Sans Devanagari, served from our own origin.
+
+  This was `next/font/google`, which fetches the face from Google at *build*
+  time. That reads as self-hosting -- and the delivered site genuinely makes no
+  request to Google -- but it puts fonts.googleapis.com on the critical path of
+  every deploy. On 2026-10-03 that failed: `next build` died with
+  "An error occurred in next/font ... Cannot read properties of null", Google
+  having rate-limited the CI runner after several builds in quick succession.
+  The same commit built fine minutes later with no change, which is the whole
+  problem -- a dependency that fails intermittently and only in CI.
+
+  The files are committed under public/fonts with their OFL licence and a
+  provenance note. They are the bytes Google serves, lifted out of a build.
+
+  One variable file per subset covers the whole weight axis, so the three
+  weights below point at the same file three times. That is what next/font
+  generated and it is correct: the browser instantiates the axis at the
+  declared weight.
+*/
+
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  font-style: normal;
+  font-weight: 400 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("/fonts/noto-sans-devanagari-nepali.woff2") format("woff2");
+  /*
+    Exactly the file's cmap: the Nepali alphabet, not the whole script. See
+    public/fonts/README.md for how it was cut, and lib/fonts.test.ts for the
+    check that every published Devanagari character is inside this range.
+  */
+  unicode-range:
+    u+0900-0903, u+0905-0939, u+093c-094d, u+0950, u+0964-096f, u+097f, u+200c-200d,
+    u+20b9, u+25cc;
+}
+
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  font-style: normal;
+  font-weight: 400 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("/fonts/noto-sans-devanagari-latin.woff2") format("woff2");
+  unicode-range:
+    u+00??, u+0131, u+0152-0153, u+02bb-02bc, u+02c6, u+02da, u+02dc, u+0304, u+0308,
+    u+0329, u+2000-206f, u+20ac, u+2122, u+2191, u+2193, u+2212, u+2215, u+feff, u+fffd;
+}
+
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  font-style: normal;
+  font-weight: 400 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("/fonts/noto-sans-devanagari-latin-ext.woff2") format("woff2");
+  unicode-range:
+    u+0100-02ba, u+02bd-02c5, u+02c7-02cc, u+02ce-02d7, u+02dd-02ff, u+0304, u+0308,
+    u+0329, u+1d00-1dbf, u+1e00-1e9f, u+1ef2-1eff, u+2020, u+20a0-20ab, u+20ad-20c0,
+    u+2113, u+2c60-2c7f, u+a720-a7ff;
+}
+
+/*
+  Metric-matched fallback, copied from what next/font computed for Arial. Held
+  separately from the real face so it applies only while that face is loading.
+*/
+@font-face {
+  font-family: "Noto Sans Devanagari Fallback";
+  src: local("Arial");
+  ascent-override: 84.27%;
+  descent-override: 38.37%;
+  line-gap-override: 0%;
+  size-adjust: 106.33%;
+}
+
+/*
+  Section headings, headline figures and QuickStat tiles (components/kit).
+  Every place page has seven or eight of each, written into the HTML and the
+  payload alike, so they are named rather than spelled out in utilities.
+*/
+.sec {
+  /* Scroll margin clears the 48px section strip above an anchor target. The
+     site header scrolls away, so it needs no room. */
+  @apply border-ink scroll-mt-18 border-t-2 pt-4;
+}
+.sec-head {
+  @apply mb-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2;
+}
+.sec-title {
+  @apply text-ink text-[clamp(1.5rem,1.25rem+0.8vw,1.9rem)] leading-tight font-semibold tracking-[-0.015em];
+}
+.sec-link {
+  @apply hit shrink-0 text-[13px] no-underline hover:underline;
+}
+.fig-num {
+  @apply text-ink font-semibold tracking-[-0.02em] tabular-nums;
+}
+.fig-unit {
+  @apply text-ink-soft ml-0.5 text-[0.5em] font-medium;
+}
+.qs-label {
+  @apply text-ink-soft flex items-center gap-2 text-[13px];
+}
+.qs-size {
+  @apply text-[clamp(1.75rem,1.4rem+1vw,2.25rem)];
+}
+.qs-when {
+  @apply text-ink-faint mt-1.5 text-[12px];
+}
+.qs-rule {
+  @apply border-line mt-3 border-t pt-2 text-[12px];
+}
+
+/*
+  ChartFrame's chrome and PartsBar's legend keys (components/kit). Named
+  because a place page repeats them a dozen and forty times over, in the HTML
+  and again in the payload; see the note in ChartFrame.
+*/
+.cf-head {
+  @apply flex flex-wrap items-start justify-between gap-x-6 gap-y-3;
+}
+.cf-title {
+  @apply text-ink text-[17px] leading-snug font-semibold tracking-[-0.01em];
+}
+.cf-finding {
+  @apply text-ink-soft mt-1 max-w-prose text-[14px] leading-snug;
+}
+.cf-tab {
+  @apply text-ink-faint hover:text-ink border-b-2 border-transparent pb-0.5 transition-colors;
+}
+.cf-tab-on {
+  @apply text-ink border-ink hover:text-ink font-semibold;
+}
+.cf-foot {
+  @apply border-line text-ink-faint mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t pt-2 text-[12px];
+}
+.cf-about {
+  @apply text-ink-soft mt-2 max-w-prose text-[13px] leading-relaxed;
+}
+.pk-key {
+  @apply flex items-center gap-1.5 text-[12px];
+}
+.pk-swatch {
+  @apply h-2.5 w-2.5 shrink-0;
+}
+.pk-share {
+  @apply text-ink font-medium tabular-nums;
+}
+
+/*
+  A row of RankList (components/kit/RankList.tsx): sibling and peer rankings
+  on place and indicator pages. Named here for the same reason as the
+  explorer's rows below: the utilities were repeated on every row.
+*/
+.rl-row {
+  @apply -mx-2 grid grid-cols-[1.75rem_minmax(0,1fr)_5.5rem] items-center gap-x-3 px-2 py-1.5 text-[13px] no-underline;
+}
+.rl-link {
+  @apply hover:bg-surface-sunken;
+}
+.rl-n {
+  @apply text-ink-faint text-right tabular-nums;
+}
+.rl-track {
+  @apply mt-1.5 block h-2 overflow-hidden rounded-full;
+  background: #f0f5fa;
+}
+.rl-bar {
+  @apply block h-full rounded-full;
+}
+.rl-bar-off {
+  background: var(--color-ink-faint);
+  opacity: 0.45;
+}
+
+/*
+  A row of the place explorer's ranked list (ProvinceExplorer). Named once
+  here because a district page writes the row up to 22 times and a province
+  page up to 125: spelled out as utilities on each element, the same four
+  class strings were the most repeated text in a local page's HTML.
+*/
+.rank-link {
+  @apply -mx-2 block px-2 py-1.5 no-underline transition-colors;
+}
+.rank-line {
+  @apply flex items-baseline justify-between gap-3 text-[13px];
+}
+.rank-n {
+  @apply text-ink-faint mr-2 inline-block w-5 text-right tabular-nums;
+}
+.rank-track {
+  @apply mt-1 ml-7 block h-2 overflow-hidden rounded-full;
+  background: #f0f5fa;
+}
+
+/*
+  Motion for the homepage prototype (components/prototype).
+
+  Only under no-preference, so a reader who asked for reduced motion gets the
+  finished chart with nothing moving. Nothing starts hidden: the draw-in runs
+  when JavaScript marks the element as seen, so without scripts every line and
+  bar renders at full size.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .proto-draw[data-seen="true"] {
+    stroke-dasharray: 1;
+    animation: proto-draw 1.2s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-fade[data-seen="true"] {
+    animation: proto-fade 0.9s ease-out 0.35s both;
+  }
+  .proto-grow {
+    transition: width 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+    transform-origin: left center;
+  }
+  .proto-grow[data-seen="true"] {
+    animation: proto-grow 0.8s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-fill {
+    transition:
+      fill 0.45s ease,
+      background-color 0.45s ease,
+      stroke 0.15s ease;
+  }
+  .proto-slide {
+    transition: top 0.55s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+  .proto-rise {
+    animation: proto-rise 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  /* SVG bars that grow from an edge: the pyramid from its centre, the
+     dumbbell's connector from its left end, columns from the zero line. */
+  .proto-bar-l[data-seen="true"],
+  .proto-bar-r[data-seen="true"],
+  .proto-col-up[data-seen="true"],
+  .proto-col-down[data-seen="true"] {
+    transform-box: fill-box;
+  }
+  .proto-bar-l[data-seen="true"] {
+    transform-origin: right center;
+    animation: proto-grow 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-bar-r[data-seen="true"] {
+    transform-origin: left center;
+    animation: proto-grow 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-col-up[data-seen="true"] {
+    transform-origin: center bottom;
+    animation: proto-grow-y 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-col-down[data-seen="true"] {
+    transform-origin: center top;
+    animation: proto-grow-y 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .proto-pop[data-seen="true"] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: proto-pop 0.4s ease-out both;
+  }
+}
+
+@keyframes proto-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes proto-pop {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes proto-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes proto-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes proto-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes proto-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/*
+  Print: a place profile on paper. Title, dates, the values on the page and
+  their sources; no navigation, controls or tabs. The dark palette is
+  screen-only (see the theme layer), so paper is always light. A printed
+  page is narrower than the md breakpoint, so the header's mobile facts row
+  -- population and literacy with their dates -- is the one that prints.
+*/
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+  html {
+    font-size: 10.5pt;
+  }
+  body {
+    background: #fff;
+  }
+  header.sticky,
+  footer,
+  nav:not([aria-label="Breadcrumb"]),
+  button,
+  [role="tablist"],
+  .print-hide,
+  details:not([open]) {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  figure,
+  table,
+  .sec-head {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  .sec {
+    padding-top: 1.25rem;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+/*
+  A 24 px target without moving anything (WCAG 2.2 SC 2.5.8, Target Size,
+  Minimum). Padding grows the box to 24 px whatever the line height. On an
+  inline link vertical padding never touches the line box, and on a flex or
+  block item the matching negative margin gives the space back, so in both
+  cases the text sits where it did and only the area a finger can hit grows.
+  Deliberately not inline-block: that moved a wrapping source line to a new
+  line on phones and shifted 364 elements on one indicator page by 10 px.
+  A rule that already gives an element its own min-height (the 44 px chart
+  footers on the homepage and indicator pages) sets margin-block: 0, or the
+  negative margin eats into that height. For links and controls
+  that stand on their own -- source lines, "About this data", list and table
+  links -- not for links inside a sentence, which the criterion exempts.
+  scripts/check-targets.mjs measures the result in the built pages.
+*/
+@utility hit {
+  --hit-pad: max(0px, calc((24px - 1em) / 2));
+  padding-block: var(--hit-pad);
+  margin-block: calc(-1 * var(--hit-pad));
+}

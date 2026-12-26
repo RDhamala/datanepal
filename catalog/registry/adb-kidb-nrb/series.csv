@@ -1,0 +1,4 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+current_account_balance_usd,current_account_balance_usd,adb-kidb-nrb,usd_current,fiscal_year,none,0,0,national,1
+current_account_balance_pct_gdp,current_account_balance_pct_gdp,adb-kidb-nrb,percent_gdp,fiscal_year,none,0,0,national,1
+secondary_income_credit_usd,secondary_income_credit_usd,adb-kidb-nrb,usd_current,fiscal_year,none,0,0,national,1

@@ -1,0 +1,2 @@
+indicator_id,dataset_id,topic_id,name_en,name_ne,definition,default_unit_id,value_type,is_additive,notes,list_order
+retail_food_price,wfp-food-prices,economy,Retail food prices,,"What shoppers paid for a food in one market in one month, not adjusted for inflation.",npr_per_kg,numeric,false,"Units differ by food, so never compare across foods. The 25 towns are not a national sample, so their average is not a national price.",920

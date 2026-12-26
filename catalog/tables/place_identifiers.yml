@@ -1,0 +1,23 @@
+table: place_identifiers
+title: Place identifiers by source system
+description: >
+  Maps external identifiers to DataNepal place_ids. This is the crosswalk layer
+  that lets a source keyed on its own codes join the canonical geography without
+  name matching.
+grain: One row per (place, identifier system, identifier value).
+geography_level: mixed
+caveats:
+  - >
+    Identifier values are unique within their system, not globally. Always
+    qualify a lookup by id_system.
+  - >
+    ecn_district and ecn_constituency are the Election Commission's own keys:
+    its district numbering (which is not P-code order) and "{district}-{seat}"
+    as its result file names use it, e.g. 27-1. Use them to join an ECN file
+    without going through DataNepal's names.
+  - >
+    mof_budget_code is the Ministry of Finance's eight-digit local-government
+    code (e.g. 80103011, Kathmandu), the key its fiscal-transfer tables use,
+    for all 753 local units. 331 of the 753 pairings rest on a reviewed
+    reading of names MoF's PDFs garble; see the
+    mof-intergovernmental-transfers source.

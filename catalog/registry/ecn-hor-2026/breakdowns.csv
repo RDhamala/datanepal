@@ -1,0 +1,6 @@
+indicator_id,axis,unit_id,universe
+hor_fptp_seats_won,party,count,direct_seats
+hor_pr_votes_received,party,count,proportional_votes
+hor_pr_vote_share_pct,party,percent,proportional_votes
+hor_fptp_votes_received,party,count,constituency
+hor_fptp_elected_member,party,name,constituency

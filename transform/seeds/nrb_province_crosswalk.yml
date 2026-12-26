@@ -1,0 +1,18 @@
+version: 2
+
+seeds:
+  - name: nrb_province_crosswalk
+    description: >
+      The NRB provincial GDP workbook's block labels, mapped to the spine's
+      province P-codes, plus its national "Total GVA" block mapped to NP.
+      NRB spells provinces its own way (Madhes, Bagamati, Sudur Pashchim),
+      so no name join reaches the spine. Eight fixed rows, maintained by
+      hand; assert_nrb_province_crosswalk_is_total holds it 1:1 and total
+      against what the workbook actually carries.
+    columns:
+      - name: nrb_block
+        description: The block header exactly as the workbook prints it.
+        tests: [unique, not_null]
+      - name: ocha_pcode
+        description: A province P-code, or NP for the national block.
+        tests: [unique, not_null]

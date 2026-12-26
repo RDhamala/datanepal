@@ -1,0 +1,2 @@
+indicator_id,dataset_id,topic_id,name_en,name_ne,definition,default_unit_id,value_type,is_additive,notes,list_order
+local_government_expenditure,fcgo-consolidated-financial-statements,government,Local government expenditure,स्थानीय तहको खर्च,"What each local government spent in a fiscal year, from its own revenue, shared revenue and grants. Not comparable with federal grants alone.",npr_current,numeric,true,"Districts, provinces and Nepal are the sum of their local governments, without province or federal spending.",500

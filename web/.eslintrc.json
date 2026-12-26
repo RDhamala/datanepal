@@ -1,0 +1,36 @@
+{
+  "extends": [
+    "next/core-web-vitals",
+    "next/typescript"
+  ],
+  "rules": {
+    "@typescript-eslint/no-non-null-assertion": "off",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "next/link",
+            "message": "Import Link from @/components/kit/Link: it prefetches on intent, not on sight (see that file)."
+          }
+        ]
+      }
+    ]
+  },
+  "ignorePatterns": [
+    "out/",
+    ".next/",
+    "public/data/",
+    "node_modules/"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "components/kit/Link.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+entry_mode,Entry,,"How tourists entered Nepal: by air or overland. Exhaustive and disjoint; 'all' is all tourists.",false
+nationality,Nationality,,"The tourist's nationality, for the 18 countries the Ministry of Culture, Tourism & Civil Aviation names and all others together. Exhaustive and disjoint; 'all' is all tourists.",false
+visit_purpose,Purpose of visit,,"The main purpose the tourist gave at entry, in the four groups used since 2017. Exhaustive and disjoint; 'all' is all tourists.",false
+protected_area,Protected area,,"The national park, reserve or conservation area visited, as a whole and named as the source prints it. Not a place: figures are for the whole area, never split by district. 'all' is the published total, which in four years differs slightly from the sum of the areas.",false
+permit_authority,Permit issued by,,"The body that issued the climbing permit: the Department of Tourism for expedition peaks, the Nepal Mountaineering Association for climbing peaks. Exhaustive and disjoint; 'all' is both.",false

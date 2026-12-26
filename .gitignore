@@ -1,0 +1,72 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# dlt
+.dlt/secrets.toml
+**/_storage/
+
+# dbt
+transform/target/
+transform/dbt_packages/
+transform/logs/
+
+# Put together from catalog/ by catalog/sync_seeds.py, which `make build` runs
+# first. Committed copies made every dataset branch conflict with every other.
+transform/models/generated/
+transform/seeds/expected_withdrawals.csv
+transform/seeds/seed_datasets.csv
+transform/seeds/seed_dimension_members.csv
+transform/seeds/seed_dimensions.csv
+transform/seeds/seed_indicators.csv
+transform/seeds/seed_organisations.csv
+transform/seeds/seed_table_sources.csv
+transform/seeds/seed_units.csv
+.user.yml
+
+# The warehouse is a build artefact; the pipeline reproduces it.
+warehouse/
+data/raw/
+data/staging/
+
+# publish/dist is built, not stored: `make data` makes it from committed files,
+# and CI puts it on the `live` branch, which Cloudflare Pages deploys. Stored
+# here, it made every two dataset changes conflict. See docs/adr/0021.
+publish/dist/
+publish/dist.partial/
+*.duckdb
+*.duckdb.wal
+
+# Never commit source data containing personal information. The platform
+# publishes aggregates only; row-level records stay out of version control
+# and off any public host.
+**/voter_list*.duckdb
+**/voters*.csv
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Claude Code: skills and project settings are committed; the local
+# override carries machine-specific paths (the corporate CA bundle).
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Next.js
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/public/data/
+
+# Revision history IS committed -- it is the persistent state that makes value
+# changes traceable. Only the working copy of the warehouse is ignored.

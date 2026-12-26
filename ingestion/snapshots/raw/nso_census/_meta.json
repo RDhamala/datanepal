@@ -1,0 +1,19 @@
+{
+  "source": "nso_census",
+  "retrieved_at": "2026-12-25T19:14:29.056097+00:00",
+  "fingerprint": "e37608ff624c89c4eb8066c184d97ae2763b1d3a9fb1013a6cd87e79bb5e6e1e",
+  "tables": {
+    "census_absent_characteristics": 55308,
+    "census_absent_population": 2514,
+    "census_age_sex": 49410,
+    "census_household_amenities": 25140,
+    "census_household_facilities": 14246,
+    "census_household_size": 9150,
+    "census_housing_quality": 19274,
+    "census_literacy": 2742,
+    "census_person_characteristics": 90585,
+    "census_population": 915,
+    "census_religion": 30195,
+    "local_unit_names": 811
+  }
+}

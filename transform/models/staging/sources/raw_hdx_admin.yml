@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: raw_hdx_admin
+    schema: raw_hdx_admin
+    description: >
+      Nepal administrative boundaries, OCHA Common Operational Dataset via HDX.
+      Licensed CC BY-IGO. The authoritative source for the geography spine:
+      stable hierarchical P-codes, maintained by OCHA FISS, with geometry.
+    tables:
+      - name: admin_units
+        description: Admin levels 1-3 (province, district, local unit) plus protected areas.
+      - name: package
+        description: >
+          One row of HDX package metadata: OCHA's stated reference period for
+          the release and its last-modified date.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

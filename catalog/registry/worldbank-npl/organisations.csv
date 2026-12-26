@@ -1,0 +1,2 @@
+org_id,name_en,name_ne,org_type,jurisdiction,homepage,source_tier,default_licence_id,status,notes
+worldbank,World Bank,,international_organisation,global,https://www.worldbank.org,B,cc-by-4.0,active,"Aggregator for Nepal macro data compiled largely from NRB and NSO. Authoritative as a publisher of the compiled series, not the primary collector."

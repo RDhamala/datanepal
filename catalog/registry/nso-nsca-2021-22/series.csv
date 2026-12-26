@@ -1,0 +1,4 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+agricultural_holdings,agricultural_holdings,nso-nsca-2021-22,count,instant,none,0,2,agricultural_holdings,1
+agricultural_holding_area,agricultural_holding_area,nso-nsca-2021-22,hectares,instant,land_type=all,0,3,agricultural_holdings,1
+agricultural_parcels,agricultural_parcels,nso-nsca-2021-22,count,instant,none,0,2,agricultural_holdings,1

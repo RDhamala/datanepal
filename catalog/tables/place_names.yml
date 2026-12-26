@@ -1,0 +1,44 @@
+table: place_names
+title: Place names by source
+title_ne: स्रोत अनुसार स्थानका नामहरू
+description: >
+  Every spelling of every place, as each source writes it, beside the name
+  DataNepal displays. The companion to place_identifiers: that table maps the
+  codes sources use, this one maps the names they print -- "Nawalparasi (East)"
+  in the census, "Nawalparasi East" in COD-AB, मोरङ्ग at the Election
+  Commission and मोरङ जिल्ला on Wikidata are all one place_id here.
+sources: [datanepal-internal]
+grain: One row per (place, language, spelling, kind, source).
+geography_level: mixed
+caveats:
+  - >
+    name_kind = 'display' is the one name per language the platform shows,
+    identical to places.name_en and places.name_ne. name_kind = 'source' is a
+    string a source itself uses, exactly as printed -- including suffixes such
+    as जिल्ला (district) where the source writes them. Nothing is generated or
+    romanised; a place with no Nepali display name has none here.
+  - >
+    A source spelling identifies one current place within its source's scope:
+    nationally for provinces, districts and constituencies, and within the
+    district and unit type for local units, since 22 local-unit names repeat
+    across districts. Protected areas are scoped by district as well: COD-AB
+    splits a park that crosses districts into one place per district, so
+    "Chitawan" names four protected-area places. Look local units and
+    protected areas up by (district, name, type), never by name alone.
+  - >
+    match_key is each spelling folded for lookup: case, punctuation, spacing
+    and a trailing type word removed; in Nepali, chandrabindu to anusvara, a
+    nasal before a consonant to anusvara, ङ and ङ्ग together, long and short i and
+    u together, and ब with व. So मोरङ जिल्ला (Wikidata) and मोरङ्ग (Election
+    Commission) share the key मोरंग. Use it to find a place from a source's
+    spelling, always together with the place type -- and the district, for
+    local units and protected areas. English romanisation variants such as
+    Chitawan / Chitwan are deliberately not folded; no rule relates them.
+  - >
+    Names are published clean: Unicode NFC, without zero-width characters, and
+    with single spaces. One local unit's Nepali name arrived from NSO with a
+    zero-width joiner (जगन्‍नाथ); it is published as जगन्नाथ, the same letters.
+  - >
+    Electoral constituencies carry display names only. ECN identifies seats by
+    number, not by name; their names here are composed from the district and
+    the seat number.

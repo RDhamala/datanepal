@@ -1,0 +1,16 @@
+version: 2
+
+seeds:
+  - name: nsca_district_names
+    description: >
+      District names in NSO's agriculture census 2021/22 tables that match
+      neither the spine nor NSO's population census, paired by hand, each with
+      its reason. Nine of 77. int_nsca_places reads them; nothing was paired by
+      a similarity score.
+    columns:
+      - name: nsca_name
+        tests: [unique, not_null]
+      - name: spine_name
+        tests: [unique, not_null]
+      - name: reason
+        tests: [not_null]

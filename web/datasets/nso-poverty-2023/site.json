@@ -1,0 +1,22 @@
+{
+  "datasets": {
+    "nso-poverty-2023": {
+      "title": "Poverty estimates"
+    }
+  },
+  "indicators": {
+    "poverty_rate": {
+      "ownView": true,
+      "reaches": "local"
+    },
+    "people_in_poverty": {
+      "page": false
+    }
+  },
+  "search": [
+    {
+      "words": ["poverty", "poor", "poverty line", "poverty rate"],
+      "pages": ["/indicators/poverty-rate/"]
+    }
+  ]
+}

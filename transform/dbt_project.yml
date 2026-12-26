@@ -1,0 +1,210 @@
+name: datanepal
+version: "0.1.0"
+config-version: 2
+
+profile: datanepal
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  datanepal:
+    # Raw source data, lightly cleaned: renamed, typed, deduplicated.
+    # One staging model per source table, no joins, no business logic.
+    staging:
+      +materialized: view
+      +schema: staging
+
+    # Conformed dimensions and reusable joins. The geography spine lives here
+    # because every dataset in the platform keys against it.
+    intermediate:
+      +materialized: table
+      +schema: intermediate
+      # One file per dataset, unioned by generated/gen_observation_parts.
+      # Adding a dataset adds a file here and edits none.
+      observations:
+        +materialized: ephemeral
+
+    # Written by catalog/sync_seeds.py on every build; never edited, never
+    # committed.
+    generated:
+      +materialized: ephemeral
+
+    # Published aggregates. Everything here is safe to expose publicly and is
+    # exported to static Parquet/JSON by publish/export.py.
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  datanepal:
+    +schema: seeds
+
+    # Empty until someone decides to withdraw a series; typed so an empty
+    # file still has columns to join on. A blank period_start withdraws the
+    # whole indicator; a date withdraws only the observations starting then.
+    expected_withdrawals:
+      +column_types:
+        dataset_id: VARCHAR
+        indicator_id: VARCHAR
+        period_start: DATE
+        reason: VARCHAR
+
+    np_provinces:
+      +column_types:
+        province_code: VARCHAR
+        province_id: INTEGER
+
+    # The code is an identifier, not a number: read as INTEGER it would still
+    # round-trip, but a join against MoF's own text would not.
+    np_fiscal_years:
+      +column_types:
+        fiscal_year: VARCHAR
+        period_start: DATE
+        period_end: DATE
+        source_url: VARCHAR
+        note: VARCHAR
+
+    np_fiscal_months:
+      +column_types:
+        fiscal_year: VARCHAR
+        month_number: INTEGER
+        period_start: DATE
+        period_end: DATE
+
+    # ADB codes are identifiers; the two blank indicator_ids (series fetched
+    # only to check identities) must still read as VARCHAR.
+    adb_kidb_series:
+      +column_types:
+        adb_code: VARCHAR
+        dataset_id: VARCHAR
+        indicator_id: VARCHAR
+        unit_id: VARCHAR
+        publish: BOOLEAN
+
+    # The registry's code is an identifier, not a number.
+    nhfr_local_unit_crosswalk:
+      +column_types:
+        nhfr_code: VARCHAR
+        ocha_pcode: VARCHAR
+        note: VARCHAR
+
+    mof_budget_code_crosswalk:
+      +column_types:
+        budget_code: VARCHAR
+        ocha_pcode: VARCHAR
+        method: VARCHAR
+
+    # Dates and mostly-empty columns both need declaring: a date column reads
+    # as VARCHAR without this, and comparing it to a DATE then fails at the
+    # point of use rather than at load.
+    place_validity:
+      +column_types:
+        place_type: VARCHAR
+        valid_from: DATE
+        valid_to: DATE
+        instrument: VARCHAR
+        note: VARCHAR
+
+    historical_places:
+      +column_types:
+        historical_id: VARCHAR
+        place_type: VARCHAR
+        admin_level: INTEGER
+        name_en: VARCHAR
+        name_ne: VARCHAR
+        valid_from: DATE
+        valid_to: DATE
+        note: VARCHAR
+
+    # Named _edges because the published mart owns `place_successions`, and
+    # dbt resolves seeds and models in a single namespace.
+    place_succession_edges:
+      +column_types:
+        predecessor_id_system: VARCHAR
+        predecessor_id_value: VARCHAR
+        successor_id_system: VARCHAR
+        successor_id_value: VARCHAR
+        succession_type: VARCHAR
+        effective_date: DATE
+        share_basis: VARCHAR
+        share_value: DOUBLE
+        instrument: VARCHAR
+        note: VARCHAR
+
+    # Columns that are entirely empty get inferred as INTEGER, which then
+    # collides with VARCHAR in joins and COALESCE. Declare anything nullable.
+    place_id_overrides:
+      +column_types:
+        id_system: VARCHAR
+        id_value: VARCHAR
+        place_id: VARCHAR
+        reason: VARCHAR
+
+    seed_dimension_members:
+      +column_types:
+        dimension_id: VARCHAR
+        member_id: VARCHAR
+        name_en: VARCHAR
+        name_ne: VARCHAR
+        sort_order: INTEGER
+        parent_member_id: VARCHAR
+
+    seed_dimensions:
+      +column_types:
+        is_hierarchical: BOOLEAN
+
+    seed_licences:
+      +column_types:
+        share_alike: BOOLEAN
+        attribution_required: BOOLEAN
+        commercial_ok: BOOLEAN
+        redistribution_ok: BOOLEAN
+        spdx_id: VARCHAR
+        url: VARCHAR
+
+    seed_units:
+      +column_types:
+        currency_code: VARCHAR
+        price_basis: VARCHAR
+        name_ne: VARCHAR
+        symbol_ne: VARCHAR
+        ne_reviewed: BOOLEAN
+
+    seed_topics:
+      +column_types:
+        name_ne: VARCHAR
+        sort_order: INTEGER
+
+    seed_indicators:
+      +column_types:
+        topic_id: VARCHAR
+        short_name_en: VARCHAR
+        is_additive: BOOLEAN
+        name_ne: VARCHAR
+
+    seed_organisations:
+      +column_types:
+        name_ne: VARCHAR
+        default_licence_id: VARCHAR
+        notes: VARCHAR
+
+    seed_datasets:
+      +column_types:
+        acquisition_url: VARCHAR
+        artifact_url: VARCHAR
+        licence_statement_url: VARCHAR
+        methodology_url: VARCHAR
+        vintage: VARCHAR
+        revises_published_values: BOOLEAN
+
+vars:
+  # Nepal's federal restructuring took effect in 2017; geography before and
+  # after is not directly comparable. Datasets declare their vintage so models
+  # can map historical boundaries onto current ones.
+  federal_restructuring_year: 2017

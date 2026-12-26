@@ -1,0 +1,126 @@
+version: 2
+
+models:
+  - name: stg_hdx__admin_points
+    description: >
+      OCHA's representative point per admin unit, from the COD-AB adminpoints
+      layer. Joined onto places in int_places.
+    columns:
+      - name: pcode
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('stg_hdx__admin_units')
+              field: pcode
+
+  - name: stg_hdx__admin_units
+    description: >
+      Admin levels 1-3 from the OCHA COD, with P-code ancestry derived from the
+      code's positional structure.
+    columns:
+      - name: pcode
+        tests: [unique, not_null]
+      - name: admin_level
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3]
+              quote: false
+      - name: unit_type
+        tests:
+          - accepted_values:
+              values:
+                - province
+                - district
+                - metropolitan
+                - sub_metropolitan
+                - municipality
+                - rural_municipality
+                - protected_area
+
+  - name: stg_nrb__cpi_national
+    description: >
+      NRB's National CPI, annual average index and % change by fiscal year
+      and group. The connector asserted labels, contiguity, the base year and
+      printed-versus-computed changes before anything loaded.
+    columns:
+      - name: cpi_group
+        tests:
+          - not_null
+          - accepted_values:
+              values: [all, food_beverages, non_food_services]
+      - name: fiscal_year
+        tests: [not_null]
+      - name: pct_change
+        tests: [not_null]
+
+  - name: stg_nrb__foreign_trade
+    description: >
+      Customs-based merchandise trade, million rupees at current prices, one
+      row per (fiscal year, flow, trade partner, goods group).
+    columns:
+      - name: flow
+        tests:
+          - not_null
+          - accepted_values:
+              values: [exports, imports, balance]
+      - name: trade_partner
+        tests:
+          - not_null
+          - accepted_values:
+              values: [all, india, china, other_countries]
+      - name: value_mn_npr
+        tests: [not_null]
+      - name: flag
+        tests:
+          - accepted_values:
+              values: [P, R]
+
+  - name: stg_nrb__provincial_gdp
+    description: >
+      GDP at producers' prices at current prices, million rupees, one row
+      per (fiscal year, province or national block), labels as the NRB
+      workbook prints them. The connector asserted blocks, years and
+      reconciliation before anything loaded.
+    columns:
+      - name: block
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - Koshi
+                - Madhes
+                - Bagamati
+                - Gandaki
+                - Lumbini
+                - Karnali
+                - Sudur Pashchim
+                - Total GVA
+      - name: fiscal_year
+        tests: [not_null]
+      - name: gdp_mn_npr
+        tests: [not_null]
+
+  - name: stg_wfp__food_prices
+    description: >
+      Retail food prices from WFP's survey of 25 market towns, April 2019 on.
+      The connector asserted currency, price type and each food's unit.
+    columns:
+      - name: wfp_market_id
+        tests: [not_null]
+      - name: food_id
+        tests: [not_null]
+      - name: unit_id
+        tests: [not_null]
+      - name: price_npr
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [wfp_market_id, food_id, month_start]
+
+  - name: stg_wfp__markets
+    description: The 25 markets, with WFP's name and point for each.
+    columns:
+      - name: wfp_market_id
+        tests: [unique, not_null]

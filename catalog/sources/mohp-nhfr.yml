@@ -1,0 +1,51 @@
+dataset_id: mohp-nhfr
+title: Nepal — National Health Facility Registry
+description: >
+  The Ministry of Health's register of health facilities, public and private.
+  Ingested: the number of facilities in each of the 753 local governments, by
+  the registry's facility level and by whether government runs them. Districts,
+  provinces and Nepal are sums of these.
+publisher_org_id: moh
+acquired_from_org_id: moh
+acquisition_method: official_download
+source_tier: A
+url: https://nhfr.mohp.gov.np/search
+licence_id: gov-open
+commercial_reuse: not_stated
+rights_review_status: reviewed_ok
+geographic_granularity: municipality
+update_frequency: irregular
+revises_published_values: true
+ingestion_difficulty: moderate
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - The registry states no reuse terms. It says its list "can be used by the
+#   Government and the public", and its public search page offers the export
+#   read here without an account. Recording it as reusable with attribution is
+#   a DataNepal decision, as for other government publications.
+# - Only counts are kept. Facility names, and the contact details the registry
+#   shows on its pages, are never stored or published.
+# - It is a live list with no dated releases, so each figure is as of the day
+#   the list was read. It is read again by hand, not every month.
+# - The list held 11,833 facilities on 23 December 2026. The Department of
+#   Health Services counted 14,313 in 2022/23, so some smaller public units
+#   and private facilities are likely missing. Every local government has at
+#   least one public primary care facility on it.
+# - About 1% of facilities are marked closed or not working in the registry.
+#   The export does not say which, so they are counted here.
+# - The registry now files most health posts as basic health service centres,
+#   so the two are published together as primary care.
+caveats:
+  - >-
+    A live register, read on 23 December 2026: 11,833 facilities, against
+    14,313 counted in 2022/23.
+  - >-
+    About 1% are closed, but the file does not say which, so all are counted.
+  - >-
+    Health posts and basic health service centres are shown together as
+    primary care.
+  - >-
+    No reuse terms stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
+raw_schemas: [raw_mohp_facilities]
+feeds: [observation_dimensions, observations]

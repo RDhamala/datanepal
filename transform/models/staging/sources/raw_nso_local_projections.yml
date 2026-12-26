@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: raw_nso_local_projections
+    schema: raw_nso_local_projections
+    description: >
+      NSO's population projections for the 753 local governments, from the
+      service behind its own website. See
+      ingestion/sources/nso_local_projections.py.
+    tables:
+      - name: local_projections
+        description: >
+          One row per local government and year, 2021 to 2051, by sex, in the
+          medium scenario. Leaves out people living in institutions.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

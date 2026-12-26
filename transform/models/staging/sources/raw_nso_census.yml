@@ -1,0 +1,84 @@
+version: 2
+
+sources:
+  - name: raw_nso_census
+    schema: raw_nso_census
+    description: >
+      Nepal National Population and Housing Census 2021, National Statistics
+      Office. The only authoritative source below district level. Carries no
+      P-codes, so it reaches the spine through a name-and-type match plus a
+      committed two-row crosswalk -- see stg_nso__census_places.
+    tables:
+      - name: census_population
+        description: >
+          Households and population by sex for every admin level, plus one
+          INSTITUTIONAL row per district for population not in a household.
+      - name: census_literacy
+        description: >
+          Literacy of the population aged 5 and over, by sex, for every admin
+          level. Only the all-ages aggregate is ingested.
+
+      - name: census_household_amenities
+        description: >
+          Households by drinking water source, cooking fuel, lighting source
+          and toilet type (longform tables Hhld06-09), one row per area,
+          table and category, with the row total as category 'all'. Private
+          households only.
+      - name: census_housing_quality
+        description: >
+          Households by housing ownership (Hhld01), outer-wall material
+          (Hhld03) and roof material (Hhld04), one row per area, table and
+          category, with the row total as category 'all'. Private households
+          only. Hhld01's "Institutional" is institution-owned dwellings, not
+          the INSTITUTIONAL population rows.
+      - name: census_household_size
+        description: >
+          Households by household size, 1 to 9-or-more members (longform table
+          Indv02), one row per area and category with the row total as
+          category 'all'. Counts institutions as households, so it totals
+          6,666,937 rather than the private 6,660,841 and carries one row per
+          district at level 'institutional'.
+      - name: census_household_facilities
+        description: >
+          Households owning each amenity or asset (longform table Hhld10), one
+          row per area and category. Multi-response -- a household appears
+          under every facility it owns -- so the categories do not sum to
+          'all'; 'none' plus 'at_least_one' does.
+      - name: census_absent_population
+        description: >
+          Population absent abroad by sex (longform table Hhld18), all ages,
+          for every admin level.
+      - name: census_absent_characteristics
+        description: >
+          Population absent abroad by destination region (Hhld19) and reason
+          of absence (Hhld20), by sex, all ages only, one row per area, table,
+          sex and category with the row total as category 'all'.
+      - name: census_age_sex
+        description: >
+          Population by five-year age group and sex (longform table Indv04),
+          for every admin level. NSO's 80-84, 85-89, 90-94 and 95+ groups are
+          folded into '80+' at ingest, conforming to the platform's age_band
+          vocabulary; band 'all' is the table's own all-ages row, kept for
+          reconciliation and never published as an observation.
+      - name: census_person_characteristics
+        description: >
+          Population by disability (Indv16), educational attainment (Indv18)
+          and usual economic activity (Indv53), all ages, by sex, one row per
+          area, table, sex and category with the row total as category 'all'.
+          Includes one row per district at level 'institutional' for people
+          living in institutions, who belong to no local unit.
+      - name: census_religion
+        description: >
+          Population by religion and sex for every admin level, one row per
+          area, sex and category with the row total as category 'all'.
+          Includes one row per district at level 'institutional'.
+
+      - name: local_unit_names
+        description: >
+          Devanagari name of every local unit, from the Nepali edition of NSO's
+          results site, keyed by the unit's romanised name including its type
+          suffix -- the same shape as census_population.raw_name. More rows
+          than 753 because NSO publishes its own romanisation aliases, several
+          spellings pointing at one Nepali name.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

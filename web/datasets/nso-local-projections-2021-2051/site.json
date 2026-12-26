@@ -1,0 +1,12 @@
+{
+  "datasets": {
+    "nso-local-projections-2021-2051": {
+      "title": "Local population projections to 2036"
+    }
+  },
+  "indicators": {
+    "projected_household_population": {
+      "page": false
+    }
+  }
+}

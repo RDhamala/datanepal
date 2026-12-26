@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: raw_hdx_boundaries
+    schema: raw_hdx_boundaries
+    description: >
+      Administrative boundary geometry from the OCHA COD, simplified at
+      ingestion. CC BY-IGO. Same source package as the tabular admin units.
+    tables:
+      - name: boundaries
+        description: Simplified MultiPolygon geometry per admin unit, as GeoJSON strings.
+      - name: admin_points
+        description: >
+          OCHA's representative point per admin unit (levels 1-3), from the
+          COD-AB adminpoints layer. Replaced the tabular center_lat/center_lon
+          columns in the 2026-12-08 release.
+      - name: _dlt_loads
+        description: dlt's load log. Read for when this source was last retrieved.

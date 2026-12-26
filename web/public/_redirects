@@ -1,0 +1,26 @@
+# www.datanepal.org cannot be redirected from this file: Cloudflare Pages
+# ignores rules that name a hostname. It takes a redirect rule in the
+# Cloudflare dashboard. Every page's canonical link names datanepal.org.
+
+# /topics/ listed the same ten topics with the same indicators and the same
+# headline values as /indicators/, and held a second nav slot to do it. Topic
+# is a filter on /indicators/ now. The topic *pages* are unaffected: they
+# carry charts and a ranking the list cannot, every place page links to one,
+# and they are good landing pages. Exact match only -- /topics/health/ must
+# keep resolving to itself.
+/topics/ /indicators/ 301
+/sources/ /datasets/ 301
+
+# Browsers and crawlers ask for /favicon.ico whatever the page declares. The
+# icon is generated from app/icon.tsx and exported as /icon, so the
+# conventional path redirects to it rather than keeping a second, drifting
+# copy of the image.
+/favicon.ico /icon 301
+
+# Retired data downloads now lead to the source catalogue.
+/data/* /datasets/ 301
+/strips/* /datasets/ 301
+/compare-index.json /compare/ 301
+
+# The general link picture before 23 December 2026. Posts already shared point here.
+/opengraph-image /share/datanepal.jpg 301

@@ -1,0 +1,2 @@
+indicator_id,dataset_id,topic_id,name_en,name_ne,definition,default_unit_id,value_type,is_additive,notes,list_order
+population_by_occupation,nso-nphc-2021,labour,"People who worked, by occupation",,"People aged 10 and over who did any economic work in the 12 months before the census, by occupation and sex. Includes seasonal work.","persons",numeric,true,"The same people as industry and employment status, not usual employment (10,270,447). Never divide one by the other.",845

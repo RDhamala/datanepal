@@ -1,0 +1,3 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+trade_partner,Trade partner,,"The country or group of countries goods were exported to or imported from, as Nepal Rastra Bank groups them: India, China and all others. Exhaustive and disjoint; 'all' is all partners.",false
+goods_group,Kind of goods,,"The ten sections of the Standard International Trade Classification (SITC), in Nepal Rastra Bank's trade tables. Exhaustive and disjoint; 'all' is all goods.",false

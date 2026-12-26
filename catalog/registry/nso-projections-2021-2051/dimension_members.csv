@@ -1,0 +1,4 @@
+dimension_id,member_id,name_en,name_ne,sort_order,parent_member_id
+projection_scenario,medium,Medium scenario,,1,
+projection_scenario,high,High scenario,,2,
+projection_scenario,low,Low scenario,,3,

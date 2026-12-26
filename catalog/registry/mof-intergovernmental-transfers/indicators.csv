@@ -1,0 +1,2 @@
+indicator_id,dataset_id,topic_id,name_en,name_ne,definition,default_unit_id,value_type,is_additive,notes,list_order
+federal_transfers_to_local_governments,mof-intergovernmental-transfers,government,Federal grants to local governments,स्थानीय तहलाई संघीय अनुदान,"Federal grants to each local government in a fiscal year: allocated in the budget, and released as paid. Never add the two.",npr_current,numeric,true,"Districts, provinces and Nepal are the sum of their local governments, without grants to provinces themselves.",470

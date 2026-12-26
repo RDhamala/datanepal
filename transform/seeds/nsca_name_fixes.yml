@@ -1,0 +1,35 @@
+version: 2
+
+seeds:
+  - name: nsca_name_fixes
+    description: >
+      Local government names in NSO's agriculture census 2021/22 (technical
+      report, tables M1 and M2) that match neither the spine nor NSO's 2021
+      population census, paired by hand, each with its reason. The key is the
+      one int_nsca_places matches on: the spine district, the NSCA base name
+      (without "Rural Municipality" and the like) and the unit type from the
+      name's own suffix, which must agree with the spine.
+
+      `elimination` (15): once every other unit of its type in the district has
+      matched, this is the only one left on each side. `pair` (14): two left on
+      each side, in seven districts; the reason says which way round. Each pair
+      also agrees with the P-code NSO's extract was reviewed against, which
+      assert_nsca_places_agree_with_pcodes checks for all 753.
+    columns:
+      - name: district_name
+        description: The spine's district name.
+        tests: [not_null]
+      - name: nsca_name
+        tests: [not_null]
+      - name: unit_type
+        tests:
+          - accepted_values:
+              values: [metropolitan, sub_metropolitan, municipality, rural_municipality]
+      - name: spine_name
+        tests: [not_null]
+      - name: method
+        tests:
+          - accepted_values:
+              values: [elimination, pair]
+      - name: reason
+        tests: [not_null]

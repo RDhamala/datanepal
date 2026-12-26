@@ -1,0 +1,53 @@
+dataset_id: worldbank-npl
+title: World Bank World Development Indicators — Nepal
+description: 'National annual indicators for Nepal from the World Bank''s Indicators
+  API: consumer price inflation, GDP per capita, personal remittances received; the
+  health indicators life expectancy at birth, under-5 mortality, maternal mortality,
+  and DPT immunization coverage; the agriculture indicators value added share of
+  GDP, agricultural land share, cereal yield, and the food production index; the
+  infrastructure indicators electricity access, internet use, mobile subscriptions,
+  and clean cooking fuel access; the environment indicators forest area, protected
+  areas, PM2.5 air pollution, and CO2 emissions per capita; the labour indicators
+  unemployment rate, labour force participation rate, employment in agriculture,
+  and the female-to-male labour force participation ratio; and the government finance
+  indicators tax revenue, total government revenue, government consumption expenditure,
+  and central government debt (debt reporting for Nepal lags to 2021).
+
+  '
+publisher_org_id: worldbank
+acquired_from_org_id: worldbank
+acquisition_method: official_api
+source_tier: B
+url: https://data.worldbank.org/country/nepal
+acquisition_url: https://api.worldbank.org/v2/country/NPL/indicator/FP.CPI.TOTL.ZG?format=json
+licence_id: cc-by-4.0
+licence_statement_url: https://datacatalog.worldbank.org/public-licenses
+commercial_reuse: permitted_with_attribution
+rights_review_status: reviewed_ok
+geographic_granularity: country
+methodology_url: https://datahelpdesk.worldbank.org/knowledgebase/articles/889392
+update_frequency: quarterly
+revises_published_values: true
+ingestion_difficulty: trivial
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - For calendar-year inflation in 2017–2025, DataNepal retains earlier World
+#   Bank figures when the current release omits them. NRB reports fiscal years
+#   separately.
+# - The World Bank restates figures as national accounts are revised. The API
+#   exposes a lastupdated date per indicator, which is recorded as the
+#   publication date of each observation so revisions are traceable.
+# - National level only. These are compiled from Nepali official statistics
+#   (largely NRB and the National Statistics Office); the World Bank is the
+#   aggregator, not the primary collector.
+# - Inflation and per-capita figures are rates and ratios. They must never be
+#   summed or averaged across places or periods without weighting.
+caveats:
+  - >-
+    National figures, mostly from Nepal's official statistics, revised when
+    national accounts change.
+  - >-
+    For 2017 to 2025 inflation, earlier World Bank figures fill gaps in the
+    current release.
+raw_schemas: [raw_worldbank]
+feeds: [observations]

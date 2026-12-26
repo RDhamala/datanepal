@@ -1,0 +1,60 @@
+dataset_id: bipad-incidents
+title: Nepal — Disaster Incidents (BIPAD Portal)
+description: >
+  Incidents, deaths, injuries and houses destroyed in fires, floods,
+  landslides, heavy rain, lightning, wind storms and earthquakes, from the
+  national register of disasters. Yearly from 2018 for Nepal, its provinces and
+  districts, and one total for 2018 to 2022 for each local government.
+publisher_org_id: ndrrma
+acquired_from_org_id: ndrrma
+acquisition_method: official_api
+source_tier: A
+url: https://bipadportal.gov.np/
+acquisition_url: https://bipadportal.gov.np/api/v1/incident/
+licence_id: gov-open
+commercial_reuse: not_stated
+rights_review_status: reviewed_ok
+geographic_granularity: municipality
+update_frequency: daily
+revises_published_values: true
+ingestion_difficulty: moderate
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - We found no reuse terms on the portal or its API. Recording it as reusable
+#   with attribution is a DataNepal decision, as for other government
+#   publications, not a term the authority has offered. Anyone relying on
+#   these figures commercially should confirm terms with the authority.
+# - These are records, not a survey. A place or year with no record may have
+#   had disasters nobody entered, so it is shown as having no record and never
+#   as zero.
+# - More incidents in later years partly means fuller recording. Deaths are
+#   the steadiest measure to compare over time.
+# - Local figures stop at 2022. Before late 2017, and for about half the
+#   records since 2023, an incident is filed under one fixed ward of its
+#   district whatever its real location. District figures are not affected.
+# - Seven kinds of disaster are published. Drowning, snake bite, cold waves,
+#   epidemics and avalanches are left out because the portal records them in
+#   some years and hardly in others: 346 people drowned in the 2018 records
+#   and none in any later year. Animal attacks, high-altitude illness and
+#   transport accidents are left out as a different kind of event.
+# - The records start in 2018, so the 2015 earthquakes are not in these
+#   totals. The portal records 8,962 deaths in them.
+# - The estimated money lost is not published. It is missing from about half
+#   the records, and more of them each year.
+caveats:
+  - >-
+    No reuse terms found; we reuse it with attribution. Ask the authority
+    before commercial use.
+  - >-
+    No record does not mean no disaster, so a gap is never shown as zero.
+  - >-
+    Later rises partly reflect fuller recording; deaths are the steadiest
+    measure.
+  - >-
+    Records start in 2018, after the 2015 earthquakes. Local figures stop at
+    2022.
+  - >-
+    Seven kinds of disaster only: drowning, snake bite, cold waves, epidemics
+    and avalanches are recorded too unevenly.
+raw_schemas: [raw_bipad_incidents]
+feeds: [observation_dimensions, observations]

@@ -1,0 +1,2 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+transfer_allocation,federal_transfers_to_local_governments,mof-intergovernmental-transfers,npr_current,fiscal_year,expenditure_class=all|grant_type=all,0,3,allocated,2

@@ -1,0 +1,2 @@
+series_id,indicator_id,dataset_id,unit_id,period_type,dimension_key,min_level,max_level,universe,priority
+projected_household_population,projected_household_population,nso-local-projections-2021-2051,persons,instant,projection_scenario=medium|sex=all,3,3,projected_household_population,1

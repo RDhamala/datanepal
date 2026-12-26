@@ -1,0 +1,6 @@
+dimension_id,name_en,name_ne,description,is_hierarchical
+former_home,Last home,,Where a person lived before the present place. Exhaustive and disjoint; 'all' is the whole population.,false
+former_province,Province moved from,,Province of the last home of a person who moved within Nepal. Exhaustive and disjoint; 'all' is everyone who did.,false
+move_reason,Main reason for moving,,The main reason a person who moved within Nepal gave for it. Exhaustive and disjoint; 'all' is everyone who did.,false
+length_of_stay,Years since the move,,Completed years a person who moved within Nepal had lived in the present place. Exhaustive and disjoint; 'all' is everyone who did.,false
+birthplace,Birthplace,,"Where a person was born, against the local government they live in. Exhaustive and disjoint; 'all' is the whole population.",false

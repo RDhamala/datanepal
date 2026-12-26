@@ -1,0 +1,2 @@
+indicator_id,dataset_id,topic_id,name_en,name_ne,definition,default_unit_id,value_type,is_additive,notes,list_order
+population_by_school_attendance,nso-nphc-2021,education,"Children aged 5 to 14, by school attendance",,"Children aged 5 to 14 by whether they attend school, attended before or never attended, and by sex. Attending includes early childhood classes.",persons,numeric,true,"Older ages are not shown: from 15, NSO's table leaves out SEE graduates. People in institutions count only at district level.",455

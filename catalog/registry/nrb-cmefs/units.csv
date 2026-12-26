@@ -1,0 +1,2 @@
+unit_id,unit_kind,symbol,name_en,currency_code,price_basis,notes,name_ne,symbol_ne,ne_reviewed
+months,duration,months,Months,,,"Months of imports a stock of reserves would pay for; a ratio of a stock to a monthly flow, never summed.",महिना,महिना,false

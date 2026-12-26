@@ -1,0 +1,2 @@
+org_id,name_en,name_ne,org_type,jurisdiction,homepage,source_tier,default_licence_id,status,notes
+ndrrma,National Disaster Risk Reduction and Management Authority,,government_agency,nepal,https://bipad.gov.np,A,gov-open,active,"Runs the BIPAD portal (bipadportal.gov.np), the national register of disaster incidents. Most incidents are entered by Nepal Police."

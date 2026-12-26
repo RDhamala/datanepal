@@ -1,0 +1,75 @@
+dataset_id: mof-intergovernmental-transfers
+title: Nepal — Intergovernmental Fiscal Transfers to Local Governments
+title_ne: अन्तर सरकारी वित्तीय हस्तान्तरण
+description: >
+  The Ministry of Finance's annual book of federal grants allocated to each of
+  Nepal's 753 local governments, published with the budget speech: the fiscal
+  equalization grant and the conditional, special and complementary grants,
+  split into current and capital, for fiscal years 2079/80 to 2082/83. These
+  are allocations, not spending. District, province and national figures are
+  the sum of their local governments. MoF's eight-digit local-government codes
+  are also published in place_identifiers.
+publisher_org_id: mof
+acquired_from_org_id: mof
+acquisition_method: pdf_extraction
+source_tier: A
+url: https://mof.gov.np/category/inter-government-financial-transfer/
+licence_id: gov-open
+commercial_reuse: not_stated
+rights_review_status: reviewed_ok
+geographic_granularity: municipality
+update_frequency: annual
+revises_published_values: false
+ingestion_difficulty: moderate
+contains_personal_data: false
+# The full record behind the short notes below, which readers see on Sources.
+# - Allocations, not spending (ADR-0011). What a local government actually
+#   receives is reported later by the Financial Comptroller General Office and
+#   differs by design: capital spending in particular runs well below its
+#   allocation. Every figure carries status 'allocation'.
+# - Nepal's fiscal year runs from Shrawan 1 to the last day of Ashadh,
+#   mid-July to mid-July. Its exact Gregorian dates are taken from government
+#   notices (transform/seeds/np_fiscal_years.csv), not computed.
+# - Read from PDFs by each local government's MoF code, which reaches the
+#   spine through a committed crosswalk. The books set names in a legacy font
+#   that garbles them, so 331 of the 753 code-to-place pairings rest on a
+#   reviewed reading of the garbled name rather than a mechanical match. See
+#   transform/seeds/mof_budget_code_crosswalk.yml.
+# - The books are not laid out alike. 2081/82 and 2082/83 print one row per
+#   local government across a table; 2079/80 and 2080/81 print each row as a
+#   line of text, 2079/80 with a ninth code digit (always 3) that is dropped.
+#   In 2080/81, 19 rows have one amount broken in two by the PDF; each is
+#   rejoined only where exactly one rejoining satisfies the book's own
+#   identities, and the load fails otherwise. Each year's national total
+#   equals the original budget FCGO prints for the same year (Rs 300.37bn for
+#   2079/80, Rs 295.02bn for 2080/81).
+# - The equalization grant's minimum, formula-based and performance-based
+#   parts are in the book and the raw table, but are not published: they nest
+#   inside the equalization grant rather than standing beside the other
+#   grants.
+# - Federal grants to the seven provincial governments themselves, also in the
+#   book, are not ingested. A province's figure here is the sum of its local
+#   governments' grants.
+# - The 2083/84 book (published 2026-05-29) is a PDF whose font carries no
+#   text mapping, so it cannot be read; it is not ingested.
+# - MoF states no reuse licence. `gov-open` and attribution are the standing
+#   project decision already recorded against the `mof` organisation in
+#   catalog/registry: official budget allocations, republished as aggregates
+#   with attribution, not a term MoF has offered.
+caveats:
+  - >-
+    Allocations, not spending: what is paid out differs, especially for
+    capital grants.
+  - >-
+    Excludes grants to provincial governments; a province is the sum of its
+    local governments.
+  - >-
+    Names in the source are garbled, so 331 local governments were matched by
+    a reviewed reading.
+  - >-
+    The 2083/84 book cannot be read by machine and is not included.
+  - >-
+    No reuse licence stated; we reuse it with attribution. Ask the publisher
+    before commercial use.
+raw_schemas: [raw_mof_transfers]
+feeds: [observation_dimensions, observations, place_identifiers]
