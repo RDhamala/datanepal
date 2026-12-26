@@ -609,7 +609,8 @@ export function HomeExplorer({
     <>
       <div className="dn-search">
         <p>
-          Nepal in data: <span className="dn-wide">official statistics for </span>
+          <b>Nepal in data:</b>{" "}
+          <span className="dn-wide">official statistics for </span>
           77 districts, 753 local governments and their wards.
         </p>
         <Search

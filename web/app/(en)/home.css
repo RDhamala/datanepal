@@ -33,6 +33,7 @@ html[data-view=profile] .dn-home,.dn-home:has(~ #profile:target),.dn-home:has(~ 
 .dn-search,#indicators { width:min(89%,1160px); margin:auto; }
 .dn-search { max-width:800px; padding:30px 0 22px; }
 .dn-search p { font-size:15px; color:var(--soft); margin:0 0 12px; }
+.dn-search p b { font:700 21px/1.2 Georgia,'Times New Roman',serif; letter-spacing:-.025em; color:var(--ink); }
 #main .dn-search .home-search input {
   font:400 clamp(30px,3.3vw,46px)/1.25 Georgia,'Times New Roman',serif;
   letter-spacing:-.045em; border:0; border-bottom:1px solid var(--ink);
@@ -135,6 +136,7 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
  .dn-search,#indicators { width:calc(100% - 36px); }
  .dn-search { padding:18px 0; }
  .dn-search p { font-size:14px; }
+ .dn-search p b { font-size:18px; }
  #main .dn-search .home-search input { font-size:clamp(25px,7vw,34px); padding:5px 0 5px 34px; }
  .home-search > svg { width:22px; height:22px; }
  .dn-suggest { justify-content:space-between; gap:0 6px; font-size:clamp(12px,3.4vw,14px); }
