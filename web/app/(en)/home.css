@@ -271,7 +271,9 @@ html:not([data-pointer]) svg:has(a:focus-visible) .dn-ring { display:block; }
 @media (max-width:719px) {
   body:has(.dn-home dialog[open]),body:has(#atlas[data-expanded=true]) { overflow:hidden; }
   .dn-home .dn-search { padding:12px 0 0; }
-  .dn-home .dn-search p { font-size:13px; margin:0 0 4px; }
+  /* The name on one line and what it covers on the next, sized to fit 320 px. */
+  .dn-home .dn-search p { font-size:clamp(11px,calc((100vw - 36px)/25.5),15px); white-space:nowrap; margin:0 0 4px; }
+  .dn-home .dn-search p b { display:block; }
   .dn-home .dn-suggest { margin:0; }
   .dn-home .dn-map { padding-top:10px; }
   .dn-home .dn-viewport { margin:0 auto; }
